@@ -16,6 +16,7 @@ Tout se fait sans écran ni clic, sans image de référence. Sorties : D:\\Ately
 Le premier rendu d'un projet est long : Unreal y compile ses effets pour la carte graphique.
 """
 import argparse
+import atexit
 import json
 import shutil
 import subprocess
@@ -51,13 +52,27 @@ def editeur_ouvert() -> bool:
     return any("AtelyaStudio" in l and "-game" not in l.lower() and "-run=" not in l.lower() for l in r.stdout.splitlines())
 
 
+def _seance() -> bool:
+    """La séance d'Unreal sert-elle ? Si aucune n'est ouverte, elle l'est ICI, au premier besoin, et refermée quand cet outil
+    se termine (29/11/2026 : par défaut pour tout ce qui parle à Unreal — vues, plans, balade, film, chaîne entière —, sans que
+    chaque outil ait à l'ouvrir lui-même ; un outil lancé par un autre trouve la séance de son parent). ATELYA_SEANCE=0, ou
+    l'éditeur Unreal ouvert par NT : l'ancienne manière."""
+    if seance_unreal.active():
+        return True
+    if not seance_unreal.demandee() or editeur_ouvert():
+        return False
+    seance_unreal.ouvrir()
+    atexit.register(seance_unreal.fermer)
+    return True
+
+
 def _python_unreal(script: Path, *arguments: str) -> None:
     """Lance un script Python dans Unreal ; s'arrête net (« PLANTÉ ») si le script échoue. Éditeur ouvert (NT regarde) : le
     script tourne DANS l'éditeur (outils/unreal/editeur_python.js), qui tient les fichiers du projet ; sinon : sans écran."""
     copie = PROJET.parent / "Scripts" / script.name
     copie.parent.mkdir(exist_ok=True)
     shutil.copy2(script, copie)
-    if seance_unreal.active():  # UNE séance d'Unreal pour tout le tournage (28/11/2026) : le même script, sans redémarrage
+    if _seance():  # UNE séance d'Unreal pour tout le tournage (28/11/2026) : le même script, sans redémarrage
         r = seance_unreal.script(copie, *arguments)
         for l in r["lignes"]:
             if "ATELYA" in l:
@@ -86,7 +101,7 @@ def rendre(nom: str, reglage: str = "Rendu") -> float:
     """Rendu Movie Render Queue de la séquence avec le réglage « Rendu » (le film) ou « Essai » ; renvoie la durée en s."""
     racine = f"/Game/Logements/{nom}"
     debut = time.time()
-    if seance_unreal.active():  # dans la séance : le même plan, le même réglage, sans relancer Unreal
+    if _seance() and seance_unreal.rend_les_images():  # (ATELYA_SEANCE=1, en réserve) le rendu dans la séance, sans relancer Unreal
         reponse = seance_unreal.rendre(nom, reglage)
         if not reponse["ok"]:
             sys.exit(f"PLANTÉ : rendu Unreal {reglage} (séance d'Unreal) : {reponse['erreur'][-1500:]} ; journal {seance_unreal.JOURNAL_UE}")
@@ -268,7 +283,7 @@ def main() -> None:
         choisies = [x for x in ambiances if x.get("id") in voulus or x.get("nom") in voulus]
     if not choisies:
         sys.exit(f"PLANTÉ : aucun éclairage reconnu ({a.eclairages or 'celui du trajet'})")
-    # ATELYA_SEANCE=1 : Unreal ouvert UNE fois pour l'import, les préparations et les rendus (outils/unreal/seance_unreal.py) ;
+    # Par défaut (ATELYA_SEANCE=0 : l'ancienne manière) : Unreal ouvert UNE fois pour l'import, les préparations et les rendus ;
     # si l'appelant (vues_photos_unreal.py) a déjà ouvert la séance, elle sert telle quelle et c'est lui qui la referme
     seance_a_moi = seance_unreal.ouvrir_si_demandee()
     try:

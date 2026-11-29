@@ -1473,3 +1473,34 @@ décide après la mesure. Résumé et chiffres : CLAUDE.md § 5 (« ACCÉLÉRER 
   tournages « identiques » diffèrent un jour d'un coup.
 - **Cuisine jaune (photo 05 d'app-004)** : essais +4,11 / +0,75 / +0,34 / +0,26 / +0,22, film à la borne −2,00 ; presque pas
   de mur dans la vue (meubles beiges) : exposition et balance des blancs faussées. Identique à l'ancienne manière.
+
+## « ACCÉLÉRER LE FILM », ÉTAPE 3 : MIS PAR DÉFAUT, STUDIO RANGÉ (29/11/2026)
+
+NT : « Oui, fais tout, comme ça on peut vraiment reprendre à travailler sur Atelya » (étape validée, nouvelle manière par
+défaut, anciens logements rangés à part). Résumé et chiffres : CLAUDE.md § 5 (« ACCÉLÉRER LE FILM, ÉTAPE 3 »). Détails utiles :
+
+- **Le déroulé du jour** (tout par `lancer_detache.ps1 pc/verification/film_accelerer.sh <journal> -BesoinGo 11 -Relances 0 <cas>`
+  ou `… pc/verification/vues_lumiere.sh <journal> -BesoinGo 11 -Relances 0 <essai>`) :
+  1. rangement du studio (37 logements), puis les 13 vues des trois logements en séance complète : la première ouverture a
+     pris 264 s (l'inventaire à refaire après le rangement), les suivantes 27 à 52 s ; arrêt d'Unreal à la 5e vue d'app-001
+     (défaut « Zen » d'Unreal) → reprise automatique écrite ; second passage sans incident : 19 min, juge compris (murs 79,7,
+     sol 51,9 sur 13 vues) ;
+  2. les mêmes vues à l'ancienne (`defaut-ancienne`) : app-001 photo 01 0,69 et photo 08 1,11 ; app-002 photo 05 **2,49**
+     (45 % des points au-delà de 2) et photo 14 0,68 ; app-004 photo 09 0,99 ; premières mesures des murs, ancienne → séance :
+     app-001 photo 08 +2,98 → +2,92 ; app-002 photo 05 +1,41 → +1,29, photo 07 +1,40 → +1,34 ; les autres à 0,01-0,03 près ;
+  3. diagnostic (`diag-002`) : la photo 05 seule dans sa séance +1,30 ; géométrie fine laissée +1,32 (écart 1,86, au pire 104) ;
+     étalon (`etalon-002`, l'ancienne manière une seconde fois) : +1,41, écart 0,37 → l'écart vient bien de la séance complète ;
+  4. juge de la lumière sur 7 vues communes (`..\atelya\b2\lumiere-film\accelerer\juge-commun\`) : ancienne / séance complète :
+     murs 80,6 / 80,5, sol 57,4 / 56,9, relief des murs **16,8 / 15,9** (photos 22,2), le reste égal ;
+  5. le défaut « scripts » (`defaut-scripts`) : app-001 0,60 et 0,57 ; app-002 0,44 / 0,37 / 0,50 / 0,83 ; app-004 0,58 ;
+     au pire 10 ; 1 172 s pour les 7 vues, les trois ouvertures et le juge ;
+  6. plan en mouvement (photo 12 d'app-004, 144 images) : ancienne 205 s ; séance complète 150 s, écart 1,62 ; défaut 171 s,
+     écart 0,72 ; film entier d'app-004 (`balade`, défaut) : 386 s, essais de 55 images en 25-27 s, 327 images.
+- **Pistes pour la cause de l'écart de la séance complète** (non cherchées plus loin) : ce qui diffère entre un rendu « dans
+  l'éditeur » et un rendu « -game » et qui touche les ombres près d'une baie : le monde de l'éditeur qui reste chargé à côté de
+  celui du rendu, la scène de lancer de rayons, la mémoire de la carte partagée entre les deux. Les murs y sont plus clairs par
+  rapport au reste (donc l'exposition baisse et tout le reste sort un peu plus sombre : clarté −0,1 à −1,7 sur 255).
+- **Mémoire** : avec le défaut, l'Unreal resté ouvert n'utilise pas la carte graphique ; aucun incident ; la série complète des
+  tests ne se lance toujours pas pendant un tournage.
+- **Le film entier d'app-004 à jour** : note du vol 88/100 mais 13,6 s pour 2,9 m, « pièce vue trop vite : sejour_1 0,0 s » ;
+  six images : `..\atelya\b2\lumiere-film\accelerer\film-entier-app-004-six-images.jpg`.

@@ -10,8 +10,10 @@
 # SANS_DECOR=1 : comme avant le 18/11/2026 (pour comparer aux anciens essais).
 # Sorties : ..\atelya\b2\lumiere-film\<essai>\app-00x\ (vues) et ..\atelya\b2\lumiere-film\<essai>\juge\ (chiffres, planches).
 # Éditeur Unreal FERMÉ. S'arrête au premier plantage.
-# ATELYA_SEANCE=1 (29/11/2026) : Unreal ouvert UNE fois par logement au lieu d'être relancé pour chaque préparation et chaque
-# rendu (outils/unreal/seance_unreal.py) : mêmes images, environ une vue par minute.
+# Par défaut depuis le 29/11/2026 : Unreal reste ouvert (sans carte graphique) pour toutes les préparations d'un logement,
+# les rendus sont lancés à part comme avant (outils/unreal/seance_unreal.py) : les MÊMES images qu'à l'ancienne manière,
+# ~2 minutes par vue. ATELYA_SEANCE=1 : les rendus aussi dans l'Unreal resté ouvert (~1 minute par vue, mais ombres un peu
+# plus plates sur certaines vues : en réserve). ATELYA_SEANCE=0 : l'ancienne manière.
 set -u
 cd "$(dirname "$0")/../.."
 PY=../atelya/.venv/Scripts/python.exe

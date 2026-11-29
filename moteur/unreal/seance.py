@@ -126,9 +126,10 @@ def _tic(_duree):
             # pire 8 ; deux tournages à l'ancienne entre eux : 0,55 et 7). Passer un jour à la géométrie fine = une question
             # d'ASPECT, à juger dans le film sur tous les logements (il faudra alors donner le drapeau « Nanite » aux matières
             # à l'import : sans lui, une visite livrée en jeu afficherait la matière grise par défaut).
-            try:
-                monde = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
-                unreal.SystemLibrary.execute_console_command(monde, "r.Nanite 0")
+            try:  # (ATELYA_SEANCE_NANITE=1 : la laisser, pour un diagnostic)
+                if os.environ.get("ATELYA_SEANCE_NANITE") != "1":
+                    monde = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+                    unreal.SystemLibrary.execute_console_command(monde, "r.Nanite 0")
             except Exception:
                 unreal.log_warning("ATELYA séance : r.Nanite 0 non passé : " + traceback.format_exc())
             ETAT["pret"] = True

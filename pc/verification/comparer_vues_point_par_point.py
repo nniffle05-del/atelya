@@ -1,6 +1,7 @@
 r"""LE JUGE « MÊMES IMAGES » du chantier « accélérer le film » (28/11/2026) : deux tournages de la même vue, point par point.
 
     python pc/verification/comparer_vues_point_par_point.py <dossier A> <dossier B> [--planche sortie.jpg] [--photos photo-09 …]
+    python pc/verification/comparer_vues_point_par_point.py <plan A> <plan B> --motif "image-*.png" --pas 12   (un plan en mouvement)
 
 Pourquoi : tourner plus vite ne doit RIEN changer à l'image. Pour chaque vue-<photo>.png présente dans les deux dossiers :
 l'écart moyen et l'écart au pire entre les deux images (sur 255), la part des points qui diffèrent de plus de 2 et de plus
@@ -36,9 +37,11 @@ def main() -> int:
     ap.add_argument("b", type=Path)
     ap.add_argument("--planche", type=Path)
     ap.add_argument("--photos", nargs="*")
+    ap.add_argument("--motif", default="vue-*.png", help="les images à comparer (« image-*.png » : un plan en mouvement)")
+    ap.add_argument("--pas", type=int, default=1, help="une image sur N (plans en mouvement)")
     args = ap.parse_args()
-    noms = sorted(p.name for p in args.a.glob("vue-*.png") if (args.b / p.name).is_file()
-                  and (not args.photos or p.stem[4:] in args.photos))
+    noms = sorted(p.name for p in args.a.glob(args.motif) if (args.b / p.name).is_file()
+                  and (not args.photos or p.stem[4:] in args.photos))[::max(1, args.pas)]
     if not noms:
         print(f"PLANTÉ : aucune vue commune entre {args.a} et {args.b}")
         return 1

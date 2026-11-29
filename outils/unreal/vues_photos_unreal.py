@@ -37,7 +37,7 @@ if hasattr(sys.stdout, "reconfigure"):
 from moteur.cadre_film import cadre_du_film  # noqa: E402  (module léger : pas de PyTorch dans ce script, il vit tout le tournage)
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import seance_unreal  # noqa: E402  (ATELYA_SEANCE=1 : Unreal ouvert UNE fois pour tout le tournage, 28/11/2026)
+import seance_unreal  # noqa: E402  (Unreal ouvert UNE fois pour tout le tournage ; ATELYA_SEANCE=0 : l'ancienne manière)
 
 STUDIO = Path("D:/Atelya-Unreal")
 SCENES = {"jour_voile": "2 Jour voilé", "jour_soleil": "1 Jour ensoleillé"}
@@ -86,8 +86,9 @@ def trajet_de_la_photo(d: dict, eclairage: str) -> dict:
 
 
 def main() -> int:
-    """Avec ATELYA_SEANCE=1, Unreal est ouvert une fois pour toutes les vues (outils/unreal/seance_unreal.py) et refermé à la
-    fin, même après un plantage ; sans : Unreal est relancé pour chaque préparation et chaque rendu, comme avant."""
+    """Par défaut, Unreal est ouvert une fois pour toutes les préparations des vues (outils/unreal/seance_unreal.py : les rendus
+    restent lancés à part, mêmes images qu'avant) et refermé à la fin, même après un plantage ; ATELYA_SEANCE=0 : Unreal est
+    relancé pour chaque préparation aussi, comme avant le 29/11/2026."""
     ouverte_ici = []
     try:
         return _vues(lambda: ouverte_ici.append(seance_unreal.ouvrir_si_demandee()))
