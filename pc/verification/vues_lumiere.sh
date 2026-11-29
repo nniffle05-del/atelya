@@ -63,9 +63,12 @@ filmer() {  # <logement> <dossier 3d> <nom Unreal> <fiche des caméras> <paquet>
 
 # (29/11/2026 au soir : les mêmes maquettes rentrées de nouveau avec leurs objets en FORME ENTIÈRE — parquet001n, parquet002f,
 # parquet004w ; avant : parquet001m, parquet002e, parquet004u, objets simplifiés par Unreal)
-filmer app-001 $B/app-001-v12-3d parquet001n verites/app-001/cameras-photos.json $B/app-001-v12/paquet "$VUES_001" "$@"
+# (29/11/2026, la forme des plis des rideaux : app-001 et app-004 refaits avec la nouvelle collection de rideaux — mêmes
+# logements, seuls les rideaux changent : app-001-plis-pa-3d / parquet001pa, app-004-plis-pa-3d / parquet004pa ; avant :
+# app-001-v12-3d / parquet001n, app-004-v18-3d / parquet004w)
+filmer app-001 $B/app-001-plis-pa-3d parquet001pa verites/app-001/cameras-photos.json $B/app-001-plis-pa/paquet "$VUES_001" "$@"
 filmer app-002 $B/app-002-v4-3d parquet002f verites/app-002/cameras-photos.json $B/app-002-v4/paquet "$VUES_002" "$@"
-filmer app-004 $B/app-004-v18-3d parquet004w ../atelya/lectures-photos/cotes-ouverts-3/app-004/cameras-photos-affinees.json $B/app-004-v18/paquet "$VUES_004" "$@"
+filmer app-004 $B/app-004-plis-pa-3d parquet004pa ../atelya/lectures-photos/cotes-ouverts-3/app-004/cameras-photos-affinees.json $B/app-004-plis-pa/paquet "$VUES_004" "$@"
 
 VUES=""
 for cas in app-001 app-002 app-004; do

@@ -1556,3 +1556,57 @@ Résumé et chiffres : CLAUDE.md § 5. Détails utiles à la reprise :
   après un import celui qui reste ouvert garde tout le logement. Relevés : `…\formes-entieres\tournage-2.log.memoire.csv` et
   `.ALERTE.txt` (trois alertes sous 2 Go, 17 h 31 à 17 h 40).
 - **Temps avec les formes entières** : app-001 200 à 230 s par vue, app-002 160 à 250 s (100 à 150 s sans).
+
+## RIDEAUX : LA FORME DES PLIS, ET LES OMBRES DANS LES CREUX (29/11/2026, soir)
+
+Résumé et chiffres : CLAUDE.md § 5. Détails utiles à la reprise :
+
+- **La collection n'est plus simulée par Blender, elle est CONSTRUITE par règle** (`outils/bibliotheque/fabriquer_rideaux.py`,
+  numpy seul ; `python outils\bibliotheque\fabriquer_rideaux.py <sortie> [sorte …]`, puis copier les `.npz` dans
+  `moteur/modeles/rideaux/`). Pourquoi : le premier essai de simulation avec des plis plus serrés s'est « envolé » (tissu à
+  1,08 m du mur, plis de ± 50 cm) ; une règle donne des plis réguliers, réglables, sans hasard. Réglages par sorte (`SORTES`) :
+  pas des plis (voilage 11 cm, rideaux 8,5 cm), ampleur du tissu, hauteur de la tête froncée (7 et 9 cm ; 0 pour le rideau
+  ramassé), forme du dos des plis (`creux`), dérive lente des plis en descendant, léger désordre. La tête : `PETITS_PLIS` = 3
+  petits plis par grand pli, fondus dans les grands sur 14 cm. Le tissu n'est jamais étiré (colonnes placées à part égale de
+  sa longueur sur chaque ligne) ; dans la tête et son fondu, 10 à 25 % du tissu est pris dans le froncement (la maille y est
+  plus courte que le tissu à plat : un tissage dessiné y paraîtrait un peu serré), sous la tête il a toute sa longueur à 4 %
+  près — mesuré par `tests/test_rideaux_collection.py`, qui a été mis aux mesures de la nouvelle collection. Ancienne collection (simulée, 19/11) gardée : `..\atelya\b2\rideaux\collection-2026-11-19\`.
+- **Dans la maquette** (`moteur/blender/tissus.py`) : `_dans_sa_boite` (la profondeur des plis remise à celle de sa sorte d'après
+  les centiles 1-99, arrondie au bord de la boîte : avant, UN point profond de la bande aplatissait tout le pan — les ramassés
+  et les voilages n'avaient que la moitié de leur profondeur) ; `EVENTAIL` (un pan ramassé est serré à 60 % de sa largeur à la
+  tringle et s'évase jusqu'à mi-hauteur) ; `reculer_derriere` (derrière un rideau épais le voilage se range côté mur : 45 % de
+  sa profondeur). Les boîtes des collisions ne changent pas.
+- **Forme mesurée sans Blender** (`pc/verification/mesurer_forme_des_plis.py`), avant → après : rideau tiré, pas 13 → 8,5-9 cm,
+  profondeur ~7 cm ; rideau ramassé, profondeur 5,2 → 7,2 cm, largeur à la tringle 0,47 → 0,28 m ; voilage, pas 7,5 → 11 cm,
+  profondeur 3,2 → 4,4 cm. Aperçu rapide : `pc/verification/apercu_plis.py`.
+- **Les ombres de contact** : le réglage d'Unreal `r.Lumen.ScreenProbeGather.ShortRangeAO`, coupé le 12/11/2026 (le relief
+  paraissait alors « déjà plus que Cycles ») ; essai par `--reglage ombres_contact=true`. Sans elles, la lumière du film
+  n'assombrit pas le fond d'un pli de quelques centimètres.
+- **Mesures par rideau** (force des plis ; photo | hier | forme seule | ancienne forme + ombres | forme + ombres) : app-001
+  photo 08 n2 : 7,0 | 2,4 | 3,5 | 4,3 | 7,7 ; n5 : 8,0 | 1,9 | 2,4 | 3,9 | 6,4 ; photo 10 n7 : 8,5 | 1,2 | 1,7 | 2,4 | 4,1 ;
+  app-004 photo 07 n6 : 6,3 | 1,5 | 3,1 | 3,7 | 8,5 ; photo 09 n3 : 6,8 | 2,4 | 3,7 | 5,4 | 7,9 ; photo 10 n4 : 6,8 | 1,6 | 1,8
+  | 4,3 | 5,3. Voilages d'app-001 (photo | hier | forme + ombres) : 3,8 | 0,9 | 0,8 ; 5,0 | 2,3 | 2,7 ; 9,2 | 3,0 | 3,2.
+  Mal cadrés (à ne pas compter) : app-001 photo 10 n4 (une armoire bouche la vue du film), app-004 photo 12 n2 et photo 13 n2
+  (le rectangle lu sur la photo ne tombe pas sur le rideau du film).
+- **Clarté des rideaux épais** (6 rideaux bien cadrés ; photos 56,2) : hier 50,8 ; forme seule 49,3 ; forme + ombres 44,8.
+  La couleur posée est celle VUE sur la photo, plis compris : avec de vrais plis ombrés par-dessus, le creux est compté deux
+  fois. Piste : régler la couleur du tissu pour que la MOYENNE du rideau du film soit celle de la photo.
+- **Piège** : un script `.sh` modifié pendant qu'un tournage détaché l'exécute est relu au milieu d'une ligne (bash lit le
+  fichier au fur et à mesure) : tout nouveau cas va dans un fichier à part (`film_voilage_de_biais.sh`).
+- **Outils** : `pc/verification/film_plis_rideaux.sh` (`ombres`, `apres <suffixe>`, `apres-ombres <suffixe>`, `juge`),
+  `planche_plis_rideaux.py` (photo | avant | après par rideau, moyennes rideaux épais / voilages). Durées : maquettes refaites +
+  import + 9 vues des deux logements : 33 min ; juge des 14 vues, deux fois : 70 min ; aucun plantage (20 Go libres au départ).
+- **Essai « le voilage plus dense vu de biais » : SANS EFFET, laissé éteint** (`preparer_cinematique.VOILAGE_DE_BIAIS`, réglage
+  `voilage_de_biais` ; la matière est bien acceptée par Unreal, ligne « ATELYA voilage de biais : posé » du journal) : trois
+  voilages d'app-001, force des plis 2,2 → 2,3 pour 6,0 sur les photos, images identiques à l'œil
+  (`…\plis-rideaux\planches-voilage-biais\plis-app-001.jpg`). Cause vue sur les images : derrière le voilage du film il n'y a
+  qu'une lueur blanche unie, aussi claire que le tissu ; un tissu blanc plus ou moins dense devant du blanc ne se voit pas. Sur
+  les photos les plis d'un voilage se lisent parce que le dehors, plus sombre et dessiné (menuiseries, immeubles), paraît à
+  travers le tissu entre deux plis. Le levier des voilages est donc ce qu'il y a DERRIÈRE (lueur trop claire : 94 pour 80, noté
+  à F2 ; menuiseries visibles à travers le tissu), pas le tissu.
+- **En mouvement** (`pc/verification/mouvement_plis_rideaux.sh`, ~25 min pour quatre plans de 144 images : 5 à 6 min par plan) :
+  mesure du tremblement = la « deuxième différence » d'une image à ses deux voisines, sur les seules surfaces UNIES (là, un
+  mouvement lisse ne change presque rien) : app-004 photo 09 : 0,60 → 0,59 ; app-001 photo 08 : 0,55 → 0,52 (hier → nouveaux
+  plis + ombres de contact). Sur le reste de l'image la mesure monte (6,8 → 8,9 ; 8,5 → 13,2) parce que les plis, plus
+  contrastés, défilent : elle ne sépare pas un tremblement d'un contraste. Les ombres de contact dessinent aussi les angles des
+  murs, le tour des portes et le pied des meubles (visible sur les quatre images de chaque plan).

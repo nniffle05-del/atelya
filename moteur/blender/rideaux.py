@@ -63,13 +63,16 @@ def materiau_rideaux(rgb):
     return m
 
 
-def pan_calcule(nom, x0, x1, y, z0, z1, sorte, materiau, parent, collection, derriere=None):
+def pan_calcule(nom, x0, x1, y, z0, z1, sorte, materiau, parent, collection, derriere=None, caches=()):
     """Un pan découpé dans la bande calculée de sa sorte (tissus.nappe) : de x0 à x1 le long du mur, à la distance y du mur,
     de z0 à z1. `derriere` : la nappe du voilage de la même fenêtre : le rideau ne passe jamais derrière elle
-    (tissus.passer_devant). Renvoie (objet, nappe) ; (None, None) si la collection manque."""
+    (tissus.passer_devant). `caches` (pour un voilage) : les (x0, x1) des rideaux épais qui pendent devant lui : là, il se
+    range du côté du mur (tissus.reculer_derriere). Renvoie (objet, nappe) ; (None, None) si la collection manque."""
     n = tissus.nappe(nom, x0, x1, y, z0, z1, sorte)
     if n is None:
         return None, None
+    if caches:
+        tissus.reculer_derriere(n, caches, y)
     if derriere is not None:
         tissus.passer_devant(n, derriere)
     import numpy as np
@@ -148,11 +151,12 @@ def tringle(nom, x0, x1, y, z, parent, collection, rayon=0.011, cotes=10, couleu
     return o
 
 
-def pan(nom, x0, x1, y, z0, z1, sorte, materiau, parent, collection, derriere=None):
+def pan(nom, x0, x1, y, z0, z1, sorte, materiau, parent, collection, derriere=None, caches=()):
     """Un pan de tissu de x0 à x1 (le long du mur), à la distance y du mur, de z0 à z1 : découpé dans la collection calculée
-    (pan_calcule) ; sans elle, l'ancienne surface ondulée. `derriere` : la nappe du voilage, que le pan ne traverse pas.
-    Renvoie la nappe calculée (None avec l'ancienne surface)."""
-    o, nappe = pan_calcule(nom, x0, x1, y, z0, z1, sorte, materiau, parent, collection, derriere)
+    (pan_calcule) ; sans elle, l'ancienne surface ondulée. `derriere` : la nappe du voilage, que le pan ne traverse pas ;
+    `caches` : pour un voilage, les rideaux épais qui pendent devant lui. Renvoie la nappe calculée (None avec l'ancienne
+    surface)."""
+    o, nappe = pan_calcule(nom, x0, x1, y, z0, z1, sorte, materiau, parent, collection, derriere, caches)
     if o is not None:
         return nappe
     pas, amp = PAS_PLIS[sorte], AMPLITUDE[sorte]
@@ -210,7 +214,8 @@ def poser_rideaux(scene, rideaux: list[dict]) -> int:
         voilage = None
         if r.get("voilage"):
             voilage = pan(f"Voilage_{r['id']}", -demi - 0.15, demi + 0.15, ecart_voilage, bas, haut, "voilage",
-                          materiau_voilage(r["voilage"]), racine, collection)
+                          materiau_voilage(r["voilage"]), racine, collection,
+                          caches=[tuple(sorted((p["cote"] * p["x0"], p["cote"] * p["x1"]))) for p in pans])
         if r.get("rideaux"):
             mat = materiau_rideaux(r["rideaux"])
             for p in pans:

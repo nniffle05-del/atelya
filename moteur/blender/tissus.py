@@ -7,6 +7,13 @@ Importé par rideaux.py (script lu par Blender) ; les tests l'importent comme mo
   16 cm, mais leurs plis (± 3 et ± 5 cm) se croisaient par endroits, de quelques millimètres : dans le film, des points clairs
   dans le rideau (vus sur les grands rideaux tirés des chambres d'app-001). Là où le voilage arrive à moins de JEU_TISSUS du
   rideau, le pli du rideau est repoussé vers la pièce, de ce qu'il faut seulement.
+- 29/11/2026, LA FORME DES PLIS (mesuré : dans le film les plis étaient 2,5 fois plus faibles que sur les photos, et la
+  maquette n'en gardait que la MOITIÉ de la profondeur calculée) :
+  · `_dans_sa_boite` : les plis prennent toute la profondeur de leur sorte. Avant, la bande était aplatie d'après son point
+    le plus profond (un seul pli de travers de 11 cm aplatissait tout le pan de moitié) ;
+  · `EVENTAIL` : un rideau ramassé sur le côté est serré à sa tringle et s'ouvre en descendant (il n'est plus un panneau droit) ;
+  · `reculer_derriere` : derrière un rideau, là où on ne le voit pas, le voilage se range du côté du mur : le rideau garde
+    ses creux au lieu de les perdre contre lui.
 """
 import zlib
 from pathlib import Path
@@ -18,6 +25,11 @@ COLLECTION = Path(__file__).resolve().parents[1] / "modeles" / "rideaux"
 # PLIS_VOILAGE, PLIS_RIDEAUX ; la bande calculée est plus profonde, on l'aplatit pour que rien ne touche le mur ni un meuble)
 BANDES = {"voilage": ("voilage", 0.03), "rideaux": ("rideau_ouvert", 0.05), "rideaux_tires": ("rideau", 0.05)}
 JEU_TISSUS = 0.012  # m : le rideau reste au moins à cette distance devant le voilage
+# un rideau ramassé sur le côté (« rideaux ») : (sa largeur à la tringle, en part de la largeur du pan ; la part de sa hauteur,
+# depuis le haut, où il atteint toute sa largeur). La largeur d'un pan, mesurée sur les photos, est sa plus grande largeur.
+EVENTAIL = {"rideaux": (0.6, 0.5)}
+GENOU = 0.85  # au-delà de cette part de la demi-profondeur permise, un pli trop profond est arrondi (jamais coupé net)
+RECUL_VOILAGE = 0.45  # derrière un rideau, le voilage ne garde que cette part de sa profondeur, du côté du mur
 _bandes = {}
 
 
@@ -34,6 +46,16 @@ def bande(sorte):
     return _bandes[nom]
 
 
+def _dans_sa_boite(profondeur, demi):
+    """Les plis d'un pan ramenés dans ± `demi` autour de leur milieu : mis à l'échelle d'après l'étendue de presque tous les
+    points (du 1er au 99e centième, jamais agrandis), les rares points qui dépassent encore arrondis sous `demi`."""
+    bas, haut = np.percentile(profondeur, 1), np.percentile(profondeur, 99)
+    genou = GENOU * demi
+    v = (profondeur - (bas + haut) / 2) * min(1.0, genou / max(float(haut - bas) / 2, 1e-6))
+    trop = np.abs(v) > genou
+    return np.where(trop, np.sign(v) * (genou + (demi - genou) * np.tanh((np.abs(v) - genou) / (demi - genou))), v)
+
+
 def nappe(nom, x0, x1, y, z0, z1, sorte):
     """Un pan découpé dans la bande calculée de sa sorte : de x0 à x1 le long du mur, à la distance y du mur, de z0 à z1.
     L'endroit de la bande dépend du nom du pan (toujours le même pour un même pan, différent d'une fenêtre à l'autre).
@@ -44,19 +66,37 @@ def nappe(nom, x0, x1, y, z0, z1, sorte):
     points, tissu, hauteur = b
     tringle = points[0, :, 0]
     largeur, dispo = x1 - x0, float(tringle.max() - tringle.min())
-    echelle = max(1.0, largeur / (dispo - 0.02))  # un pan plus large que la bande : étiré (jamais vu : bande de 4 m)
+    echelle = max(1.0, largeur / (dispo - 0.02))  # un pan plus large que la bande : étiré (jamais vu : bande de 3 m et plus)
     besoin = largeur / echelle
     depart = float(tringle.min()) + (zlib.crc32(nom.encode("utf-8")) % 1000) / 1000.0 * max(0.0, dispo - besoin)
     cols = np.nonzero((tringle >= depart) & (tringle <= depart + besoin))[0]
     if len(cols) < 4:
         return None
     p = points[:, cols[0]:cols[-1] + 1, :]
-    demi = BANDES[sorte][1]
-    profondeur = max(float(np.abs(p[..., 1] - np.median(p[..., 1])).max()), 1e-6)
-    return {"x": x0 + (p[..., 0] - depart) * echelle,
-            "y": y + (p[..., 1] - np.median(p[..., 1])) * min(1.0, demi / profondeur),
+    x = x0 + (p[..., 0] - depart) * echelle
+    if sorte in EVENTAIL:  # ramassé : serré à la tringle, il s'ouvre en descendant, autour de son milieu
+        en_haut, portee = EVENTAIL[sorte]
+        t = np.clip((hauteur - p[..., 2]) / (portee * hauteur), 0.0, 1.0)
+        x = (x0 + x1) / 2 + (x - (x0 + x1) / 2) * (en_haut + (1.0 - en_haut) * t * t * (3 - 2 * t))
+    return {"x": x.astype("float32"),
+            "y": (y + _dans_sa_boite(p[..., 1], BANDES[sorte][1])).astype("float32"),
             "z": z0 + p[..., 2] * ((z1 - z0) / hauteur),
             "u": (tissu[cols[0]:cols[-1] + 1] - tissu[cols[0]]) * echelle}
+
+
+def reculer_derriere(voilage, pans, y, bord=0.05):
+    """Le voilage rangé du côté du mur derrière les rideaux. `pans` : les (x0, x1) des pans de rideaux épais de la même
+    fenêtre, `y` : la distance du voilage au mur. Là où un pan le cache (à `bord` près de ses bords, en fondu), le voilage ne
+    garde que RECUL_VOILAGE de sa profondeur, du côté du mur. Change `voilage["y"]` sur place ; renvoie le nombre de points
+    rangés."""
+    demi = BANDES["voilage"][1]
+    cache = np.zeros(voilage["x"].shape, dtype="float64")
+    for x0, x1 in pans:
+        t = np.clip(np.minimum(voilage["x"] - x0, x1 - voilage["x"]) / bord, 0.0, 1.0)
+        cache = np.maximum(cache, t * t * (3 - 2 * t))
+    mur = y - demi
+    voilage["y"] = (mur + (voilage["y"] - mur) * (1.0 - (1.0 - RECUL_VOILAGE) * cache)).astype(voilage["y"].dtype)
+    return int((cache > 0).sum())
 
 
 def _le_plus_loin_du_mur(derriere, x, z, autour=0.015):

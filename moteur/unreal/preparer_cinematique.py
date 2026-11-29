@@ -855,6 +855,14 @@ def verre_clair(racine, actif=True):
 # enlevé la fenêtre »). Ici : un tissu clair TRANSLUCIDE (on devine le dehors à travers) qui ne fait pas d'ombre (le jour entre).
 VOILAGE_COULEUR = (0.80, 0.80, 0.78)
 VOILAGE_OPACITE = 0.45
+# LE VOILAGE VU DE BIAIS (29/11/2026, ESSAI : éteint par défaut, réglage « voilage_de_biais »). Mesuré photo contre film
+# (pc/verification/planche_plis_rideaux.py) : les plis des voilages restent plats dans le film (2 pour 6 sur les photos), même
+# avec la bonne forme. Sur les photos, un voilage se lit par sa DENSITÉ : là où le tissu est vu de face on voit à travers, là où
+# il est vu de biais (le flanc d'un pli) le regard traverse plus de fils et le tissu paraît plus dense. Dans le film son
+# opacité était la même partout. Ici : la part de jour qui traverse (1 − opacité) est élevée à la puissance 1 / cosinus de
+# l'angle entre le regard et le tissu (la loi d'une trame régulière), le cosinus borné à VOILAGE_BIAIS_MIN.
+VOILAGE_DE_BIAIS = False
+VOILAGE_BIAIS_MIN = 0.2
 
 
 VELOUTE_MAX = 0.04  # part de « velouté » (reflet rasant blanc des tissus) gardée dans le film
@@ -883,10 +891,37 @@ def adoucir_le_veloute(racine):
     return n
 
 
-def voilages(racine, opacite=None):
+def voilages(racine, opacite=None, de_biais=None):
     """Pose le tissu translucide sur tous les voilages de la maquette (matières importées « Voilage… »). Renvoie leur nombre.
-    `opacite` : pour un essai (réglage « voilage_opacite ») ; None = VOILAGE_OPACITE."""
-    m = _materiau_simple(racine, "M_Voilage", VOILAGE_COULEUR, 0.9, VOILAGE_OPACITE if opacite is None else float(opacite))
+    `opacite` : pour un essai (réglage « voilage_opacite ») ; None = VOILAGE_OPACITE. `de_biais` (réglage
+    « voilage_de_biais ») : le tissu paraît plus dense là où il est vu de biais ; None = VOILAGE_DE_BIAIS."""
+    opacite = VOILAGE_OPACITE if opacite is None else float(opacite)
+    m = _materiau_simple(racine, "M_Voilage", VOILAGE_COULEUR, 0.9, opacite)
+    if VOILAGE_DE_BIAIS if de_biais is None else bool(de_biais):
+        lib = unreal.MaterialEditingLibrary
+        normale = lib.create_material_expression(m, unreal.MaterialExpressionVertexNormalWS, -1100, 450)
+        regard = lib.create_material_expression(m, unreal.MaterialExpressionCameraVectorWS, -1100, 600)
+        cosinus = lib.create_material_expression(m, unreal.MaterialExpressionDotProduct, -900, 500)
+        lib.connect_material_expressions(normale, "", cosinus, "A")
+        lib.connect_material_expressions(regard, "", cosinus, "B")
+        absolu = lib.create_material_expression(m, unreal.MaterialExpressionAbs, -750, 500)
+        lib.connect_material_expressions(cosinus, "", absolu, "")
+        borne = lib.create_material_expression(m, unreal.MaterialExpressionMax, -600, 500)
+        lib.connect_material_expressions(absolu, "", borne, "A")
+        borne.set_editor_property("const_b", VOILAGE_BIAIS_MIN)
+        epaisseur = lib.create_material_expression(m, unreal.MaterialExpressionDivide, -450, 500)  # 1 / cosinus
+        epaisseur.set_editor_property("const_a", 1.0)
+        lib.connect_material_expressions(borne, "", epaisseur, "B")
+        jour = lib.create_material_expression(m, unreal.MaterialExpressionConstant, -450, 400)  # ce qui traverse, vu de face
+        jour.set_editor_property("r", 1.0 - opacite)
+        traverse = lib.create_material_expression(m, unreal.MaterialExpressionPower, -300, 450)
+        lib.connect_material_expressions(jour, "", traverse, "Base")
+        lib.connect_material_expressions(epaisseur, "", traverse, "Exp")
+        dense = lib.create_material_expression(m, unreal.MaterialExpressionOneMinus, -150, 450)
+        lib.connect_material_expressions(traverse, "", dense, "")
+        if not lib.connect_material_property(dense, "", unreal.MaterialProperty.MP_OPACITY):
+            unreal.log_warning("ATELYA voilage de biais : l'opacité n'a pas pu être branchée, voilage laissé uni")
+        unreal.log("ATELYA voilage de biais : posé")
     # le voilage s'inscrit dans le marquage (il est translucide : sans cela le mur derrière lui, vu à travers le tissu clair,
     # comptait comme un mur et le photographe assombrissait tout le film ; essai du 19/11/2026 : murs −0,3 cran)
     # (nom de la propriété dans Unreal 5.8 : « allow_translucent_custom_depth_writes » ; « allow_custom_depth_writes »
@@ -1252,7 +1287,7 @@ def main():
     portes = ouvrir_portes(reglage.get("portes_ouvertes") or [])
     blancs = marquer_blancs(fiche)
     nb_veloutes = adoucir_le_veloute(racine)
-    nb_voilages = voilages(racine, reglage.get("voilage_opacite"))  # APRÈS le marquage des murs (qui remet à zéro celui de tous les autres objets)
+    nb_voilages = voilages(racine, reglage.get("voilage_opacite"), reglage.get("voilage_de_biais"))  # APRÈS le marquage des murs (qui remet à zéro celui de tous les autres objets)
     nb_rideaux_jour = rideaux_au_jour(racine, float(reglage.get("rideaux_jour", RIDEAUX_JOUR)))
     if nb_rideaux_jour:
         unreal.log(f"ATELYA rideaux au jour : {nb_rideaux_jour} pan(s)")
