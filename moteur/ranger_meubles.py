@@ -109,6 +109,64 @@ def accroche(m: dict) -> bool:
     return float(m.get("altitude") or 0.0) >= ACCROCHE_M
 
 
+# ------------------------------------------------------------------ ce qui se pose SUR un meuble (29/11/2026)
+# Une « lampe à poser » vue sur une table de chevet était traitée comme un meuble au sol : elle « traversait » le chevet, elle
+# était donc poussée par terre à côté de lui (une lampe de 50 cm debout sur le parquet), ou retirée faute de place (app-004).
+# Elle se pose maintenant SUR le meuble près duquel les photos la voient, et le suit quand il bouge.
+A_POSER = ("lampe",)
+PORTE_UN_OBJET = ("table", "rangement")  # groupes de meubles sur lesquels on pose une lampe (chevet, commode, bureau, buffet…)
+POSE_PRES = 0.30  # m : la lampe va sur le meuble dont le bord est à 30 cm au plus (la place d'un petit objet est juste à 30 cm près)
+POSE_HAUT_MAX = 1.25  # m : on ne pose pas une lampe sur une armoire
+POSE_MIN = 0.15  # m : le pied d'une lampe ne rétrécit pas en dessous
+
+
+def pose(m: dict) -> bool:
+    """Cet objet est-il posé sur un meuble (et non par terre) ?"""
+    return m["categorie"] in A_POSER and float(m.get("altitude") or 0.0) >= 0.3
+
+
+def _dans_le_repere(point, h: dict) -> tuple[float, float]:
+    """Le point dans le repère du meuble `h` : (le long de sa largeur, le long de sa profondeur), depuis son milieu."""
+    a = math.radians(float(h.get("face", 0.0)))
+    d = np.asarray(point, float) - np.asarray(h["position"], float)
+    return float(d @ np.array([-math.sin(a), math.cos(a)])), float(d @ np.array([math.cos(a), math.sin(a)]))
+
+
+def peut_porter(h: dict) -> bool:
+    return (groupe_de(h["categorie"]) in PORTE_UN_OBJET and float(h.get("altitude") or 0.0) < 0.05
+            and 0.3 <= float(h["dimensions"][2]) <= POSE_HAUT_MAX)
+
+
+def porteur_proche(objet: dict, candidats: list[dict]) -> dict | None:
+    """Le meuble sur lequel poser `objet` : celui de sa pièce dont le dessus est le plus près de lui (30 cm au plus)."""
+    mieux = None
+    for h in candidats:
+        if h is objet or not peut_porter(h):
+            continue
+        if objet.get("piece") and h.get("piece") and objet["piece"] != h["piece"]:
+            continue
+        x, y = _dans_le_repere(objet["position"], h)
+        d = math.hypot(max(abs(x) - float(h["dimensions"][0]) / 2, 0.0), max(abs(y) - float(h["dimensions"][1]) / 2, 0.0))
+        if d <= POSE_PRES and (mieux is None or d < mieux[0]):
+            mieux = (d, h)
+    return None if mieux is None else mieux[1]
+
+
+def poser_dessus(objet: dict, h: dict) -> dict:
+    """`objet` posé sur le dessus du meuble `h`, au plus près de sa place, sans dépasser du plateau (un pied plus large que le
+    plateau est ramené à sa taille, jamais sous 15 cm)."""
+    L, P, H = (float(v) for v in h["dimensions"])
+    l = max(min(float(objet["dimensions"][0]), L), min(POSE_MIN, L))
+    p = max(min(float(objet["dimensions"][1]), P), min(POSE_MIN, P))
+    x, y = _dans_le_repere(objet["position"], h)
+    x, y = float(np.clip(x, -(L - l) / 2, (L - l) / 2)), float(np.clip(y, -(P - p) / 2, (P - p) / 2))
+    a = math.radians(float(h.get("face", 0.0)))
+    c = np.asarray(h["position"], float) + x * np.array([-math.sin(a), math.cos(a)]) + y * np.array([math.cos(a), math.sin(a)])
+    return {**objet, "position": [round(float(c[0]), 3), round(float(c[1]), 3)],
+            "dimensions": [round(l, 2), round(p, 2), objet["dimensions"][2]], "altitude": round(H, 3),
+            "piece": h.get("piece", objet.get("piece"))}
+
+
 def _fixe(m: dict) -> bool:
     """Un meuble relevé ou placé par quelqu'un : on n'y touche pas."""
     return m.get("statut") != "estime" or "repérage" not in str(m.get("source", ""))
@@ -145,7 +203,7 @@ def ranger(meubles: list[dict], logement: dict, journal=None) -> tuple[list[dict
         """Le meuble gardé que `m` recouvre le plus (au-delà de ce qui est permis), et de combien."""
         pire = None
         for j, k in gardes.items():
-            if j == sauf or groupe_de(k["categorie"]) in A_PLAT or accroche(k):
+            if j == sauf or groupe_de(k["categorie"]) in A_PLAT or accroche(k) or pose(k):
                 continue
             r = recouvrement(m, k)
             permis = SOUS_LA_TABLE if {groupe_de(m["categorie"]), groupe_de(k["categorie"])} == {"chaise", "table"} else TOUCHE
@@ -161,9 +219,21 @@ def ranger(meubles: list[dict], logement: dict, journal=None) -> tuple[list[dict
     for i in ordre:
         m = dict(meubles[i])
         g_m = groupe_de(m["categorie"])
-        if _fixe(m) or g_m in A_PLAT or accroche(m):
+        if _fixe(m) or g_m in A_PLAT or accroche(m) or pose(m):
             gardes[i] = m
             continue
+        if m["categorie"] in A_POSER:  # une lampe à poser va SUR le meuble près duquel elle est vue, pas par terre
+            h = porteur_proche(m, list(gardes.values()))
+            if h is not None:
+                dessus = poser_dessus(m, h)
+                jumelle = next((k for k in gardes.values() if pose(k) and k["categorie"] == m["categorie"]
+                                and recouvrement(dessus, k) > TOUCHE), None)
+                if jumelle is not None:
+                    note(m, "retiré", f"le même meuble que {jumelle['id']}, vu deux fois")
+                    continue
+                note(m, "posé sur son meuble", f"sur {h['categorie']} {h['id']}")
+                gardes[i] = dessus
+                continue
         piece = pieces.get(m.get("piece"))
         bien_place = lambda e: part_dans_la_piece(e, piece) >= DANS_LA_PIECE and gene(e) is None
         if piece is not None and part_dans_la_piece(m, piece) < DANS_LA_PIECE:  # règle 2 : il dépasse dans un mur

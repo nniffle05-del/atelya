@@ -48,6 +48,10 @@ EPS_Z = 0.01  # m : … ni deux objets dont les hauteurs se recouvrent de moins 
 JEU = 0.01  # m laissé entre deux objets qu'on vient de séparer
 JEU_MUR = 0.02  # m entre un meuble posé au sol et un mur (la plinthe fait 1,5 cm)
 GLISSE_MAX = 0.8  # m : déplacement maximal d'un objet pour le dégager
+# (29/11/2026) quand il manque quelques centimètres à un meuble, pris entre un mur et UN voisin posé par Atelya, le voisin se
+# décale d'autant s'il a la place (un lit posé 5 cm trop près du mur laissait 38 cm à un chevet de 40 : le chevet était rétréci,
+# ou retiré selon le centimètre — app-004). La place d'un meuble est juste à 30 cm près : 12 cm de plus ne la faussent pas.
+POUSSE_MAX = 0.12
 PRES_M = 0.25  # m : avant de chercher plus loin, on essaie de rester à moins de 25 cm (quitte à perdre 10 % de largeur)
 PAS = 0.05
 MINCE_M = 0.13  # un objet accroché d'au plus 13 cm d'épaisseur est « mince »
@@ -147,14 +151,19 @@ def porteurs(meubles: list[dict]) -> dict[int, dict]:
     """Pour chaque encastré (évier, plaque, vasque, four) : le meuble qui le porte ({id() de l'encastré: meuble porteur}).
     Sur le plan : son milieu est dans l'emprise du meuble et son bas est au niveau du dessus ; sur la façade (four) : son
     milieu est à moins de 12 cm devant le meuble."""
+    from moteur.ranger_meubles import peut_porter, pose
+
     sortie = {}
     for e in meubles:
-        if famille(e) != "encastre":
+        posee = pose(e)  # (29/11/2026) une lampe posée sur un chevet, une commode… : portée par lui, elle le suit
+        if famille(e) != "encastre" and not posee:
             continue
         z0, _ = hauteurs(e)
         mieux = None
         for h in meubles:
-            if h is e or h["categorie"] not in PORTEURS or famille(h) != "sol":
+            if h is e or famille(h) != "sol" or pose(h):
+                continue
+            if (not peut_porter(h)) if posee else (h["categorie"] not in PORTEURS):
                 continue
             a = math.radians(float(h.get("face", 0.0)))
             d = np.asarray(e["position"], float) - np.asarray(h["position"], float)
@@ -376,7 +385,7 @@ def reparer(logement: dict, journal=None) -> tuple[dict, list[dict]]:
     (actions : « déplacé », « remonté », « raccourci », « rétréci », « tourné », « retiré », « rideau écarté », « rideau
     raccourci », « rideau retiré », « signalé »). Le logement reçu n'est pas modifié."""
     from moteur import equipements as eq
-    from moteur.ranger_meubles import RANG, RETRECIT, groupe_de
+    from moteur.ranger_meubles import A_POSER, RANG, RETRECIT, groupe_de, pose, poser_dessus, porteur_proche
     from moteur.sol_a_plat import piece_de
 
     lg = {**logement, "meubles": [dict(m) for m in logement.get("meubles", [])],
@@ -392,6 +401,12 @@ def reparer(logement: dict, journal=None) -> tuple[dict, list[dict]]:
         if journal and not silencieux:
             journal(f"  collisions : {m['categorie']} {m['id']} {action} ({raison})")
 
+    for m in meubles:  # une lampe à poser restée par terre (son meuble est arrivé après elle) : posée dessus
+        if mobile(m) and m["categorie"] in A_POSER and float(m.get("altitude") or 0.0) < 0.05:
+            h = porteur_proche(m, meubles)
+            if h is not None:
+                m.update({k: v for k, v in poser_dessus(m, h).items() if k in ("position", "dimensions", "altitude", "piece")})
+                note(m, "posé sur son meuble", f"sur {h['categorie']} {h['id']}")
     murs = murs_solides(lg)
     liens = porteurs(meubles)
     portes: dict[int, list[dict]] = {}
@@ -477,7 +492,56 @@ def reparer(logement: dict, journal=None) -> tuple[dict, list[dict]]:
             remettre(base)
             return False
 
-        seul = len(groupe(m)) == 1
+        def pousser_le_voisin() -> bool:
+            """L'objet prend sa place comme si son seul voisin gênant n'était pas là, et ce voisin se décale de ce qu'il faut
+            (POUSSE_MAX au plus), s'il ne touche alors plus rien. Jamais un objet placé par quelqu'un, ni une table et ses chaises."""
+            remettre(origine)
+            objets, rideau = set(), False
+            for _ in range(6):  # qui le gêne ? (sorti d'un mur, il bute sur son voisin : on suit les poussées)
+                tous = heurts_du_groupe(m, jeu_mur)
+                if not tous:
+                    break
+                objets |= {h[3] for h in tous if h[2] == "objet"}
+                rideau = rideau or any(h[2] == "rideau" for h in tous)
+                prof, direction, _, _ = max(tous, key=lambda x: x[0])
+                _deplacer(groupe(m), direction * (prof + JEU))
+            remettre(origine)
+            if len(objets) != 1 or rideau:
+                return False
+            voisin = next((o for o in poses if o["id"] in objets), None)
+            if (voisin is None or not mobile(voisin) or fam[id(voisin)] != "sol" or id(voisin) in liens
+                    or any(t is voisin for t in table_de.values()) or id(voisin) in table_de):
+                return False
+            du_voisin = groupe(voisin)
+            depart_voisin = [dict(x) for x in du_voisin]
+            avant_essai = list(poses)
+            poses[:] = [o for o in poses if not any(o is x for x in du_voisin)]
+            reussi = False
+            try:
+                if chercher(PRES_M):  # la place de l'objet sans ce voisin (contre son mur, hors des autres)
+                    for _ in range(4):
+                        p = penetration(rect_du_meuble(voisin), rect_du_meuble(m))
+                        if p is None or p[0] <= EPS:
+                            break
+                        _deplacer(du_voisin, p[1] * (p[0] + JEU))
+                    ecart = math.dist(depart_voisin[0]["position"], voisin["position"])
+                    poses.extend(x for x in groupe(m) if fam[id(x)] != "plat")
+                    piece_v = piece_de(depart_voisin[0]["position"], pieces)
+                    reussi = (1e-6 < ecart <= POUSSE_MAX and dans_sa_piece(voisin, piece_v)
+                              and not heurts_du_groupe(voisin, JEU_MUR))
+            finally:
+                poses[:] = avant_essai  # (le voisin y est, déplacé ou non ; l'objet sera installé par l'appelant)
+                if reussi:
+                    note(voisin, "déplacé", f"{math.dist(depart_voisin[0]['position'], voisin['position']) * 100:.0f} cm, "
+                                           f"pour faire place à {m['categorie']} {m['id']}")
+                else:
+                    for x, o in zip(du_voisin, depart_voisin):
+                        x.update(position=list(o["position"]))
+                    remettre(origine)
+            return reussi
+
+        poses_dessus = [e for e in portes.get(id(m), []) if pose(e)]  # (une lampe : elle suit son meuble, même rétréci)
+        seul = len(groupe(m)) == 1 + len(poses_dessus)
         petit = seul and groupe_de(m["categorie"]) in RETRECIT
         leger = groupe_de(m["categorie"]) in LEGERS or m["categorie"] in LEGERS
         essais = [(1.0, 0.0, PRES_M)]
@@ -490,7 +554,9 @@ def reparer(logement: dict, journal=None) -> tuple[dict, list[dict]]:
             essais += [(0.65, 0.0, GLISSE_MAX), (0.5, 0.0, GLISSE_MAX)]
         if leger:
             essais += [(1.0, 0.0, GLISSE_LEGER)]
-        for part, tour, portee in essais:
+        for rang_essai, (part, tour, portee) in enumerate(essais):
+            if rang_essai == 1 and pousser_le_voisin():  # (avant de rétrécir, tourner ou partir loin)
+                return True
             remettre(origine)
             if tour:
                 m["face"] = round(float(origine[0].get("face", 0.0)) + tour, 1)
@@ -500,6 +566,9 @@ def reparer(logement: dict, journal=None) -> tuple[dict, list[dict]]:
                 m["dimensions"] = [round(min(l0, max(l0 * part, 0.35)), 2),
                                    round(min(p0, max(p0 * part, 0.3)), 2) if petit and part < 0.8 else origine[0]["dimensions"][1],
                                    origine[0]["dimensions"][2]]
+            if tour or part < 1.0:
+                for e in poses_dessus:  # ce qui est posé dessus reste sur le plateau
+                    e.update({k: v for k, v in poser_dessus(e, m).items() if k in ("position", "dimensions", "altitude")})
             base = [dict(x) for x in groupe(m)]
             if chercher(portee):
                 if tour:
@@ -531,6 +600,9 @@ def reparer(logement: dict, journal=None) -> tuple[dict, list[dict]]:
             ecart = math.dist(avant, m["position"])
             if ecart > 1e-6:
                 note(m, "déplacé", f"{ecart * 100:.0f} cm, pour ne rien toucher", silencieux=ecart < 0.03)
+            for e in portes.get(id(m), []):  # ce qui est posé dessus reste sur le plateau (le meuble a pu rétrécir)
+                if pose(e):
+                    e.update({k: v for k, v in poser_dessus(e, m).items() if k in ("position", "dimensions", "altitude")})
             installer(m)
 
     # ---- accroché au mur : recollé à la face de son mur, glissé le long d'elle, remonté au-dessus d'un meuble

@@ -1504,3 +1504,20 @@ défaut, anciens logements rangés à part). Résumé et chiffres : CLAUDE.md §
   tests ne se lance toujours pas pendant un tournage.
 - **Le film entier d'app-004 à jour** : note du vol 88/100 mais 13,6 s pour 2,9 m, « pièce vue trop vite : sejour_1 0,0 s » ;
   six images : `..\atelya\b2\lumiere-film\accelerer\film-entier-app-004-six-images.jpg`.
+
+## « LA TABLE DE CHEVET PERDUE POUR 1,7 CM » (29/11/2026)
+
+Résumé et chiffres : CLAUDE.md § 5. Détails utiles à la reprise :
+
+- **Le cas** : chambre d'app-004 (4,38 … 8,32 m en x), lit de 1,60 m posé à x = 7,135 (5 photos) : 38,5 cm entre lui et le mur
+  est, 30 cm de libre entre lui et le chevet de gauche. Le chevet de droite (0,40 m, vu une fois à 2 m) arrivait dans le mur ;
+  selon le centimètre, il sortait rétréci à 0,36 m (boucle courte) ou retiré (chaîne entière), et sa lampe retirée ou par terre.
+- **Outils** : boucle courte `pc/verification/mesurer_place_taille.py ..\atelya\lectures-photos\mur-du-dos\juge4 <sortie>`
+  (10 s par logement ; `trace.txt` dit ce que le rangement a fait de chaque meuble) ; banc officiel
+  `essai_lecture_photos.py <sortie> --cas app-001 app-002 app-004 --versions a c` (11 min) ; planche Blender
+  `planches_avant_apres.py <avant> <après> <sortie> app-004:photo-09,photo-10,photo-12,photo-13` (5 min).
+- **Pièges rencontrés** : à sa place d'origine le chevet ne touchait QUE les murs (le rangement l'avait déjà écarté du lit) :
+  le voisin gênant ne se découvre qu'en suivant les poussées hors du mur ; un meuble qui porte une lampe doit pouvoir rétrécir
+  (sinon, devenu « groupe », il était retiré au lieu d'être rétréci : pire qu'avant).
+- **Non traité** : le lit n'est pas CENTRÉ entre ses chevets (il n'a bougé que de ce qu'il fallait) ; les objets posés autres que
+  les lampes ; le meuble bas de cuisine de l'entrée d'app-004 ; la suspension en trop d'app-001.
