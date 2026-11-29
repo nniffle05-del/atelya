@@ -10,6 +10,8 @@
 # SANS_DECOR=1 : comme avant le 18/11/2026 (pour comparer aux anciens essais).
 # Sorties : ..\atelya\b2\lumiere-film\<essai>\app-00x\ (vues) et ..\atelya\b2\lumiere-film\<essai>\juge\ (chiffres, planches).
 # Éditeur Unreal FERMÉ. S'arrête au premier plantage.
+# ATELYA_SEANCE=1 (29/11/2026) : Unreal ouvert UNE fois par logement au lieu d'être relancé pour chaque préparation et chaque
+# rendu (outils/unreal/seance_unreal.py) : mêmes images, environ une vue par minute.
 set -u
 cd "$(dirname "$0")/../.."
 PY=../atelya/.venv/Scripts/python.exe
@@ -46,7 +48,9 @@ filmer() {  # <logement> <dossier 3d> <nom Unreal> <fiche des caméras> <paquet>
   # « ferronnerie »)
   # (puis le 24/11/2026 : la place des appareils des photos, appareils affinés dans l'image ; app-004 refait avec ses
   # nouveaux appareils : maquette app-004-v13-3d / parquet004o, logement et fiche « place-appareils »)
-  [ "$cas" = app-004 ] && log=../atelya/lectures-photos/sol-des-photos/app-004/logement-meuble.json
+  # (puis le 29/11/2026, « accélérer le film » : app-004 À JOUR — pièces ouvertes, cuisine réparée, une seule suspension au
+  # séjour — rentré dans Unreal par la séance : maquette app-004-v18-3d / parquet004u, logement et fiche « cotes-ouverts-3 »)
+  [ "$cas" = app-004 ] && log=../atelya/lectures-photos/cotes-ouverts-3/app-004/logement-meuble.json
   [ "$cas" = app-002 ] && log=../atelya/lectures-photos/sol-des-photos/app-002/logement-meuble.json
   local decor="--logement $log"
   [ -n "${SANS_DECOR-}" ] && decor=""
@@ -57,7 +61,7 @@ filmer() {  # <logement> <dossier 3d> <nom Unreal> <fiche des caméras> <paquet>
 
 filmer app-001 $B/app-001-v12-3d parquet001m verites/app-001/cameras-photos.json $B/app-001-v12/paquet "$VUES_001" "$@"
 filmer app-002 $B/app-002-v4-3d parquet002e verites/app-002/cameras-photos.json $B/app-002-v4/paquet "$VUES_002" "$@"
-filmer app-004 $B/app-004-v14-3d parquet004p ../atelya/lectures-photos/place-appareils/app-004/cameras-photos-affinees.json $B/app-004-v14/paquet "$VUES_004" "$@"
+filmer app-004 $B/app-004-v18-3d parquet004u ../atelya/lectures-photos/cotes-ouverts-3/app-004/cameras-photos-affinees.json $B/app-004-v18/paquet "$VUES_004" "$@"
 
 VUES=""
 for cas in app-001 app-002 app-004; do

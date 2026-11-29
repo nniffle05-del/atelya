@@ -28,6 +28,8 @@ import numpy as np
 
 RACINE_CODE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(RACINE_CODE))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import seance_unreal  # noqa: E402
 from moteur import photographe  # noqa: E402
 
 STUDIO = Path(r"D:\Atelya-Unreal")
@@ -55,6 +57,14 @@ def _python_unreal(script: Path, *arguments: str) -> None:
     copie = PROJET.parent / "Scripts" / script.name
     copie.parent.mkdir(exist_ok=True)
     shutil.copy2(script, copie)
+    if seance_unreal.active():  # UNE séance d'Unreal pour tout le tournage (28/11/2026) : le même script, sans redémarrage
+        r = seance_unreal.script(copie, *arguments)
+        for l in r["lignes"]:
+            if "ATELYA" in l:
+                print("   ", l[:300])
+        if not r["ok"]:
+            sys.exit(f"PLANTÉ : {script.name} (séance d'Unreal)\n" + r["erreur"][-1500:])
+        return
     if editeur_ouvert():
         r = subprocess.run([str(NODE), str(EDITEUR_PYTHON), str(copie), *arguments], capture_output=True, text=True,
                            encoding="utf-8", errors="replace")
@@ -76,6 +86,11 @@ def rendre(nom: str, reglage: str = "Rendu") -> float:
     """Rendu Movie Render Queue de la séquence avec le réglage « Rendu » (le film) ou « Essai » ; renvoie la durée en s."""
     racine = f"/Game/Logements/{nom}"
     debut = time.time()
+    if seance_unreal.active():  # dans la séance : le même plan, le même réglage, sans relancer Unreal
+        reponse = seance_unreal.rendre(nom, reglage)
+        if not reponse["ok"]:
+            sys.exit(f"PLANTÉ : rendu Unreal {reglage} (séance d'Unreal) : {reponse['erreur'][-1500:]} ; journal {seance_unreal.JOURNAL_UE}")
+        return time.time() - debut
     r = subprocess.run([str(MOTEUR_UE / "UnrealEditor.exe"), str(PROJET), f"{racine}/Carte", "-game",
                         f"-LevelSequence={racine}/Plan", f"-MoviePipelineConfig={racine}/{reglage}", "-windowed",
                         "-resx=1280", "-resy=720", "-RenderOffscreen", "-NoSplash", "-NoLoadingScreen", "-unattended",
@@ -253,18 +268,25 @@ def main() -> None:
         choisies = [x for x in ambiances if x.get("id") in voulus or x.get("nom") in voulus]
     if not choisies:
         sys.exit(f"PLANTÉ : aucun éclairage reconnu ({a.eclairages or 'celui du trajet'})")
-    if not a.sans_import:
-        print("1. Import de la maquette dans Unreal")
-        _python_unreal(SCRIPTS_UE / "importer_maquette.py", paquet.as_posix(), a.nom)
-    essais_de_reglage = json.loads(a.reglage_fichier.read_text(encoding="utf-8")) if a.reglage_fichier else {}
-    for r in a.reglage:
-        cle, valeur = r.split("=", 1)
-        try:
-            essais_de_reglage[cle] = json.loads(valeur)
-        except json.JSONDecodeError:
-            essais_de_reglage[cle] = valeur
-    bilans = [un_eclairage(paquet, a.nom, trajet, x, a.moteur, a.echantillons, a.intensite_max, a.exposition_fixe, a.force_ciel,
-                           a.suffixe, a.temporel, essais_de_reglage=essais_de_reglage) for x in choisies]
+    # ATELYA_SEANCE=1 : Unreal ouvert UNE fois pour l'import, les préparations et les rendus (outils/unreal/seance_unreal.py) ;
+    # si l'appelant (vues_photos_unreal.py) a déjà ouvert la séance, elle sert telle quelle et c'est lui qui la referme
+    seance_a_moi = seance_unreal.ouvrir_si_demandee()
+    try:
+        if not a.sans_import:
+            print("1. Import de la maquette dans Unreal")
+            _python_unreal(SCRIPTS_UE / "importer_maquette.py", paquet.as_posix(), a.nom)
+        essais_de_reglage = json.loads(a.reglage_fichier.read_text(encoding="utf-8")) if a.reglage_fichier else {}
+        for r in a.reglage:
+            cle, valeur = r.split("=", 1)
+            try:
+                essais_de_reglage[cle] = json.loads(valeur)
+            except json.JSONDecodeError:
+                essais_de_reglage[cle] = valeur
+        bilans = [un_eclairage(paquet, a.nom, trajet, x, a.moteur, a.echantillons, a.intensite_max, a.exposition_fixe, a.force_ciel,
+                               a.suffixe, a.temporel, essais_de_reglage=essais_de_reglage) for x in choisies]
+    finally:
+        if seance_a_moi:
+            seance_unreal.fermer()
     (STUDIO / "Paquets" / "rendus" / a.nom / "bilan.json").write_text(json.dumps(bilans, indent=1, ensure_ascii=False),
                                                                       encoding="utf-8")
 

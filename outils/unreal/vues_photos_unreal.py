@@ -36,6 +36,9 @@ if hasattr(sys.stdout, "reconfigure"):
 
 from moteur.cadre_film import cadre_du_film  # noqa: E402  (module léger : pas de PyTorch dans ce script, il vit tout le tournage)
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import seance_unreal  # noqa: E402  (ATELYA_SEANCE=1 : Unreal ouvert UNE fois pour tout le tournage, 28/11/2026)
+
 STUDIO = Path("D:/Atelya-Unreal")
 SCENES = {"jour_voile": "2 Jour voilé", "jour_soleil": "1 Jour ensoleillé"}
 
@@ -83,6 +86,17 @@ def trajet_de_la_photo(d: dict, eclairage: str) -> dict:
 
 
 def main() -> int:
+    """Avec ATELYA_SEANCE=1, Unreal est ouvert une fois pour toutes les vues (outils/unreal/seance_unreal.py) et refermé à la
+    fin, même après un plantage ; sans : Unreal est relancé pour chaque préparation et chaque rendu, comme avant."""
+    ouverte_ici = []
+    try:
+        return _vues(lambda: ouverte_ici.append(seance_unreal.ouvrir_si_demandee()))
+    finally:
+        if any(ouverte_ici):
+            seance_unreal.fermer()
+
+
+def _vues(ouvrir_la_seance) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("dossier_3d", type=Path)
     ap.add_argument("nom")
@@ -124,6 +138,7 @@ def main() -> int:
         logement = json.loads(a.logement.read_text(encoding="utf-8"))
         print(f"décor du film : {len(decor['vues_dehors'])} toile(s) de vraie vue, {len(decor['balcons'])} balcon(s), "
               f"ciel photographié {'oui' if decor['ciel_photo'] else 'non'}", flush=True)
+    ouvrir_la_seance()  # (après le paquet et le décor : rien n'attend pendant qu'Unreal est ouvert)
     for nom, d in cameras.items():
         debut = time.time()
         trajet = a.sortie / f"trajet-{nom}.json"

@@ -1437,3 +1437,39 @@ diffèrent : démarrages séparés mais recensement raccourci (studio vidé, inv
 18/11. B. ranger à part (déplacer, sans supprimer) les ~34 niveaux qui ne servent plus, et un niveau par logement au lieu d'un
 par tournage (l'« avant » = les images gardées, pas le niveau). C. « ne rentrer que ce qui a changé » : presque aucun gain de
 temps (l'import vrai = 1 min) ; intérêt = le disque (0,76 Go par import) ; en dernier, si la mesure le justifie.
+
+## « ACCÉLÉRER LE FILM », ÉTAPE 2 : UNE SEULE OUVERTURE D'UNREAL PAR TOURNAGE (nuit du 28 au 29/11/2026)
+
+Accord de NT (« Oui ») : faire A (une seule ouverture d'Unreal) d'abord, sans toucher aux anciens logements du studio ; B se
+décide après la mesure. Résumé et chiffres : CLAUDE.md § 5 (« ACCÉLÉRER LE FILM, ÉTAPE 2 »). Détails utiles à la reprise :
+
+- **Fichiers** : `outils/unreal/seance_unreal.py` (ouvrir, script, rendre, fermer ; `ATELYA_SEANCE=1`), `moteur/unreal/seance.py`
+  (l'agent : attend la fin du recensement, coupe Nanite, puis exécute `commande-<n>.json` → `reponse-<n>.json` à chaque tic de
+  l'éditeur ; le rendu passe par Movie Render Queue dans l'éditeur, « PIE »), journal d'Unreal `Saved\Logs\Seance.log`.
+  Lancement : `UnrealEditor.exe <projet> -ExecCmds="py <agent> <dossier>" -unattended -nop4 -nosplash -NoLoadingScreen
+  -RenderOffscreen -log=Seance.log` (une seule chaîne : les guillemets doivent suivre le signe égal).
+- **Le déroulé du juge** (tout par `pc/verification/lancer_detache.ps1 pc/verification/film_accelerer.sh <journal> -BesoinGo 11
+  -Relances 0 <cas>` ; attention : sans `-BesoinGo` et `-Relances` écrits, le mot du cas est pris pour un nombre) :
+  1. référence à l'ancienne, photo 09 d'app-004 sur `parquet004q` : 1 498 s ; mesures +2,97 / +0,08 / −0,11, identiques à
+     celles du 26/11 ; image contre celle du 26/11 : écart 0,548, au pire 7 (l'étalon) ;
+  2. première séance : 265 s d'ouverture (inventaire) + 107 s la vue ; image à 1,86 d'écart, 19 % des points au-delà de 2,
+     essai 1 à +3,07 → cherché : ni décalage, ni réglages de qualité (identiques dans les deux journaux), ni niveau en mémoire
+     contre niveau relu du disque (diagnostic `diag_seance.py` : v0 3,63 ; v1 3,78 ; v2 3,30 ; v3 3,29, à réglages imposés) ;
+     la comparaison des journaux a montré les 197 « missing usage flag Nanite » de l'ancienne manière contre 65 « needed to set
+     usage flag Nanite » de la séance ; variante « nanite0 » : écart 0,583, au pire 8 → cause prouvée ;
+  3. `r.Nanite 0` écrit dans les réglages du rendu : séance 1,15 puis 0,91 (essai 1 à +3,00), MAIS l'ancienne manière bousculée
+     (+3,04, film −0,17 → reprise, image 3,3 d'écart) → retiré ; `r.Nanite 0` à l'ouverture de la séance seulement : ancienne
+     manière revenue exactement (+2,97 / +0,08 / −0,11, écart 0,576, au pire 5), séance 0,91 ;
+  4. cinq vues du 26/11 en une séance : 377 s (ouverture 24 s ; 38 à 96 s par vue) ; écarts 0,53 / 1,08 / 0,64 / 0,76 / 0,81 ;
+  5. tournage complet d'app-004 à jour (`parquet004u`) : 1 014 s (ouverture 41 s, import 96 s, vues 44 à 83 s) ;
+  6. la même maquette à l'ancienne (`parquet004v`, import + photos 07, 05, 09) : 1 049 s ; écarts 0,53 / 0,76 / 0,69.
+- **L'inventaire** : `Intermediate\CachedAssetRegistry\*.bin` : 127 Mo daté du 12/11 → récrit le 28/11 à 23 h 53 (188 Mo) par la
+  première séance (« Asset registry cache written », écrit quand le recensement finit, pas à la fermeture) ; recensement
+  244 s → 1,8 s ; ouverture d'une séance 23 à 41 s. Ce qu'on rentre pendant une séance n'entre dans l'inventaire qu'à
+  l'ouverture de la suivante (quelques centaines de fichiers à relire : secondes).
+- **Fragilité vue du photographe** (ancienne, pas due à la séance) : la première mesure se fait sur une image très sombre
+  (exposition −8), où un cran de gris vaut ~5 % de lumière ; un rien la déplace de 0,03 à 0,07 cran, et quand le film tombe
+  juste au-delà de la tolérance (−0,17 pour 0,15) une « reprise » change l'image de 3 niveaux. À garder en tête si deux
+  tournages « identiques » diffèrent un jour d'un coup.
+- **Cuisine jaune (photo 05 d'app-004)** : essais +4,11 / +0,75 / +0,34 / +0,26 / +0,22, film à la borne −2,00 ; presque pas
+  de mur dans la vue (meubles beiges) : exposition et balance des blancs faussées. Identique à l'ancienne manière.

@@ -1083,6 +1083,11 @@ def _variables(config, moteur="lumen", temporel=False, ombres_contact=False):
         # débruiteur TEMPOREL (NFOR, fourni avec Unreal) : nettoie le grain en regardant les images voisines (film sans grain
         # qui grouille, essai du 11/11/2026)
         variables.add_or_update_console_variable("r.PathTracing.TemporalDenoiser", 1 if temporel else 0)
+    # (LA GÉOMÉTRIE FINE, « Nanite » : ne PAS l'écrire ici. Relancé pour chaque rendu, Unreal y renonce de lui-même pour les
+    # objets de 65 matières du logement — 197 avertissements « missing usage flag Nanite » par rendu ; la séance la coupe à son
+    # ouverture pour rendre la même image : moteur/unreal/seance.py. Essayé ici le 29/11/2026 : « r.Nanite 0 » posé au début du
+    # rendu refait tous les objets à ce moment-là, et l'essai du photographe mesure les murs 0,07 cran à côté → une reprise du
+    # film et une image 3 niveaux sur 255 plus sombre que la veille.)
     for nom, valeur in (("r.Lumen.ScreenProbeGather.TracingOctahedronResolution", 16),
                         ("r.Lumen.ScreenProbeGather.DownsampleFactor", 8),
                         ("r.Shadow.Virtual.SMRT.RayCountDirectional", 16),
