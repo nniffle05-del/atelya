@@ -157,3 +157,30 @@ def test_portes_franchies_droit_option():
     assert droit[0] == chemin[0] and droit[-1] == chemin[-1]
     assert all(carte.libre[c] for c in droit)
     assert all(max(abs(a[0] - b[0]), abs(a[1] - b[1])) <= 1 for a, b in zip(droit, droit[1:]))  # pas de saut entre cases
+
+
+def test_une_porte_ouverte_ne_barre_jamais_un_passage():
+    """app-004, 29/11/2026 : ouverte « dans la plus petite pièce », la porte de la chambre mettait son battant devant le passage
+    sans porte entre l'entrée et le séjour : séjour et chambre n'étaient plus atteignables. Elle s'ouvre alors de l'autre côté."""
+    from moteur.cinema import navigation as nav
+
+    mur = lambda i, a, b: {"id": i, "debut": a, "fin": b, "epaisseur": 0.1}
+    log = {"murs": [mur("Ms", [0, 0], [8, 0]), mur("Mn", [0, 5.5], [8, 5.5]), mur("Mo", [0, 0], [0, 5.5]), mur("Me", [8, 0], [8, 5.5]),
+                    mur("M1a", [4, 0], [4, 3.1]), mur("M1b", [4, 3.9], [4, 5.5]),  # entre eux : le passage sans porte vers le séjour
+                    mur("M2", [4, 3], [8, 3])],
+           "ouvertures": [{"id": "Pal", "type": "porte", "mur": "Mo", "position": 2.0, "largeur": 0.9, "hauteur": 2.0},
+                          {"id": "D", "type": "porte", "mur": "M2", "position": 0.25, "largeur": 0.8, "hauteur": 2.0}],
+           "pieces": [{"id": "entree_1", "contour": [[0, 0], [4, 0], [4, 5.5], [0, 5.5]]},
+                      {"id": "sejour_1", "contour": [[4, 3], [8, 3], [8, 5.5], [4, 5.5]]},  # 10 m² : la plus petite des deux
+                      {"id": "chambre_1", "contour": [[4, 0], [8, 0], [8, 3], [4, 3]]}],
+           "meubles": []}
+    assert set(nav.sens_des_battants(log)) == {"D"}
+    porte = {p["id"]: p for p in nav.portes_ouvertes(log)}["D"]
+    assert porte["vers"] == "chambre_1" and "_sens" not in porte
+    carte = nav.Carte(log, nav.portes_ouvertes(log))
+    zones = {carte.zones[carte.case(xy)] for xy in ((2.0, 2.5), (6.0, 4.5), (6.0, 1.5))}  # entrée, séjour, chambre
+    assert len(zones) == 1 and 0 not in zones
+    # un sens donné par quelqu'un ne se discute pas, et une porte qui ne barre rien garde la règle habituelle
+    log["ouvertures"][1]["sens"] = {"charniere": "debut", "ouvre_vers": "gauche"}
+    assert nav.sens_des_battants(log) == {}
+    assert nav.sens_des_battants(_logement()) == {}

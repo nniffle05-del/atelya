@@ -22,6 +22,7 @@ import time
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(RACINE))
 sys.path.insert(0, str(RACINE / "outils" / "atelya"))
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -67,6 +68,14 @@ def main() -> int:
             logement = dossier / cas / a.version / "logement-meuble.json"
             if not logement.is_file():  # un dossier rangé à plat (..telya\lectures-photos\<étape>\<logement>\)
                 logement = dossier / "logement-meuble.json"
+            # une caméra n'est jamais dans un meuble ni dans un mur (moteur/appareil_libre.py) : comme dans le film
+            from moteur import appareil_libre
+
+            libre, raisons = appareil_libre.liberer_la_fiche(json.loads(fiches[nom].read_text(encoding="utf-8")),
+                                                             json.loads(logement.read_text(encoding="utf-8")))
+            fiches[nom].write_text(json.dumps(libre, ensure_ascii=False, indent=1), encoding="utf-8")
+            for photo, raison in raisons.items():
+                print(f"{cas} {nom} {photo} : la caméra n'est pas à la place de l'appareil : {raison}", flush=True)
             lancer([py, "-m", "moteur.construire", logement, d3, "--sans-images"], journal)
             maquettes += ["--maquette", f"{cas}-{nom}", d3 / "maquette.blend", fiches[nom]]
             print(f"{cas} {nom} : maquette construite en {time.time() - debut:.0f} s", flush=True)

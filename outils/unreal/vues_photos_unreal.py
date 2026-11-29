@@ -29,6 +29,8 @@ import sys
 import time
 from pathlib import Path
 
+import numpy as np
+
 RACINE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(RACINE))
 if hasattr(sys.stdout, "reconfigure"):
@@ -139,8 +141,20 @@ def _vues(ouvrir_la_seance) -> int:
         logement = json.loads(a.logement.read_text(encoding="utf-8"))
         print(f"décor du film : {len(decor['vues_dehors'])} toile(s) de vraie vue, {len(decor['balcons'])} balcon(s), "
               f"ciel photographié {'oui' if decor['ciel_photo'] else 'non'}", flush=True)
+    if logement is not None:
+        # UNE CAMÉRA N'EST JAMAIS DANS UN MEUBLE NI DANS UN MUR (moteur/appareil_libre.py, 29/11/2026) : celle qui y tombe est
+        # déplacée le moins possible jusqu'à une place libre d'où le regard n'est pas bouché ; les autres ne sont pas touchées
+        from moteur import appareil_libre
+
+        libres, raisons = appareil_libre.liberer_la_fiche({"cameras": cameras}, logement)
+        cameras = libres["cameras"]
+        for nom, raison in raisons.items():
+            print(f"{nom} : la caméra du film n'est pas à la place de l'appareil : {raison}", flush=True)
     ouvrir_la_seance()  # (après le paquet et le décor : rien n'attend pendant qu'Unreal est ouvert)
-    for nom, d in cameras.items():
+    bilans: dict[str, dict] = {}
+
+    def tourner(nom: str, d: dict, impose: list[str] | None = None) -> int:
+        nonlocal importee
         debut = time.time()
         trajet = a.sortie / f"trajet-{nom}.json"
         trajet.write_text(json.dumps(trajet_de_la_photo(d, a.eclairage), ensure_ascii=False, indent=1), encoding="utf-8")
@@ -158,14 +172,18 @@ def _vues(ouvrir_la_seance) -> int:
                 print(f"{nom} : appareil sur le seuil, porte(s) ouverte(s) : {[p['id'] for p in portes]}", flush=True)
             du_decor = ["--reglage-fichier", str(reglage.resolve())]
         lancer([py, "outils/unreal/cinematique_unreal.py", paquet, a.nom, trajet, "--eclairages", a.eclairage, f"--suffixe={suffixe}"]
-               + (["--sans-import"] if importee else []) + du_decor + pour_le_film, journal, f"film depuis la place de {nom}")
+               + (["--sans-import"] if importee else []) + du_decor + pour_le_film + (impose or []), journal,
+               f"film depuis la place de {nom}" + (" (réglage de sa pièce)" if impose else ""))
         importee = True
         dossiers = [p for p in (STUDIO / "Paquets" / "rendus" / a.nom).glob(f"*{suffixe}") if p.stat().st_mtime >= debut - 1
                     and list(p.glob("image-*.png"))]
         if not dossiers:
             print(f"PLANTÉ : aucune image du film pour {nom} : voir {journal}", flush=True)
             return 1
-        images = sorted(max(dossiers, key=lambda p: p.stat().st_mtime).glob("image-*.png"))
+        rendu = max(dossiers, key=lambda p: p.stat().st_mtime)
+        images = sorted(rendu.glob("image-*.png"))
+        if not impose and (rendu / "rendu-unreal.json").is_file():
+            bilans[nom] = json.loads((rendu / "rendu-unreal.json").read_text(encoding="utf-8"))
         from moteur.images import ecrire_image, lire_image
 
         x, y, w, h = json.loads(trajet.read_text(encoding="utf-8"))["rognage"]
@@ -174,11 +192,54 @@ def _vues(ouvrir_la_seance) -> int:
             print(f"PLANTÉ : image du film de {nom} illisible ou trop petite pour le cadre de la photo : voir {journal}", flush=True)
             return 1
         ecrire_image(a.sortie / f"vue-{nom}.png", grande[y:y + h, x:x + w])
-        faites.append(nom)
+        if nom not in faites:
+            faites.append(nom)
         print(f"{nom} : image du film prise en {time.time() - debut:.0f} s", flush=True)
+        return 0
+
+    for nom, d in cameras.items():
+        if tourner(nom, d):
+            return 1
+    # UNE VUE QUE LE PHOTOGRAPHE N'A PAS SU RÉGLER PREND LE RÉGLAGE DE SA PIÈCE (29/11/2026). Le photographe règle l'exposition
+    # et la couleur sur les murs qu'il voit ; dans une vue presque sans mur (cuisine d'app-004, photo 05 : des meubles plein
+    # cadre, un bout de mur à l'ombre), il n'arrive pas à tomber juste (5 essais, exposition à sa borne) et l'image sort
+    # brûlée et jaune. Un vrai photographe garde alors le réglage de la pièce : ici la médiane des vues RÉUSSIES de la même
+    # pièce (à défaut, du logement). Une vue réglée normalement n'est jamais touchée.
+    from moteur import photographe
+
+    def en_echec(b: dict) -> bool:
+        e = b.get("essais") or []
+        return len(e) >= photographe.ESSAIS_MAX and abs(e[-1]["correction"]) > photographe.TOLERANCE
+
+    def piece_de_la_vue(nom: str):
+        e = cameras[nom]
+        if e.get("piece"):
+            return e["piece"]
+        if logement is None:
+            return None
+        from moteur.sol_a_plat import piece_de
+
+        cam = e.get("camera") or e
+        p = piece_de([float(cam["x"]), float(cam["y"])], logement.get("pieces", []))
+        return None if p is None else p["id"]
+
+    reussies = [n for n in faites if n in bilans and not en_echec(bilans[n]) and bilans[n].get("controles")]
+    for nom in [n for n in faites if n in bilans and en_echec(bilans[n])]:
+        if not reussies:
+            print(f"{nom} : le photographe n'a pas su régler cette vue, et aucune autre vue n'est réglée : gardée telle quelle", flush=True)
+            continue
+        memes = [n for n in reussies if piece_de_la_vue(nom) is not None and piece_de_la_vue(n) == piece_de_la_vue(nom)]
+        memes = memes if len(memes) >= 2 else []  # (une seule vue de la pièce, un gros plan par exemple, ne fait pas un réglage)
+        source = memes or reussies
+        derniers = [bilans[n]["controles"][-1] for n in source]
+        exposition = float(np.median([c["exposition_unreal"] for c in derniers]))
+        gain = [float(np.median([c["gain"][k] for c in derniers])) for k in range(3)]
+        print(f"{nom} : le photographe n'a pas su régler cette vue (presque pas de mur) : elle prend le réglage "
+              f"{'de sa pièce' if memes else 'du logement'} ({len(source)} vue(s) : exposition {exposition:+.2f})", flush=True)
+        if tourner(nom, cameras[nom], [f"--exposition-fixe={exposition:.3f}", "--gain-fixe=" + ",".join(f"{g:.4f}" for g in gain)]):
+            return 1
     # la planche : la photo | l'image du film
     import cv2
-    import numpy as np
 
     from moteur.images import ecrire_image, lire_image
 

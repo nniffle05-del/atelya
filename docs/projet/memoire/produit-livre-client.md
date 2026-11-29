@@ -1521,3 +1521,21 @@ Résumé et chiffres : CLAUDE.md § 5. Détails utiles à la reprise :
   (sinon, devenu « groupe », il était retiré au lieu d'être rétréci : pire qu'avant).
 - **Non traité** : le lit n'est pas CENTRÉ entre ses chevets (il n'a bougé que de ce qu'il fallait) ; les objets posés autres que
   les lampes ; le meuble bas de cuisine de l'entrée d'app-004 ; la suspension en trop d'app-001.
+
+## CAMÉRA JAMAIS DANS UN MEUBLE, CUISINE JAUNE, PORTE QUI BARRE UN PASSAGE (29/11/2026)
+
+Résumé et chiffres : CLAUDE.md § 5. Détails utiles à la reprise :
+
+- **Caméra libre** : `moteur/appareil_libre.py` (`boites`, `dans_quoi`, `part_bouchee`, `liberer`, `liberer_la_fiche`) ; l'outil de
+  mesure `pc/verification/mesurer_appareils_dans_meubles.py` s'en sert (une seule définition des boîtes et du regard bouché).
+  Parmi les places libres les plus proches (24 au plus, pas de 5 cm, 16 directions), celle d'où le regard est le moins bouché.
+- **Réglage de secours du photographe** : « en échec » = `ESSAIS_MAX` essais sans tomber dans la tolérance (lu dans
+  `rendu-unreal.json` de la vue) ; premier passage avec le réglage de la SEULE autre vue de la cuisine (un gros plan : −6,34,
+  image trop sombre) → il faut deux vues de la même pièce, sinon le logement (−5,12).
+- **Porte qui barre un passage** : diagnostic par `planificateur` rejoué hors d'Unreal (cases atteignables par pièce : séjour 20
+  sur 4 416, chambre 0) ; la carte (`navigation.Carte`) compte le battant ouvert comme un obstacle, avec la marge de la caméra ;
+  `sens_des_battants` est calculé toutes portes intérieures ouvertes, donc le contrôleur (`controle.py`) et le planificateur ont
+  les mêmes battants ; coût : 0,1 à 0,6 s par logement. Film d'avant gardé : `D:\Atelya-Unreal\Paquets\rendus\parquet004u\
+  vol-jour_voile-balade-avant\` ; film d'aujourd'hui : `…\vol-jour_voile-balade\`.
+- **Vu sans être traité** : la cuisine d'app-004 n'a aucun « point de vue » pour le réalisateur (`rz.points_de_vue` vide) ; le
+  planificateur ne signale pas une pièce qu'il ne peut pas atteindre.

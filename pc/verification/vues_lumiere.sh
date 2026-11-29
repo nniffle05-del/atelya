@@ -23,7 +23,7 @@ B=../atelya/b2/film-contre-photos
 J3=../atelya/lectures-photos/parquet-sur-mesure/juges-3/images
 C3=../atelya/lectures-photos/parquet-sur-mesure/chaine-3
 VUES_001="${VUES_001-photo-01 photo-04 photo-07 photo-08 photo-10}"
-VUES_002="${VUES_002-photo-01 photo-05 photo-07 photo-14}"  # photo-09 (cuisine) : appareil du film dans un meuble, écartée
+VUES_002="${VUES_002-photo-01 photo-05 photo-07 photo-09 photo-14}"  # photo-09 (cuisine) remise le 29/11/2026 : le photographe était vraiment contre le plan de travail, la vue n'est pas bouchée
 VUES_004="${VUES_004-photo-02 photo-08 photo-09 photo-10}"
 
 filmer() {  # <logement> <dossier 3d> <nom Unreal> <fiche des caméras> <paquet> <photos> [options]
@@ -70,4 +70,4 @@ for cas in app-001 app-002 app-004; do
   ls "$SORTIE/$cas"/vue-*.png >/dev/null 2>&1 && VUES="$VUES $cas=$SORTIE/$cas"
 done
 # shellcheck disable=SC2086
-$PY outils/unreal/juger_lumiere.py "$SORTIE/juge" $VUES --sans app-002:photo-09 --titre "ESSAI $ESSAI : $*" || { echo "PLANTÉ : juge de la lumière (essai $ESSAI)"; exit 1; }
+$PY outils/unreal/juger_lumiere.py "$SORTIE/juge" $VUES --titre "ESSAI $ESSAI : $*" || { echo "PLANTÉ : juge de la lumière (essai $ESSAI)"; exit 1; }

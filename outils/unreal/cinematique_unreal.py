@@ -160,7 +160,8 @@ def images_d_essai(dossier: Path) -> tuple[list[Path], list[Path]]:
 def un_eclairage(paquet: Path, nom: str, trajet: Path, ambiance: dict, moteur: str = "lumen",
                  echantillons: int | None = None, intensite_max: float | None = None, exposition_fixe: float | None = None,
                  force_ciel: float | None = None, suffixe: str = "", temporel: bool = False,
-                 lampes_pieces: list[str] | None = None, essais_de_reglage: dict | None = None) -> dict:
+                 lampes_pieces: list[str] | None = None, essais_de_reglage: dict | None = None,
+                 gain_fixe: list[float] | None = None) -> dict:
     """Le photographe règle l'exposition et la balance sur de petits essais, puis le film est rendu et contrôlé."""
     ident = ambiance["id"]
     dossier = ident if moteur == "lumen" else f"{ident}-{moteur}" + (f"-{echantillons}" if echantillons else "")
@@ -187,7 +188,8 @@ def un_eclairage(paquet: Path, nom: str, trajet: Path, ambiance: dict, moteur: s
 
     # a-b. ESSAIS : petites images du film, mesurées ; exposition corrigée (pente apprise) jusqu'à tomber juste.
     biais, gain, essais = photographe.PREMIER_ESSAI, [1.0, 1.0, 1.0], []
-    if exposition_fixe is not None:  # mesures de calage (pas un film) : exposition imposée, ni essais ni contrôle
+    if exposition_fixe is not None:  # exposition imposée (et balance, si `gain_fixe`), ni essais ni contrôle
+        gain = list(gain_fixe) if gain_fixe else gain
         preparer(exposition_fixe, gain)
         for ancienne in sortie.glob("image-*.png"):
             ancienne.unlink()
@@ -256,6 +258,8 @@ def main() -> None:
     p.add_argument("--echantillons", type=int, help="path tracer : rayons par pixel du film (défaut 256)")
     p.add_argument("--intensite-max", type=float, help="path tracer : garde-fou des chemins trop forts (défaut d'Unreal)")
     p.add_argument("--exposition-fixe", type=float, help="mesures de calage : exposition Unreal imposée, sans essais")
+    p.add_argument("--gain-fixe", help="avec --exposition-fixe : la balance des blancs imposée, « r,v,b » (le réglage d'une autre "
+                                     "vue de la même pièce, quand le photographe n'a pas pu régler celle-ci)")
     p.add_argument("--force-ciel", type=float, help="force de la lumière du ciel (Sky Light), 1 par défaut")
     p.add_argument("--suffixe", default="", help="ajouté au nom du dossier de sortie")
     p.add_argument("--temporel", action="store_true", help="path tracer : débruiteur temporel (NFOR) en plus")
@@ -298,7 +302,8 @@ def main() -> None:
             except json.JSONDecodeError:
                 essais_de_reglage[cle] = valeur
         bilans = [un_eclairage(paquet, a.nom, trajet, x, a.moteur, a.echantillons, a.intensite_max, a.exposition_fixe, a.force_ciel,
-                               a.suffixe, a.temporel, essais_de_reglage=essais_de_reglage) for x in choisies]
+                               a.suffixe, a.temporel, essais_de_reglage=essais_de_reglage,
+                               gain_fixe=[float(v) for v in a.gain_fixe.split(",")] if a.gain_fixe else None) for x in choisies]
     finally:
         if seance_a_moi:
             seance_unreal.fermer()

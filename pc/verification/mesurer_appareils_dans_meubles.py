@@ -24,78 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from moteur import collisions  # noqa: E402
 from moteur.camera_photo import axes  # noqa: E402
 
-BOUCHE = 0.35  # m : un objet plus près que cela du regard bouche l'image
-GRILLE = (32, 20)  # rayons lancés sur la largeur et la hauteur de l'image
-
-
-def boites(logement: dict) -> list[dict]:
-    """Toutes les boîtes solides : meubles et équipements, murs (avec leurs trous)."""
-    hsp = float(logement.get("hauteur_sous_plafond") or 2.5)
-    sortie = []
-    for m in logement.get("meubles", []):
-        if collisions.famille(m) == "plat":
-            continue
-        z0, z1 = collisions.hauteurs(m)
-        sortie.append({"quoi": f"{m['categorie']} {m.get('id', '')}".strip(), "sorte": "objet", "rect": collisions.rect_du_meuble(m),
-                       "z": (z0, z1), "objet": m})
-    ouv = {}
-    for o in logement.get("ouvertures", []):
-        ouv.setdefault(o["mur"], []).append(o)
-    for w in logement.get("murs", []):
-        r = collisions.rect_du_mur(w)
-        if r is None:
-            continue
-        sortie.append({"quoi": f"mur {w['id']}", "sorte": "mur", "rect": r, "z": (0.0, float(w.get("hauteur") or hsp)),
-                       "trous": ouv.get(w["id"], []), "debut": np.asarray(w["debut"], float), "L": r.h1 * 2})
-    return sortie
-
-
-def dedans(p: np.ndarray, b: dict, marge: float = 0.0) -> bool:
-    r = b["rect"]
-    d = p[:2] - r.c
-    return (abs(float(d @ r.e1)) <= r.h1 + marge and abs(float(d @ r.e2)) <= r.h2 + marge
-            and b["z"][0] - marge <= p[2] <= b["z"][1] + marge)
-
-
-def distance(p: np.ndarray, b: dict) -> float:
-    r = b["rect"]
-    d = p[:2] - r.c
-    dx = max(0.0, abs(float(d @ r.e1)) - r.h1)
-    dy = max(0.0, abs(float(d @ r.e2)) - r.h2)
-    dz = max(0.0, b["z"][0] - p[2], p[2] - b["z"][1])
-    return math.sqrt(dx * dx + dy * dy + dz * dz)
-
-
-def dans_un_trou(b: dict, q: np.ndarray) -> bool:
-    """Le point q (sur ou dans un mur) tombe-t-il dans une porte ou une fenêtre de ce mur ?"""
-    if b["sorte"] != "mur":
-        return False
-    s = float((q[:2] - b["debut"]) @ b["rect"].e1)
-    for o in b["trous"]:
-        a0, a1 = float(o.get("allege") or 0.0), float(o.get("allege") or 0.0) + float(o["hauteur"])
-        if o["position"] - 0.02 <= s <= o["position"] + o["largeur"] + 0.02 and a0 - 0.02 <= q[2] <= a1 + 0.02:
-            return True
-    return False
-
-
-def premier_choc(p: np.ndarray, v: np.ndarray, b: dict) -> float | None:
-    """Distance le long du rayon p + t v (v unitaire) jusqu'à l'entrée dans la boîte (0 si p est dedans) ; None sinon."""
-    r = b["rect"]
-    o = np.array([float((p[:2] - r.c) @ r.e1), float((p[:2] - r.c) @ r.e2), p[2]])
-    w = np.array([float(v[:2] @ r.e1), float(v[:2] @ r.e2), v[2]])
-    lo, hi = np.array([-r.h1, -r.h2, b["z"][0]]), np.array([r.h1, r.h2, b["z"][1]])
-    t0, t1 = 0.0, math.inf
-    for k in range(3):
-        if abs(w[k]) < 1e-12:
-            if o[k] < lo[k] or o[k] > hi[k]:
-                return None
-            continue
-        a, c = (lo[k] - o[k]) / w[k], (hi[k] - o[k]) / w[k]
-        a, c = min(a, c), max(a, c)
-        t0, t1 = max(t0, a), min(t1, c)
-        if t0 > t1:
-            return None
-    return t0
+from moteur.appareil_libre import BOUCHE, GRILLE, boites, dans_un_trou, dedans, distance, premier_choc  # noqa: E402,F401
 
 
 def mesurer_photo(cam: dict, larg: int, haut: int, bs: list[dict]) -> dict:
