@@ -1167,6 +1167,16 @@ def _lissage(config, sous_images, chauffe, spatial=1):
     lissage.set_editor_property("use_camera_cut_for_warm_up", False)
 
 
+# LES OMBRES DE CONTACT du film (la petite ombre au fond d'un creux étroit : un pli de rideau, l'angle de deux murs, le pied
+# d'un meuble). PAR DÉFAUT depuis le 29/11/2026 (accord de NT : « je valide tout ce qui est à valider tant que tu considères
+# que c'est bien »). Coupées le 12/11/2026 ; mesuré le 29/11 dans le film : sans elles le fond d'un pli reste aussi clair que
+# son dos (force des plis des rideaux épais 2,9 pour 7,5 sur les photos ; avec : 6,3) ; sur les 14 vues du juge de la lumière
+# (trois logements), sans → avec : murs 78,7 → 79,1 (photos 81,1), relief des murs 20,0 → 20,2 (23,1), sol 53,1 → 53,1, vue
+# par les fenêtres 0,37 → 0,38 ; en mouvement : aucun tremblement de plus sur les surfaces unies. Pour comparer :
+# --reglage ombres_contact=false.
+OMBRES_CONTACT = True
+
+
 def _variables(config, moteur="lumen", temporel=False, ombres_contact=False):
     variables = config.find_or_add_setting_by_class(unreal.MoviePipelineConsoleVariableSetting)
     if moteur == "lumen_max":
@@ -1310,8 +1320,8 @@ def main():
     rendus = Path(str(paquet)).parent / "rendus" / nom
     dossier = rendus / (reglage.get("dossier") or ambiance["id"])
     creer_reglage_rendu(racine, trajet, dossier, moteur, reglage.get("echantillons", ECHANTILLONS_PT),
-                        bool(reglage.get("debruiteur_temporel", False)), bool(reglage.get("ombres_contact", False)))
-    creer_reglage_essai(racine, trajet, dossier / "essai", moteur, bool(reglage.get("ombres_contact", False)))
+                        bool(reglage.get("debruiteur_temporel", False)), bool(reglage.get("ombres_contact", OMBRES_CONTACT)))
+    creer_reglage_essai(racine, trajet, dossier / "essai", moteur, bool(reglage.get("ombres_contact", OMBRES_CONTACT)))
     niveaux.save_current_level()
     unreal.log("ATELYA prépare " + json.dumps({"ambiance": ambiance.get("id"), "ciel": ciel, "lampes": lampes,
                                                  "vitres_sans_ombre": vitres, "murs_et_plafonds": blancs, "dalles": nb_dalles, "cles_exposition": nb_cles, "pieces_de_portes_ouvertes": portes,

@@ -1610,3 +1610,19 @@ Résumé et chiffres : CLAUDE.md § 5. Détails utiles à la reprise :
   plis + ombres de contact). Sur le reste de l'image la mesure monte (6,8 → 8,9 ; 8,5 → 13,2) parce que les plis, plus
   contrastés, défilent : elle ne sépare pas un tremblement d'un contraste. Les ombres de contact dessinent aussi les angles des
   murs, le tour des portes et le pied des meubles (visible sur les quatre images de chaque plan).
+
+## DÉCISIONS DE NT DU 29/11/2026 (nuit) : TOUT VALIDÉ, LE MODÈLE 3D AVANT LE VOL DE LA CAMÉRA, « TOUT PAR ATELYA »
+
+Résumé : CLAUDE.md § 5. À retenir pour la reprise :
+
+- **Ombres de contact par défaut** : `preparer_cinematique.OMBRES_CONTACT = True` ; contrôle `pc/verification/film_ombres_defaut.sh`
+  (2 vues, ~5 min) comparé par `comparer_vues_point_par_point.py` aux vues `plis-rideaux/apres-pa-ombres` (même image) et
+  `plis-rideaux/apres-pa` (image différente). Tous les films et toutes les vues tournés désormais les ont ; pour retrouver les
+  images d'avant : `--reglage ombres_contact=false`.
+- **Le rappel de NT sur Atelya** (« tout doit être fait par lui, pour lui ») : la réponse donnée et la liste de ce qui est encore
+  fait à la main (lectures par Claude dans la conversation, lecture des fenêtres non enchaînée, lecture des photos éteinte par
+  défaut, appareils relevés à la main dans les tournages de vérification d'app-001 et d'app-002, choix de la maquette filmée)
+  sont dans CLAUDE.md. Conséquence pour la suite : l'état des lieux du modèle se fait par la chaîne en une commande
+  (`outils/atelya/de_l_ecran_au_film.py`), pas par des maquettes assemblées par les scripts `pc/verification/film_*.sh`.
+- **Ne plus proposer le vol de la caméra** tant que NT ne juge pas le modèle 3D à la hauteur (mémoire
+  `juger-sur-tous-les-logements`, redit le 29/11).
