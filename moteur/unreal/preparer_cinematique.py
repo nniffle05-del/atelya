@@ -914,6 +914,75 @@ def voilages(racine, opacite=None):
     return n
 
 
+# LE JOUR À TRAVERS LES RIDEAUX (29/11/2026, ESSAI : éteint par défaut, réglage « rideaux_jour »). Mesuré photo contre film sur
+# 15 rideaux (pc/verification/mesurer_rideaux_film.py) : les plis sont 2,5 fois trop faibles dans le film. Sur les photos, un
+# rideau devant sa fenêtre est éclairé PAR DERRIÈRE : le jour traverse le tissu là où il n'y a qu'une épaisseur, et les plis qui
+# se recouvrent restent sombres. Dans le film le tissu était opaque : éclairé seulement par la pièce, à plat. Ici le tissu des
+# rideaux épais laisse passer une PART du jour (matière « à deux faces », comme une feuille : la lumière reçue au dos ressort
+# devant, teintée par le tissu).
+RIDEAUX_JOUR = 0.0
+
+
+def rideaux_au_jour(racine, part):
+    """Pose sur les rideaux épais une matière qui laisse passer `part` (0 à 1) du jour reçu au dos ; part = 0 : la matière
+    importée est remise. Renvoie le nombre de pans traités."""
+    lib = unreal.MaterialEditingLibrary
+    importees, faites, n = {}, {}, 0
+    for chemin in unreal.EditorAssetLibrary.list_assets(f"{racine}/Maquette", recursive=True, include_folder=False):
+        nom = chemin.rsplit("/", 1)[-1].split(".")[0]
+        if nom.lower().startswith("rideaux"):
+            importees[nom] = chemin
+    for a in _acteurs().get_all_level_actors():
+        if not isinstance(a, unreal.StaticMeshActor):
+            continue
+        comp = a.static_mesh_component
+        for i in range(comp.get_num_materials()):
+            mi = comp.get_material(i)
+            if not mi:
+                continue
+            nom = mi.get_name()
+            origine = nom[2:-5] if nom.startswith("M_Rideaux") and nom.endswith("_jour") else nom
+            if origine not in importees:
+                continue
+            if part <= 0:
+                if nom != origine:
+                    comp.set_material(i, unreal.load_asset(importees[origine]))
+                    n += 1
+                continue
+            if origine not in faites:
+                source = unreal.load_asset(importees[origine])
+                couleur = None
+                if isinstance(source, unreal.MaterialInstanceConstant):
+                    for v in source.get_editor_property("vector_parameter_values"):
+                        if str(v.get_editor_property("parameter_info").get_editor_property("name")) == "BaseColorFactor":
+                            c = v.get_editor_property("parameter_value")
+                            couleur = (float(c.r), float(c.g), float(c.b))
+                if couleur is None:
+                    unreal.log_warning(f"ATELYA rideaux au jour : couleur de {origine} introuvable, matière laissée")
+                    faites[origine] = None
+                    continue
+                m = _nouveau(racine, f"Studio/M_{origine}_jour", unreal.Material, unreal.MaterialFactoryNew())
+                m.set_editor_property("two_sided", True)
+                _proprietes(m, {"shading_model": unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE})
+                c = lib.create_material_expression(m, unreal.MaterialExpressionConstant3Vector, -300, 0)
+                c.set_editor_property("constant", unreal.LinearColor(*couleur, 1.0))
+                lib.connect_material_property(c, "", unreal.MaterialProperty.MP_BASE_COLOR)
+                r = lib.create_material_expression(m, unreal.MaterialExpressionConstant, -300, 150)
+                r.set_editor_property("r", 0.85)
+                lib.connect_material_property(r, "", unreal.MaterialProperty.MP_ROUGHNESS)
+                s = lib.create_material_expression(m, unreal.MaterialExpressionConstant3Vector, -300, 300)
+                s.set_editor_property("constant", unreal.LinearColor(*[v * float(part) for v in couleur], 1.0))
+                lib.connect_material_property(s, "", unreal.MaterialProperty.MP_SUBSURFACE_COLOR)
+                lib.recompile_material(m)
+                unreal.EditorAssetLibrary.save_loaded_asset(m)
+                faites[origine] = m
+                unreal.log(f"ATELYA rideaux au jour : {origine} couleur {[round(v, 3) for v in couleur]} part {part}")
+            if faites[origine] is not None:
+                comp.set_material(i, faites[origine])
+                n += 1
+    return n
+
+
 def marquer_blancs(fiche):
     """Murs et plafonds (fiche : surfaces_blanches) marqués pour le masque du photographe."""
     noms = set(fiche.get("surfaces_blanches") or [])
@@ -1184,6 +1253,9 @@ def main():
     blancs = marquer_blancs(fiche)
     nb_veloutes = adoucir_le_veloute(racine)
     nb_voilages = voilages(racine, reglage.get("voilage_opacite"))  # APRÈS le marquage des murs (qui remet à zéro celui de tous les autres objets)
+    nb_rideaux_jour = rideaux_au_jour(racine, float(reglage.get("rideaux_jour", RIDEAUX_JOUR)))
+    if nb_rideaux_jour:
+        unreal.log(f"ATELYA rideaux au jour : {nb_rideaux_jour} pan(s)")
     if not blancs:
         raise RuntimeError("PLANTÉ : aucun mur ni plafond reconnu (fiche : surfaces_blanches)")
     exposition = float(reglage.get("exposition", 0.0))
