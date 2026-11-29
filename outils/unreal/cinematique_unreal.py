@@ -79,6 +79,12 @@ def _python_unreal(script: Path, *arguments: str) -> None:
                 print("   ", l[:300])
         if not r["ok"]:
             sys.exit(f"PLANTÉ : {script.name} (séance d'Unreal)\n" + r["erreur"][-1500:])
+        if script.name == "importer_maquette.py" and not seance_unreal.rend_les_images():
+            # APRÈS UN IMPORT, LA SÉANCE EST ROUVERTE (29/11/2026) : l'Unreal resté ouvert garde en mémoire tout le logement qu'il
+            # vient de rentrer (11,8 Go mesurés sur app-001), et les rendus lancés à part en prennent 8 de plus : il n'est resté
+            # que 0,5 Go de libre. Rouvert (20 à 50 s), il repart léger, et son inventaire connaît le nouveau logement.
+            print("    séance d'Unreal rouverte après l'import (mémoire rendue)", flush=True)
+            seance_unreal.ouvrir()
         return
     if editeur_ouvert():
         r = subprocess.run([str(NODE), str(EDITEUR_PYTHON), str(copie), *arguments], capture_output=True, text=True,

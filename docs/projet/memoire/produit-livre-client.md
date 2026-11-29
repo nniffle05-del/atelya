@@ -1539,3 +1539,20 @@ Résumé et chiffres : CLAUDE.md § 5. Détails utiles à la reprise :
   vol-jour_voile-balade-avant\` ; film d'aujourd'hui : `…\vol-jour_voile-balade\`.
 - **Vu sans être traité** : la cuisine d'app-004 n'a aucun « point de vue » pour le réalisateur (`rz.points_de_vue` vide) ; le
   planificateur ne signale pas une pièce qu'il ne peut pas atteindre.
+
+## RIDEAUX, ÉTAPE (d) : LA MESURE ; LE FILM AFFICHAIT LES OBJETS EN VERSION SIMPLIFIÉE (29/11/2026)
+
+Résumé et chiffres : CLAUDE.md § 5. Détails utiles à la reprise :
+
+- **La sonde** : un script lu par Unreal sans écran (`UnrealEditor-Cmd … -run=pythonscript -script="sonde.py <niveau> <sortie.json>"
+  -nullrhi`, 30 s) qui lit pour chaque forme `nanite_settings.enabled`, `get_num_triangles(0)` (ce qui est affiché) et le nombre
+  de triangles de la source (`get_static_mesh_description(0).get_triangle_count()`) ; copie gardée dans
+  `D:\Atelya-Unreal\AtelyaStudio\Scripts\sonde_nanite.py`. C'est la manière sûre de savoir ce qu'Unreal a vraiment importé.
+- **La collection de rideaux a de vrais plis** (`moteur/modeles/rideaux/*.npz` : 11 à 14 cm de crête à crête pour les rideaux,
+  7 cm pour le voilage) : leur faiblesse dans le film ne vient pas de la forme.
+- **Mesures par rideau** (photo → film) : rideaux épais d'app-001 (photos 08, 10) : plis 7,0-8,8 → 1,8-3,7, couleur juste mais
+  8 à 12 points plus sombre ; rideaux d'app-004 : plis 5,5-12,5 → 1,5-4,8 ; voilages d'app-001 : plis 3,8-9,2 → 0,9-3,0.
+- **Mémoire** : deux Unreal en même temps avec le défaut « séance pour les préparations » (celui qui reste ouvert + le rendu) ;
+  après un import celui qui reste ouvert garde tout le logement. Relevés : `…\formes-entieres\tournage-2.log.memoire.csv` et
+  `.ALERTE.txt` (trois alertes sous 2 Go, 17 h 31 à 17 h 40).
+- **Temps avec les formes entières** : app-001 200 à 230 s par vue, app-002 160 à 250 s (100 à 150 s sans).
