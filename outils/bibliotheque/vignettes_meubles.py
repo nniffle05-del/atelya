@@ -69,11 +69,21 @@ scene.collection.objects.link(camera)
 scene.camera = camera
 
 
-def cadrer(centre, rayon, lacet_deg, tangage_deg):
-    """La caméra regarde le centre du meuble, d'assez loin pour le voir entier."""
-    distance = rayon / math.tan(math.atan(18.0 / camera.data.lens)) * 1.15
+def cadrer(centre, coins, lacet_deg, tangage_deg):
+    """La caméra regarde le centre du meuble, juste assez loin pour que sa boîte remplisse l'image (6 % de marge de chaque
+    côté, comme le recadrage d'un meuble sur une photo : moteur/meubles_ressemblants.MARGE) : la distance est calculée sur
+    les huit coins de la boîte, pas sur une boule qui l'entoure (le meuble n'occupait que 40 % de l'image)."""
     a, b = math.radians(lacet_deg), math.radians(tangage_deg)
-    camera.location = centre + Vector((math.sin(a) * math.cos(b), -math.cos(a) * math.cos(b), math.sin(b))) * distance
+    vers = Vector((math.sin(a) * math.cos(b), -math.cos(a) * math.cos(b), math.sin(b)))   # du meuble vers la caméra
+    devant = -vers
+    droite = devant.cross(Vector((0.0, 0.0, 1.0))).normalized()
+    dessus = droite.cross(devant)
+    demi = 18.0 / camera.data.lens * 0.88
+    distance = 0.05
+    for c in coins:
+        o = c - centre
+        distance = max(distance, max(abs(o.dot(droite)), abs(o.dot(dessus))) / demi - o.dot(devant))
+    camera.location = centre + vers * distance
     camera.rotation_euler = (centre - camera.location).to_track_quat("-Z", "Y").to_euler()
     camera.data.clip_end = distance * 4
 
@@ -88,9 +98,10 @@ for k, m in enumerate(lot["modeles"]):
             raise RuntimeError("aucune forme")
         bas = Vector((min(c.x for c in coins), min(c.y for c in coins), min(c.z for c in coins)))
         haut = Vector((max(c.x for c in coins), max(c.y for c in coins), max(c.z for c in coins)))
-        centre, rayon = (bas + haut) / 2, (haut - bas).length / 2
+        centre = (bas + haut) / 2
+        boite = [Vector((x, y, z)) for x in (bas.x, haut.x) for y in (bas.y, haut.y) for z in (bas.z, haut.z)]
         for suffixe, lacet, tangage in (("a", 32.0, 18.0), ("b", 0.0, 8.0)):
-            cadrer(centre, rayon, lacet, tangage)
+            cadrer(centre, boite, lacet, tangage)
             scene.render.filepath = m["sortie"] + "-" + suffixe + ".jpg"
             bpy.ops.render.render(write_still=True)
         print(f"VIGNETTE {m['id']} faite", flush=True)
