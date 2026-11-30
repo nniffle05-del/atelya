@@ -84,10 +84,25 @@ nouveaux (ils lisent `banc_ressemblance.CAS`) : la planche « photo | maquette �
   lecture), chaîne seule, tournage, note honnête, compte rendu.
 - Chaque jour : un message court à NT avec deux ou trois planches ; journal ; série complète des tests une fois.
 
-**État à 11 h 20** : tournage `jour1` EN COURS depuis 11 h 16 (suffixe Unreal `j1`, copie figée `..\atelya-tournage` sur
-f164843 = murs peints + carrelages, SANS les corniches ; journal `..\atelya\b2\semaine\jour1\tournage.log` ; fin vers
-13 h 45). Corniches par la lecture : codées, testées, enregistrées, PAS encore vues en image (elles entreront au tournage
-suivant). Série complète des tests lancée en fond à 11 h : résultat à lire (dernière connue : 1 290 réussis + 1 attendu).
+**État à 11 h 25 (30/11)** :
+- Tournage `jour1` EN COURS depuis 11 h 16 (suffixe Unreal `j1`, copie figée `..\atelya-tournage` sur f164843 = murs peints
+  + carrelages, SANS les corniches ; journal `..\atelya\b2\semaine\jour1\tournage.log` ; fin attendue vers 13 h 45).
+  PENDANT LE TOURNAGE : ni chaîne, ni Blender, ni rien sur la carte graphique ; coder est permis (la copie est figée).
+- Corniches par la lecture : codées, testées, enregistrées, PAS encore vues en image (tournage suivant).
+- POINT 6 PRÉPARÉ (rien de branché, rien de jugé) : `outils/bibliotheque/vignettes_meubles.py` (une vignette de trois quarts
+  et une de face de chaque modèle ABO, Blender par lots, reprenable ; À LANCER DE NUIT, détaché, après le tournage :
+  `..\atelya\.venv\Scripts\python.exe outils\bibliotheque\vignettes_meubles.py` ; d'abord un essai `--limite 20` et
+  REGARDER quelques vignettes) ; `moteur/meubles_ressemblants.py` + `outils/habillage/meubles_ressemblants.py <logement-meuble>
+  <fiche> <dossier de lecture> --planche <image>` (écrit le champ `modele` des meubles ; `moteur.construire` le respecte).
+  À faire ensuite : le brancher dans la chaîne après l'étape « meubles » (interrupteur éteint tant qu'il n'est pas jugé),
+  le juger sur les planches et le banc.
+- Série complète des tests lancée en fond à 11 h : résultat à lire (dernière connue : 1 290 réussis + 1 attendu ; depuis :
+  + ~25 tests nouveaux).
+- **Prochaine action** : à la fin du tournage, planches « photo | avant | aujourd'hui » des quatre logements
+  (`planches_etat_des_lieux.py app-001 app-002 app-004 --dossier ..\atelya\b2\semaine\jour1 --avant
+  ..\atelya\b2\etat-des-lieux` ; app-005 : `--avant ..\atelya\b2\semaine\jour0`), les REGARDER (murs peints, carrelages
+  dans le film : couleur juste ? carreaux d'aplomb ? le photographe du film est-il dérangé par les murs de couleur ?), puis
+  message du jour à NT (SendUserFile : deux ou trois planches) ; puis essai des vignettes, puis leur lot de nuit.
 
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),

@@ -106,3 +106,20 @@ mais absent du plan, et les portes ouvertes ; 5. cuisines et salles d'eau ; 6. l
   d'app-004, la faïence beige de la salle d'eau d'app-001.
 - *Pas faits, et pourquoi* : les crédences à motif (les cubes jaunes et gris d'app-001 : un motif ne se résume pas à une
   couleur) ; les veines du marbre ; la cloison bleue d'app-001.
+
+**10 h 45 – 11 h 25. Les carrelages vus dans Blender, les corniches, et la préparation des meubles.**
+- *Vu dans Blender* : les carreaux « métro » de la crédence d'app-004 (rangs bien de niveau), le mur rouge et la faïence
+  beige de la salle d'eau d'app-001, le mur carrelé de la cuisine d'app-002. Les salles d'eau sans fenêtre sortent noires
+  dans Blender : elles se jugeront dans le film.
+- *Tournage du jour lancé à 11 h 16* : les quatre logements, avec leurs murs peints et carrelés (environ deux heures et
+  demie). Il tourne dans la copie figée du code.
+- *Corniches* : jusqu'ici aucune pièce n'avait de corniche, alors que toutes les photos en montrent une. La lecture dit
+  maintenant celle de chaque photo (aucune, simple, moulure) et Atelya vote pièce par pièce. Écrit et testé ; à voir au
+  prochain tournage.
+- *Les meubles « les mêmes », préparation* (le défaut n° 1 de l'état des lieux) : un outil qui rend une image de chacun des
+  7 641 meubles du catalogue (une nuit de calcul, à lancer ce soir) et le choix « par ressemblance » : parmi les modèles de
+  la bonne sorte et de la bonne taille, celui dont l'image ressemble le plus au meuble de la photo. Rien n'est encore
+  branché ni jugé.
+- *Le plan de la semaine* est écrit dans mon carnet : murs aujourd'hui ; sols, cloisons et portes demain ; meubles mercredi
+  et jeudi ; cuisines, salles d'eau, petits objets et la maison (logement B) vendredi ; les deux derniers jours pour
+  consolider, refaire l'état des lieux et passer l'examen sur les trois logements fermés.
