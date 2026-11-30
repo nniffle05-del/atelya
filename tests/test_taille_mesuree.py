@@ -130,3 +130,30 @@ def test_une_table_est_tournee_un_canape_garde_son_dos():
     assert dims == (1.98, 0.96, 0.85) and face == 0.0
     dims, face = rm.selon_la_mesure("lit", (1.6, 2.05, 1.0), 180.0, {"grand": 2.1, "petit": 1.4, "sens": 90.0})
     assert dims == (1.4, 2.1, 1.0) and face == 180.0
+
+
+# ---------------------------------------------------------------- les volumes bâtis (30/11/2026)
+def test_un_volume_bati_est_mesure_sur_ses_faces():
+    """Une cloison-meuble toute hauteur : largeur et hauteur lues sur sa face (ce qui est debout au-dessus des meubles)."""
+    cloison = (3.0, 3.4, -1.1, 1.1, 2.5)
+    e = pl.emprise_d_un_meuble(boite_a_l_image(*cloison), "caisson", relief([cloison]), CAMERA, LARGEUR, HAUTEUR, LOGEMENT)
+    assert e is not None and abs(e["grand"] - 2.2) < 0.2 and abs(e["sens"] - 90.0) < 1.0
+    assert e["haut"] > 2.2
+    m = mp.taille_mesuree("caisson", [e])
+    assert abs(m["grand"] - 2.2) < 0.2 and m["petit"] >= mp.VOLUME_EPAIS_MIN_M and m["haut"] > 2.2
+    dims, face = rm.volume_bati((m["grand"], m["petit"], 1.2), 10.0, m, 2.5)
+    assert dims[2] == 2.5  # à moins de 30 cm du plafond : jusqu'au plafond
+    assert abs(face) < 1.0 or abs(abs(face) - 180.0) < 1.0  # posé le long de son grand côté
+
+
+def test_un_volume_bas_garde_sa_hauteur_et_un_meuble_ne_devient_pas_un_volume():
+    muret = (3.0, 3.4, -1.0, 1.0, 1.7)
+    e = pl.emprise_d_un_meuble(boite_a_l_image(*muret), "caisson", relief([muret]), CAMERA, LARGEUR, HAUTEUR, LOGEMENT)
+    assert e is not None and 1.5 < e["haut"] < 1.8
+    dims, _ = rm.volume_bati((2.0, 0.12, 1.2), 0.0, mp.taille_mesuree("caisson", [e]), 2.5)
+    assert 1.5 < dims[2] < 1.8
+    # sans mesure du haut, la hauteur de la sorte est gardée ; et la mesure d'une table n'a pas de « haut »
+    assert rm.volume_bati((2.0, 0.3, 1.2), 0.0, {"grand": 2.0, "petit": 0.3, "sens": None}, 2.5)[0][2] == 1.2
+    table = (2.0, 3.6, -0.45, 0.45, 0.75)
+    t = pl.emprise_d_un_meuble(boite_a_l_image(*table), "table", relief([table]), CAMERA, LARGEUR, HAUTEUR, LOGEMENT)
+    assert "haut" not in mp.taille_mesuree("table", [t])

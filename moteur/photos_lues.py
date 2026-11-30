@@ -195,9 +195,14 @@ def axe_de_la_piece(piece: dict) -> float:
     return math.degrees(math.atan2(long[1], long[0]))
 
 
-def points_du_dessus(boite, sorte: str, repere: dict, camera: dict, largeur: int, hauteur: int, autres: list | None = None):
+VOLUME_BAS_M = 1.1  # les faces d'un volume bâti se lisent au-dessus de cette hauteur (plus haut que les meubles posés devant)
+
+
+def points_du_dessus(boite, sorte: str, repere: dict, camera: dict, largeur: int, hauteur: int, autres: list | None = None,
+                     hauteurs: list | None = None):
     """Les points du DESSUS du meuble que ce rectangle encadre, vus de dessus (mètres, repère du plan), et la hauteur de son
-    plateau s'il en a un : (points (n, 2), dessus) ou None."""
+    plateau s'il en a un : (points (n, 2), dessus) ou None. Pour un VOLUME BÂTI (moteur.meubles_photos.VOLUMES) : les points
+    de ses FACES (ce qui est debout, au-dessus de VOLUME_BAS_M). `hauteurs` (une liste) reçoit la hauteur de chaque point."""
     from moteur import meubles_photos as mp
 
     if "nh" not in repere:
@@ -222,6 +227,8 @@ def points_du_dessus(boite, sorte: str, repere: dict, camera: dict, largeur: int
         k = int(np.argmax(np.convolve(compte, np.ones(3), mode="same")))
         dessus = float(bords[k] + 0.01)
         ok = a_plat & (np.abs(hz - dessus) < EPAISSEUR_PLATEAU_M)
+    elif sorte in mp.VOLUMES:
+        ok &= (plat < PAS_DEBOUT) & (hz > VOLUME_BAS_M)
     else:
         libre = np.ones(M.shape, bool)
         aire = (x1 - x0) * (y1 - y0)
@@ -235,6 +242,8 @@ def points_du_dessus(boite, sorte: str, repere: dict, camera: dict, largeur: int
         return None
     angle = np.radians(float(camera["cap"]) + phi[zone][ok])
     P = np.stack([float(camera["x"]) + r[zone][ok] * np.cos(angle), float(camera["y"]) + r[zone][ok] * np.sin(angle)], axis=1)
+    if hauteurs is not None:
+        hauteurs.append(hz[ok])
     return P, dessus
 
 
@@ -251,7 +260,8 @@ def emprise_d_un_meuble(boite, sorte: str, repere: dict, camera: dict, largeur: 
     from moteur import meubles_photos as mp
     from moteur.sol_a_plat import piece_de
 
-    vus = points_du_dessus(boite, sorte, repere, camera, largeur, hauteur, autres)
+    hauteurs: list = []
+    vus = points_du_dessus(boite, sorte, repere, camera, largeur, hauteur, autres, hauteurs)
     if vus is None:
         return None
     P, dessus = vus
@@ -278,6 +288,13 @@ def emprise_d_un_meuble(boite, sorte: str, repere: dict, camera: dict, largeur: 
     if du_meuble.sum() < EMPRISE_MIN_CASES:
         return None
     C = origine + (np.stack([ii, jj], axis=1)[du_meuble] + 0.5) * CASE_M
+    haut = None
+    if sorte in mp.VOLUMES:  # le haut du volume : celui des points de SES cases (pas du mur du fond pris dans le rectangle)
+        siennes = np.zeros(grille.shape, bool)
+        siennes[ii[du_meuble], jj[du_meuble]] = True
+        h_des_siens = hauteurs[0][siennes[cases[:, 0], cases[:, 1]]]
+        if h_des_siens.size:
+            haut = float(np.percentile(h_des_siens, 98.0))
     piece = piece_de(C.mean(0), logement["pieces"])
     axe = axe_de_la_piece(piece) if piece is not None else 0.0
     t = np.array([math.cos(math.radians(axe)), math.sin(math.radians(axe))])
@@ -290,7 +307,7 @@ def emprise_d_un_meuble(boite, sorte: str, repere: dict, camera: dict, largeur: 
     return {"position": [float(milieu[0]), float(milieu[1])], "grand": max(long, travers), "petit": min(long, travers),
             "sens": (axe if long >= travers else axe + 90.0) % 180.0, "long": long, "travers": travers, "axe": axe,
             "distance": float(math.dist(milieu, (float(camera["x"]), float(camera["y"])))), "coupe": bool(coupe), "dessus": dessus,
-            "points": int(du_meuble.sum())}
+            "haut": haut, "points": int(du_meuble.sum())}
 
 
 # ---------------------------------------------------------------- les grands meubles ADOSSÉS (17/11/2026, étape 2)
@@ -504,7 +521,9 @@ def au_sol_d_une_photo(objets: list[dict], cam, largeur: int, hauteur: int, piec
                     vu["position"] = [float(centre[0]), float(centre[1])]
         if vu is None:
             continue
-        if mesurer_la_taille and repere is not None and logement is not None and o["sorte"] in LIBRES and not o.get("approche"):
+        # (un volume bâti se mesure même sur un rectangle tracé à l'œil : ses faces sont triées par leur hauteur, pas par le cadre)
+        if mesurer_la_taille and repere is not None and logement is not None and (
+                (o["sorte"] in LIBRES and not o.get("approche")) or o["sorte"] in meubles_photos.VOLUMES):
             # la VRAIE TAILLE d'un meuble libre : l'emprise de son dessus dans le relief de la photo (étape 3, 17/11/2026)
             emprise = emprise_d_un_meuble(o["boite"], o["sorte"], repere, camera, largeur, hauteur, logement,
                                           autres=[x["boite"] for x in objets if x is not o and rm.groupe(x["sorte"]) in rm.TYPE_DE_GROUPE

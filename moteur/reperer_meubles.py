@@ -274,6 +274,8 @@ def vers_meubles_du_logement(trouves: list[dict], logement: dict) -> list[dict]:
             mesuree = meubles_photos.taille_mesuree(categorie, m["emprises"], m.get("forme")) if m.get("emprises") else None
             if mesuree is not None:  # meuble libre mesuré dans le relief des photos (17/11/2026, étape 3) : sa vraie taille
                 dims, face = selon_la_mesure(categorie, dims, face, mesuree)
+                if categorie in meubles_photos.VOLUMES:
+                    dims, face = volume_bati(dims, face, mesuree, float(logement.get("hauteur_sous_plafond", 2.5)))
             if m.get("largeur_mur"):  # meuble adossé mesuré sur son mur (17/11/2026) : sa vraie largeur, dos à ce mur
                 dims = (round(float(m["largeur_mur"]), 2), dims[1], dims[2])
                 face = round(math.degrees(math.atan2(m["normale"][1], m["normale"][0])), 1)
@@ -290,6 +292,22 @@ def vers_meubles_du_logement(trouves: list[dict], logement: dict) -> list[dict]:
             meuble["literie"] = dict(LITERIE_PAR_DEFAUT)
         sortie.append(meuble)
     return sortie
+
+
+def volume_bati(dims, face: float, mesuree: dict, hsp: float) -> tuple[tuple, float]:
+    """Un VOLUME BÂTI (caisson, cloison-meuble) mesuré sur ses faces (30/11/2026) : sa hauteur est celle du haut de ses faces,
+    et il monte jusqu'au plafond dès qu'elle en est à moins de TOUTE_HAUTEUR_M ; il est posé le long de son grand côté mesuré
+    (sa face tournée du côté le plus proche de l'orientation déjà choisie)."""
+    from moteur import meubles_photos
+
+    l, p, h = dims
+    if mesuree.get("haut"):
+        h = hsp if mesuree["haut"] >= hsp - meubles_photos.TOUTE_HAUTEUR_M else min(max(mesuree["haut"], 0.8), hsp)
+    if mesuree.get("sens") is not None:
+        choix = [mesuree["sens"] + 90.0, mesuree["sens"] - 90.0]
+        face = min(choix, key=lambda f: abs((f - face + 180.0) % 360.0 - 180.0))
+        face = round((face + 180.0) % 360.0 - 180.0, 1)
+    return (l, p, round(float(h), 2)), face
 
 
 def selon_la_mesure(categorie: str, dims, face: float, mesuree: dict) -> tuple[tuple, float]:

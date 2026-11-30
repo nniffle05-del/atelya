@@ -384,6 +384,13 @@ def selon_la_forme(categorie: str, dims, forme: str | None) -> tuple[float, floa
 
 
 # ---------------------------------------------------------------- la VRAIE TAILLE d'un meuble libre (17/11/2026, étape 3)
+# LES VOLUMES BÂTIS debout dans une pièce (30/11/2026) : caisson, cloison-meuble, souvent toute hauteur. Absents du plan, lus sur
+# les photos. Leur emprise et leur hauteur se mesurent sur leurs FACES (ce qui est debout, au-dessus des meubles posés devant),
+# pas sur un dessus : moteur.photos_lues.points_du_dessus. Avant : un bloc de 1,20 × 0,30 × 1,20 m quel que soit le volume (la
+# cloison bleue toute hauteur d'app-001 sortait en muret bas, et ce qui y est accroché flottait en l'air).
+VOLUMES = ("caisson",)
+VOLUME_EPAIS_MIN_M = 0.12  # un volume vu d'un seul côté n'a pas d'épaisseur mesurée : au moins celle d'une cloison
+TOUTE_HAUTEUR_M = 0.30  # un volume dont le haut est mesuré à moins de 30 cm du plafond monte jusqu'au plafond
 EMPRISE_LOIN_M = 4.5  # au-delà, le relief d'une photo ne mesure plus une taille (un canapé de 2,10 m vu à 6,4 m : 2,89 m)
 COUPE_NETTE = 1.15  # une vue coupée par le cadre ne corrige les vues entières que si elle montre 15 % de plus qu'elles
 PETIT_COTE = (0.85, 1.2)  # le petit côté mesuré est gardé entre 0,85 et 1,2 fois celui de la sorte (il est vu le long du regard,
@@ -418,6 +425,9 @@ def taille_mesuree(categorie: str, emprises: list[dict], forme: str | None = Non
     if categorie == "lit":  # un lit fait toujours 2 m de long ; c'est sa LARGEUR qui change, par tailles courantes
         large = min(LARGEURS_DE_LIT, key=lambda v: abs(v - petit))
         grand, petit = min(max(grand, 1.9), 2.15), large
+    elif categorie in VOLUMES:  # un volume bâti : son épaisseur est celle que l'on voit (au moins une cloison)
+        grand = min(max(grand, mini), maxi)
+        petit = min(max(petit, VOLUME_EPAIS_MIN_M), grand)
     else:
         grand = min(max(grand, mini), maxi)
         petit = min(max(petit, PETIT_COTE[0] * pt0), PETIT_COTE[1] * pt0, grand)
@@ -427,7 +437,11 @@ def taille_mesuree(categorie: str, emprises: list[dict], forme: str | None = Non
         if e["grand"] >= SENS_NET * e["petit"]:
             voix[round(e["sens"] % 180.0, 1)] = voix.get(round(e["sens"] % 180.0, 1), 0.0) + 1.0 / max(e["distance"], 0.5)
     sens = max(voix, key=voix.get) if voix and grand >= SENS_NET * petit else None
-    return {"grand": round(grand, 2), "petit": round(petit, 2), "sens": sens, "vues": len(proches)}
+    mesuree = {"grand": round(grand, 2), "petit": round(petit, 2), "sens": sens, "vues": len(proches)}
+    hauts = [e["haut"] for e in (entieres or coupees) if e.get("haut")]
+    if hauts:  # un volume bâti : le haut de ses faces (m au-dessus du sol), la médiane des vues
+        mesuree["haut"] = round(float(np.median(hauts)), 2)
+    return mesuree
 
 
 def dimensions(categorie: str, face: float, position, mesures: list[dict]) -> tuple[float, float, float]:
