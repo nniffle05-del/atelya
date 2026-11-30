@@ -33,6 +33,19 @@ def test_meme_meuble_vu_deux_fois_garde_une_fois():
     assert [m["id"] for m in ranges] == ["a"] and actions[0]["action"] == "retiré"
 
 
+def test_deux_canapes_vus_ensemble_sur_une_photo_restent_deux():
+    """30/11/2026 (app-002) : deux canapés posés l'un sur l'autre mais qu'une même photo montre tous les deux sont deux vrais
+    canapés : le moins sûr est dégagé, pas retiré. Sans photo commune, la règle du doublon ne change pas."""
+    a = _m("a", "canape", 2.0, 0.5, (2.1, 0.9, 0.85), vues=4, _photos=[0, 2, 4])
+    b = _m("b", "canape", 2.6, 0.6, (2.1, 0.9, 0.85), vues=2, _photos=[4, 5])
+    ranges, actions = ranger([b, a], LOGEMENT)
+    assert sorted(m["id"] for m in ranges) == ["a", "b"] and chevauchements(ranges) == []
+    assert [x["action"] for x in actions] == ["déplacé"]
+    b_seul = {**b, "_photos": [5]}
+    ranges, actions = ranger([b_seul, a], LOGEMENT)
+    assert [m["id"] for m in ranges] == ["a"] and actions[0]["action"] == "retiré"
+
+
 def test_deux_chaises_voisines_restent_deux_chaises():
     a = _m("a", "chaise", 2.0, 2.0, (0.5, 0.55, 0.85), vues=2)
     b = _m("b", "chaise", 2.4, 2.0, (0.5, 0.55, 0.85))  # 10 cm de recouvrement : deux vraies chaises côte à côte

@@ -249,14 +249,18 @@ def ranger(meubles: list[dict], logement: dict, journal=None) -> tuple[list[dict
             autre = gardes[g[0]]
             g_autre = groupe_de(autre["categorie"])
             petits = g_m in PLUSIEURS_COTE_A_COTE  # des chaises voisines sont de VRAIES chaises voisines
-            if autre["categorie"] == m["categorie"] and (g[1] > MEME_OBJET or not petits):  # règle 3
+            # Deux meubles qu'une MÊME photo montre tous les deux (clé privée « _photos », moteur/photos_lues.py) sont deux
+            # vrais meubles, même s'ils sont posés l'un sur l'autre : on les dégage au lieu d'en retirer un (30/11/2026 :
+            # les deux canapés du séjour d'app-002, vus ensemble sur une photo, étaient réduits à un seul).
+            ensemble = bool(set(m.get("_photos") or ()) & set(autre.get("_photos") or ()))
+            if autre["categorie"] == m["categorie"] and (g[1] > MEME_OBJET or not petits) and not ensemble:  # règle 3
                 note(m, "retiré", f"le même meuble que {autre['id']}, vu deux fois")
                 continue
             chaise_et_table = {g_m, g_autre} == {"chaise", "table"}
             # règle 4 : même groupe (une commode et un « rangement ») ou groupes qui se confondent, et fort recouvrement.
             # Sauf si les deux sortes ont été LUES sur les photos (moteur/photos_lues.py) : une armoire et une table de chevet
             # lues comme telles sont deux vrais meubles, on les dégage l'un de l'autre au lieu d'en retirer un.
-            if g[1] > MEME_OBJET and not (_sorte_lue(m) and _sorte_lue(autre)) \
+            if g[1] > MEME_OBJET and not ensemble and not (_sorte_lue(m) and _sorte_lue(autre)) \
                     and (g_m == g_autre or frozenset((g_m, g_autre)) in SE_CONFONDENT):
                 note(m, "retiré", f"au même endroit que {autre['categorie']} {autre['id']}")
                 continue

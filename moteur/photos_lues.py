@@ -915,10 +915,15 @@ def poser(releve: dict, logement: dict, racine, objets_par_photo: dict[str, list
     # d'où chaque meuble a été vu (clé privée, retirée avant de rendre les meubles) : un meuble mesuré dans une cheminée glisse
     # le long de ce regard (moteur.equipements.faire_place). « reperage_k » est le k-ième des meubles trouvés.
     regards = {f"reperage_{k}": [mes["appareil"] for mes in t.get("mesures", []) if mes.get("appareil")] for k, t in enumerate(trouves, start=1)}
+    # sur quelles photos chaque meuble a été vu (clé privée) : deux meubles qu'une même photo montre sont deux vrais meubles
+    # (moteur.ranger_meubles, règle 3)
+    photos_de = {f"reperage_{k}": sorted(p for p in (t.get("photos") or []) if p is not None) for k, t in enumerate(trouves, start=1)}
     for m in nouveaux:
         m["source"] = m["source"].replace("repérage photos", source)
         if equiper and regards.get(m["id"]):
             m["_appareils"] = regards[m["id"]]
+        if photos_de.get(m["id"]):
+            m["_photos"] = photos_de[m["id"]]
     deja = list(logement.get("meubles", [])) + rangees["meubles"]  # les rangées de cuisine sont en place : le reste se range autour
     tous = deja + nouveaux
     if tablees:  # les chaises et tabourets autour de leur table, tournés vers elle (moteur/tablees.py, 17/11/2026)
@@ -954,4 +959,5 @@ def poser(releve: dict, logement: dict, racine, objets_par_photo: dict[str, list
                                      for v in vues_equipements]}
     for m in poses:
         m.pop("_appareils", None)
+        m.pop("_photos", None)
     return {"meubles": poses, "equipements": equipements, "baies": baies, "trace": {"trouves": trouves, "photos": list(releve["cameras"])}}

@@ -13,8 +13,9 @@ set -u
 cd "$(dirname "$0")/../.."
 export PYTHONIOENCODING=utf-8
 PY=../atelya/.venv/Scripts/python.exe
-ESSAI="${1:?nom de l'essai}"
-JUSQUA="${2:?meubles | maquette | film}"
+if [ $# -lt 2 ]; then echo "PLANTÉ : il faut le nom de l essai puis l étape (meubles, maquette ou film)"; exit 2; fi
+ESSAI="$1"
+JUSQUA="$2"
 shift 2
 CAS="${*:-app-001 app-002 app-004}"
 S=../atelya/b2/semaine/$ESSAI

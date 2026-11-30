@@ -20,6 +20,13 @@
 - Être économe du quota : pas de relecture de gros fichiers, pas de série complète des tests à chaque pas (les tests du
   sujet touché à chaque pas ; la série complète une fois par jour, lancée en fond).
 
+## EN PAUSE (30/11/2026, ~10 h 15) : NT VEUT ENVOYER UN MESSAGE ET LES CINQ LOGEMENTS AVANT QUE LE TRAVAIL COMMENCE
+
+Claude avait lancé la répétition aussitôt après son « Oui » (il pensait « cette nuit », et voulait d'abord écrire). NT :
+« je ne t'ai pas encore envoyé les 5 logements, ainsi le fait que je voulais t'envoyer un message avant ». Le réveil
+(CronCreate) est SUPPRIMÉ. Ne rien lancer, ne rien reprendre avant son message. À sa reprise : recréer le réveil.
+Leçon : un « Oui » à « voulez-vous X, et si oui, quand ? » ne dit pas quand : redemander avant de démarrer.
+
 ## Où j'en suis
 
 - **Point en cours : 1. Lire toutes les photos et enchaîner les lectures** (commencé le 30/11 à 8 h 30).
@@ -54,9 +61,27 @@ haut, y gauche bas, y droite haut, y droite bas] ; une lecture minimale valable 
 `{"baie": "O10", "vue": "voilee"}` ; ne PAS redonner `sol` / `plafond` d'une baie déjà mesurée (risque de « doute »).
 Heredocs avec des barres obliques inverses : fragiles → modifier les fichiers avec l'outil Edit, ou un script dans $TEMP.
 
+## Point 2 (les murs), l'idée de construction notée le 30/11 (pas commencé)
+
+- Aujourd'hui : toute brique « mur » a la matière `mur_blanc` (`habillage.materiau_de`) ; un mur est une boîte commune à deux
+  pièces. Plinthes (`Plinthes.choix` bois / carrelage / aucune) et corniches (`Corniche.choix` aucune / simple / moulure,
+  `habillage.corniches`, profils `PROFILS_CORNICHE`) sont décidées PAR PIÈCE, mais jamais lues sur les photos par la lecture.
+- Piste la plus générale : une PEAU de 2-3 mm posée sur la face d'un mur côté pièce (dérivée des briques « mur » qui longent
+  le contour de la pièce, mêmes hauteurs, donc déjà découpée autour des portes et fenêtres), avec sa matière : peinture de
+  couleur, carrelage mural (salle d'eau, du sol au plafond ou à mi-hauteur), crédence (bande 0,9-1,5 m derrière un plan de
+  travail), boiserie de soubassement. Nouveau champ par pièce (revêtements de murs : côté du contour ou mur, bas, haut,
+  matière, couleur, statut, source). Blender, paquet et Unreal suivent sans rien changer (ce sont des briques).
+- DEUX CLÉS : la lecture dit QUEL mur a quoi (repère « vers n », comme les rangées de cuisine) ; Atelya MESURE la couleur sur
+  la photo (face du mur projetée par l'appareil, hors des rectangles d'objets, rapportée au blanc du plafond comme
+  `moteur/teinte_photo.py`) ; rien n'est posé si les deux ne s'accordent pas (une ombre ne doit pas peindre un mur en gris).
+- Corniche / rosace / plinthes : la lecture dit la sorte par photo (aucune / simple / moulure ; rosace ; plinthe haute, blanche
+  ou bois) → champs existants `corniche`, `plinthes` de la pièce, statut « estime ». Vu le 30/11 : app-002 séjour = corniche
+  ornée + rosace au plafonnier ; salle d'eau d'app-002 = grands carreaux beiges du sol au plafond.
+
 ## Fait
 
-(rien encore)
+- 30/11 matin : garde-fous (sante.ps1, température au gardien, réveil CronCreate 5b791366 à :17, journal, carnet), branche.
+- Leçon : toujours `bash -n <script>.sh` avant de lancer un nouveau script (une apostrophe dans `${1:?…}` a fait perdre 10 min).
 
 ## Décisions prises seul (à redire à NT)
 
