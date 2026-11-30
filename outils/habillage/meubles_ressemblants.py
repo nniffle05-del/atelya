@@ -31,6 +31,8 @@ from moteur.images import ecrire_image, lire_image  # noqa: E402
 from moteur.meubles import SUR_MESURE, charger_liste, choisir  # noqa: E402
 
 BIBLIOTHEQUE = RACINE.parent / "atelya" / "bibliotheque" / "meubles-abo"
+CANDIDATS_MIN = 3  # en dessous, « le plus ressemblant » ne veut rien dire (logement A : une seule table possible, note 0,22)
+MINCES = ("chaise", "tabouret_haut", "chaise_de_bureau", "table", "table_basse", "table_d_appoint", "bureau", "lampe", "lampadaire")
 
 
 def main() -> int:
@@ -77,6 +79,14 @@ def main() -> int:
                 voix[mot] = voix.get(mot, 0) + 1
         return list(COULEURS[max(sorted(voix), key=voix.get)]) if voix else None
 
+    def forme_dite(vues: list) -> str | None:
+        voix: dict[str, int] = {}
+        for nom, _, numero in vues:
+            mot = ((lus.get(nom, {}).get("objets") or {}).get(str(numero)) or {}).get("forme")
+            if mot:
+                voix[mot] = voix.get(mot, 0) + 1
+        return max(sorted(voix), key=voix.get) if voix else None
+
     def vues_de(ident: str) -> list[tuple[str, list, int]]:
         t = trace.get(ident) or trace.get(ident.rstrip("b"))
         sortie = []
@@ -112,10 +122,13 @@ def main() -> int:
                 photos[nom] = lire_image(dossier / fichier.format(nom=nom))[:, :, ::-1]
             vecteurs.append(mr.empreinte_d_un_rectangle(oeil, photos[nom], boite))
         vue, dite = list(couleur) or None, couleur_dite(vues)
-        if dite is not None and (vue is None or mr.ecart_de_couleur(dite, vue) > mr.COULEUR_MAX):
+        # un meuble MINCE (chaise, table, lampe…) : son rectangle montre surtout ce qui est derrière lui, la couleur dite fait foi
+        if dite is not None and (vue is None or categorie in MINCES or mr.ecart_de_couleur(dite, vue) > mr.COULEUR_MAX):
             vue = dite
-        choix = mr.choisir(categorie, dimensions, np.stack(vecteurs), liste, catalogue, exclure=pris.get(categorie, set()), couleur=vue)
-        if choix is None:
+        # (pas d'exclusion : deux meubles qui se ressemblent — deux lustres en rotin — peuvent prendre le même modèle ; essai du
+        # 30/11/2026 : le second lustre en rotin d'app-004, privé du modèle en rotin déjà pris, recevait un lustre noir)
+        choix = mr.choisir(categorie, dimensions, np.stack(vecteurs), liste, catalogue, couleur=vue, forme=forme_dite(vues))
+        if choix is None or choix["candidats"] < CANDIDATS_MIN:  # trop peu de modèles à comparer : le choix d'avant reste
             continue
         ancien = choisir(categorie, dimensions, list(couleur) or None, liste, exclure=pris.get(categorie, set()))
         pris.setdefault(categorie, set()).add(choix["id"])

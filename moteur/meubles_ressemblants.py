@@ -20,6 +20,7 @@ le choix d'avant ne change pas. Un meuble dont le modèle a été choisi par une
 """
 from __future__ import annotations
 
+import math
 from pathlib import Path
 
 import numpy as np
@@ -34,7 +35,11 @@ FOND = 190  # le gris du fond des vignettes tel que Blender l'écrit (MESURÉ su
 # LA COULEUR D'ABORD, LA FORME ENSUITE (30/11/2026, premier essai sur le canapé bleu d'app-004 : l'œil trouvait la bonne forme —
 # accoudoirs ronds, coussins — mais sur un canapé GRIS ; il décrit les formes, très peu les couleurs). Quand la couleur du meuble
 # est connue, on ne regarde que les modèles dont la couleur en est proche, et on prend le plus ressemblant parmi eux.
-COULEUR_MAX = 26.0  # écart de couleur toléré (CIELAB, la clarté comptant moitié : l'éclairage d'une photo n'est pas celui d'une vignette)
+COULEUR_MAX = 26.0  # écart de couleur toléré (CIELAB, la clarté comptant pour POIDS_CLARTE : l'éclairage d'une photo n'est pas celui d'une vignette)
+POIDS_CLARTE = 0.75  # (à 0,5 un canapé blanc passait pour « de la couleur » d'un canapé gris : logement A, 30/11/2026)
+# LA FORME VUE DE DESSUS : un meuble nettement plus long que large (une table rectangulaire) ne reçoit pas un modèle carré ou rond,
+# ni l'inverse (logement A : table rectangulaire blanche → table ronde blanche). Écart toléré entre les rapports longueur / largeur.
+EMPRISE_MAX = 0.30
 COULEUR_MIN_CANDIDATS = 6  # s'il n'y a AUCUN modèle de cette couleur : les 6 plus proches en couleur
 FOND_TOLERANCE = 7  # un pixel de vignette à moins de 7 niveaux du gris du fond est du fond
 
@@ -46,9 +51,9 @@ def _lab(rgb) -> np.ndarray:
 
 
 def ecart_de_couleur(a, b) -> float:
-    """Écart entre deux couleurs [r, g, b] (0 à 255) : distance CIELAB où la clarté compte moitié."""
+    """Écart entre deux couleurs [r, g, b] (0 à 255) : distance CIELAB où la clarté compte pour POIDS_CLARTE."""
     d = _lab(a)[0] - _lab(b)[0]
-    return float(np.sqrt((0.5 * d[0]) ** 2 + d[1] ** 2 + d[2] ** 2))
+    return float(np.sqrt((POIDS_CLARTE * d[0]) ** 2 + d[1] ** 2 + d[2] ** 2))
 
 
 def couleur_d_une_vignette(rgb: np.ndarray) -> list[int]:
@@ -130,7 +135,13 @@ def empreintes_du_catalogue(vignettes: Path, oeil=None, nom_oeil: str = "vitb14"
             "couleurs": {i: couleurs[i] for i in ids if i in couleurs}}
 
 
-def choisir(categorie: str, dimensions, vues: np.ndarray, liste: list[dict], catalogue: dict, exclure=(), couleur=None) -> dict | None:
+# la FORME dite par la lecture (« ronde », « rectangulaire ») écarte les modèles dont le NOM dit le contraire
+NOMS_CONTRAIRES = {"rond": ("rectang", "square"), "anguleux": ("round", "oval", "circular", "circle")}
+FORMES_DITES = {"ronde": "rond", "rond": "rond", "ovale": "rond", "rectangulaire": "anguleux", "carrée": "anguleux", "carré": "anguleux"}
+
+
+def choisir(categorie: str, dimensions, vues: np.ndarray, liste: list[dict], catalogue: dict, exclure=(), couleur=None,
+            forme: str | None = None) -> dict | None:
     """Le modèle de la sorte `categorie` qui ressemble le plus aux `vues` du meuble (k, D : une empreinte par vue entière),
     parmi ceux dont les proportions vont avec `dimensions` et, si la `couleur` du meuble est donnée ([r, g, b] vue sur la
     photo), dont la couleur en est proche (COULEUR_MAX ; s'il n'y en a aucun, les COULEUR_MIN_CANDIDATS plus proches). Rend {"id", "note"
@@ -142,6 +153,15 @@ def choisir(categorie: str, dimensions, vues: np.ndarray, liste: list[dict], cat
         return None
     rang = {ident: k for k, ident in enumerate(catalogue["ids"])}
     c = [e for e in candidats(categorie, liste) if e["id"] in rang and e["id"] not in exclure]
+    contraires = NOMS_CONTRAIRES.get(FORMES_DITES.get(forme or "", ""), ())
+    if contraires:
+        c = [e for e in c if not any(mot in (e.get("name") or "").lower() for mot in contraires)]
+    if not c:
+        return None
+    # la forme vue de dessus d'abord (ABO : size_metres = [largeur, hauteur, profondeur]) ; sans modèle de cette forme : rien
+    long_large = lambda l, p: abs(math.log(max(l, 1e-3) / max(p, 1e-3)))  # noqa: E731
+    voulue = long_large(float(dimensions[0]), float(dimensions[1]))
+    c = [e for e in c if abs(long_large(e["size_metres"][0], e["size_metres"][2]) - voulue) <= EMPRISE_MAX]
     if not c:
         return None
     c.sort(key=lambda e: (ecart(e, dimensions), e["id"]))
