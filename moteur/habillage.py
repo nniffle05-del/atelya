@@ -143,6 +143,7 @@ def plan_habille(logement: Logement) -> dict:
     briques = [replace(b, z_bas=JOINT_SOL_Z, z_haut=JOINT_SOL_Z) if b.id.startswith("joint_sol__") else b for b in briques]
     briques += menuiseries(logement)
     briques += tablettes_des_passe_plats(logement)
+    briques += revetements_des_murs(briques, logement)  # avant les plinthes : elles passent devant la peau des murs
     briques += plinthes(briques, logement)
     briques += corniches(briques, logement)
     briques += portes_de_placard(briques, logement)
@@ -1127,6 +1128,75 @@ def plinthes(briques: list[Brique], logement: Logement) -> list[Brique]:
                     quad = [p0, p1, droit1, droit0]  # biseau impossible (morceau trop court) : bouts droits
                 sortie.append(Brique(f"plinthe__{piece.id}__{i}_{k}", "menuiserie", piece.id,
                                      _sens_direct([_arrondi(q) for q in quad]), 0.0, hauteur, materiau))
+    return sortie
+
+
+EPAISSEUR_PEAU = 0.003  # la peau d'un mur habillé : 3 mm devant la face du mur (derrière les plinthes, 10 à 15 mm)
+PEAU_MIN = 0.03  # un morceau de peau plus court ne se voit pas
+PRES_DU_COTE = 0.12  # les bouts d'un pan sont posés sur le contour de la pièce, à cette distance près
+
+
+def materiau_du_revetement(r) -> str:
+    """Le nom du matériau d'un revêtement de mur : « peinture#2f4a3c » (sa couleur, en hexadécimal) ou sa matière."""
+    if r.matiere == "peinture":
+        return "peinture#%02x%02x%02x" % tuple(int(c) for c in r.couleur)
+    return r.matiere
+
+
+def revetements_des_murs(briques: list[Brique], logement: Logement) -> list[Brique]:
+    """Les PEAUX des pans de murs habillés (Piece.revetements : peinture de couleur, faïence, crédence… ; 30/11/2026).
+
+    Pour chaque pan (deux points sur le contour de la pièce) et chaque côté du sol de la pièce qu'il longe : une bande de
+    EPAISSEUR_PEAU posée devant la face du mur, de `bas` à `haut`. Elle est découpée comme le mur lui-même : par tranches de
+    hauteur (les briques « mur » changent sous une allège, au-dessus d'un linteau), on ne garde que les morceaux où un mur
+    existe juste derrière sur toute la tranche — rien devant une porte ni devant une vitre. Mêmes outils que les plinthes."""
+    hsp = logement.hauteur_sous_plafond
+    murs = [b for b in briques if b.categorie == "mur"]
+    sols = {b.element: b for b in briques if b.categorie == "sol" and b.id == f"sol__{b.element}"}
+    sortie: list[Brique] = []
+    for piece in logement.pieces:
+        if not piece.revetements or piece.id not in sols:
+            continue
+        contour = sols[piece.id].contour  # sens direct : l'intérieur de la pièce est à gauche de chaque côté
+        n = len(contour)
+        for k, r in enumerate(piece.revetements):
+            bas, haut = float(r.bas), min(float(r.haut), hsp) if r.haut is not None else hsp
+            if haut - bas < PEAU_MIN:
+                continue
+            materiau = materiau_du_revetement(r)
+            for i in range(n):
+                a, b = contour[i], contour[(i + 1) % n]
+                longueur = math.dist(a, b)
+                if longueur < PEAU_MIN:
+                    continue
+                u = ((b[0] - a[0]) / longueur, (b[1] - a[1]) / longueur)
+                gauche = (-u[1], u[0])
+                # les deux bouts du pan, projetés sur ce côté : (abscisse le long du côté, écart au côté)
+                bouts = [((p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1], abs((p[0] - a[0]) * gauche[0] + (p[1] - a[1]) * gauche[1]))
+                         for p in (r.de, r.a)]
+                if max(e for _, e in bouts) > PRES_DU_COTE:
+                    continue  # ce pan n'est pas le long de ce côté
+                s0, s1 = max(0.0, min(s for s, _ in bouts)), min(longueur, max(s for s, _ in bouts))
+                if s1 - s0 < PEAU_MIN:
+                    continue
+                # les hauteurs où les murs changent derrière ce côté (allèges, linteaux), entre le bas et le haut du pan
+                niveaux = sorted({bas, haut} | {round(z, 4) for m in murs for z in (m.z_bas, m.z_haut) if bas + 1e-4 < z < haut - 1e-4})
+                for j, (z0, z1) in enumerate(zip(niveaux, niveaux[1:])):
+                    if z1 - z0 < 1e-3:
+                        continue
+                    pleins = [m.contour for m in murs if m.z_bas <= z0 + 1e-4 and m.z_haut >= z1 - 1e-4]
+                    morceaux = _morceaux_contre_un_mur(a, u, gauche, longueur, pleins, [_boite_plan(c) for c in pleins])
+                    for q, (m0, m1) in enumerate(morceaux):
+                        t0, t1 = max(m0, s0), min(m1, s1)
+                        if t1 - t0 < PEAU_MIN:
+                            continue
+                        p0 = (a[0] + u[0] * t0, a[1] + u[1] * t0)
+                        p1 = (a[0] + u[0] * t1, a[1] + u[1] * t1)
+                        quad = [p0, p1, (p1[0] + gauche[0] * EPAISSEUR_PEAU, p1[1] + gauche[1] * EPAISSEUR_PEAU),
+                                (p0[0] + gauche[0] * EPAISSEUR_PEAU, p0[1] + gauche[1] * EPAISSEUR_PEAU)]
+                        sortie.append(Brique(f"peau__{piece.id}__{k}_{i}_{j}_{q}", "menuiserie", piece.id,
+                                             _sens_direct([(round(x, 4), round(y, 4)) for x, y in quad]), round(z0, 4), round(z1, 4),
+                                             materiau))
     return sortie
 
 

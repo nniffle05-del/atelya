@@ -1,0 +1,277 @@
+r"""LES MURS D'APRÈS LES PHOTOS : quel pan de mur n'est pas blanc, et de quelle couleur (semaine en autonomie, 30/11/2026).
+
+Pourquoi : à l'état des lieux du 29/11/2026, « tous les murs sont blancs et nus » était le troisième défaut le plus gênant à
+l'image (cloison bleue, mur gris, mur rouge d'app-001 ; mur vert de la chambre et salle d'eau bleu canard d'app-005).
+
+DEUX CLÉS, comme pour l'échelle et la hauteur des fenêtres :
+1. LA LECTURE de la photo (moteur/lecture_photos.py, champ `murs`) dit le SENS : « ce mur-là est peint en vert foncé », en
+   montrant un POINT du mur sur la photo (et, si la couleur ne tient qu'une partie du mur, ses deux bouts `de` et `a`) ; elle
+   montre aussi un point BLANC de la même photo (`blanc` : plafond ou mur blanc), l'étalon.
+2. ATELYA MESURE : le point montré est reporté sur le plan (rayon de l'appareil jusqu'au premier mur plein : un côté du
+   contour d'une pièce) ; la couleur est celle des pixels autour du point, RAPPORTÉE AU BLANC de la même photo (une photo
+   d'annonce est éclaircie ou réchauffée : seul le rapport au blanc tient ; même principe que moteur/teinte_photo.py).
+Rien n'est posé si les deux ne s'accordent pas : un mur dit « de couleur » que la mesure trouve aussi clair et aussi neutre
+que le blanc est un DOUTE (une ombre ne peint pas un mur), de même un point qui ne tombe sur aucun mur.
+
+Ce que ce module ne fait pas encore : les matières autres que la peinture (faïence, carrelage mural, boiserie, papier peint)
+sont RELEVÉES (bilan : « matières à venir ») mais pas posées ; un mur dont la couleur change en hauteur (soubassement) ; un
+mur que l'appareil ne voit pas.
+
+    lire(logement, fiche des photos placées, lecture des photos, racine) → mesures
+    appliquer(logement, mesures)                                          → (logement, changements, doutes)
+"""
+from __future__ import annotations
+
+import copy
+import math
+from pathlib import Path
+
+import numpy as np
+
+VERSION = "0.1.0"
+BLANC = np.array([0.86, 0.85, 0.82])  # la peinture blanche des murs d'Atelya, en lumière linéaire (COULEUR_PEINTURE)
+RAYON = 7 / 1206.0  # demi-côté du carré de pixels mesuré autour d'un point, en part de la largeur de la photo
+# L'étalon doit être un blanc BIEN ÉCLAIRÉ de la photo (au moins 130 sur 255 à l'écran). Mesuré le 30/11/2026 sur la salle d'eau
+# bleu canard d'app-005 : rapporté à un carreau blanc à l'ombre (128 sur 255), le mur sortait bleu ciel ; rapporté à la faïence
+# éclairée (221), bleu canard comme sur la photo. Le but est que le mur du film ait la couleur qu'il a sur la photo.
+BLANC_MIN = 0.22
+CLARTE_BLANC_MIN = 0.80  # un mur aussi clair que cela (à côté du blanc = 1) …
+SATURATION_MAX_BLANC = 0.10  # … et aussi peu coloré n'est pas « de couleur » : doute, rien n'est posé
+ALBEDO_MIN, ALBEDO_MAX = 0.015, 0.85  # aucune peinture n'est plus noire ni plus blanche que cela
+PRES_DU_COTE = 0.30  # le point touché doit tomber à cette distance au plus d'un côté de la pièce (m)
+MEME_PAN = 0.5  # deux mesures dont les pans se recouvrent de plus de cette part décrivent le même pan
+HAUTEURS = {"credence": (0.90, 1.50), "soubassement": (0.0, 1.00)}  # étendues dites par un mot ; rien : du sol au plafond
+POSEES = ("peinture",)  # les sortes que la maquette sait construire aujourd'hui
+
+
+def lineaire(pixels: np.ndarray) -> np.ndarray:
+    """Des valeurs d'écran (0 à 255) à la lumière linéaire (0 à 1)."""
+    c = np.asarray(pixels, float) / 255.0
+    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+
+def ecran(lin: np.ndarray) -> list[int]:
+    """L'inverse : de la lumière linéaire aux valeurs d'écran, comme le format écrit une couleur."""
+    c = np.clip(np.asarray(lin, float), 0.0, 1.0)
+    s = np.where(c <= 0.0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - 0.055)
+    return [int(round(float(v) * 255)) for v in s]
+
+
+def _carre(rgb: np.ndarray, point) -> np.ndarray | None:
+    h, w = rgb.shape[:2]
+    r = max(3, int(round(RAYON * w)))
+    x, y = int(round(point[0])), int(round(point[1]))
+    if not (0 <= x < w and 0 <= y < h):
+        return None
+    return rgb[max(0, y - r):y + r + 1, max(0, x - r):x + r + 1].reshape(-1, 3)
+
+
+def albedo(rgb: np.ndarray, point, blanc) -> np.ndarray | None:
+    """Ce que le mur renvoie de la lumière au point montré, par canal : la médiane des pixels autour du point, divisée par
+    celle du point blanc de la même photo, fois le blanc d'Atelya. None si un des deux points sort de la photo."""
+    c, b = _carre(rgb, point), _carre(rgb, blanc)
+    if c is None or b is None:
+        return None
+    mur, etalon = np.median(lineaire(c), axis=0), np.median(lineaire(b), axis=0)
+    if float(etalon.min()) < BLANC_MIN:
+        return None  # un « blanc » à l'ombre n'est pas un étalon : le mur en sortirait bien trop clair
+    return np.clip(mur / etalon * BLANC, ALBEDO_MIN, ALBEDO_MAX)
+
+
+def est_blanc(a: np.ndarray) -> bool:
+    """La couleur mesurée est-elle celle d'un mur blanc (aussi claire et aussi neutre que l'étalon) ?"""
+    rel = np.asarray(a, float) / BLANC
+    clarte = float(rel @ np.array([0.2126, 0.7152, 0.0722]))
+    saturation = float((rel.max() - rel.min()) / max(rel.max(), 1e-6))
+    return clarte >= CLARTE_BLANC_MIN and saturation <= SATURATION_MAX_BLANC
+
+
+def pan_touche(logement: dict, plan: dict, cam, u: float, v: float) -> dict | None:
+    """Le pan de mur que montre le pixel (u, v) : {"piece", "cote" (indice du côté du contour), "de", "a" (ses deux coins),
+    "point" (où le rayon touche), "s" (abscisse le long du côté), "z" (hauteur touchée), "distance"}. None si le rayon ne
+    touche aucun mur plein d'une pièce."""
+    from moteur.photos_lues import premier_mur, rayon
+    from moteur.sol_a_plat import piece_de
+
+    angle, pente = rayon(cam, u, v)
+    o = np.array([float(cam[0]), float(cam[1])])
+    distance, sorte = premier_mur(plan, o, angle, pieces=logement["pieces"])
+    if not math.isfinite(distance) or sorte != 0:
+        return None  # rien, ou une fenêtre : pas un mur plein
+    d = np.array([math.cos(math.radians(angle)), math.sin(math.radians(angle))])
+    q = o + distance * d
+    piece = piece_de(q - 0.08 * d, logement["pieces"])
+    if piece is None:
+        return None
+    contour = [np.asarray(p, float) for p in piece["contour"]]
+    meilleur = None
+    for i in range(len(contour)):
+        a, b = contour[i], contour[(i + 1) % len(contour)]
+        longueur = float(np.linalg.norm(b - a))
+        if longueur < 0.05:
+            continue
+        t = (b - a) / longueur
+        s = float(np.clip((q - a) @ t, 0.0, longueur))
+        ecart = float(np.linalg.norm(q - (a + s * t)))
+        if meilleur is None or ecart < meilleur[0]:
+            meilleur = (ecart, i, a, b, s)
+    if meilleur is None or meilleur[0] > PRES_DU_COTE:
+        return None
+    _, i, a, b, s = meilleur
+    return {"piece": piece["id"], "cote": i, "de": [round(float(a[0]), 3), round(float(a[1]), 3)],
+            "a": [round(float(b[0]), 3), round(float(b[1]), 3)], "point": [round(float(q[0]), 3), round(float(q[1]), 3)],
+            "s": round(s, 3), "z": round(float(cam[2]) + pente * distance, 2), "distance": round(distance, 2)}
+
+
+def lire(logement: dict, releve: dict, lecture: dict, racine, journal=lambda *_: None) -> list[dict]:
+    """Chaque mur dit « pas blanc » par la lecture, mesuré : {"photo", "piece", "cote", "de", "a", "bas", "haut", "sorte",
+    "dit" (les mots de la lecture), "couleur" (rouge, vert, bleu de 0 à 255, ou None), "raison" (pourquoi rien n'est mesuré)}."""
+    from moteur import caler_photos as cp
+    from moteur.camera_photo import camera_depuis_dict
+    from moteur.images import lire_image
+
+    plan = cp.plan_du_logement(logement)
+    hsp = float(logement.get("hauteur_sous_plafond", 2.5))
+    dossier = Path(racine) / releve["photos"]
+    fichier = releve.get("fichier", "{nom}.png")
+    mesures = []
+    for nom, d in releve["cameras"].items():
+        fiche = (lecture.get("photos") or {}).get(nom) or {}
+        murs = fiche.get("murs") or []
+        if not murs:
+            continue
+        image = lire_image(dossier / fichier.format(nom=nom))
+        if image is None:
+            raise FileNotFoundError(dossier / fichier.format(nom=nom))
+        rgb = image[:, :, ::-1]
+        cam = camera_depuis_dict(d["camera"])
+        piece_de_la_photo = d.get("piece")
+        if isinstance(piece_de_la_photo, (list, tuple)):
+            piece_de_la_photo = piece_de_la_photo[0] if piece_de_la_photo else None
+        contours = {p["id"]: p["contour"] for p in logement["pieces"]}
+        for k, m in enumerate(murs):
+            mesure = {"photo": nom, "sorte": m.get("sorte", "peinture"), "dit": m.get("couleur") or m.get("note") or "",
+                      "couleur": None, "raison": None}
+            bas, haut = HAUTEURS.get(m.get("etendue") or "", (0.0, None))
+            mesure.update(bas=bas, haut=haut)
+            if m.get("partout"):
+                # TOUS les murs de la pièce de la photo ont cette couleur (une petite pièce peinte d'une seule teinte) : aucun
+                # rayon à lancer — dans une petite pièce l'appareil est souvent mal placé —, seule la couleur est mesurée
+                if piece_de_la_photo not in contours:
+                    mesure["raison"] = "« partout » : la pièce de cette photo n'est pas connue"
+                    mesures.append(mesure)
+                    journal(f"  {nom} mur {k + 1} ({mesure['dit']}) : {mesure['raison']}")
+                    continue
+                a_mesure = albedo(rgb, m["point"], fiche["blanc"]) if fiche.get("blanc") else None
+                if mesure["sorte"] not in POSEES:
+                    mesure["raison"] = f"matière « {mesure['sorte']} » : relevée, pas encore posée par la maquette"
+                elif a_mesure is None:
+                    mesure["raison"] = "pas de blanc montré sur cette photo, ou blanc à l'ombre, ou point hors de la photo : couleur non mesurée"
+                elif est_blanc(a_mesure):
+                    mesure["raison"] = "mesuré aussi clair et aussi neutre que le blanc : doute, rien n'est posé"
+                else:
+                    mesure["couleur"] = ecran(a_mesure)
+                c = contours[piece_de_la_photo]
+                for i in range(len(c)):
+                    if math.dist(c[i], c[(i + 1) % len(c)]) >= 0.05:
+                        mesures.append({**mesure, "piece": piece_de_la_photo, "cote": i, "de": [round(float(v), 3) for v in c[i]],
+                                        "a": [round(float(v), 3) for v in c[(i + 1) % len(c)]], "distance": 0.0})
+                journal(f"  {nom} mur {k + 1} ({mesure['dit']}) : tous les murs de {piece_de_la_photo}, "
+                        + (f"couleur mesurée {mesure['couleur']}" if mesure["couleur"] else mesure["raison"]))
+                continue
+            pan = pan_touche(logement, plan, cam, *m["point"])
+            if pan is not None and piece_de_la_photo in contours and pan["piece"] != piece_de_la_photo:
+                mesure["raison"] = (f"le point montré tombe dans une autre pièce ({pan['piece']}) que celle de la photo "
+                                    f"({piece_de_la_photo}) : appareil mal placé ou mur vu par une porte, rien n'est posé")
+                mesures.append(mesure)
+                journal(f"  {nom} mur {k + 1} ({mesure['dit']}) : {mesure['raison']}")
+                continue
+            if pan is None:
+                mesure["raison"] = "le point montré ne tombe sur aucun mur du plan"
+                mesures.append(mesure)
+                journal(f"  {nom} mur {k + 1} ({mesure['dit']}) : {mesure['raison']}")
+                continue
+            if not -0.3 <= pan["z"] <= hsp + 0.3:
+                mesure["raison"] = f"le point montré tombe à {pan['z']:.2f} m de haut (hors du mur)"
+                mesures.append(mesure)
+                journal(f"  {nom} mur {k + 1} ({mesure['dit']}) : {mesure['raison']}")
+                continue
+            mesure.update(piece=pan["piece"], cote=pan["cote"], de=pan["de"], a=pan["a"], distance=pan["distance"])
+            # la couleur ne tient qu'une partie du mur : ses deux bouts montrés sur la photo, reportés sur le même côté
+            bouts = [pan_touche(logement, plan, cam, *m[c]) for c in ("de", "a") if m.get(c)]
+            if len(bouts) == 2 and all(b is not None and b["piece"] == pan["piece"] and b["cote"] == pan["cote"] for b in bouts):
+                A, B = np.asarray(pan["de"], float), np.asarray(pan["a"], float)
+                t = (B - A) / max(float(np.linalg.norm(B - A)), 1e-9)
+                s0, s1 = sorted(b["s"] for b in bouts)
+                if s1 - s0 >= 0.10:
+                    mesure.update(de=[round(float(v), 3) for v in A + s0 * t], a=[round(float(v), 3) for v in A + s1 * t])
+            if mesure["sorte"] not in POSEES:
+                mesure["raison"] = f"matière « {mesure['sorte']} » : relevée, pas encore posée par la maquette"
+            elif not fiche.get("blanc"):
+                mesure["raison"] = "la lecture ne montre aucun blanc sur cette photo : couleur non mesurée"
+            else:
+                a = albedo(rgb, m["point"], fiche["blanc"])
+                if a is None:
+                    mesure["raison"] = "un des deux points (mur, blanc) sort de la photo, ou le blanc montré est à l'ombre"
+                elif est_blanc(a):
+                    mesure["raison"] = "mesuré aussi clair et aussi neutre que le blanc : doute, rien n'est posé"
+                else:
+                    mesure["couleur"] = ecran(a)
+            mesures.append(mesure)
+            journal(f"  {nom} mur {k + 1} ({mesure['dit']}) : {pan['piece']}, côté {pan['cote']}, "
+                    + (f"couleur mesurée {mesure['couleur']}" if mesure["couleur"] else mesure["raison"]))
+    return mesures
+
+
+def _recouvrement(m: dict, n: dict) -> float:
+    """La part du plus court des deux pans (même côté d'une même pièce) que l'autre recouvre."""
+    A = np.asarray(m["de"], float)
+    t = np.asarray(m["a"], float) - A
+    longueur = float(np.linalg.norm(t))
+    if longueur < 1e-6:
+        return 0.0
+    t /= longueur
+    if any(abs(float(t[0] * (p[1] - A[1]) - t[1] * (p[0] - A[0]))) > 0.15 for p in (n["de"], n["a"])):
+        return 0.0  # pas sur la même ligne de mur (un mur parallèle, en face)
+    s = sorted(float((np.asarray(p, float) - A) @ t) for p in (n["de"], n["a"]))
+    commun = min(longueur, s[1]) - max(0.0, s[0])
+    return max(0.0, commun) / max(min(longueur, s[1] - s[0]), 1e-6)
+
+
+def appliquer(logement: dict, mesures: list[dict], journal=lambda *_: None) -> tuple[dict, list[dict], list[dict]]:
+    """Les pans mesurés entrent dans le logement (`revetements` de chaque pièce, statut « estime »). Les mesures d'un même pan
+    par plusieurs photos sont réunies : couleur = la médiane, canal par canal. Rend (logement, changements, doutes)."""
+    logement = copy.deepcopy(logement)
+    pieces = {p["id"]: p for p in logement["pieces"]}
+    doutes = [m for m in mesures if m.get("couleur") is None]
+    groupes: list[list[dict]] = []
+    for m in (m for m in mesures if m.get("couleur") is not None):
+        for g in groupes:
+            t = g[0]
+            if (t["piece"], t["cote"], t["sorte"], t["bas"], t["haut"]) == (m["piece"], m["cote"], m["sorte"], m["bas"], m["haut"]) \
+                    and _recouvrement(t, m) >= MEME_PAN:
+                g.append(m)
+                break
+        else:
+            groupes.append([m])
+    changements = []
+    for g in groupes:
+        tete = max(g, key=lambda m: math.dist(m["de"], m["a"]))  # le pan le plus long vu
+        couleur = [int(round(float(v))) for v in np.median(np.array([m["couleur"] for m in g], float), axis=0)]
+        photos = sorted({m["photo"] for m in g})
+        r = {"de": tete["de"], "a": tete["a"], "bas": tete["bas"], "matiere": "peinture", "couleur": couleur, "statut": "estime",
+             "source": f"photos (couleur mesurée sur {', '.join(photos)} ; dite « {tete['dit']} »)",
+             "confiance": round(min(0.9, 0.6 + 0.1 * len(photos)), 2)}
+        if tete["haut"] is not None:
+            r["haut"] = tete["haut"]
+        piece = pieces[tete["piece"]]
+        # un pan déjà dit par une personne (statut « mesure ») n'est jamais remplacé
+        if any(x.get("statut") == "mesure" and _recouvrement({"de": x["de"], "a": x["a"]}, r) >= MEME_PAN for x in piece.get("revetements") or []):
+            doutes.append({**tete, "raison": "ce pan a déjà été dit par une personne : laissé tel quel"})
+            continue
+        piece["revetements"] = [x for x in piece.get("revetements") or [] if _recouvrement({"de": x["de"], "a": x["a"]}, r) < MEME_PAN] + [r]
+        changements.append({"piece": tete["piece"], "cote": tete["cote"], "couleur": couleur, "photos": photos, "dit": tete["dit"],
+                            "longueur": round(math.dist(r["de"], r["a"]), 2)})
+        journal(f"  mur de {tete['piece']} (côté {tete['cote']}, {math.dist(r['de'], r['a']):.2f} m) : peint {couleur} "
+                f"(« {tete['dit']} », {len(photos)} photo(s))")
+    return logement, changements, doutes

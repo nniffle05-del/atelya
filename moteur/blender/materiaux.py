@@ -61,7 +61,10 @@ class Materiaux(dict):
     def __missing__(self, nom):
         materiau = bpy.data.materials.new(nom)
         materiau.use_nodes = True
-        _FABRIQUES.get(nom, _sol)(materiau, self)
+        if nom.startswith(PEINTURE):  # « peinture#2f4a3c » : un pan de mur peint (moteur.habillage.revetements_des_murs)
+            _peinture(couleur_de_peinture(nom), 0.9)(materiau, self)
+        else:
+            _FABRIQUES.get(nom, _sol)(materiau, self)
         self[nom] = materiau
         return materiau
 
@@ -78,6 +81,19 @@ class Materiaux(dict):
 def creer_materiaux(bibliotheque=None, orientation=0.0, sur_mesure=None) -> dict:
     """Les matériaux connus, créés à la demande quand une brique les demande par leur nom."""
     return Materiaux(bibliotheque, orientation, sur_mesure)
+
+
+PEINTURE = "peinture#"
+
+
+def couleur_de_peinture(nom: str) -> tuple[float, float, float]:
+    """« peinture#2f4a3c » → la couleur de la peinture en valeurs LINÉAIRES (ce que le moteur de rendu attend) : le nom porte
+    la couleur telle qu'on l'écrit (sRGB, 0 à 255 par canal)."""
+    h = nom[len(PEINTURE):len(PEINTURE) + 6]
+    def lineaire(v: int) -> float:
+        c = v / 255.0
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    return tuple(round(lineaire(int(h[i:i + 2], 16)), 4) for i in (0, 2, 4))
 
 
 def _peinture(couleur, rugosite):

@@ -106,6 +106,11 @@ def fiche_materiau(nom: str, fiches_bibliotheque: dict, teintes: dict, orientati
     if nom in PEINTURES:
         return {"genre": "peinture", "couleur": list(PEINTURES[nom]), "rugosite": list(RUGOSITE_PEINTURE),
                 "grain": "enduit_peint_blanc", "relief_force": RELIEF_PEINTURE, "placage": "monde"}
+    if nom.startswith("peinture#"):  # un pan de mur peint (moteur.habillage.revetements_des_murs) : sa couleur est dans son nom
+        h = nom[len("peinture#"):len("peinture#") + 6]
+        lin = [((v / 255.0) / 12.92 if v / 255.0 <= 0.04045 else ((v / 255.0 + 0.055) / 1.055) ** 2.4) for v in (int(h[i:i + 2], 16) for i in (0, 2, 4))]
+        return {"genre": "peinture", "couleur": _arrondi(lin), "rugosite": list(RUGOSITE_PEINTURE),
+                "grain": "enduit_peint_blanc", "relief_force": RELIEF_PEINTURE, "placage": "monde", "de_couleur": True}
     if nom in UNIES:
         couleur, rugosite, metal = UNIES[nom]
         return {"genre": "uni", "couleur": list(couleur), "rugosite": rugosite, "metal": metal}

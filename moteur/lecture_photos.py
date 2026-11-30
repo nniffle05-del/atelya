@@ -105,6 +105,15 @@ il se trompe souvent sur ce que c'est. Tu remplis une fiche JSON au format {SCHE
   le toucher), « angle » (le bout du mur, quand le coin est pris par la rangée du mur voisin), « cadre » (la rangée sort de la
   photo), puis chaque élément : « colonne_cuisine », « meuble_cuisine_bas », « refrigerateur », « vide », avec « numeros » (ses
   rectangles), « modules » (combien de largeurs de 60 cm, 1 par défaut) ou « reste » (il remplit ce qui reste du mur).
+- Les MURS QUI NE SONT PAS BLANCS : « murs » : pour chaque pan peint d'une couleur, carrelé, en faïence, en boiserie…,
+  {{"point": [x, y] (un pixel bien au milieu de ce pan, loin des ombres, des reflets et des objets), "sorte" (peinture, faience,
+  carrelage, boiserie, papier_peint, brique, pierre, miroir), "couleur" (deux mots : « vert foncé »)}} ; si la couleur ne tient
+  qu'un morceau du mur, ses deux bouts "de" et "a" (deux pixels, à la même hauteur) ; "etendue" : « credence » (la bande
+  au-dessus d'un plan de travail) ou « soubassement » (le bas du mur) ; "partout": true si TOUS les murs de la pièce où se tient
+  le photographe ont cette couleur (une petite salle d'eau peinte d'une seule teinte). Et « blanc » : [x, y], un pixel d'une surface BLANCHE de
+  la même photo, la mieux ÉCLAIRÉE (un mur ou un plafond blanc en pleine lumière, une faïence blanche ; jamais une fenêtre, un
+  reflet, une lampe, ni un blanc à l'ombre) : Atelya mesure la couleur par rapport à lui.
+  Ne dis rien d'un mur blanc ou blanc cassé.
 - Ne donne aucune mesure en mètres. Ne recopie aucun nom ni aucune adresse.
 
 Réponds uniquement par la fiche JSON."""
@@ -306,7 +315,37 @@ def rangees_depuis_notes(texte: str) -> list[dict]:
     return sortie
 
 
-def fiche_depuis_notes(objets: str, sol: str | None = None, manquants: str = "", rangees: str = "") -> dict:
+SORTES_DE_MURS = ("peinture", "faience", "carrelage", "boiserie", "papier_peint", "brique", "pierre", "miroir")
+ETENDUES_DE_MURS = ("credence", "soubassement")
+
+
+def defauts_des_murs(fiche: dict) -> list[str]:
+    """Les défauts des champs `murs` et `blanc` d'une fiche (liste vide = bons). `murs` : les pans qui ne sont pas blancs,
+    chacun {"point": [x, y] (un pixel du mur), "sorte", "couleur" (ses mots), et s'il ne couvre qu'une partie du mur
+    "de" / "a" (ses deux bouts, en pixels) ou "etendue" (« credence », « soubassement »)} ; `blanc` : [x, y], un pixel BLANC de
+    la même photo (plafond ou mur blanc), l'étalon de la couleur (moteur/murs_photos.py)."""
+    defauts = []
+    def point(p) -> bool:
+        return isinstance(p, (list, tuple)) and len(p) == 2 and all(isinstance(v, (int, float)) for v in p)
+    if fiche.get("blanc") is not None and not point(fiche["blanc"]):
+        defauts.append("« blanc » : il faut un point [x, y]")
+    for k, m in enumerate(fiche.get("murs") or [], start=1):
+        if not isinstance(m, dict) or not point(m.get("point")):
+            defauts.append(f"mur {k} : il faut un « point » [x, y]")
+            continue
+        if m.get("sorte", "peinture") not in SORTES_DE_MURS:
+            defauts.append(f"mur {k} : sorte {m.get('sorte')!r} (attendu : {', '.join(SORTES_DE_MURS)})")
+        if m.get("etendue") is not None and m["etendue"] not in ETENDUES_DE_MURS:
+            defauts.append(f"mur {k} : étendue {m['etendue']!r} (attendu : {', '.join(ETENDUES_DE_MURS)})")
+        if (m.get("de") is None) != (m.get("a") is None) or any(m.get(c) is not None and not point(m[c]) for c in ("de", "a")):
+            defauts.append(f"mur {k} : « de » et « a » vont ensemble, chacun un point [x, y]")
+    if fiche.get("murs") and any(m.get("sorte", "peinture") == "peinture" for m in fiche["murs"] if isinstance(m, dict)) and not fiche.get("blanc"):
+        defauts.append("des murs peints sont dits, mais aucun « blanc » n'est montré sur cette photo")
+    return defauts
+
+
+def fiche_depuis_notes(objets: str, sol: str | None = None, manquants: str = "", rangees: str = "", murs: list | None = None,
+                       blanc: list | None = None) -> dict:
     """Une fiche lecture-photos/0.1 depuis des notes courtes (verites/<logement>/lecture_des_photos.py) :
     - objets : « 1 canape bleu ; 2 table ronde, bois ; 3 = 1 ; 4 faux » (numéro, sorte, puis ce qu'on en dit ; « = n » : même objet) ;
     - sol : « lames », ou « lames + carreaux » si la pièce a deux sols ;
@@ -352,10 +391,15 @@ def fiche_depuis_notes(objets: str, sol: str | None = None, manquants: str = "",
         fiche["manquants"].append(m)
     if rangees.strip():
         fiche["rangees"] = rangees_depuis_notes(rangees)
+    if murs:  # les pans de murs qui ne sont pas blancs, et le blanc qui sert d'étalon (moteur/murs_photos.py, 30/11/2026)
+        fiche["murs"] = [dict(m) for m in murs]
+    if blanc:
+        fiche["blanc"] = list(blanc)
     return fiche
 
 
 def lecture_depuis_notes(notes: dict[str, dict]) -> dict:
     """Toutes les photos d'un logement : {photo: {"objets": …, "sol": …, "manquants": …}} → {"schema", "photos": {photo: fiche}}."""
-    return {"schema": SCHEMA, "photos": {nom: fiche_depuis_notes(n.get("objets", ""), n.get("sol"), n.get("manquants", ""), n.get("rangees", ""))
+    return {"schema": SCHEMA, "photos": {nom: fiche_depuis_notes(n.get("objets", ""), n.get("sol"), n.get("manquants", ""), n.get("rangees", ""),
+                                                                 murs=n.get("murs"), blanc=n.get("blanc"))
                                          for nom, n in notes.items()}}

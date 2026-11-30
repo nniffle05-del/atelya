@@ -56,7 +56,7 @@ RACINE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(RACINE))
 sys.path.insert(0, str(RACINE / "outils" / "unreal"))
 
-ETAPES = ("enveloppe", "lectures", "baies", "sols", "meubles", "maquette", "paquet", "import", "film")
+ETAPES = ("enveloppe", "lectures", "baies", "murs", "sols", "meubles", "maquette", "paquet", "import", "film")
 LECTURES_PHOTOS = RACINE.parent / "atelya" / "lectures-photos"
 A_LIRE = 4  # code de sortie : des lectures attendent (outils/lecture_photos/lectures_a_faire.py) ; rien n'est planté
 MODELE_SOLS = RACINE / "moteur" / "modeles" / "sols-vits14-v2.pt"
@@ -293,6 +293,22 @@ def main() -> int:
     elif a.lecture_photos and not a.sortes_du_detecteur and (sortie / "cameras-photos-affinees.json").is_file():
         fiche = sortie / "cameras-photos-affinees.json"  # chaîne reprise après l'étape des baies : les appareils déjà repris
     lecture_seule = a.lecture_photos and not a.sortes_du_detecteur
+    if "murs" in faire and lecture_seule and (a.lecture_photos / "lecture.json").is_file():
+        # LES MURS QUI NE SONT PAS BLANCS (30/11/2026, moteur/murs_photos.py) : la lecture montre un point de chaque pan peint
+        # et un blanc de la même photo ; Atelya reporte le point sur le plan (avec les appareils repris ci-dessus) et mesure
+        # la couleur par rapport au blanc. Deux clés : un mur dit « de couleur » et mesuré blanc est un doute, rien n'est posé.
+        from moteur import murs_photos
+        debut = time.time()
+        dire("\n=== murs : quels murs ne sont pas blancs sur les photos ?")
+        logement = json.loads(depart.read_text(encoding="utf-8"))
+        mesures = murs_photos.lire(logement, json.loads(fiche.read_text(encoding="utf-8")),
+                                   json.loads((a.lecture_photos / "lecture.json").read_text(encoding="utf-8")), RACINE,
+                                   journal=lambda s: dire("   " + s))
+        logement, pans, doutes_murs = murs_photos.appliquer(logement, mesures, journal=lambda s: dire("   " + s))
+        depart.write_text(json.dumps(logement, ensure_ascii=False, indent=1), encoding="utf-8")
+        bilan["murs"] = {"pans": pans, "doutes": [{k: d.get(k) for k in ("photo", "piece", "sorte", "dit", "raison")} for d in doutes_murs]}
+        dire(f"   {len(pans)} pan(s) de mur peint(s) d'après les photos, {len(doutes_murs)} dit(s) mais non posé(s)")
+        note("murs", time.time() - debut)
     if "sols" in faire:
         commande = [py, "outils/habillage/sols_photos.py", "logement", fiche, depart, MODELE_SOLS, sols]
         note("sols", lancer("sols", commande + (["--lecture", a.lecture_photos / "lecture.json"] if lecture_seule else []), journaux))

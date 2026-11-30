@@ -353,6 +353,41 @@ class Corniche(BaseModel):
     confiance: float = Field(default=1.0, ge=0, le=1)
 
 
+class RevetementMur(BaseModel):
+    """Ce qui habille UN PAN de mur d'une pièce quand il n'est pas blanc (semaine en autonomie, 30/11/2026 : « tous les murs
+    sont blancs » était le troisième défaut le plus gênant de l'état des lieux) : une peinture de couleur, une faïence, un
+    carrelage, une crédence, une boiserie.
+
+    Le pan est dit par ses deux bouts, deux points posés sur le contour de la pièce (en mètres) ; il peut couvrir un côté
+    entier ou un morceau. `bas` et `haut` : la hauteur habillée (une crédence : 0,90 → 1,50 m ; `haut` absent : jusqu'au plafond).
+    La maquette pose une PEAU de quelques millimètres sur la face du mur, découpée autour des portes et des fenêtres
+    (moteur.habillage.revetements_des_murs) ; l'autre face du mur, dans la pièce voisine, ne change pas.
+    `matiere` : « peinture » (avec sa `couleur`), ou le nom d'une matière de la bibliothèque (moteur/matieres.py).
+    Même provenance que Plinthes : « ajoute » (supposé), « estime » (vu sur une photo), « mesure » (dit par une personne)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    de: Point
+    a: Point
+    bas: float = Field(default=0.0, ge=0, description="Hauteur du bas de l'habillage, en mètres (0 = depuis le sol)")
+    haut: Longueur | None = Field(default=None, description="Si absent : jusqu'au plafond")
+    matiere: str = Field(default="peinture", min_length=1)
+    couleur: Couleur | None = Field(default=None, description="La couleur d'une peinture (rouge, vert, bleu de 0 à 255)")
+    statut: Statut
+    source: str = Field(min_length=1)
+    confiance: float = Field(default=1.0, ge=0, le=1)
+
+    @model_validator(mode="after")
+    def _coherent(self) -> RevetementMur:
+        if math.dist(self.de, self.a) < 0.02:
+            raise ValueError("un revêtement de mur a ses deux bouts au même endroit")
+        if self.haut is not None and self.haut <= self.bas:
+            raise ValueError("un revêtement de mur a son haut sous son bas")
+        if self.matiere == "peinture" and self.couleur is None:
+            raise ValueError("une peinture de mur doit dire sa couleur")
+        return self
+
+
 class ZoneSol(BaseModel):
     """Un morceau du sol d'une pièce posé dans un autre revêtement (B2 temps 2, 09/11/2026 : app-001, carreaux de ciment
     devant les meubles d'une cuisine ouverte sur un séjour en point de Hongrie).
@@ -386,6 +421,9 @@ class Piece(Element):
     )
     zones_sol: list[ZoneSol] = Field(
         default_factory=list, description="Morceaux du sol dans un autre revêtement (cuisine ouverte…), sans mur ni trait"
+    )
+    revetements: list[RevetementMur] = Field(
+        default_factory=list, description="Pans de murs qui ne sont pas blancs (peinture de couleur, faïence, crédence…)"
     )
 
     @property

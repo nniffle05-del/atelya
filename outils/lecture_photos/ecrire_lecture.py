@@ -35,6 +35,7 @@ def ecrire(cas: str) -> Path:
     for nom, fiche in lecture["photos"].items():
         liste = json.loads((dossier / "envoi" / f"{nom}.json").read_text(encoding="utf-8"))
         defauts += [f"{nom} : {d}" for d in lp.controler(fiche, {o["numero"] for o in liste})]
+        defauts += [f"{nom} : {d}" for d in lp.defauts_des_murs(fiche)]
         sortes.update(o["sorte"] for o in lp.objets_lus(fiche, liste))
     oubliees = sorted(p.stem for p in (dossier / "envoi").glob("photo-*.json") if p.stem not in lecture["photos"])
     defauts += [f"{p} : photo non lue" for p in oubliees]
