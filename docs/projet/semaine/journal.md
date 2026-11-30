@@ -162,3 +162,24 @@ mais absent du plan, et les portes ouvertes ; 5. cuisines et salles d'eau ; 6. l
   des petites pièces, prévu vendredi) ; le marbre est blanc uni, sans ses veines ; les carreaux métro sont un peu grands ;
   le banc de la salle d'eau a un coussin bleu au lieu d'être en bois ; le parquet reste jaune-vert ; les meubles ne sont
   pas « les mêmes ».
+
+**16 h 15 – 16 h 50. Le parquet jaune-vert : la cause est trouvée. Les portes. La cloison bleue.**
+- *Le catalogue de meubles* : Atelya fabrique en ce moment une petite image de chacun des 6 400 meubles du catalogue (de trois
+  quarts et de face), pour pouvoir choisir demain « celui qui ressemble » au meuble de la photo. Essai regardé avant de lancer :
+  meubles entiers, bien cadrés. Fin vers 19 h.
+- **Le parquet pâle et jaune-vert du film : c'était une perte en route.** J'ai comparé, sur les 48 images du jour, le sol du
+  film à celui des photos : en moyenne plus sombre et nettement moins rouge. Cause : Atelya règle la couleur d'un sol en
+  « teintant » sa matière (par exemple 49 % de rouge en plus pour le chêne miel d'app-001). Blender applique cette teinte ;
+  mais le format qui transporte la maquette vers Unreal refuse toute teinte « en plus » et la remet à zéro, sans rien dire.
+  Tous les sols à éclaircir ou à rougir partaient donc sans leur teinte : les parquets d'app-001 et d'app-002, la chambre
+  d'app-004 (« deux fois trop foncée », notée depuis le 15/11), les carrelages clairs. Les sols à foncer, eux, passaient.
+  Corrigé : la teinte est maintenant appliquée dans l'image de la matière avant le départ. Vérifié sur le paquet d'app-001 :
+  le rouge visé était 0,54, Unreal recevait 0,36, il reçoit maintenant 0,54. **Pas encore vu dans le film** (ce soir).
+- *Les portes* : dans les images « depuis la place des photos », toutes les portes étaient fermées, alors que le film (le
+  produit) les ouvre, et que les photos les montrent ouvertes. Ces images ouvrent maintenant les mêmes portes que le film
+  (sauf placards, WC, porte d'entrée, et une porte dont le battant boucherait la vue). À voir dans le film ce soir.
+- *La cloison bleue d'app-001* (absente du plan) sortait en petit muret d'1,20 m de haut. Atelya mesure maintenant un tel
+  volume sur ses faces, dans le relief des photos : elle fait 2,22 m de large et monte au plafond (3 m). Aucun autre meuble
+  ne bouge sur les trois logements. Pas encore regardée en image (la carte graphique est prise par le catalogue).
+- *Raté à retenir* : j'ai lancé une planche Blender pendant que le catalogue occupait la carte graphique ; elle a planté,
+  et le catalogue a ralenti. Rien de perdu. Tant qu'un lot tourne sur la carte, je ne lance plus de rendu à côté.
