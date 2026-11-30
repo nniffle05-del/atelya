@@ -71,3 +71,25 @@ mais absent du plan, et les portes ouvertes ; 5. cuisines et salles d'eau ; 6. l
   construire qu'un niveau. Décision : il n'entre pas tout de suite dans le travail ; je m'en servirai vers le milieu de la
   semaine pour qu'Atelya sache faire proprement un niveau d'une maison et le dire, car un des trois logements d'examen peut
   en être une.
+
+**10 h – 10 h 25. Le logement A filmé tel quel, et le début des murs (point 2).**
+- *Le premier réveil automatique a sonné à 10 h 23 et m'a bien relancé.* Il a aussi fait trouver un défaut de mon contrôle
+  de santé (il croyait un tournage fini alors qu'il tournait) : corrigé.
+- *Deux faux départs du tournage, sans dégât* : un paramètre vide s'était perdu en route (le calcul partait sur tous les
+  logements sous un mauvais nom) ; arrêté en une minute, corrigé, relancé. Depuis, les tournages tournent dans une **copie
+  figée du code**, pour que je puisse continuer à modifier le code pendant qu'ils tournent sans rien casser.
+- *Les murs, première brique* (écrite et testée, pas encore vue en image) :
+  - Atelya sait poser une **peinture de couleur sur un pan de mur**, découpée toute seule autour des portes et des fenêtres ;
+  - la lecture de la photo montre le mur coloré et un blanc bien éclairé ; **Atelya mesure la couleur par rapport à ce blanc**
+    et la reporte sur le bon mur du plan ;
+  - trois garde-fous, nés de cas réels de ce matin : jamais de couleur dans une autre pièce que celle de la photo (dans la
+    petite salle d'eau du logement A, l'appareil mal placé envoyait le bleu sur un mur de l'entrée) ; un blanc à l'ombre ou
+    brûlé par le soleil est refusé comme référence (le bleu canard sortait bleu ciel, le gris clair sortait gris moyen) ; un
+    mur mesuré aussi clair que le blanc n'est pas peint.
+  - Trouvé : logement A = mur vert foncé de la chambre, gris-vert de la cuisine, salle d'eau bleu canard ; app-001 = gris
+    clair de l'entrée, rouge brique de la salle d'eau ; app-002 et app-004 = aucun mur peint.
+- *Ce que cela m'apprend* : le besoin le plus répandu n'est pas la peinture mais le **carrelage mural** (les quatre logements
+  ont une salle d'eau carrelée et une crédence). La bibliothèque n'a ni carreaux « métro » ni grands carreaux unis : je les
+  ferai dessiner par Atelya sur mesure, comme les parquets, sans rien télécharger.
+- *Limite connue* : la cloison bleue d'app-001 n'est pas sur le plan ; je ne l'ai pas déclarée, sinon sa couleur serait
+  partie sur le mur qui est derrière elle. Elle relève du point 4 (ce qui est bâti mais absent du plan).
