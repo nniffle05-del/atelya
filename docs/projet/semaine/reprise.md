@@ -20,47 +20,53 @@
 - Être économe du quota : pas de relecture de gros fichiers, pas de série complète des tests à chaque pas (les tests du
   sujet touché à chaque pas ; la série complète une fois par jour, lancée en fond).
 
-## Où j'en suis (mis à jour le 30/11 à 9 h 26)
+## Où j'en suis (mis à jour le 30/11 à 10 h 15 ; lire l'heure : `date +%H:%M`)
 
-PAUSE LEVÉE le 30/11 vers 9 h 10 : NT a envoyé les cinq logements et son message (pleine autonomie, dans le cadre des six
-accords : `docs/projet/memoire/semaine-autonome-2026-12.md`). Réveil CronCreate recréé (3743d682, à :17) : s'il a disparu
-(nouvelle session), le recréer avec le même texte. Leçon : un « Oui » à « voulez-vous X, et si oui, quand ? » ne dit pas quand.
+NT a donné la pleine autonomie le 30/11 vers 9 h 10 (dans le cadre des six accords : `docs/projet/memoire/semaine-autonome-2026-12.md`).
+Réveil CronCreate 3743d682 (à :17) : s'il a disparu (nouvelle session), le recréer avec le même texte.
 
-- **Point en cours : 1. Lire toutes les photos et enchaîner les lectures.** Presque fini sur app-001, 002, 004.
-- **Trois règles nouvelles sur les meubles, EN ATTENTE DU BANC** (toutes nées du séjour d'app-002, où lire une photo de plus
-  avait fait disparaître un canapé puis déplacé l'autre de 0,8 m) :
-  (1) `ranger_meubles` règle 3 : deux meubles de même sorte qu'une même photo montre ensemble (clé privée `_photos`) ne sont
-  plus « le même vu deux fois » ; (2) `meubles_photos.PLACE_SANS_VUES_COUPEES` : la place d'un meuble ne suit plus ses vues
-  coupées par le bas de la photo s'il en a d'entières ; (3) `meubles_photos.CLARTE_AUTRE_MEUBLE` = 70 : un meuble très clair et
-  un très foncé ne sont jamais réunis. Trace des vues de chaque meuble : `<sortie>\logement-meuble.trace.json`.
-- Calcul en cours (tâche de fond de la conversation, pas détachée) : le banc officiel
-  `pc/verification/essai_lecture_photos.py ../atelya/b2/semaine/point1/banc --cas app-001 app-002 app-004 --versions a c`
-  (sortie `..telya2\semaine\point1anc.txt`, bilan `bancilan.txt`). Référence d'avant : CLAUDE.md § 5 (table de
-  chevet, 29/11) : app-001 en service 27 / 20 / 9 ; avec la lecture 37 / 37 / 8 sur 44, sols 91 %, accrochés 10/10 ;
-  app-002 21 / 14 / 3 et 25 / 23 / 3 sur 30, accrochés 7/8 ; app-004 18 et 35 objets ; 0 collision. Ancien bilan :
-  `..telya\lectures-photos\chevet\jugeilan.txt`. S'il a disparu : le relancer (~20 min).
-- **Prochaine action** : lire le bilan du banc. Aucun recul → garder les trois règles (commit), refaire les trois logements
-  jusqu'aux meubles (`bash pc/semaine/chaine_des_logements.sh point1 meubles`), planche Blender d'app-002 (photos 06, 07, 10,
-  11 ; la salle d'eau, sans fenêtre, sort NOIRE dans Blender : elle se juge dans le film), puis tournage des trois logements
-  (détaché) = le nouvel « avant » de la semaine. Un recul → isoler la règle fautive (interrupteurs ci-dessus), la retirer.
-- **Logements nouveaux** : app-005 (« A ») : plan LU et traduit (`verites/app-005/lecture_du_plan.py`,
-  `..telya\lectures-claudepp-005\`, 6 pièces, surfaces à 1 % près), photos rangées
-  (`..telya\photos-clientspp-005\photos\`, 12 photos dont 3 prises sur le balcon, sans pièce),
-  `pieces-des-photos.json` écrit par Claude. RESTE pour app-005 : retraduire avec `--photos` (hauteur sous plafond, il faut
-  la carte graphique libre), lancer la chaîne (elle s'arrêtera : LECTURES ATTENDUES), lire ses photos
-  (`verites/app-005/lecture_des_photos.py`) et ses fenêtres, l'ajouter à `pc/semaine/chaine_des_logements.sh`. Le nord est à
-  gauche du plan (façade du balcon au sud) : soleil réel possible. app-006 (« B », 20 images dans
-  `..telya\photos-clientspp-006\depot\`) : RIEN de fait (trouver le plan, ranger, lire).
-  **app-006 VU le 30/11 (planche `..\atelya\b2\semaine\depots\app-006-mosaique.jpg`) : c'est une MAISON SUR QUATRE NIVEAUX**
-  (sous-sol, rez-de-chaussée, 1er, 2e étage) dessinés côte à côte sur UNE image de 1 206 × 616 px (IMG_2660 : chaque niveau
-  ~250 px de large, donc peu précis), 19 photos dont 4 de jardin / terrasse. La chaîne ne construit qu'UN niveau. DÉCISION
-  (pilote) : app-006 n'entre PAS tout de suite dans les logements de travail ; les logements de travail sont app-001, 002,
-  004, 005. Vers le milieu de la semaine, s'en servir pour le chemin « un niveau = un logement » (lire le rez-de-chaussée,
-  qui a le plus de photos : salle à manger, séjour, cuisine ; `niveau_lu` / `autres_niveaux` du format) : un des trois
-  logements d'examen peut être une maison, il faut que la chaîne sache au moins en faire un niveau proprement et le DIRE.
-  app-007, 008, 009 : FERMÉS (`depot-de-nt.zip`), ne pas ouvrir avant le dernier jour.
-- Intérêt d'app-005 pour le point 2 (les murs) : mur vert dans la chambre, murs bleu canard et carrelage dans la salle d'eau,
-  cheminée, crédence, corniches.
+**Logements de travail : app-001, app-002, app-004, app-005.** app-006 = maison sur quatre niveaux (plus tard, voir plus bas).
+app-007, 008, 009 : FERMÉS (`..telya\photos-clientspp-00x\depot-de-nt.zip`), ne pas ouvrir avant le dernier jour.
+
+**POINT 1 (lire toutes les photos, enchaîner les lectures) : FAIT** sur les quatre logements (étape « lectures » de la chaîne ;
+lecture des photos par défaut ; deux règles de meubles gardées, une écartée ; banc officiel identique à la veille).
+Restes du point 1, notés pour plus tard : la pièce de chaque photo encore dite à la main ; les photos prises DEHORS (balcon)
+qu'Atelya range à tort dans une pièce (app-005 : mises de côté dans `photos\dehors\`) ; la hauteur sous plafond d'après les
+photos compte les photos de dehors ; `planche_lecture_photos.py` et `planches_avant_apres.py` ne connaissent pas les logements
+nouveaux (ils lisent `banc_ressemblance.CAS`) : la planche « photo | maquette » sort quand même
+(`<sortie>\planches\planche-<logement>-apres.jpg`).
+
+**POINT 2 (les murs) : EN COURS.** Première brique écrite et testée (55 tests), PAS ENCORE VUE EN IMAGE :
+- format : `Piece.revetements` (`RevetementMur` : `de`, `a` = deux points sur le contour, `bas`, `haut`, `matiere` « peinture »
+  ou une matière, `couleur`, statut, source) ;
+- maquette : `habillage.revetements_des_murs` (peau de 3 mm, catégorie « menuiserie », matériau « peinture#rrggbb », découpée
+  par tranches de hauteur autour des portes et fenêtres) ; Blender : `materiaux.couleur_de_peinture` ; fiche Unreal :
+  `export_unreal.fiche_materiau` ; les peaux ne sont PAS dans `surfaces_blanches` (le photographe du film ne s'y règle pas) ;
+- lecture : champs `murs` (liste de `{"point": [x, y], "sorte", "couleur", "etendue": "credence" | "soubassement", "de", "a",
+  "partout": True}`) et `blanc` ([x, y], un blanc BIEN ÉCLAIRÉ) dans les notes `verites/<logement>/lecture_des_photos.py` ;
+- mesure : `moteur/murs_photos.py` (`lire`, `appliquer` ; garde-fous : jamais dans une autre pièce que celle de la photo,
+  blanc à l'ombre refusé, mur mesuré blanc = doute) ; étape « murs » de la chaîne (après baies / appareils, avant sols) ;
+- app-005 dit : mur vert foncé de la chambre [84, 90, 83], gris-vert du séjour-cuisine, crédence gris-vert, salle d'eau bleu
+  canard [53, 94, 123] partout ; faïence blanche RELEVÉE mais pas posée (matière à venir).
+- **Prochaine action** : dès que le tournage `jour0` (app-005 tel quel, son « avant ») est fini : (1) regarder ses vues
+  (`..telya2\semaine\jour0pp-005ues\`, planche par `pc/verification/planches_etat_des_lieux.py` à généraliser) ;
+  (2) refaire app-005 par la chaîne depuis « murs » jusqu'à la maquette dans `..telya2\semaine\point2pp-005` et
+  regarder dans Blender (photos 05, 06, 07) ; (3) lire les murs d'app-001 (mur gris, mur rouge ; la cloison bleue n'est pas
+  sur le plan : point 4), d'app-002 et d'app-004 en revoyant leurs photos ; (4) non-recul : sans `murs` dans la lecture rien
+  ne change (vérifié par les tests) ; (5) tournage du soir des quatre logements par
+  `powershell -File pc\semaine\lancer_tournage.ps1 jour1 j1` (copie figée du code dans `..telya-tournage`).
+- Ensuite dans le point 2 : faïence / carrelage mural (matières CC0 à choisir ou télécharger selon l'accord 4), crédences
+  (derrière un plan de travail), corniches / rosaces / plinthes dites par la lecture (champs `corniche`, `plinthes` existants),
+  boiseries. Rideaux d'app-005 gris au lieu de blancs dans Blender : à voir dans le film.
+
+**Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
+`tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
+`outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..telya2\semaine\`.
+
+**app-006** (planche `..telya2\semaine\depotspp-006-mosaique.jpg`) : MAISON sur quatre niveaux dessinés côte à côte
+sur une image de 1 206 × 616 px (IMG_2660), 19 photos dont 4 de jardin. Vers le milieu de la semaine : chemin « un niveau =
+un logement » (lire le rez-de-chaussée ; `niveau_lu` / `autres_niveaux`), pour que la chaîne sache faire un niveau d'une
+maison et le DIRE : un des trois logements d'examen peut en être une.
 
 ## Point 1, le détail
 
