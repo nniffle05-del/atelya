@@ -20,7 +20,7 @@
 - Être économe du quota : pas de relecture de gros fichiers, pas de série complète des tests à chaque pas (les tests du
   sujet touché à chaque pas ; la série complète une fois par jour, lancée en fond).
 
-## Où j'en suis (mis à jour le 30/11 à 16 h 30 ; lire l'heure : `date +%H:%M`)
+## Où j'en suis (mis à jour le 30/11 à 16 h 20 ; lire l'heure : `date +%H:%M`)
 
 NT a donné la pleine autonomie le 30/11 vers 9 h 10 (dans le cadre des six accords : `docs/projet/memoire/semaine-autonome-2026-12.md`).
 Réveil CronCreate 3743d682 (à :17) : s'il a disparu (nouvelle session), le recréer avec le même texte.
@@ -84,7 +84,7 @@ nouveaux (ils lisent `banc_ressemblance.CAS`) : la planche « photo | maquette �
   lecture), chaîne seule, tournage, note honnête, compte rendu.
 - Chaque jour : un message court à NT avec deux ou trois planches ; journal ; série complète des tests une fois.
 
-**État à 16 h 30 (30/11, fin du jour 1)** :
+**État à 16 h 20 (30/11, fin du jour 1)** :
 - Tournage `jour1` FINI (48 vues, quatre logements, niveaux Unreal `app001j1`, `app002j1`, `app004j1`, `app005j1` ; sorties
   `..\atelya\b2\semaine\jour1\<logement>\`, planches `…\jour1\planches\`, planche envoyée à NT : `jour1-pour-nt.jpg`).
   Murs peints et carrelages VUS DANS LE FILM sur les quatre logements. La copie figée du tournage n'avait PAS les corniches.
@@ -92,7 +92,7 @@ nouveaux (ils lisent `banc_ressemblance.CAS`) : la planche « photo | maquette �
   allumé que dans le film entier, pas dans les vues depuis la place des photos ; `vues_photos_unreal.pieces_sans_fenetre`).
   Le coup d'œil au plafond (`SONDE_PLAFOND`) reste en secours du photographe.
 - Séance d'Unreal : elle attend 2 minutes un Unreal qui finit de se fermer (plantage de 12 h 45).
-- EN COURS depuis 16 h 25, DÉTACHÉ : les vignettes du catalogue (`pc/semaine/vignettes_du_catalogue.sh`, journal
+- EN COURS depuis 16 h 18, DÉTACHÉ : les vignettes du catalogue (`pc/semaine/vignettes_du_catalogue.sh`, journal
   `..\atelya\b2\semaine\vignettes\vignettes.log` ; ~6 400 modèles, 2,2 s chacun : fin vers 20 h 30 ; puis les empreintes,
   `vignettes\empreintes-vitb14.npz`). Cadrage vérifié sur deux essais de 12 (canapés, chaises) : meuble entier, au plus près.
   **Tant qu'il tourne : pas de tournage Unreal, pas de chaîne avec Blender en rendu lourd** (la carte graphique) ; coder,

@@ -130,3 +130,19 @@ def test_placage_comme_blender_au_rendu():
     tourne = dict(p, angle=math.radians(90))  # photo tournée d'un quart de tour : x devient y
     u, v = uv((2.0, 0.0, 0.0), (0, 0, 1), tourne)
     assert abs(u - 1.0) < 1e-9 and abs(v) < 1e-9
+
+
+def test_la_teinte_d_un_sol_est_cuite_en_lumiere():
+    """Une teinte plus forte que 1 ne passe pas dans glTF : le produit est fait dans l'image, en lumière, borné à 1 (30/11/2026)."""
+    import numpy as np
+
+    s = _script_blender("exporter_gltf")
+    replier = lambda v: np.where(np.asarray(v) <= 0.0031308, np.asarray(v) * 12.92, 1.055 * np.asarray(v) ** (1 / 2.4) - 0.055)
+    pixels = np.array([[*replier([0.36, 0.21, 0.10]), 0.5], [*replier([0.80, 0.50, 0.20]), 1.0]], dtype=np.float32)
+    cuits = s.teinter_les_pixels(pixels, [1.49, 1.13, 1.01])
+    deplier = lambda c: np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    assert np.allclose(deplier(cuits[0, :3]), [0.36 * 1.49, 0.21 * 1.13, 0.10 * 1.01], atol=2e-3)
+    assert np.allclose(deplier(cuits[1, :3]), [1.0, 0.565, 0.202], atol=2e-3)  # le rouge est borné à 1
+    assert cuits[0, 3] == 0.5 and cuits[1, 3] == 1.0  # l'alpha n'est pas touché
+    assert np.allclose(pixels[0, :3], replier([0.36, 0.21, 0.10]))  # l'image d'origine n'est pas modifiée
+    assert s.TEINTE_SANS_EFFET > 1.0

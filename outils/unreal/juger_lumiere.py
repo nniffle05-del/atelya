@@ -93,7 +93,17 @@ VITRAGES: dict[str, str] = {}  # logement -> vitrages.json donné par --vitrages
 
 def juger(cas: str, dossier: Path, sortie: Path, pds, rejouer=None, sans=()) -> tuple[dict, list[np.ndarray]]:
     """Les mesures de toutes les vues d'un logement (sauf celles de `sans`), et les lignes de sa planche."""
-    fiche, logement = lire(CAS[cas]["fiche"]), lire(CAS[cas]["logement"])
+    # Des vues tournées par LA CHAÎNE (dossier <chaîne>/vues, 30/11/2026) se jugent avec les appareils et le logement de cette
+    # chaîne, rangés à côté : ce sont eux qui ont filmé. Sinon (anciennes vues de vérification) : ceux du banc.
+    chaine = dossier.parent
+    fiche_chaine = next((f for f in (chaine / "cameras-photos-affinees.json", chaine / "cameras-photos-seul.json") if f.is_file()), None)
+    if fiche_chaine is not None and (chaine / "logement-meuble.json").is_file():
+        fiche, logement = lire(fiche_chaine), lire(chaine / "logement-meuble.json")
+    elif cas in CAS:
+        fiche, logement = lire(CAS[cas]["fiche"]), lire(CAS[cas]["logement"])
+    else:
+        print(f"PLANTÉ : {cas} n'est pas un logement du banc, et {chaine} n'a ni fiche des appareils ni logement-meuble.json", flush=True)
+        sys.exit(1)
     logement = logement.get("logement", logement)
     fiche["cameras"] = {n: c for n, c in fiche["cameras"].items() if (dossier / f"vue-{n}.png").is_file() and f"{cas}:{n}" not in sans}
     if not fiche["cameras"]:

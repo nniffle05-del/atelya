@@ -208,6 +208,83 @@ def cuire_les_brillances(materiaux) -> list[str]:
     return sorted(set(cuites))
 
 
+TEINTE_SANS_EFFET = 1.0 + 1e-4  # au-delà, un gain de teinte ne passe pas dans glTF (voir cuire_les_teintes)
+
+
+def teinter_les_pixels(pixels, gains):
+    """Des pixels d'image de couleur (valeurs de 0 à 1 telles qu'un fichier les garde, « sRGB », en colonnes rouge, vert, bleu
+    [, alpha]) multipliés par une teinte comme Blender le fait au rendu : en LUMIÈRE (on déplie, on multiplie, on borne à 1,
+    on replie). L'alpha n'est pas touché."""
+    import numpy as np
+
+    p = np.array(pixels, dtype=np.float32, copy=True)
+    c = np.clip(p[:, :3], 0.0, 1.0)
+    lumiere = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    lumiere = np.clip(lumiere * np.asarray(gains, dtype=np.float32)[None, :3], 0.0, 1.0)
+    p[:, :3] = np.where(lumiere <= 0.0031308, lumiere * 12.92, 1.055 * lumiere ** (1.0 / 2.4) - 0.055)
+    return p
+
+
+def cuire_les_teintes(materiaux) -> list[str]:
+    """LA TEINTE D'UN SOL PLUS FORTE QUE 1 SE PERDAIT EN ROUTE (trouvé le 30/11/2026 en comparant, sur 48 vues, le sol du film à
+    celui des photos). Atelya règle la couleur d'un sol en multipliant sa photo de matière par trois nombres (rouge, vert,
+    bleu : « ~1.49,1.13,1.01 » dans le nom du matériau). glTF sait transporter ce produit, mais BORNE chaque nombre à 1 : un
+    parquet à rougir de 49 % partait sans teinte du tout (parquets d'app-001 et d'app-002 pâles et jaune-vert dans le film,
+    chambre d'app-004 deux fois trop foncée, carrelages clairs gris), alors que Blender, lui, l'appliquait. Ici, dès qu'un des
+    trois nombres dépasse 1, le produit est fait une fois pour toutes dans l'image (« cuit », comme les brillances) et la
+    teinte du matériau est remise à 1 : même couleur au rendu, et elle passe. Une teinte qui ne fait qu'assombrir (trois
+    nombres ≤ 1) passe déjà : rien n'est touché. Renvoie les matériaux cuits."""
+    import numpy as np
+
+    cuits, deja = [], {}
+    for m in materiaux:
+        if not m or not m.use_nodes:
+            continue
+        arbre = m.node_tree
+        teinte = next((n for n in arbre.nodes if n.type == "RGB" and n.name.split(".")[0] == "teinte"), None)
+        if teinte is None or not teinte.outputs[0].is_linked:
+            continue
+        gains = [float(g) for g in teinte.outputs[0].default_value[:3]]
+        if max(gains) <= TEINTE_SANS_EFFET:
+            continue
+        melange = teinte.outputs[0].links[0].to_node
+        if melange.type != "MIX":
+            continue
+        a = next(s for s in melange.inputs if s.name == "A" and s.type == "RGBA")
+        if not a.is_linked:  # une couleur unie : le produit se fait sur la couleur
+            a.default_value = tuple(min(1.0, c * g) for c, g in zip(a.default_value[:3], gains)) + (1.0,)
+        else:
+            photo = a.links[0].from_node
+            if photo.type != "TEX_IMAGE" or photo.image is None:
+                continue  # un motif calculé : il ne part pas en image (la fiche de scène le signale)
+            cle = (photo.image.name, tuple(round(g, 4) for g in gains))
+            if cle not in deja:
+                image = photo.image
+                largeur, hauteur = image.size
+                pixels = np.empty(largeur * hauteur * 4, dtype=np.float32)
+                image.pixels.foreach_get(pixels)
+                # un nom SANS POINT : l'export coupe le nom d'une image à son dernier point (deux teintes voisines
+                # auraient écrit le même fichier)
+                nom = image.name.replace(".", "_") + "_teinte_" + "_".join(str(int(round(g * 100))) for g in gains)
+                cuite = bpy.data.images.new(nom, largeur, hauteur)
+                cuite.colorspace_settings.name = image.colorspace_settings.name
+                cuite.pixels.foreach_set(teinter_les_pixels(pixels.reshape(-1, 4), gains).ravel())
+                cuite.file_format = "PNG"
+                cuite.pack()
+                deja[cle] = cuite
+            nouvelle = arbre.nodes.new("ShaderNodeTexImage")
+            nouvelle.image = deja[cle]
+            nouvelle.projection = photo.projection
+            nouvelle.extension = photo.extension
+            nouvelle.interpolation = photo.interpolation
+            if photo.inputs["Vector"].is_linked:
+                arbre.links.new(photo.inputs["Vector"].links[0].from_socket, nouvelle.inputs["Vector"])
+            arbre.links.new(nouvelle.outputs["Color"], a)
+        teinte.outputs[0].default_value = (1.0, 1.0, 1.0, 1.0)
+        cuits.append(m.name)
+    return sorted(set(cuits))
+
+
 def main() -> None:
     args = sys.argv[sys.argv.index("--") + 1:]
     dossier = Path(args[0]).resolve()
@@ -230,6 +307,7 @@ def main() -> None:
         if m.name.split(".")[0] == "verre" and m.use_nodes:
             verre_standard(m)
     brillances = cuire_les_brillances(bpy.data.materials)
+    teintes = cuire_les_teintes(bpy.data.materials)
     materiaux = sorted({s.material.name for o in scene.objects if o.type == "MESH" for s in o.material_slots if s.material})
     with bpy.context.temp_override(scene=scene):
         bpy.ops.export_scene.gltf(
@@ -247,7 +325,8 @@ def main() -> None:
     bilan = {"maquette": bpy.data.filepath, "scene": scene.name, "duree_s": round(time.time() - debut, 1),
              "objets_scene": dict(collections.Counter(o.type for o in scene.objects)),
              "instances_meubles": sum(1 for o in scene.objects if o.instance_type == "COLLECTION"),
-             "retires": dict(retires), "placages": placages, "brillances_cuites": brillances, "materiaux": materiaux}
+             "retires": dict(retires), "placages": placages, "brillances_cuites": brillances, "teintes_cuites": teintes,
+             "materiaux": materiaux}
     (dossier / "export-blender.json").write_text(json.dumps(bilan, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"Export glTF : {dossier / 'maquette.gltf'} ({bilan['duree_s']} s ; placages calculés : "
           f"{len(placages['materiaux_plaques'])} matières, {placages['objets']} objets)")
