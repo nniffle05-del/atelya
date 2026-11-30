@@ -139,6 +139,24 @@ nouveaux (ils lisent `banc_ressemblance.CAS`) : la planche « photo | maquette �
   lumière (le sol doit se rapprocher des photos) ; (5) si les choix sont bons : second tournage `jour2m` (suffixe `j2m`)
   avec `$env:ATELYA_MEUBLES_RESSEMBLANTS = "1"` posé avant `lancer_tournage.ps1` ; planches contre `jour2`.
 
+**État à 17 h 25 (30/11) : fait depuis 16 h 55, enregistré, PAS ENCORE VU EN IMAGE** :
+- **Tableaux recopiés de la photo** (`photos_lues.IMAGE_RECOPIEE`, `decoupe`, `redresser`, `hauteur_par_la_forme`,
+  `image_en_texte` ; champ `image` du meuble = « data:image/jpeg;base64,… » ; `construire.ecrire_les_images` →
+  `<3d>/images-meubles/<id>.jpg` ; `blender/poser_meubles.panneau_a_image`). Vérifié jusqu'au paquet (matériaux `Image_<id>`
+  avec leur texture). Interrupteur `photos_lues.RECOPIER_LES_TABLEAUX`. Maquette d'essai : `..telya2\semaine	mp-blender\essai-app-001`.
+- **Hauteur des objets accrochés** : lue sur le cœur du rectangle (un tiers trop petite). Corrigée pour les TABLEAUX seulement
+  (`HAUTEUR_DU_RECTANGLE`). Miroirs, télévisions, meubles hauts : essayé et écarté (rectangles trop larges : télévision carrée,
+  une télévision retirée) → il faut un juge (relever la hauteur de quelques miroirs et télévisions sur app-001 / app-002).
+- **Seuil supposé des petites pièces d'eau** (`caler_photos.endroits_du_seuil`, `ATELYA_SEUIL_SUPPOSE=1`, ÉTEINT) : fiches
+  d'essai `..telya2\semaine\point5\<logement>-seuil.json`. À REGARDER dans Blender (app-005 photo-08, app-001 photo-12,
+  app-002 photo-13) avec `planches_avant_apres.py … --fiche <fiche seuil> --fiche-avant <fiche du jour1>` puis décider.
+- **Porte du seuil** : s'ouvre dans le dos de l'appareil (`navigation.portes_du_seuil(cap=)`).
+- Série complète des tests (16 h 33) : 1 311 réussis + 1 attendu. Tests ajoutés depuis : volumes bâtis, ressemblants (couleur),
+  seuil supposé, portes des vues, tableaux recopiés (tous verts un par un).
+- Leçon : pendant un lot détaché sur la carte graphique, PAS de rendu Cycles ni de construction lourde à côté (planche
+  plantée à 16 h 44, mémoire tombée à 3,6 Go) ; les boucles courtes (`mesurer_place_taille.py`) et une construction sans
+  images passent.
+
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
 `outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..telya2\semaine\`.

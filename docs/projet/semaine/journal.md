@@ -183,3 +183,25 @@ mais absent du plan, et les portes ouvertes ; 5. cuisines et salles d'eau ; 6. l
   ne bouge sur les trois logements. Pas encore regardée en image (la carte graphique est prise par le catalogue).
 - *Raté à retenir* : j'ai lancé une planche Blender pendant que le catalogue occupait la carte graphique ; elle a planté,
   et le catalogue a ralenti. Rien de perdu. Tant qu'un lot tourne sur la carte, je ne lance plus de rendu à côté.
+
+**16 h 50 – 17 h 25. Les meubles « qui ressemblent », les petites salles d'eau, les tableaux.**
+- *Meubles « qui ressemblent » : premier essai, sur app-004, avec la partie du catalogue déjà prête.* Le canapé bleu de la
+  photo (accoudoirs ronds) recevait un canapé bleu moyen aux lignes modernes. Premier essai : l'œil d'Atelya choisit la bonne
+  FORME… mais sur un canapé gris (il regarde les formes, très peu les couleurs). Règle retenue : **la couleur d'abord** (on ne
+  garde que les modèles de la couleur vue sur la photo), **la forme ensuite**. Résultat : un canapé bleu nuit à accoudoirs
+  ronds, nettement plus proche. En route, une erreur à moi : j'avais écrit le gris du fond des images du catalogue sans le
+  mesurer ; la couleur de chaque meuble était lue… sur le fond. Mesuré, corrigé. Pas encore branché par défaut : il faut le
+  catalogue entier, puis juger sur les quatre logements.
+- *Petites salles d'eau* (où la caméra se place mal : logement A filmé depuis l'entrée, face à un mur ; app-001 filmée à
+  l'envers, depuis le fond). Idée simple : une salle d'eau de quelques mètres carrés se photographie depuis sa porte, tournée
+  vers l'intérieur. Essai sur les quatre logements : seules les photos de salle d'eau bougent, et dans le bon sens (app-001
+  retournée, logement A enfin dans la pièce). C'est une supposition d'Atelya : elle reste éteinte tant que je ne l'ai pas
+  regardée en image.
+- **Les tableaux sont maintenant « les mêmes ».** Un tableau est plat : Atelya découpe son image dans la photo du client,
+  la remet de face, et l'accroche au mur à ses mesures, au lieu de prendre un tableau quelconque du catalogue. Sur app-001
+  et app-002 : 5 tableaux sur 6 (le sixième est vu trop en biais pour être lisible). En cherchant pourquoi ils sortaient
+  déformés, j'ai trouvé un défaut ancien : la hauteur d'un objet accroché était lue sur le cœur de son rectangle seulement,
+  donc un tiers trop petite ; corrigé pour les tableaux (prouvé), pas pour les miroirs et les télévisions (leur rectangle
+  prend aussi ce qui est autour : il me faut un juge avant d'y toucher). Les images sont petites (tableaux photographiés de
+  loin) : fidèles de loin, floues de très près. Vérifié jusqu'au paquet pour Unreal ; pas encore vu dans le film.
+- *Série complète des tests* (lancée à 16 h 33) : 1 311 réussis, aucun échec.
