@@ -1626,3 +1626,21 @@ Résumé : CLAUDE.md § 5. À retenir pour la reprise :
   (`outils/atelya/de_l_ecran_au_film.py`), pas par des maquettes assemblées par les scripts `pc/verification/film_*.sh`.
 - **Ne plus proposer le vol de la caméra** tant que NT ne juge pas le modèle 3D à la hauteur (mémoire
   `juger-sur-tous-les-logements`, redit le 29/11).
+
+## « Le modèle 3D d'abord », étape 1 : l'état des lieux par la chaîne d'Atelya seule (nuit du 29 au 30/11/2026)
+
+Demande de NT : refaire app-001, app-002 et app-004 par la chaîne d'Atelya en une commande, film compris, sans rien assembler à
+la main ; chaque photo à côté de l'image du film ; deux listes (ce qui manque ou ne ressemble pas ; les gestes encore faits à la
+main) ; ne rien corriger avant qu'il ait choisi l'ordre. Le détail chiffré, les deux listes classées et les chemins des sorties
+sont au § 5 de CLAUDE.md (paragraphe du même titre). Sorties : `..\atelya\b2\etat-des-lieux\`.
+
+Appris en route :
+- la chaîne tourne seule de bout en bout sur trois logements (4 h, aucun plantage) : c'est la première fois depuis l'examen du 15/11 ;
+- la lecture des photos faite dans les conversations ne couvrait que les photos des anciens relevés à la main (app-002 : quatre
+  photos jamais lues, dont les deux de la salle d'eau, sortie vide) : une lecture doit couvrir TOUT le dépôt, et être enchaînée ;
+- avec les appareils calés par Atelya, les rangées de cuisine d'app-002 se chevauchent (une collision non réparée) et un chevet
+  d'app-004 est de nouveau retiré (la réparation du 29/11 ne joue pas à l'étape où il est retiré) ;
+- le banc de fidélité ne voit ni les rideaux ni les baignoires et douches posées depuis le 16/11 : juge à mettre à jour ;
+- la chaîne garde environ 5 Go de mémoire pendant l'import et le film (deux programmes restés chargés) ;
+- question de NT pendant le tournage (« on s'était dit Blender, pas Unreal ? ») : rappelé la règle 25 (places dans Blender, aspect
+  dans le film) ; pour les corrections à venir : Blender pour les places, film à la fin d'une étape d'aspect, sans le vol entier.
