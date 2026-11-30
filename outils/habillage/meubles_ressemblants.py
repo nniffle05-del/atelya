@@ -61,7 +61,23 @@ def main() -> int:
     photos: dict[str, np.ndarray] = {}
     boites: dict[str, dict] = {}
 
-    def vues_de(ident: str) -> list[tuple[str, list]]:
+    # LA COULEUR DITE par la lecture (« bleu », « bois clair » : champ couleur de chaque objet lu) contrôle la couleur MESURÉE sur
+    # le rectangle : pour un meuble mince (une chaise), le rectangle montre surtout la table et le sol derrière lui. Si les
+    # deux se contredisent (plus de mr.COULEUR_MAX d'écart), c'est la couleur dite qui sert au choix.
+    from moteur.equipements import COULEURS
+
+    lecture_f = a.lecture / "lecture.json"
+    lus = json.loads(lecture_f.read_text(encoding="utf-8")).get("photos", {}) if lecture_f.is_file() else {}
+
+    def couleur_dite(vues: list) -> list | None:
+        voix: dict[str, int] = {}
+        for nom, _, numero in vues:
+            mot = ((lus.get(nom, {}).get("objets") or {}).get(str(numero)) or {}).get("couleur")
+            if mot in COULEURS:
+                voix[mot] = voix.get(mot, 0) + 1
+        return list(COULEURS[max(sorted(voix), key=voix.get)]) if voix else None
+
+    def vues_de(ident: str) -> list[tuple[str, list, int]]:
         t = trace.get(ident.rstrip("b")) or trace.get(ident)
         sortie = []
         for m in (t or {}).get("membres", []):
@@ -72,7 +88,7 @@ def main() -> int:
                 f = a.lecture / "envoi" / f"{nom}.json"
                 boites[nom] = {o["numero"]: o["boite"] for o in json.loads(f.read_text(encoding="utf-8"))} if f.is_file() else {}
             if numero in boites[nom]:
-                sortie.append((nom, boites[nom][numero]))
+                sortie.append((nom, boites[nom][numero], numero))
         return sortie
 
     # les meubles identiques choisissent ensemble (comme moteur.construire.choisir_modeles : même sorte, dimensions, couleur)
@@ -87,12 +103,14 @@ def main() -> int:
         if not vues:
             continue
         vecteurs = []
-        for nom, boite in vues:
+        for nom, boite, _ in vues:
             if nom not in photos:
                 photos[nom] = lire_image(dossier / fichier.format(nom=nom))[:, :, ::-1]
             vecteurs.append(mr.empreinte_d_un_rectangle(oeil, photos[nom], boite))
-        choix = mr.choisir(categorie, dimensions, np.stack(vecteurs), liste, catalogue, exclure=pris.get(categorie, set()),
-                           couleur=list(couleur) or None)
+        vue, dite = list(couleur) or None, couleur_dite(vues)
+        if dite is not None and (vue is None or mr.ecart_de_couleur(dite, vue) > mr.COULEUR_MAX):
+            vue = dite
+        choix = mr.choisir(categorie, dimensions, np.stack(vecteurs), liste, catalogue, exclure=pris.get(categorie, set()), couleur=vue)
         if choix is None:
             continue
         ancien = choisir(categorie, dimensions, list(couleur) or None, liste, exclure=pris.get(categorie, set()))
@@ -101,7 +119,7 @@ def main() -> int:
             m["modele"] = choix["id"]
         choisis.append({"meubles": [m["id"] for m in meubles], "categorie": categorie, "vues": len(vues), **choix,
                         "avant": ancien["id"] if ancien else None})
-        lignes.append((vues[0], choix["id"], ancien["id"] if ancien else None, f"{categorie} ×{len(meubles)}  note {choix['note']:.2f}"))
+        lignes.append((vues[0][:2], choix["id"], ancien["id"] if ancien else None, f"{categorie} ×{len(meubles)}  note {choix['note']:.2f}"))
         print(f"  {categorie:18s} ×{len(meubles)} ({len(vues)} vue(s)) : {choix['id']} note {choix['note']:.2f} couleur {choix['couleur']} "
               f"(suivant {choix['second']}, {choix['candidats']} regardés) ; avant : {ancien['id'] if ancien else '—'}  | {choix['nom']}")
     sortie = a.sortie or a.logement
