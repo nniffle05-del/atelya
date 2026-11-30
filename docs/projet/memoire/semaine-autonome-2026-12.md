@@ -97,3 +97,19 @@ ces images (à lui redemander au retour ; elles restent sur le PC).
 
 - La nuit de répétition avant le départ (réveil, absence de clic, mémoire, température, quota d'abonnement consommé en une nuit).
 - Le quota de son abonnement : Claude ne peut pas le voir.
+
+## Banc de variété de photos libres : Unsplash et Pexels ÉCARTÉS (30/11/2026, lu par un agent, à relire avant tout usage)
+
+Pages lues le 30/11/2026 par un agent de lecture (citations courtes ; la session n'a PAS lu les textes entiers elle-même) :
+licence et conditions d'Unsplash (unsplash.com/license, /terms), licence et conditions de Pexels (pexels.com/license,
+/terms-of-service, « Last updated: October 20th, 2026 »).
+- **Unsplash** : usage commercial permis, mais ses conditions interdisent d'accéder au service par des scripts hors de son API
+  et d'utiliser les images « in connection with any machine learning and/or artificial intelligence datasets » ; la licence
+  exclut de « compiler » des images pour un service semblable.
+- **Pexels** : usage commercial permis, mais ses conditions interdisent la copie « bulk, large-scale or systematic » sans
+  permission explicite, la collecte automatique « including without limitation for machine learning purposes », et l'accès
+  « for purposes of performance benchmarking ».
+- **Décision (pilote)** : ni l'un ni l'autre pour un jeu d'essai de 200 à 300 photos servant à éprouver un logiciel de vision ;
+  rien n'a été téléchargé. Reste possible : Wikimedia Commons (licence à vérifier FICHIER PAR FICHIER : CC0, CC BY, CC BY-SA ;
+  crédits à garder). Pas prioritaire cette semaine : la variété vient d'abord des cinq logements donnés par NT (une centaine
+  de photos). À redire à NT au retour (c'était son idée du 30/11).
