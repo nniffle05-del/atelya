@@ -75,6 +75,41 @@ def decor_a_part(logement: Path, fiche: Path, eclairage: str, dossier_vues: Path
     return json.loads(sortie.read_text(encoding="utf-8"))
 
 
+def pieces_sans_fenetre(logement: dict, tolerance: float = 0.4) -> list[str]:
+    """Les pièces qui ne reçoivent pas le jour : aucune fenêtre ni porte-fenêtre sur leur pourtour (à `tolerance` près, comme
+    moteur.realisateur.Scene.a_une_fenetre). Les placards n'en sont pas."""
+    import numpy as np
+
+    murs = {m["id"]: m for m in logement.get("murs", [])}
+    centres = []
+    for o in logement.get("ouvertures", []):
+        m = murs.get(o.get("mur"))
+        if m is None or o.get("type") not in ("fenetre", "porte_fenetre"):
+            continue
+        p, q = np.asarray(m["debut"], float), np.asarray(m["fin"], float)
+        longueur = float(np.linalg.norm(q - p))
+        if longueur > 1e-6:
+            centres.append(p + (q - p) / longueur * (float(o.get("position", 0.0)) + float(o.get("largeur", 0.0)) / 2))
+    sortie = []
+    for piece in logement.get("pieces", []):
+        if "placard" in str(piece.get("id", "")):
+            continue
+        contour = np.asarray(piece["contour"], float)
+        eclairee = False
+        for c in centres:
+            for i in range(len(contour)):
+                p, q = contour[i], contour[(i + 1) % len(contour)]
+                t = float(np.clip(np.dot(c - p, q - p) / max(float(np.dot(q - p, q - p)), 1e-12), 0.0, 1.0))
+                if float(np.linalg.norm(c - (p + t * (q - p)))) <= tolerance:
+                    eclairee = True
+                    break
+            if eclairee:
+                break
+        if not eclairee:
+            sortie.append(piece["id"])
+    return sortie
+
+
 def trajet_de_la_photo(d: dict, eclairage: str) -> dict:
     """Le trajet immobile qui met la caméra du film à la place de l'appareil de la photo, AU CADRE EXACT de la photo : l'appareil
     regarde à l'horizontale avec un horizon décalé dans l'image ; le film est tourné sur une image plus grande, centrée sur
@@ -141,6 +176,15 @@ def _vues(ouvrir_la_seance) -> int:
             "caches": json.loads(boites.read_text(encoding="utf-8"))["boites"] if boites.is_file() else {}}, ensure_ascii=False),
             encoding="utf-8")
         logement = json.loads(a.logement.read_text(encoding="utf-8"))
+        # UNE PIÈCE SANS FENÊTRE A SON PLAFONNIER ALLUMÉ, comme dans le film entier (balade_unreal : « lampes_pieces ») et comme
+        # sur la photo du client. Oublié ici jusqu'au 30/11/2026 : la salle d'eau d'app-002, filmée dans le noir, que le
+        # photographe ne pouvait pas éclaircir (exposition à sa borne) — gris sale tant que ses murs étaient blancs, noire
+        # une fois carrelés.
+        sans_fenetre = pieces_sans_fenetre(logement)
+        if sans_fenetre:
+            decor["lampes_pieces"] = sans_fenetre
+            (a.sortie / "decor.json").write_text(json.dumps(decor, ensure_ascii=False, indent=1), encoding="utf-8")
+            print(f"pièces sans fenêtre, plafonnier allumé : {', '.join(sans_fenetre)}", flush=True)
         print(f"décor du film : {len(decor['vues_dehors'])} toile(s) de vraie vue, {len(decor['balcons'])} balcon(s), "
               f"ciel photographié {'oui' if decor['ciel_photo'] else 'non'}", flush=True)
     if logement is not None:
@@ -235,9 +279,6 @@ def _vues(ouvrir_la_seance) -> int:
 
     reussies = [n for n in faites if n in bilans and not en_echec(bilans[n]) and bilans[n].get("controles")]
     for nom in [n for n in faites if n in bilans and en_echec(bilans[n])]:
-        if not reussies:
-            print(f"{nom} : le photographe n'a pas su régler cette vue, et aucune autre vue n'est réglée : gardée telle quelle", flush=True)
-            continue
         memes = [n for n in reussies if piece_de_la_vue(nom) is not None and piece_de_la_vue(n) == piece_de_la_vue(nom)]
         memes = memes if len(memes) >= 2 else []  # (une seule vue de la pièce, un gros plan par exemple, ne fait pas un réglage)
         # LE PLAFOND DE SA PIÈCE (30/11/2026) : sans autre vue réglée de la même pièce, le photographe lève l'appareil vers le
@@ -248,6 +289,10 @@ def _vues(ouvrir_la_seance) -> int:
             b = bilans.get(f"{nom}-plafond")
             if b and not en_echec(b) and b.get("controles"):
                 plafond = b["controles"][-1]
+        if plafond is None and not reussies:
+            print(f"{nom} : le photographe n'a pas su régler cette vue (ni sur son plafond), et aucune autre vue n'est réglée : "
+                  "gardée telle quelle", flush=True)
+            continue
         source = memes or reussies
         derniers = [plafond] if plafond else [bilans[n]["controles"][-1] for n in source]
         exposition = float(np.median([c["exposition_unreal"] for c in derniers]))
