@@ -36,6 +36,7 @@ FOND = 190  # le gris du fond des vignettes tel que Blender l'écrit (MESURÉ su
 # accoudoirs ronds, coussins — mais sur un canapé GRIS ; il décrit les formes, très peu les couleurs). Quand la couleur du meuble
 # est connue, on ne regarde que les modèles dont la couleur en est proche, et on prend le plus ressemblant parmi eux.
 COULEUR_MAX = 26.0  # écart de couleur toléré (CIELAB, la clarté comptant pour POIDS_CLARTE : l'éclairage d'une photo n'est pas celui d'une vignette)
+VIVE, COULEUR_MAX_VIVE = 40.0, 16.0  # « vivacité » (chroma CIELAB) au-delà de laquelle une couleur est vive ; sa tolérance
 POIDS_CLARTE = 0.75  # (à 0,5 un canapé blanc passait pour « de la couleur » d'un canapé gris : logement A, 30/11/2026)
 # LA FORME VUE DE DESSUS : un meuble nettement plus long que large (une table rectangulaire) ne reçoit pas un modèle carré ou rond,
 # ni l'inverse (logement A : table rectangulaire blanche → table ronde blanche). Écart toléré entre les rapports longueur / largeur.
@@ -203,7 +204,11 @@ def choisir(categorie: str, dimensions, vues: np.ndarray, liste: list[dict], cat
     connues = catalogue.get("couleurs") or {}
     if couleur is not None and connues:
         ecarts = {e["id"]: ecart_de_couleur(connues[e["id"]], couleur) for e in retenus if e["id"] in connues}
-        de_la_couleur = [e for e in retenus if ecarts.get(e["id"], np.inf) <= COULEUR_MAX]
+        # UNE COULEUR VIVE se remarque plus que la forme (fauteuil jaune d'app-001 sorti crème, 30/11/2026) : la tolérance est
+        # alors plus étroite. Un gris, un blanc, un bois gardent la tolérance large (leur clarté dépend de l'éclairage).
+        a_, b_ = _lab(couleur)[0][1:]
+        seuil = COULEUR_MAX_VIVE if float(np.hypot(a_, b_)) >= VIVE else COULEUR_MAX
+        de_la_couleur = [e for e in retenus if ecarts.get(e["id"], np.inf) <= seuil]
         if not de_la_couleur:  # aucun modèle de cette couleur : les plus proches (un seul bleu vaut mieux que cinq gris)
             de_la_couleur = sorted((e for e in retenus if e["id"] in ecarts), key=lambda e: (ecarts[e["id"]], e["id"]))[:COULEUR_MIN_CANDIDATS]
         retenus = de_la_couleur or retenus

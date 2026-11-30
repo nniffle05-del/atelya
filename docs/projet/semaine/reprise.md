@@ -241,6 +241,22 @@ détail et registre : `docs/projet/memoire/semaine-autonome-2026-12.md` (fin).
   rosaces ; (f) miroirs : hauteur (juge à faire). Mercredi-jeudi : TRELLIS.2 avec les découpes (meubles bien vus).
 - Disque D : ~49 Go libres à 22 h (un tournage en prend ~7 à 10) : surveiller ; ménage permis seulement sous 30 Go (accord 5).
 
+**Notes de 23 h 30 (30/11), pendant le tournage `nuit1`** :
+- Vu sur les planches d'app-001 de `nuit1` : coupole géante disparue, îlot BLANC (couleur dite), tabourets jaunes, lit à tête
+  capitonnée claire. RECUL : le fauteuil jaune du séjour sort CRÈME (il était jaune dans `jour2`) : avec les découpes la
+  ressemblance compte plus et la couleur, tolérée à 26, a laissé passer un crème. Corrigé dans le code APRÈS le départ de
+  `nuit1` (tolérance 16 pour une couleur VIVE : `meubles_ressemblants.VIVE`, `COULEUR_MAX_VIVE`), PAS ENCORE REJOUÉ : à la fin
+  du tournage, refaire pose + choix d'app-001 (`poser_photos_lues.py` puis `meubles_ressemblants.py --planche`, entrées
+  `..\atelya\b2\semaine\nuit1\app-001\`) et vérifier que le fauteuil redevient jaune sans rien casser d'autre (canapés,
+  chaises), sur les quatre logements. Lustres de la cuisine d'app-001 toujours faux (pas de suspension « cage noire » au
+  catalogue).
+- DISQUE D : 41,6 Go à 23 h 24, ~6 Go de moins par logement tourné → il peut passer SOUS 30 Go vers la fin de `nuit1`.
+  Accord 5 : ménage permis seulement alors, dans cet ordre, chaque suppression notée au journal : (a) mes essais non gardés :
+  `..\atelya\b2\semaine\jour2-arrete-19h25`, `…\tmp-blender`, `…\tmp-paquet-teintes`, `…\soir1`, `…\soir2`, et dans le studio
+  Unreal les imports d'essai `app001j2` (tournage arrêté) : `D:\Atelya-Unreal\AtelyaStudio\Content\Logements\app001j2` et
+  `D:\Atelya-Unreal\Paquets\app001j2` ; (b) seulement si cela ne suffit pas : `D:\Atelya-Unreal\Logements-ranges` (29 Go).
+  NE PAS supprimer `jour1`, `jour2`, `nuit1` (comparaisons pour NT) ni `jour0`.
+
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
 `outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..\atelya\b2\semaine\`.
