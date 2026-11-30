@@ -112,6 +112,33 @@ nouveaux (ils lisent `banc_ressemblance.CAS`) : la planche « photo | maquette �
 - Disque D : ~73 Go libres le 30/11 à 16 h (108 la veille : 17 Go de maquettes temporaires de Blender). Donner TOUJOURS la
   même sortie `..\atelya\b2\semaine\tmp-blender` aux planches Blender ; pas de `du` sur D pendant un calcul (disque dur lent).
 
+**État à 16 h 55 (30/11) : fait depuis 16 h 20, TOUT ENREGISTRÉ, RIEN ENCORE VU DANS LE FILM** :
+- **Teinte des sols perdue entre Blender et Unreal** (glTF borne chaque gain à 1) : cuite dans l'image à l'export
+  (`moteur/blender/exporter_gltf.cuire_les_teintes`). Vérifié sur le paquet d'app-001 (rouge visé 0,538 ; avant 0,363 ; après
+  0,539). C'est la cause du « parquet jaune-vert » et de la chambre d'app-004 trop foncée. À VOIR DANS LE FILM.
+- **Portes** : les vues depuis les photos ouvrent les portes du film entier (`navigation.portes_pour_une_photo` ;
+  `ATELYA_PORTES_DES_VUES=0` = comme avant). À VOIR DANS LE FILM (un battant devant l'appareil ?).
+- **Volumes bâtis** (sorte « caisson ») mesurés sur leurs faces dans le relief (`meubles_photos.VOLUMES`,
+  `photos_lues.points_du_dessus`, `reperer_meubles.volume_bati`) : cloison bleue d'app-001 1,2 × 0,3 × 1,2 → 2,22 × 1,27 × 3,0 m.
+  Banc (boucle courte, `..\atelya\b2\semaine\point4\boucle-volumes`) : app-001 37/37/8, app-002 25/23/3, 0 collision.
+  PAS VU EN IMAGE : la planche Blender a planté (carte graphique prise par les vignettes). À refaire quand la carte est libre :
+  `planches_avant_apres.py ..\atelya\b2\semaine\point1\banc-2 ..\atelya\b2\semaine\point4\boucle-volumes
+  ..\atelya\b2\semaine\tmp-blender app-001:photo-01,photo-02,photo-03 --titres "avant" "volume mesure"` ; regarder aussi
+  ce qui est accroché à la cloison (télévision, miroir : flottent-ils encore ?).
+- **Meubles par ressemblance** : la COULEUR d'abord (modèles à moins de 26 de la couleur vue sur la photo), la forme ensuite ;
+  couleur de chaque modèle lue sur sa vignette (fond des vignettes = 190) ; branché dans la chaîne, ÉTEINT
+  (`ATELYA_MEUBLES_RESSEMBLANTS=1`). Essai sur app-004 avec le catalogue partiel : canapé bleu nuit à accoudoirs ronds
+  (`..\atelya\b2\semaine\point6\app-004-choix.jpg`). Point faible vu : la couleur d'une CHAISE mesurée sur son rectangle
+  est celle de la table et du sol (piste : la couleur DITE par la lecture, champ `couleur` des notes).
+- Juge de la lumière utilisable sur les vues de la chaîne : `outils/unreal/juger_lumiere.py <sortie> app-00x=<chaîne>\vues`.
+  Jour 1, 38 vues : sol L 60,8 → 50,9, rouge 7,3 → 4,1 ; murs L 80,4 → 77,1 (`..\atelya\b2\semaine\jour1\juge-lumiere`).
+- Série complète des tests lancée à 16 h 33 en fond (résultat à lire ; relancer les tests touchés depuis).
+- **PLAN DE LA SOIRÉE** : (1) attendre « VIGNETTES ET EMPREINTES FAITES » (vers 18 h 35) ; (2) planche Blender de la cloison
+  bleue ; (3) essai des meubles ressemblants sur les quatre logements (planches des choix, les REGARDER) ; (4) tournage
+  `jour2` (suffixe `j2`) SANS les ressemblants : `lancer_tournage.ps1 jour2 j2` ; planches contre `jour1` ; juge de la
+  lumière (le sol doit se rapprocher des photos) ; (5) si les choix sont bons : second tournage `jour2m` (suffixe `j2m`)
+  avec `$env:ATELYA_MEUBLES_RESSEMBLANTS = "1"` posé avant `lancer_tournage.ps1` ; planches contre `jour2`.
+
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
 `outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..telya2\semaine\`.
