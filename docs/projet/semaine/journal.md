@@ -205,3 +205,16 @@ mais absent du plan, et les portes ouvertes ; 5. cuisines et salles d'eau ; 6. l
   prend aussi ce qui est autour : il me faut un juge avant d'y toucher). Les images sont petites (tableaux photographiés de
   loin) : fidèles de loin, floues de très près. Vérifié jusqu'au paquet pour Unreal ; pas encore vu dans le film.
 - *Série complète des tests* (lancée à 16 h 33) : 1 311 réussis, aucun échec.
+
+**17 h 25 – 17 h 45. Petits détails, en attendant la carte graphique.**
+- *Contrôle avant le tournage de la nuit* : la chaîne entière passe sur app-001 avec tous les changements du jour. Sur app-002
+  elle a planté par une erreur de la carte graphique (partagée avec le catalogue), pas par un défaut d'Atelya. Décision : je
+  ne partage plus la carte ; le tournage partira quand le catalogue sera fini (vers 18 h 50).
+- *Radiateurs* : dessinés en panneau plat quand la photo montre un radiateur plat (tous sortaient « à éléments »).
+- *Rideaux blancs du logement A* (sortis gris-brun) : la lecture disait « blancs » au pluriel, mot qu'Atelya ne comprenait
+  pas ; et un rideau blanc à contre-jour se mesure gris. Les pluriels sont compris, un rideau dit blanc reste blanc.
+- *Télévisions* : un écran a toujours la même forme. Elles sortaient aplaties (1,42 m de large pour 0,51 m de haut) ; leur
+  hauteur suit maintenant leur largeur, et une télévision posée sur un meuble n'en déborde pas.
+- *Luminaires et miroirs* : Atelya garde maintenant la trace des photos qui les montrent, pour pouvoir leur choisir aussi
+  le modèle « qui ressemble » (le lustre en rotin d'app-004 sort aujourd'hui en lustre de laiton).
+- Aucun de ces changements ne déplace un meuble sur les trois logements du banc ; 0 collision.
