@@ -83,7 +83,7 @@ def suspensions_d_une_photo(objets: list[dict], repere: dict | None, camera: dic
             coeur = rgb[y0 + (y1 - y0) // 4:max(y0 + (y1 - y0) // 4 + 1, y1 - (y1 - y0) // 4),
                         x0 + (x1 - x0) // 4:max(x0 + (x1 - x0) // 4 + 1, x1 - (x1 - x0) // 4)].reshape(-1, 3)
             couleur = [int(v) for v in np.median(coeur, axis=0)] if len(coeur) else None
-        sortie.append({**p, "note": float(o["note"]), "photo": photo, "couleur": couleur,
+        sortie.append({**p, "note": float(o["note"]), "photo": photo, "couleur": couleur, "boite": [float(v) for v in o["boite"]],
                        "appareil": [float(camera["x"]), float(camera["y"])]})
     return sortie
 
@@ -121,7 +121,9 @@ def fusionner(vus: list[dict]) -> list[dict]:
         sortie.append({"position": [round(float(position[0]), 3), round(float(position[1]), 3)], "vues": len(paquet),
                        "note": round(float(np.mean([v["note"] for v in paquet])), 3), "bas": float(np.median([v["bas"] for v in paquet])),
                        "haut": float(np.median([v["haut"] for v in paquet])), "largeur": float(np.median([v["largeur"] for v in paquet])),
-                       "couleur": [int(c) for c in np.median(np.array(couleurs), axis=0)] if couleurs else None})
+                       "couleur": [int(c) for c in np.median(np.array(couleurs), axis=0)] if couleurs else None,
+                       # ses vues (photo, rectangle) : pour choisir le modèle qui lui ressemble (moteur/meubles_ressemblants.py)
+                       "_vues": [{"photo": v["photo"], "boite": v["boite"]} for v in paquet if v.get("photo") is not None and v.get("boite")]})
     return sortie
 
 
@@ -137,7 +139,7 @@ def distance_au_mur(position, piece: dict) -> float:
     return meilleur
 
 
-def vers_meubles(trouves: list[dict], logement: dict, prefixe: str = "suspension") -> list[dict]:
+def vers_meubles(trouves: list[dict], logement: dict, prefixe: str = "suspension", avec_vues: bool = False) -> list[dict]:
     """Luminaires trouvés → meubles de catégorie « suspension » (statut « estime », source « repérage photos »). Une APPLIQUE
     murale (près d'un mur, loin sous le plafond) n'est pas posée : la maquette n'a pas encore cette sorte, et une suspension
     flottant à hauteur de tête contre un mur serait fausse."""
@@ -159,6 +161,8 @@ def vers_meubles(trouves: list[dict], logement: dict, prefixe: str = "suspension
              "statut": "estime", "source": f"repérage photos ({t['vues']} photo(s))", "confiance": min(1.0, t["note"])}
         if t.get("couleur"):
             m["couleur"] = t["couleur"]
+        if avec_vues and t.get("_vues"):  # (clé privée, retirée par moteur.photos_lues.poser : elle va dans la trace)
+            m["_vues"] = t["_vues"]
         sortie.append(m)
     return sortie
 

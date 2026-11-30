@@ -770,7 +770,8 @@ def au_mur_d_une_photo(objets: list[dict], cam, camera: dict, plan: dict, repere
         sortie.append({"sorte": o["sorte"], "position": [float(position[0]), float(position[1])], "face": float(face), "bas": float(bas),
                        "haut": float(haut), "largeur": float(etendue) if etendue < LARGEUR_MAX_M else None, "note": float(o["note"]),
                        "photo": photo, "poids": (x1 - x0) * (y1 - y0), "couleur": _couleur(rgb, o["boite"]), "sur_le_mur": sur_le_mur,
-                       "dit": o.get("dit"), "distance": float(distance), "appareil": [float(origine[0]), float(origine[1])]})
+                       "dit": o.get("dit"), "distance": float(distance), "appareil": [float(origine[0]), float(origine[1])],
+                       "boite": [x0, y0, x1, y1], "approche": bool(o.get("approche"))})
         if (RECOPIER_LES_TABLEAUX and o["sorte"] in IMAGE_RECOPIEE and sur_le_mur and not o.get("approche") and de_face >= DE_FACE_MIN
                 and etendue < LARGEUR_MAX_M and haut - bas > 0.05):
             vue = decoupe(rgb, o["boite"], largeur, hauteur)
@@ -800,6 +801,8 @@ def fusionner_au_mur(vus: list[dict], fusion_m: float = FUSION_MUR_M) -> list[di
         tete = {k: v for k, v in tete.items() if k != "decoupe"}
         if entieres:
             tete["decoupe"] = max(entieres, key=lambda d: (d["pixels"].shape[0] * d["pixels"].shape[1] * d["de_face"]))
+        # ses vues (photo, rectangle) : pour choisir le modèle qui lui ressemble (moteur/meubles_ressemblants.py)
+        tete["_vues"] = [{"photo": v["photo"], "boite": v["boite"]} for v in paquet if v.get("photo") is not None and not v.get("approche")]
         sortie.append({**tete, "vues": len(paquet), "bas": float(np.median([v["bas"] for v in paquet])),
                        "haut": float(np.median([v["haut"] for v in paquet])), "largeur": float(np.median(largeurs)) if largeurs else None,
                        "note": float(np.mean([v["note"] for v in paquet])),
@@ -838,6 +841,8 @@ def vers_meubles_au_mur(trouves: list[dict], logement: dict, source: str = "rep�
             m["couleur"] = t["couleur"]
         if t.get("decoupe"):  # le tableau porte l'image que la photo en montre
             m["image"] = image_en_texte(t["decoupe"]["pixels"])
+        if t.get("_vues"):
+            m["_vues"] = t["_vues"]
         sortie.append(m)
     return sortie
 
@@ -1075,7 +1080,7 @@ def poser(releve: dict, logement: dict, racine, objets_par_photo: dict[str, list
     if tablees:  # une table que le rangement a déplacée (sortie d'un mur) retrouve ses chaises
         ranges, _ = tb.ranger(ranges, logement)
     nouveaux = [m for m in ranges if not any(m["id"] == x["id"] for x in deja)]
-    accroches = oa.vers_meubles(oa.fusionner(suspendus), logement) + vers_meubles_au_mur(fusionner_au_mur(au_mur), logement, source)
+    accroches = oa.vers_meubles(oa.fusionner(suspendus), logement, avec_vues=True) + vers_meubles_au_mur(fusionner_au_mur(au_mur), logement, source)
     for m in accroches:
         m["source"] = m["source"].replace("repérage photos", source)
     pris = {m["id"] for m in deja} | {p["id"] for p in logement["pieces"]}
@@ -1098,7 +1103,12 @@ def poser(releve: dict, logement: dict, racine, objets_par_photo: dict[str, list
         equipements = {"meubles": [], "rideaux": {}, "passe_plats": [], "murs": [], "colonnes": [], "mesures": [],
                        "non_poses": [{"sorte": v["sorte"] or v["lu"], "piece": v["piece"], "raison": "équipements non demandés"}
                                      for v in vues_equipements]}
+    vues_des_accroches = {}
     for m in poses:
         m.pop("_appareils", None)
         m.pop("_photos", None)
-    return {"meubles": poses, "equipements": equipements, "baies": baies, "trace": {"trouves": trouves, "photos": list(releve["cameras"])}}
+        if m.get("_vues"):
+            vues_des_accroches[m["id"]] = m["_vues"]
+        m.pop("_vues", None)
+    return {"meubles": poses, "equipements": equipements, "baies": baies,
+            "trace": {"trouves": trouves, "photos": list(releve["cameras"]), "accroches": vues_des_accroches}}

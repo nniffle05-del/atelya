@@ -110,6 +110,9 @@ def main() -> int:
               "membres": [{**m, "photo": r["trace"]["photos"][m["photo"]] if isinstance(m.get("photo"), int) else m.get("photo")}
                           for m in t.get("membres", [])]}
              for k, t in enumerate(r["trace"]["trouves"], start=1)]
+    # … et les objets ACCROCHÉS (suspensions, miroirs…) : leurs vues portent directement leur rectangle
+    trace += [{"id": ident, "membres": [{**v, "photo": r["trace"]["photos"][v["photo"]] if isinstance(v.get("photo"), int) else v.get("photo")}
+                                        for v in vues]} for ident, vues in r["trace"].get("accroches", {}).items()]
     a.sortie.with_suffix(".trace.json").write_text(json.dumps(trace, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
     gardes = {m["id"]: m for m in logement["meubles"]}
     for m in (gardes[x["id"]] for x in r["meubles"] + e["meubles"] if x["id"] in gardes):

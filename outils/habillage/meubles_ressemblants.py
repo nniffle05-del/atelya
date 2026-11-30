@@ -78,10 +78,13 @@ def main() -> int:
         return list(COULEURS[max(sorted(voix), key=voix.get)]) if voix else None
 
     def vues_de(ident: str) -> list[tuple[str, list, int]]:
-        t = trace.get(ident.rstrip("b")) or trace.get(ident)
+        t = trace.get(ident) or trace.get(ident.rstrip("b"))
         sortie = []
         for m in (t or {}).get("membres", []):
             nom, numero = m.get("photo"), m.get("numero")
+            if isinstance(nom, str) and m.get("boite"):  # un objet accroché : sa vue porte son rectangle
+                sortie.append((nom, m["boite"], 0))
+                continue
             if not isinstance(nom, str) or not isinstance(numero, int) or numero <= 0 or m.get("coupe") or m.get("approche"):
                 continue
             if nom not in boites:
@@ -94,7 +97,8 @@ def main() -> int:
     # les meubles identiques choisissent ensemble (comme moteur.construire.choisir_modeles : même sorte, dimensions, couleur)
     groupes: dict[tuple, list[dict]] = {}
     for m in logement.get("meubles", []):
-        if m.get("categorie") in SUR_MESURE or m.get("modele") or not str(m.get("id", "")).startswith("reperage_"):
+        if m.get("categorie") in SUR_MESURE or m.get("modele") or m.get("image") or (
+                str(m.get("id", "")) not in trace and str(m.get("id", "")).rstrip("b") not in trace):
             continue
         groupes.setdefault((m["categorie"], tuple(round(float(d), 2) for d in m["dimensions"]), tuple(m.get("couleur") or ())), []).append(m)
     choisis, pris, lignes = [], {}, []
