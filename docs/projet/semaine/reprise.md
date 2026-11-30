@@ -154,6 +154,13 @@ Heredocs avec des barres obliques inverses : fragiles → modifier les fichiers 
 ## Fait
 
 - 30/11 matin : garde-fous (sante.ps1, température au gardien, réveil CronCreate 5b791366 à :17, journal, carnet), branche.
+- DISQUE (30/11, 11 h 25) : D est passé de 108 à 83 Go en une matinée ; 17 Go = les maquettes temporaires des planches Blender
+  (`..telya2\semaine\point2lender-*`, deux maquettes par logement). DÉSORMAIS : donner TOUJOURS la même sortie à
+  `planches_avant_apres.py` (`..telya2\semaine	mp-blender`, chaque passage remplace le précédent) et recopier la
+  planche .jpg ailleurs ; ne pas lancer `du` sur D pendant un tournage (disque dur lent). Sous 30 Go : ménage de l'accord 5
+  (d'abord `point1`, `point2lender-*`, puis `D:\Atelya-Unreal\Logements-ranges`).
+- Série complète des tests à 11 h 28 le 30/11 : 1 306 réussis + 1 attendu (avant les tests des corniches et des meubles
+  ressemblants : + 3).
 - Leçon : lire l'HEURE du PC (`date +%H:%M`) avant de l'écrire dans le journal : je l'avais estimée, avec deux heures d'erreur.
 - Leçon : arrêter un tournage détaché = arrêter les processus dont la ligne de commande contient le nom de l'essai (PowerShell,
   `Get-CimInstance Win32_Process | Where CommandLine -like '*semaine*<essai>*'`), pas le seul gardien ; un paramètre vide ou un
