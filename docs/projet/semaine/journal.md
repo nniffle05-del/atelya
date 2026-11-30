@@ -267,3 +267,24 @@ mais absent du plan, et les portes ouvertes ; 5. cuisines et salles d'eau ; 6. l
   empreintes identiques à celles de l'éditeur, inscrit au registre), écriture du découpeur dans Atelya lancée — sans rien
   installer, sur le processeur pour ne pas gêner le tournage.
 
+**21 h 10 – 22 h 30. Le découpeur SAM 2 est dans Atelya ; fin du premier tournage ; second tournage lancé.**
+- *Le découpeur* : écrit dans Atelya sans rien installer, relu, testé. Sur les images de contrôle il suit nettement les
+  meubles (canapés entiers, chaises découpées jusqu'aux pieds, lustres, tableaux) ; il est plus faible sur une table fine
+  entourée de chaises. Les 48 photos des quatre logements sont découpées (15 minutes sur le processeur pendant le tournage ;
+  25 secondes pour 13 photos sur la carte graphique). Trois images envoyées à NT.
+- *Ce qu'il change* : la couleur de chaque meuble est mesurée sur le meuble seul, et le choix du modèle « qui ressemble »
+  compare un meuble seul à un meuble seul. Au banc : aucun meuble perdu, 0 collision. Sur les planches : canapé bleu marine
+  classique d'app-004, chevets blancs (l'un sortait noir).
+- *Deux règles ajoutées en regardant* : un meuble dit blanc et mesuré gris clair est blanc (un meuble blanc à l'ombre se
+  photographie gris) ; un luminaire est choisi par sa forme seule (sa couleur se mesure mal quand il est allumé).
+- *Premier tournage de la nuit fini à 22 h 11* (48 vues, aucun plantage). Il confirme les deux essais : la salle d'eau du
+  logement A, qui n'était qu'un gros plan de porte, montre enfin la pièce ; celle d'app-001 est dans le bon sens ; les
+  meubles choisis « à l'œil » sont mieux sur les pièces principales.
+- **Décisions prises seul (à redire à NT)** : trois réglages passent PAR DÉFAUT — les découpes, les meubles « qui
+  ressemblent », les petites salles d'eau photographiées depuis leur porte. Chacun garde un interrupteur pour revenir en
+  arrière.
+- *Second tournage lancé à 22 h 28* avec tout cela et les corrections de la soirée (lustre géant, miroirs, lustres en
+  rotin). Fin vers 1 h 45. Les planches du matin compareront le film d'hier matin au film de cette nuit.
+- *Ce qui ne va toujours pas* : le séjour d'app-001 (appareils des photos mal placés, la cloison bleue écrase la vue) :
+  premier chantier de mardi ; les luminaires (catalogue pauvre) ; les crédences et carrelages à motif ; les miroirs.
+

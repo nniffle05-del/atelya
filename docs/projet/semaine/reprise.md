@@ -213,6 +213,34 @@ détail et registre : `docs/projet/memoire/semaine-autonome-2026-12.md` (fin).
   couleurs qui changent ; (4) seulement alors par défaut. Mercredi-jeudi : le même masque pour TRELLIS.2.
 - Les appareils d'app-001 (cloison bleue à écarter du calage) passent APRÈS.
 
+**État à 22 h 30 (30/11) — c'est CE BLOC qui fait foi (les blocs « 18 h 50 / 19 h 30 » et « SAM 2 EN TÊTE » sont dépassés)** :
+- Tournage `jour2` FINI à 22 h 11 (48 vues, niveaux Unreal `app00Xj2b`) : `..\atelya\b2\semaine\jour2\` ; planches (contre
+  `jour1`) dans `…\jour2\planches\`. Vu : parquets miel / blonds, corniches, vrais tableaux du client, portes ouvertes, salles
+  d'eau d'app-001 et du logement A enfin lisibles (seuil supposé), radiateur plat, lits et canapés mieux choisis. Défauts vus,
+  corrigés APRÈS ce tournage : grand lustre d'app-001 grossi en coupole (borne ×1,6), miroirs mal choisis (exclus), lustres en
+  rotin d'app-004 devenus blancs (luminaires choisis par la forme seule), chaises de cuir brun d'app-002 sorties beiges.
+- **PAR DÉFAUT depuis 22 h 25 (enregistrement 6a1ee59)** : découpes des meubles (SAM 2.1 : `moteur/sam2.py`, `moteur/masques.py`,
+  `outils/lecture_photos/decouper_photos.py`, étape « decoupes » de la chaîne ; découpes déjà rangées pour les quatre logements
+  dans `..\atelya\lectures-photos\<logement>\masques\`), meubles choisis par ressemblance, seuil supposé des petites pièces
+  d'eau. Retour arrière : `ATELYA_DECOUPES=0`, `ATELYA_MEUBLES_RESSEMBLANTS=0`, `ATELYA_SEUIL_SUPPOSE=0`.
+  Banc court avec ces défauts : app-001 37/37/8 sur 44, app-002 25/23/3 sur 30, accrochés 17/18, 0 collision (identiques).
+  SAM 2 sur la carte graphique : 13 photos en 25 s, mêmes notes que sur le processeur.
+- **TOURNAGE `nuit1` EN COURS depuis 22 h 28** (suffixe Unreal `n1`, copie figée sur 6a1ee59, journal
+  `..\atelya\b2\semaine\nuit1\tournage.log`, fin attendue vers 1 h 45). Pour le relancer à l'identique s'il plante :
+  `powershell -NoProfile -ExecutionPolicy Bypass -File pc\semaine\lancer_tournage.ps1 nuit1 n1`.
+  PENDANT : rien sur la carte graphique, ni Blender, ni chaîne, ni boucle, ni série de tests.
+- **À LA FIN DE `nuit1`** : (1) planches `planches_etat_des_lieux.py app-001 app-002 app-004 app-005 --dossier
+  ..\atelya\b2\semaine\nuit1 --avant ..\atelya\b2\semaine\jour1` (jour 1 = le film d'hier matin : c'est la comparaison du
+  message à NT), les REGARDER toutes ; (2) juge de la lumière sur `nuit1` contre `jour1` (sols : L 60,8 → 50,9 et rouge
+  7,3 → 4,1 au jour 1) ; (3) série complète des tests ; (4) message du matin à NT : trois planches parlantes + ce qui ne
+  va pas ; (5) mettre à jour `CLAUDE.md` § 5 ? NON avant la fin de la semaine (un seul bilan).
+- **JOUR 2 (mardi), dans l'ordre** : (a) appareils d'app-001 (la cloison bleue, absente du plan, fausse le calage : l'écarter
+  des lignes de mur ; juge : corrigé à la main d'app-001, planches) ; (b) découpes pour les objets ACCROCHÉS et les tableaux
+  (couleur, contour du tableau au lieu du rectangle) et pour les « manquants » de la lecture ; (c) couleur dite / mesurée :
+  chaises brunes d'app-002 à revoir sur le film `nuit1` ; (d) carrelages de sol à motif, crédences à motif ; (e) moulures et
+  rosaces ; (f) miroirs : hauteur (juge à faire). Mercredi-jeudi : TRELLIS.2 avec les découpes (meubles bien vus).
+- Disque D : ~49 Go libres à 22 h (un tournage en prend ~7 à 10) : surveiller ; ménage permis seulement sous 30 Go (accord 5).
+
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
 `outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..\atelya\b2\semaine\`.
