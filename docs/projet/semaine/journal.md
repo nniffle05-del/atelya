@@ -123,3 +123,13 @@ mais absent du plan, et les portes ouvertes ; 5. cuisines et salles d'eau ; 6. l
 - *Le plan de la semaine* est écrit dans mon carnet : murs aujourd'hui ; sols, cloisons et portes demain ; meubles mercredi
   et jeudi ; cuisines, salles d'eau, petits objets et la maison (logement B) vendredi ; les deux derniers jours pour
   consolider, refaire l'état des lieux et passer l'examen sur les trois logements fermés.
+
+**12 h 25. Première image du film avec les murs (app-001).**
+- Dans le film, la salle d'eau d'app-001 a maintenant **son mur rouge brique et sa faïence** ; avant, tout y était blanc.
+  La couleur du rouge est proche de celle de la photo, et le réglage automatique de la clarté du film n'est pas dérangé.
+- Le gris clair de l'entrée se voit à peine (il est très clair sur la photo aussi).
+- Ce qui saute toujours aux yeux sur ces vues : le parquet du film est jaune-vert au lieu de miel (c'est le point 3, demain)
+  et les meubles ne sont pas « les mêmes » (mercredi et jeudi).
+- Le tournage est plus lent que prévu (près de 4 minutes par vue au lieu de 2) : fin vers 15 h 30.
+- *Banques de photos libres (votre idée)* : Unsplash et Pexels écartés après lecture de leurs conditions (elles interdisent
+  les jeux de données et la copie en nombre). Rien n'a été téléchargé. Détail dans la mémoire du projet.
