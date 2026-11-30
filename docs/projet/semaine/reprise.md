@@ -104,6 +104,18 @@ nouveaux (ils lisent `banc_ressemblance.CAS`) : la planche « photo | maquette �
   dans le film : couleur juste ? carreaux d'aplomb ? le photographe du film est-il dérangé par les murs de couleur ?), puis
   message du jour à NT (SendUserFile : deux ou trois planches) ; puis essai des vignettes, puis leur lot de nuit.
 
+**À FAIRE DÈS LA FIN DU TOURNAGE `jour1` (noté à 14 h 30)** : RECUL vu dans le film : la salle d'eau SANS FENÊTRE d'app-002
+(photos 12 et 13) sort NOIRE depuis que tous ses murs sont carrelés (plus de mur blanc pour le photographe du film → réglage du
+logement). Correction écrite (`vues_photos_unreal.SONDE_PLAFOND` : coup d'œil à 60° vers le plafond de la pièce), PAS vérifiée.
+Refilmer ces deux vues avec le code du dépôt principal (éditeur fermé, rien d'autre sur la carte graphique) :
+`..\atelya\.venv\Scripts\python.exe outils\unreal\vues_photos_unreal.py ..\atelya\b2\semaine\jour1\app-002\3d app002j1
+..\atelya\b2\semaine\jour1\app-002\cameras-photos-affinees.json ..\atelya\b2\semaine\point2\vues-sde-002 --photos photo-12 photo-13
+--paquet D:/Atelya-Unreal/Paquets/app002j1 --sans-import --logement ..\atelya\b2\semaine\jour1\app-002\logement-meuble.json`,
+puis REGARDER. Si c'est encore trop sombre ou brûlé : marquer aussi les peaux CLAIRES comme surfaces de mesure du photographe.
+Vérifier de même les salles d'eau d'app-004 et d'app-005 (bleu canard partout ; elles ont une fenêtre) quand leurs vues sortent.
+Séance d'Unreal : attente de 2 min ajoutée (plantage de 12 h 45, rattrapé par le gardien ; il ne lui reste AUCUNE relance :
+si le tournage replante, le relancer par `lancer_tournage.ps1 jour1 j1`, il reprend où il en était).
+
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
 `outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..telya2\semaine\`.
