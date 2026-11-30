@@ -148,3 +148,17 @@ mais absent du plan, et les portes ouvertes ; 5. cuisines et salles d'eau ; 6. l
   les murs blancs sur lesquels il règle sa clarté, et il prenait alors le réglage des pièces éclairées par le jour.
 - *Corrigé* : quand une vue ne montre aucun mur blanc, le film jette maintenant un coup d'œil au plafond de la pièce pour
   se régler. Écrit ; **pas encore vérifié** (il faut que le tournage en cours se termine pour refilmer ces deux vues).
+
+**15 h 05 – 16 h 15. Fin du tournage du jour, et la salle d'eau noire réparée.**
+- *Tournage fini à 15 h 04* : 48 vues sur les quatre logements. Dans le film : crédence métro et marbre de la douche
+  d'app-004, mur vert de la chambre du logement A, mur rouge et faïence d'app-001, mur carrelé de la cuisine d'app-002.
+- *La salle d'eau noire d'app-002* : il m'a fallu trois essais. Les deux premiers (régler la clarté sur le plafond) ne
+  suffisaient pas. **La vraie cause** : dans le film entier Atelya allume le plafonnier des pièces sans fenêtre, mais pas
+  dans les images prises depuis la place des photos ; ces pièces étaient donc filmées dans le noir depuis toujours (c'est
+  aussi pourquoi l'entrée d'app-002 était « presque noire » à l'état des lieux). Corrigé et **vérifié dans le film** : la
+  salle d'eau est éclairée, carrelée, avec son meuble vasque, son miroir et son banc. Hier : une pièce vide et grise.
+- *Image du jour envoyée* (quatre vues, photo | film d'hier | film d'aujourd'hui).
+- *Ce qui ne va pas* : la salle d'eau du logement A reste inutilisable (la caméra y est placée dans un mur : c'est le défaut
+  des petites pièces, prévu vendredi) ; le marbre est blanc uni, sans ses veines ; les carreaux métro sont un peu grands ;
+  le banc de la salle d'eau a un coussin bleu au lieu d'être en bois ; le parquet reste jaune-vert ; les meubles ne sont
+  pas « les mêmes ».
