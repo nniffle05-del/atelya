@@ -65,6 +65,7 @@ CHAISES, TABLES = ("chaise", "chaise_de_bureau", "tabouret_haut"), ("table", "bu
 # objets accrochés qu'on peut REMONTER au-dessus d'un meuble : le bas le plus haut permis (m)
 REMONTE_MAX = {"television": 1.5, "tableau": 1.9, "miroir": 1.8, "horloge": 2.0, "etagere_murale": 1.6}
 SUPPORTS_TV = ("meuble_tv", "commode", "rangement", "table", "bureau", "table_basse", "etagere_cubes", "banc")  # ce qui peut porter une télévision
+TV_SUR_MEUBLE = 1.0  # largeur d'une télévision posée sur un meuble : au plus celle du meuble (à 1,25 elle débordait dans un mur : app-004)
 SUSPENSION_MIN = 0.25  # m : hauteur minimale d'un luminaire raccourci
 LEGERS = ("chaise", "lampe", "plante", "table_d_appoint", "table_de_chevet")  # groupes ou sortes de petits meubles qu'on déplace d'un geste
 GLISSE_LEGER = 1.2  # m : jusqu'où on leur cherche une place quand ils n'en ont aucune à GLISSE_MAX
@@ -616,6 +617,8 @@ def reparer(logement: dict, journal=None) -> tuple[dict, list[dict]]:
         s0 = float(np.clip((point - face["a"]) @ face["t"], largeur / 2, face["longueur"] - largeur / 2))
         garde = dict(m)
         if abs(largeur - float(m["dimensions"][0])) > 1e-9:
+            if m["categorie"] == "television":  # un écran rétréci garde sa forme (16/9)
+                h = round(h * largeur / float(m["dimensions"][0]), 2)
             m["dimensions"] = [round(largeur, 2), ep, h]
         m["face"] = round(math.degrees(math.atan2(face["n"][1], face["n"][0])), 1)
         for z in niveaux:
@@ -665,6 +668,12 @@ def reparer(logement: dict, journal=None) -> tuple[dict, list[dict]]:
             return False
         f = min(choix)[2]
         r = rect_du_meuble(f)
+        # une télévision posée sur un meuble n'en déborde pas de beaucoup : plus large que TV_SUR_MEUBLE fois lui, sa largeur (vue
+        # de biais, donc incertaine) est ramenée à cette limite, sa hauteur avec elle (30/11/2026 : écrans en 16/9)
+        limite = TV_SUR_MEUBLE * float(f["dimensions"][0])
+        if float(m["dimensions"][0]) > limite:
+            k = limite / float(m["dimensions"][0])
+            m["dimensions"] = [round(limite, 2), m["dimensions"][1], round(float(m["dimensions"][2]) * k, 2)]
         jeu = max(float(f["dimensions"][0]) - float(m["dimensions"][0]), 0.0) / 2
         x = float(np.clip((np.asarray(m["position"], float) - r.c) @ r.e1, -jeu, jeu))
         centre = r.c + x * r.e1

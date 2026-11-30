@@ -106,6 +106,7 @@ HAUTEUR_ENTIERE = True  # la hauteur = celle du rectangle entier (False = celle 
 # télévision ou d'un meuble haut prend aussi ce qui est autour (télévisions carrées, meuble haut de 1,33 m, une télévision
 # retirée faute de place). Les miroirs et les télévisions restent donc trop bas d'un tiers : à reprendre avec un juge.
 HAUTEUR_DU_RECTANGLE = ("tableau",)
+TELEVISION_FORME = 9.0 / 16.0  # hauteur / largeur d'un écran
 DE_FACE_MIN = 0.6  # un tableau vu plus en biais (moins de 0,6 = plus de 53°) n'est pas recopié : son image serait illisible
 
 
@@ -830,7 +831,14 @@ def vers_meubles_au_mur(trouves: list[dict], logement: dict, source: str = "rep�
             hauteur = min(max((t["haut"] - t["bas"]) * largeur / t["largeur"], 0.2), 2.0 * h0)
         if t["sorte"] == "horloge":
             largeur = hauteur = (largeur + hauteur) / 2
-        altitude = min(max(t["bas"], bas_min), bas_max, hsp - 0.05 - hauteur)
+        bas = t["bas"]
+        if t["sorte"] == "television":
+            # UNE TÉLÉVISION EST EN 16/9 (30/11/2026) : sa hauteur suit sa largeur (mesurée sur le mur du plan), autour du milieu
+            # mesuré. Avant : hauteur lue au cœur du rectangle, un tiers trop petite (1,42 m de large pour 0,51 m de haut).
+            milieu = (t["bas"] + t["haut"]) / 2
+            hauteur = largeur * TELEVISION_FORME + 0.02
+            bas = milieu - hauteur / 2
+        altitude = min(max(bas, bas_min), bas_max, hsp - 0.05 - hauteur)
         if t["sorte"] == "miroir" and t["bas"] < 0.25:
             altitude = 0.0  # un miroir posé au sol, appuyé au mur
         rang[t["sorte"]] = rang.get(t["sorte"], 0) + 1
