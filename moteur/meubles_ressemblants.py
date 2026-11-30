@@ -40,8 +40,23 @@ POIDS_CLARTE = 0.75  # (à 0,5 un canapé blanc passait pour « de la couleur »
 # LA FORME VUE DE DESSUS : un meuble nettement plus long que large (une table rectangulaire) ne reçoit pas un modèle carré ou rond,
 # ni l'inverse (logement A : table rectangulaire blanche → table ronde blanche). Écart toléré entre les rapports longueur / largeur.
 EMPRISE_MAX = 0.30
+POIDS_COULEUR = 0.004  # ce que coûte, en ressemblance, chaque point d'écart de couleur (10 points d'écart = 0,04 de ressemblance)
 COULEUR_MIN_CANDIDATS = 6  # s'il n'y a AUCUN modèle de cette couleur : les 6 plus proches en couleur
 FOND_TOLERANCE = 7  # un pixel de vignette à moins de 7 niveaux du gris du fond est du fond
+# L'ÉTALON DES VIGNETTES (30/11/2026) : Blender écrit ses images plus SOMBRES que les matières ne sont (le fond, qui renvoie 82 %
+# de la lumière, sort à 190 sur 255 au lieu de 234). Lue telle quelle, la couleur d'un canapé crème était celle d'un canapé gris
+# moyen, et il était choisi pour le canapé gris d'app-001. Chaque couleur lue sur une vignette est donc remontée du même
+# rapport que le fond (en lumière), pour se comparer à une couleur vue sur une photo bien exposée.
+FOND_VRAI = 0.82
+CLE_COULEURS = "couleurs_etalonnees"  # (les couleurs lues avant l'étalon, rangées sous « couleurs », ne servent plus)
+
+
+def _vraie_couleur(rgb) -> list[int]:
+    c = np.clip(np.asarray(rgb, np.float64) / 255.0, 0.0, 1.0)
+    lumiere = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    f = FOND / 255.0
+    lumiere = np.clip(lumiere * FOND_VRAI / (((f + 0.055) / 1.055) ** 2.4), 0.0, 1.0)
+    return [int(round(255 * v)) for v in np.where(lumiere <= 0.0031308, lumiere * 12.92, 1.055 * lumiere ** (1 / 2.4) - 0.055)]
 
 
 def _lab(rgb) -> np.ndarray:
@@ -62,8 +77,8 @@ def couleur_d_une_vignette(rgb: np.ndarray) -> list[int]:
     p = np.asarray(rgb).reshape(-1, 3).astype(np.int16)
     meuble = p[np.abs(p - FOND).max(1) > FOND_TOLERANCE]
     if len(meuble) < 0.02 * len(p):
-        return [FOND, FOND, FOND]
-    return [int(v) for v in np.median(meuble, axis=0)]
+        return _vraie_couleur([FOND, FOND, FOND])
+    return _vraie_couleur(np.median(meuble, axis=0))
 
 
 def carre(rgb: np.ndarray, boite, marge: float = MARGE) -> np.ndarray:
@@ -106,8 +121,8 @@ def empreintes_du_catalogue(vignettes: Path, oeil=None, nom_oeil: str = "vitb14"
     if fichier.is_file():
         z = np.load(fichier, allow_pickle=False)
         connus = {str(i): v for i, v in zip(z["ids"], z["vecteurs"])}
-        if "couleurs" in z.files:
-            couleurs = {str(i): [int(x) for x in c] for i, c in zip(z["ids"], z["couleurs"])}
+        if CLE_COULEURS in z.files:
+            couleurs = {str(i): [int(x) for x in c] for i, c in zip(z["ids"], z[CLE_COULEURS])}
     presents = sorted(p.name[:-6] for p in vignettes.glob("*-a.jpg") if (vignettes / (p.name[:-6] + "-b.jpg")).is_file())
     nouveaux = [i for i in presents if i not in connus]
     if nouveaux:
@@ -128,7 +143,7 @@ def empreintes_du_catalogue(vignettes: Path, oeil=None, nom_oeil: str = "vitb14"
     if nouveaux or sans_couleur:
         ids = sorted(connus)
         np.savez(fichier, ids=np.array(ids), vecteurs=np.stack([connus[i] for i in ids]).astype(np.float32),
-                 couleurs=np.array([couleurs.get(i, [FOND, FOND, FOND]) for i in ids], np.int16))
+                 **{CLE_COULEURS: np.array([couleurs.get(i, [FOND, FOND, FOND]) for i in ids], np.int16)})
     la = set(presents)
     ids = [i for i in sorted(connus) if i in la]
     return {"ids": ids, "vecteurs": np.stack([connus[i] for i in ids]).astype(np.float32) if ids else np.zeros((0, 2, 1), np.float32),
@@ -179,7 +194,10 @@ def choisir(categorie: str, dimensions, vues: np.ndarray, liste: list[dict], cat
     v = catalogue["vecteurs"][[rang[e["id"]] for e in retenus]]  # (n, 2, D)
     # chaque vue du meuble contre les deux vignettes du modèle : la meilleure des deux ; puis la moyenne sur les vues
     notes = np.einsum("nvd,kd->nvk", v, np.asarray(vues, np.float32)).max(1).mean(1)
-    ordre = np.argsort(-notes)
+    # parmi les modèles « de la couleur », l'écart de couleur qui reste pèse encore : à ressemblance voisine, le plus proche en
+    # couleur gagne (le canapé gris d'app-001 recevait un canapé crème, 4 millièmes plus « ressemblant » que des gris)
+    classement = notes - POIDS_COULEUR * np.array([ecarts.get(e["id"], 0.0) for e in retenus]) if ecarts else notes
+    ordre = np.argsort(-classement)
     meilleur = retenus[int(ordre[0])]
     return {"id": meilleur["id"], "note": round(float(notes[ordre[0]]), 4), "taille": round(float(ecart(meilleur, dimensions)), 3),
             "candidats": len(retenus), "second": round(float(notes[ordre[1]]), 4) if len(ordre) > 1 else None,
