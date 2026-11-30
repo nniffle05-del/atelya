@@ -11,13 +11,16 @@
 param([Parameter(Mandatory = $true)][string]$Journal, [double]$Heures = 12, [double]$AlerteGo = 2)
 $csv = "$Journal.memoire.csv"
 $alerte = "$Journal.ALERTE.txt"
-if (-not (Test-Path -LiteralPath $csv)) { "heure;libre_go;ram_libre_go;unreal_go;blender_go;python_go" | Out-File -LiteralPath $csv -Encoding utf8 }
+if (-not (Test-Path -LiteralPath $csv)) { "heure;libre_go;ram_libre_go;unreal_go;blender_go;python_go;gpu_c" | Out-File -LiteralPath $csv -Encoding utf8 }
 $fin = (Get-Date).AddHours($Heures)
 $prive = { param($motif) [math]::Round((Get-Process | Where-Object { $_.ProcessName -match $motif } | Measure-Object PrivateMemorySize64 -Sum).Sum / 1GB, 2) }
 while ((Get-Date) -lt $fin) {
     $os = Get-CimInstance Win32_OperatingSystem
     $libre = [math]::Round($os.FreeVirtualMemory / 1MB, 2)
-    $ligne = "{0:dd/MM HH:mm:ss};{1};{2};{3};{4};{5}" -f (Get-Date), $libre, [math]::Round($os.FreePhysicalMemory / 1MB, 2), (& $prive "Unreal"), (& $prive "^blender"), (& $prive "^python")
+    # la température de la carte graphique (30/11/2026, semaine en autonomie) : 86 degrés en charge est son régime normal ; alerte à 91
+    $gpu = -1; try { $gpu = [int](& nvidia-smi --query-gpu=temperature.gpu --format=csv,noheader,nounits) } catch {}
+    $ligne = "{0:dd/MM HH:mm:ss};{1};{2};{3};{4};{5};{6}" -f (Get-Date), $libre, [math]::Round($os.FreePhysicalMemory / 1MB, 2), (& $prive "Unreal"), (& $prive "^blender"), (& $prive "^python"), $gpu
+    if ($gpu -ge 91) { ("{0:dd/MM HH:mm:ss} CARTE GRAPHIQUE TROP CHAUDE : {1} degres" -f (Get-Date), $gpu) | Out-File -LiteralPath $alerte -Encoding utf8 -Append }
     $ligne | Out-File -LiteralPath $csv -Encoding utf8 -Append
     if ($libre -lt $AlerteGo) {
         $gros = Get-Process | Sort-Object PrivateMemorySize64 -Descending | Select-Object -First 6 | ForEach-Object { "{0} {1:N1} Go" -f $_.ProcessName, ($_.PrivateMemorySize64 / 1GB) }

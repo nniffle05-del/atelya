@@ -754,6 +754,7 @@ bibliothèques matières/meubles ; comparatif de rendu ; soleil réel.
 | Produit, objectifs, décisions | `objectif-global-nt.md`, `produit-livre-client.md`, `projet-reconstruction-3d-decisions.md`, `sujets-produit-non-traites.md` |
 | **Zéro collision (contrôle et réparation), « le même que sur la photo », voie B (meuble 3D d'après sa photo)** | fin de `produit-livre-client.md`, `etude-meubles-d-apres-photo.md`, `etude-meubles-gratuits-2026-11-16.md` (solutions gratuites, classement, accords à demander) |
 | Sauvegarde, feuille de route, carte, associé | `sauvegarde-atelya.md`, `feuille-de-route-a-jour.md`, `carte-atelya-associe.md`, `suivi-moteur-associe.md` |
+| **La semaine en autonomie (30/11/2026)** : les six accords écrits de NT, les limites, les gestes sur le PC | `semaine-autonome-2026-12.md` |
 | Façon de parler à NT, note /100 | `preference-explications-simples.md`, `preference-note-realiste.md` |
 
 Règle inchangée : tout ce que tu apprends d'important (décision de NT, règle, chiffre, piège, état d'une étape) s'écrit dans le fichier de `docs/projet/memoire/` qui couvre le sujet (ou un nouveau, ajouté à ce tableau et à `MEMORY.md`), dans le même tour, puis se pousse sur GitHub avec le reste.
