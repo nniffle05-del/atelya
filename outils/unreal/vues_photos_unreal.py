@@ -45,6 +45,8 @@ STUDIO = Path("D:/Atelya-Unreal")
 SCENES = {"jour_voile": "2 Jour voilé", "jour_soleil": "1 Jour ensoleillé"}
 # Le coup d'œil vers le plafond (degrés au-dessus de l'horizontale) d'une vue sans mur blanc ; 0 = ne pas le faire
 SONDE_PLAFOND = float(os.environ.get("ATELYA_SONDE_PLAFOND", "60"))
+# les vues depuis la place des photos ouvrent les mêmes portes que le film entier (0 = seulement la porte du seuil, comme avant)
+PORTES_COMME_LE_FILM = os.environ.get("ATELYA_PORTES_DES_VUES", "1") != "0"
 
 
 def lancer(commande: list, journal: Path, quoi: str) -> None:
@@ -215,13 +217,17 @@ def _vues(ouvrir_la_seance) -> int:
         if decor is not None:
             # la porte dont l'appareil occupe l'embrasure est OUVERTE (le photographe se tenait sur le seuil) : sinon son
             # battant fermé cache l'image (moteur/cinema/navigation.portes_du_seuil)
-            from moteur.cinema.navigation import portes_du_seuil
+            # PORTES COMME DANS LE FILM (30/11/2026) : en plus, les portes que le film entier ouvre (entre deux pièces que
+            # l'on montre) sont ouvertes ici aussi, sauf celle dont le battant boucherait la vue de l'appareil : c'est ce que
+            # le client verra, et ce que les photos montrent presque toujours (navigation.portes_pour_une_photo)
+            from moteur.cinema.navigation import portes_du_seuil, portes_pour_une_photo
 
-            portes = portes_du_seuil(logement, float(d["camera"]["x"]), float(d["camera"]["y"]))
+            choisir = portes_pour_une_photo if PORTES_COMME_LE_FILM else portes_du_seuil
+            portes = choisir(logement, float(d["camera"]["x"]), float(d["camera"]["y"]))
             reglage = a.sortie / ("decor.json" if not portes else f"decor-{nom}.json")
             if portes:
                 reglage.write_text(json.dumps({**decor, "portes_ouvertes": portes}, ensure_ascii=False, indent=1), encoding="utf-8")
-                print(f"{nom} : appareil sur le seuil, porte(s) ouverte(s) : {[p['id'] for p in portes]}", flush=True)
+                print(f"{nom} : porte(s) ouverte(s) : {[p['id'] for p in portes]}", flush=True)
             du_decor = ["--reglage-fichier", str(reglage.resolve())]
         lancer([py, "outils/unreal/cinematique_unreal.py", paquet, a.nom, trajet, "--eclairages", a.eclairage, f"--suffixe={suffixe}"]
                + (["--sans-import"] if importee else []) + du_decor + pour_le_film + (impose or []), journal,

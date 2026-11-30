@@ -51,6 +51,25 @@ def test_la_porte_du_seuil_d_une_photo_est_ouverte():
     assert nav.portes_du_seuil(log, 2.9, 5.9) == []
 
 
+def test_les_vues_des_photos_ouvrent_les_portes_du_film():
+    """Depuis la place d'une photo : les portes que le film entier ouvre, sauf celle dont le battant boucherait la vue (30/11/2026)."""
+    from moteur.cinema import navigation as nav
+
+    log = _logement()
+    film = nav.portes_ouvertes(log)
+    p2 = next(p for p in film if p["id"] == "P2")
+    # au milieu du séjour, loin de tout battant : les mêmes portes que le film, sans le rectangle du battant
+    vues = nav.portes_pour_une_photo(log, 3.0, 2.0)
+    assert "P2" in {p["id"] for p in vues} and {p["id"] for p in vues} <= {p["id"] for p in film}
+    assert all("battant" not in p for p in vues)
+    assert nav.porte_palliere(log) not in {p["id"] for p in vues}
+    # l'appareil contre le battant ouvert de P2 : cette porte-là reste fermée pour cette vue
+    centre = [sum(c[0] for c in p2["battant"]) / len(p2["battant"]), sum(c[1] for c in p2["battant"]) / len(p2["battant"])]
+    assert "P2" not in {p["id"] for p in nav.portes_pour_une_photo(log, *centre)}
+    # sur le seuil de P2 : elle est ouverte quoi qu'il arrive
+    assert "P2" in {p["id"] for p in nav.portes_pour_une_photo(log, 6.05, 1.9)}
+
+
 def test_balade_praticable_et_complete():
     log = _logement()
     b = pm.balade(log)

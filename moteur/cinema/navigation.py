@@ -166,6 +166,38 @@ def portes_du_seuil(logement: dict, x: float, y: float, seuil: float = SEUIL_PHO
     return sortie
 
 
+PORTES_FERMEES_SUR = ("placard", "wc", "buanderie", "rangement", "cellier", "dressing")  # ce qu'on ne montre pas porte ouverte
+PRES_DU_BATTANT_M = 0.30  # un battant ouvert à moins de cette distance de l'appareil lui boucherait la vue
+
+
+def portes_pour_une_photo(logement: dict, x: float, y: float) -> list[dict]:
+    """Les portes OUVERTES pour filmer depuis la place d'une photo (30/11/2026) : les mêmes que dans le film entier — les
+    portes entre deux pièces que l'on montre, ouvertes à 90° dans le même sens (portes_ouvertes) — car c'est ainsi que le
+    client verra le logement, et c'est presque toujours ainsi que la photo le montre (état des lieux du 29/11 : portes fermées
+    dans le film là où la photo les montre ouvertes sur la pièce d'à côté, ~9 vues sur 39). Restent fermées : placards, WC,
+    rangements, la porte palière ; et une porte dont le battant ouvert passerait à moins de PRES_DU_BATTANT_M de l'appareil
+    (il lui boucherait la vue), sauf si l'appareil est sur son seuil (portes_du_seuil : elle est forcément ouverte).
+    Même forme que portes_du_seuil (prête pour le réglage « portes_ouvertes » du film)."""
+    c = np.array([float(x), float(y)])
+    montrees = {p["id"] for p in logement["pieces"] if rz._type(p) not in PORTES_FERMEES_SUR}
+    du_seuil = {p["id"]: p for p in portes_du_seuil(logement, x, y)}
+    sortie = dict(du_seuil)
+    for p in portes_ouvertes(logement, montrees):
+        if p["id"] in sortie:
+            continue
+        coins = np.asarray(p["battant"], float)
+        pres = min(_distance_au_segment(c, coins[i], coins[(i + 1) % len(coins)]) for i in range(len(coins)))
+        if pres < PRES_DU_BATTANT_M or rz._dedans(tuple(c), [tuple(q) for q in coins]):
+            continue
+        sortie[p["id"]] = {k: v for k, v in p.items() if k != "battant"}
+    return list(sortie.values())
+
+
+def _distance_au_segment(c, a, b) -> float:
+    t = float(np.clip(np.dot(c - a, b - a) / max(float(np.dot(b - a, b - a)), 1e-12), 0.0, 1.0))
+    return float(np.linalg.norm(c - (a + t * (b - a))))
+
+
 def porte_palliere(logement: dict) -> str | None:
     """La porte d'entrée du logement : une porte du pourtour de l'entrée qui ne donne sur aucune autre pièce."""
     entree = next((p for p in logement["pieces"] if rz._type(p) == "entree"), None)
