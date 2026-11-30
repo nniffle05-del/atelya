@@ -141,3 +141,10 @@ mais absent du plan, et les portes ouvertes ; 5. cuisines et salles d'eau ; 6. l
 - *Corrigé à la cause* : Atelya attend maintenant jusqu'à deux minutes qu'un Unreal sans écran finisse de se fermer, au lieu
   de planter. (La correction vaudra pour les prochains tournages ; celui-ci tourne sur la copie figée du code.)
 - *À surveiller* : pendant les vues d'app-002, le plus gros logement, il ne reste que 5,5 Go de mémoire libres.
+
+**14 h 30. Un recul trouvé dans le film, et sa correction.**
+- *app-002 dans le film* : la cuisine a bien son mur carrelé, le salon a retrouvé ses deux canapés et son lustre. **Mais la
+  salle d'eau sort presque noire.** Cause : c'est une pièce sans fenêtre ; en carrelant tous ses murs, j'ai retiré au film
+  les murs blancs sur lesquels il règle sa clarté, et il prenait alors le réglage des pièces éclairées par le jour.
+- *Corrigé* : quand une vue ne montre aucun mur blanc, le film jette maintenant un coup d'œil au plafond de la pièce pour
+  se régler. Écrit ; **pas encore vérifié** (il faut que le tournage en cours se termine pour refilmer ces deux vues).
