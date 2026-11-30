@@ -113,3 +113,23 @@ licence et conditions d'Unsplash (unsplash.com/license, /terms), licence et cond
   rien n'a été téléchargé. Reste possible : Wikimedia Commons (licence à vérifier FICHIER PAR FICHIER : CC0, CC BY, CC BY-SA ;
   crédits à garder). Pas prioritaire cette semaine : la variété vient d'abord des cinq logements donnés par NT (une centaine
   de photos). À redire à NT au retour (c'était son idée du 30/11).
+
+## Registre des téléchargements de la semaine (accord 4 ; plafond 15 Go ; total au 30/11 : 1,22 Go)
+
+| Date | Quoi | Fichiers, taille, empreinte (SHA256) | Licence | Usage | Où |
+|---|---|---|---|---|---|
+| 30/11/2026 | **SAM 2.1** (Meta), le découpeur d'objets | `sam2.1_hiera_base_plus.pt`, 323 606 802 octets, a2345aed…c004c5 ; `sam2.1_hiera_large.pt`, 898 083 611 octets, 2647878d…7dd318 (identiques aux empreintes publiées sur la fiche Hugging Face de l'éditeur, `facebook/sam2.1-hiera-base-plus` et `-large`) ; source : `dl.fbaipublicfiles.com/segment_anything_2/092824/` (liens du README officiel) ; sans compte ni formulaire | Apache 2.0, code ET poids (README officiel § License : « The SAM 2 model checkpoints, SAM 2 demo code […] and SAM 2 training code are licensed under Apache 2.0 ») ; `LICENSE` retéléchargé le 30/11 = identique octet pour octet au texte lu le 16/11 (SHA256 c71d239d…, 11 357 octets) ; rangé `..\atelya\licences\sam2-2026-11-30\` (LICENSE, LICENSE_cctorch, README) | Découper chaque meuble dans la photo (couleur mesurée sur le meuble seul, choix « qui ressemble », fabrication d'après photo) ; réécrit dans `moteur/sam2.py`, aucune installation ; le post-traitement facultatif `cc_torch` (licence à part) n'est PAS utilisé | `..\atelya\modeles-externes\sam2.1\` (+ `reference-officielle\` : 13 fichiers du code officiel, 3 643 lignes, à LIRE pour la réécriture, jamais lancés) |
+
+## SAM 2 remonté en tête par NT (30/11/2026, vers 21 h, pendant le tournage)
+
+NT a montré à Claude une liste de services proposée par ChatGPT (OpenAI Vision, Google Cloud Vision, Azure Vision, SAM 2,
+Roboflow, Meshy, Tripo) et demandé un avis honnête sur les services payants. Avis donné : payer change quelque chose sur DEUX
+points (lire plan et photos : déjà décidé, Claude ; fabriquer les meubles d'après photo : Meshy / Tripo, 0,30 à 0,60 € par
+meuble, même chose en libre avec TRELLIS.2) et rien sur la géométrie ni le film ; le seul de la liste à prendre est SAM 2,
+gratuit. NT : « Comment se fait-il que l'on n'ait jamais exploré la piste SAM 2 » ; réponse : repoussée depuis le 16/11 avec
+la fabrication des meubles, et Claude ne l'avait vue que comme une étape de cette fabrication (sa part). NT : « C'est une
+pièce manquante j'ai l'impression, il est donc d'urgence de l'installer ». **Décision : SAM 2 passe en tête** (avant les
+appareils d'app-001) : licence, téléchargement et réécriture le soir même ; essais dès la fin du tournage ; couleur des
+meubles et choix par ressemblance rejugés sur les quatre logements, planches avant / après ; rien par défaut sans ce jugement.
+La comparaison libre / payant pour la fabrication des meubles reste à faire sur images au retour de NT (aucune dépense, aucun
+compte, aucune photo hors du PC cette semaine).
