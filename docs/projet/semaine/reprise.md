@@ -170,6 +170,29 @@ nouveaux (ils lisent `banc_ressemblance.CAS`) : la planche « photo | maquette �
 - Ne JAMAIS enchaîner « tests | tail && git commit » : le code de sortie est celui de tail (un commit est parti avec un
   test rouge à 17 h 27, corrigé au suivant).
 
+**État à 18 h 50 (30/11) — TOURNAGE `jour2` EN COURS depuis 18 h 45** (suffixe Unreal `j2`, copie figée sur cfe2afa,
+journal `..\atelya\b2\semaine\jour2\tournage.log`, fin attendue vers 22 h 30). Lancé avec DEUX ESSAIS ALLUMÉS par
+l'environnement : `ATELYA_MEUBLES_RESSEMBLANTS=1` et `ATELYA_SEUIL_SUPPOSE=1` (pour relancer à l'identique :
+`$env:ATELYA_MEUBLES_RESSEMBLANTS = "1"; $env:ATELYA_SEUIL_SUPPOSE = "1"; powershell -NoProfile -ExecutionPolicy Bypass
+-File pc\semaine\lancer_tournage.ps1 jour2 j2` ; il reprend où il en était).
+PENDANT LE TOURNAGE : rien sur la carte graphique, ni Blender, ni chaîne, ni boucle courte, ni série de tests ; coder est permis.
+- Catalogue : 6 397 vignettes + empreintes (`..\atelya\bibliotheque\meubles-abo\vignettes\empreintes-vitb14.npz`, couleurs
+  étalonnées sous la clé « couleurs_etalonnees »). Planches des choix : `..\atelya\b2\semaine\point6\<logement>\choix.jpg`.
+- **À LA FIN DU TOURNAGE, dans l'ordre** :
+  1. `planches_etat_des_lieux.py app-001 app-002 app-004 app-005 --dossier ..\atelya\b2\semaine\jour2 --avant
+     ..\atelya\b2\semaine\jour1`, puis REGARDER toutes les planches : (a) sols : le parquet est-il miel et non plus
+     jaune-vert ? carrelages clairs ? (b) portes ouvertes : un battant bouche-t-il une vue ? (c) tableaux recopiés :
+     à l'endroit, bien cadrés ? (d) cloison bleue d'app-001 toute hauteur, ce qui y est accroché ; (e) corniches ;
+     (f) meubles ressemblants : mieux ou moins bien, vue par vue ; (g) salles d'eau (app-001 photo-12, app-002 photos 12-13,
+     app-005 photo-08) : la caméra est-elle mieux placée avec le seuil supposé ? (h) télévisions, radiateurs, rideaux blancs.
+  2. Juge de la lumière : `outils\unreal\juger_lumiere.py ..\atelya\b2\semaine\jour2\juge-lumiere app-001=…\jour2\app-001\vues
+     …` et comparer au jour 1 (38 vues : sol L 60,8 → 50,9, rouge 7,3 → 4,1) : le sol doit se rapprocher des photos.
+  3. Décider, essai par essai : mettre PAR DÉFAUT ce qui est mieux partout (`ATELYA_MEUBLES_RESSEMBLANTS`,
+     `ATELYA_SEUIL_SUPPOSE`), laisser éteint ou corriger le reste ; le noter au journal (décisions prises seul).
+  4. Série complète des tests (rien d'autre à côté), puis message du matin à NT avec deux ou trois planches.
+  5. Jour 2 : appareils d'app-001 (cloison bleue à écarter du calage), carrelages de sol à motif, moulures et rosaces,
+     miroirs (hauteur), puis TRELLIS.2 pour les meubles bien vus (jours 3-4).
+
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
 `outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..\atelya\b2\semaine\`.
