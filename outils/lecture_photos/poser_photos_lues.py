@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -42,6 +43,30 @@ def objets_des_photos(fiche: dict, dossier: Path, detecteur: bool = False) -> di
         elif nom in lecture["photos"]:
             sortie[nom] = lp.objets_lus(lecture["photos"][nom], liste)
     return sortie
+
+
+# LES DÉCOUPES (moteur/masques.py, 30/11/2026) : ESSAI, éteint tant qu'il n'est pas jugé sur tous les logements (ATELYA_DECOUPES=1)
+DECOUPES = os.environ.get("ATELYA_DECOUPES", "0") == "1"
+
+
+def joindre_les_decoupes(objets: dict[str, list[dict]], dossier: Path) -> int:
+    """Donne à chaque objet lu sa découpe (champ `masque`), quand elle existe et qu'elle est utilisable (moteur.masques.sur).
+    Un objet au rectangle approché (tracé à l'œil par la lecture) ou réuni de plusieurs rectangles n'en reçoit pas."""
+    from moteur import masques
+
+    n = 0
+    for nom, liste in objets.items():
+        rangees = masques.lire(dossier / "masques", nom)
+        if not rangees:
+            continue
+        d_origine = {o["numero"]: o["boite"] for o in json.loads((dossier / "envoi" / f"{nom}.json").read_text(encoding="utf-8"))}
+        for o in liste:
+            d = rangees.get(o.get("numero"))
+            if d is None or o.get("approche") or list(o["boite"]) != list(d_origine.get(o["numero"], [])) or not masques.sur(d, o["boite"]):
+                continue
+            o["masque"] = d["masque"]
+            n += 1
+    return n
 
 
 def rangees_des_photos(fiche: dict, dossier: Path) -> dict[str, list[dict]]:
@@ -84,6 +109,9 @@ def main() -> int:
     fiche = json.loads(a.fiche.read_text(encoding="utf-8"))
     logement = json.loads(a.logement.read_text(encoding="utf-8"))
     objets = objets_des_photos(fiche, a.lecture, a.detecteur)
+    decoupes = joindre_les_decoupes(objets, a.lecture) if DECOUPES else 0
+    if decoupes:
+        print(f"découpes des meubles prises ({decoupes} objets) : leur couleur est mesurée sur eux seuls", flush=True)
     manquantes = [n for n in fiche["cameras"] if n not in objets]
     if manquantes:
         print(f"photos sans lecture (rien n'y est posé) : {', '.join(manquantes)}", flush=True)

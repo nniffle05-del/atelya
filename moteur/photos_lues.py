@@ -634,7 +634,7 @@ def au_sol_d_une_photo(objets: list[dict], cam, largeur: int, hauteur: int, piec
         vu.update(categorie=o["sorte"], photo=photo, phrase=o.get("dit") or o["sorte"], forme=o.get("forme"), numero=o.get("numero"),
                   distance=float(np.linalg.norm(np.asarray(vu["position"], float) - origine)), approche=bool(o.get("approche")),
                   appareil=[float(origine[0]), float(origine[1])], coupe=bool(y1 >= hauteur - meubles_photos.BORD_PX and g != "tapis"),
-                  mesure={**meubles_photos.mesurer(o["boite"], cam, largeur, hauteur, rgb), "appareil": [float(c) for c in cam[:3]],
+                  mesure={**meubles_photos.mesurer(o["boite"], cam, largeur, hauteur, rgb, o.get("masque")), "appareil": [float(c) for c in cam[:3]],
                           "couleur_dite": o.get("couleur_dite")})
         sortie.append(vu)
     return sortie

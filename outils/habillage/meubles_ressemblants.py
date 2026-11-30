@@ -81,6 +81,22 @@ def main() -> int:
                 voix[mot] = voix.get(mot, 0) + 1
         return list(COULEURS[max(sorted(voix), key=voix.get)]) if voix else None
 
+    # LES DÉCOUPES (moteur/masques.py) : ESSAI, ATELYA_DECOUPES=1 — le meuble est comparé SEUL aux images du catalogue
+    import os
+
+    from moteur import masques
+
+    avec_decoupes = os.environ.get("ATELYA_DECOUPES", "0") == "1"
+    rangees: dict[str, dict] = {}
+
+    def decoupe_de(nom: str, numero: int, boite):
+        if not avec_decoupes or not numero:
+            return None
+        if nom not in rangees:
+            rangees[nom] = masques.lire(a.lecture / "masques", nom)
+        d = rangees[nom].get(numero)
+        return d["masque"] if masques.sur(d, boite) else None
+
     def forme_dite(vues: list) -> str | None:
         voix: dict[str, int] = {}
         for nom, _, numero in vues:
@@ -119,10 +135,10 @@ def main() -> int:
         if not vues:
             continue
         vecteurs = []
-        for nom, boite, _ in vues:
+        for nom, boite, numero in vues:
             if nom not in photos:
                 photos[nom] = lire_image(dossier / fichier.format(nom=nom))[:, :, ::-1]
-            vecteurs.append(mr.empreinte_d_un_rectangle(oeil, photos[nom], boite))
+            vecteurs.append(mr.empreinte_d_un_rectangle(oeil, photos[nom], boite, decoupe_de(nom, numero, boite)))
         vue, dite = list(couleur) or None, couleur_dite(vues)
         # un meuble MINCE (chaise, table, lampe…) : son rectangle montre surtout ce qui est derrière lui, la couleur dite fait foi
         if dite is not None and (vue is None or categorie in MINCES or mr.ecart_de_couleur(dite, vue) > mr.COULEUR_MAX):
@@ -138,7 +154,7 @@ def main() -> int:
             m["modele"] = choix["id"]
         choisis.append({"meubles": [m["id"] for m in meubles], "categorie": categorie, "vues": len(vues), **choix,
                         "avant": ancien["id"] if ancien else None})
-        lignes.append((vues[0][:2], choix["id"], ancien["id"] if ancien else None, f"{categorie} ×{len(meubles)}  note {choix['note']:.2f}"))
+        lignes.append(((vues[0][0], vues[0][1], decoupe_de(*[vues[0][0], vues[0][2], vues[0][1]])), choix["id"], ancien["id"] if ancien else None, f"{categorie} ×{len(meubles)}  note {choix['note']:.2f}"))
         print(f"  {categorie:18s} ×{len(meubles)} ({len(vues)} vue(s)) : {choix['id']} note {choix['note']:.2f} couleur {choix['couleur']} "
               f"(suivant {choix['second']}, {choix['candidats']} regardés) ; avant : {ancien['id'] if ancien else '—'}  | {choix['nom']}")
     sortie = a.sortie or a.logement
@@ -153,8 +169,8 @@ def main() -> int:
             return cv2.resize(image, (224, 224)) if image is not None else np.full((224, 224, 3), 235, np.uint8)
 
         rangs = []
-        for (nom, boite), nouveau, ancien, texte in lignes:
-            ligne = np.concatenate([mr.carre(photos[nom], boite)[:, :, ::-1], vignette(nouveau), vignette(ancien)], 1)
+        for (nom, boite, masque), nouveau, ancien, texte in lignes:
+            ligne = np.concatenate([mr.carre(photos[nom], boite, masque=masque)[:, :, ::-1], vignette(nouveau), vignette(ancien)], 1)
             cv2.putText(ligne, texte, (4, 14), cv2.FONT_HERSHEY_SIMPLEX, 0.42, (0, 0, 200), 1, cv2.LINE_AA)
             rangs.append(ligne)
         colonnes = 3

@@ -81,15 +81,23 @@ def couleur_d_une_vignette(rgb: np.ndarray) -> list[int]:
     return _vraie_couleur(np.median(meuble, axis=0))
 
 
-def carre(rgb: np.ndarray, boite, marge: float = MARGE) -> np.ndarray:
-    """Le rectangle de la photo recadré et posé au milieu d'un carré gris de COTE pixels, sans le déformer."""
+def carre(rgb: np.ndarray, boite, marge: float = MARGE, masque: np.ndarray | None = None) -> np.ndarray:
+    """Le rectangle de la photo recadré et posé au milieu d'un carré gris de COTE pixels, sans le déformer.
+    Avec `masque` (la découpe du meuble, moteur/masques.py) : le meuble SEUL sur le gris du fond des vignettes, comme un
+    modèle du catalogue sur sa vignette (plus de parquet, de mur ni de voisin dans la comparaison)."""
     import cv2
 
     h, w = rgb.shape[:2]
-    x0, y0, x1, y1 = (float(v) for v in boite)
-    dx, dy = (x1 - x0) * marge, (y1 - y0) * marge
-    x0, y0, x1, y1 = max(0, int(x0 - dx)), max(0, int(y0 - dy)), min(w, int(round(x1 + dx))), min(h, int(round(y1 + dy)))
-    morceau = rgb[y0:y1, x0:x1]
+    morceau = None
+    if masque is not None:
+        from moteur import masques
+
+        morceau = masques.detourer(rgb, masque, fond=FOND, marge=marge)
+    if morceau is None:
+        x0, y0, x1, y1 = (float(v) for v in boite)
+        dx, dy = (x1 - x0) * marge, (y1 - y0) * marge
+        x0, y0, x1, y1 = max(0, int(x0 - dx)), max(0, int(y0 - dy)), min(w, int(round(x1 + dx))), min(h, int(round(y1 + dy)))
+        morceau = rgb[y0:y1, x0:x1]
     if morceau.size == 0:
         return np.full((COTE, COTE, 3), FOND, np.uint8)
     k = COTE / max(morceau.shape[:2])
@@ -100,10 +108,10 @@ def carre(rgb: np.ndarray, boite, marge: float = MARGE) -> np.ndarray:
     return sortie
 
 
-def empreinte_d_un_rectangle(oeil, rgb: np.ndarray, boite) -> np.ndarray:
+def empreinte_d_un_rectangle(oeil, rgb: np.ndarray, boite, masque: np.ndarray | None = None) -> np.ndarray:
     from moteur.oeil_dinov2 import empreintes
 
-    return empreintes(oeil, carre(rgb, boite)[None])[0]
+    return empreintes(oeil, carre(rgb, boite, masque=masque)[None])[0]
 
 
 def empreintes_du_catalogue(vignettes: Path, oeil=None, nom_oeil: str = "vitb14") -> dict:

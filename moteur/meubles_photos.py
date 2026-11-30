@@ -87,9 +87,11 @@ def taille_courante(categorie: str) -> tuple[float, float, float]:
     return TAILLES.get(categorie, TAILLES["rangement"])[0]
 
 
-def mesurer(boite, cam, largeur: int, hauteur: int, rgb: np.ndarray | None) -> dict:
+def mesurer(boite, cam, largeur: int, hauteur: int, rgb: np.ndarray | None, masque: np.ndarray | None = None) -> dict:
     """Ce que le rectangle d'un meuble dit de lui sur UNE photo : son pied au sol, sa largeur vue (en travers du regard), la
-    pente du regard vers son haut, sa couleur, et les côtés où le cadre de la photo le coupe."""
+    pente du regard vers son haut, sa couleur, et les côtés où le cadre de la photo le coupe.
+    `masque` (la découpe du meuble, moteur/masques.py) : sa couleur est alors mesurée sur LUI SEUL, et non au cœur du
+    rectangle (qui montre aussi le parquet, le mur, le meuble d'à côté)."""
     from moteur.camera_photo import axes
     from moteur.reperer_meubles import vers_le_sol
 
@@ -114,6 +116,12 @@ def mesurer(boite, cam, largeur: int, hauteur: int, rgb: np.ndarray | None) -> d
         coeur = rgb[max(0, iy0):max(iy0 + 1, iy1), max(0, ix0):max(ix0 + 1, ix1)].reshape(-1, 3)
         if len(coeur):
             m["couleur"] = [int(v) for v in np.median(coeur, axis=0)]
+        if masque is not None:
+            from moteur import masques
+
+            sur_lui = masques.couleur(rgb, masque)
+            if sur_lui is not None:
+                m["couleur_du_rectangle"], m["couleur"] = m["couleur"], sur_lui
     return m
 
 
