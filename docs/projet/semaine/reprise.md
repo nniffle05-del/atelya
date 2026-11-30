@@ -20,9 +20,9 @@
 - Être économe du quota : pas de relecture de gros fichiers, pas de série complète des tests à chaque pas (les tests du
   sujet touché à chaque pas ; la série complète une fois par jour, lancée en fond).
 
-## Où j'en suis (mis à jour le 30/11 vers 11 h 30)
+## Où j'en suis (mis à jour le 30/11 à 9 h 26)
 
-PAUSE LEVÉE le 30/11 vers 10 h 20 : NT a envoyé les cinq logements et son message (pleine autonomie, dans le cadre des six
+PAUSE LEVÉE le 30/11 vers 9 h 10 : NT a envoyé les cinq logements et son message (pleine autonomie, dans le cadre des six
 accords : `docs/projet/memoire/semaine-autonome-2026-12.md`). Réveil CronCreate recréé (3743d682, à :17) : s'il a disparu
 (nouvelle session), le recréer avec le même texte. Leçon : un « Oui » à « voulez-vous X, et si oui, quand ? » ne dit pas quand.
 
@@ -103,6 +103,10 @@ Heredocs avec des barres obliques inverses : fragiles → modifier les fichiers 
 ## Fait
 
 - 30/11 matin : garde-fous (sante.ps1, température au gardien, réveil CronCreate 5b791366 à :17, journal, carnet), branche.
+- Leçon : lire l'HEURE du PC (`date +%H:%M`) avant de l'écrire dans le journal : je l'avais estimée, avec deux heures d'erreur.
+- Leçon : arrêter un tournage détaché = arrêter les processus dont la ligne de commande contient le nom de l'essai (PowerShell,
+  `Get-CimInstance Win32_Process | Where CommandLine -like '*semaine*<essai>*'`), pas le seul gardien ; un paramètre vide ou un
+  tiret seul se perd en passant par PowerShell (mot « aucun » pour le suffixe du tournage).
 - Leçon : toujours `bash -n <script>.sh` avant de lancer un nouveau script (une apostrophe dans `${1:?…}` a fait perdre 10 min).
 
 ## Décisions prises seul (à redire à NT)

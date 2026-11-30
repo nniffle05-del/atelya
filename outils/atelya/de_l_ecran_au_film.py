@@ -120,6 +120,8 @@ def main() -> int:
                     help="essai : le dossier d'une lecture des photos (lecture.json et dossier envoi, outils/lecture_photos) ; les baies, "
                          "les sols, les meubles et les équipements (cheminée, radiateurs, cuisine, salle de bains, rideaux, passe-plat : "
                          "moteur/equipements.py) suivent ce que la lecture dit")
+    ap.add_argument("--nom-unreal", help="le nom du logement dans Unreal (défaut : celui du logement, sans tiret) ; un nom NOUVEAU "
+                                          "garde l'import d'avant pour comparer")
     ap.add_argument("--sans-lecture-photos", action="store_true", help="l'ancien comportement : sans la lecture des photos")
     ap.add_argument("--sans-attendre-les-lectures", action="store_true",
                     help="ne pas s'arrêter quand des photos ou des fenêtres attendent leur lecture : continuer avec ce qui est lu")
@@ -144,7 +146,7 @@ def main() -> int:
     else:
         logement_de_depart = json.loads(verifie.read_text(encoding="utf-8"))
     projet = logement_de_depart.get("projet_id") or a.lecture.name
-    nom = nom_sans_accent(projet)
+    nom = nom_sans_accent(a.nom_unreal or projet)
     # LA LECTURE DES PHOTOS PAR DÉFAUT (30/11/2026) : le dossier de lecture du logement, pris tout seul hors des bancs
     if a.lecture_photos is None and a.logement is None and not a.sans_lecture_photos:
         a.lecture_photos = LECTURES_PHOTOS / projet

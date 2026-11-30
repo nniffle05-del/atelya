@@ -24,7 +24,7 @@ mais absent du plan, et les portes ouvertes ; 5. cuisines et salles d'eau ; 6. l
   - un **réveil** toutes les heures, qui relance Claude s'il s'est arrêté ;
   - un **carnet de reprise**, où Claude note où il en est, pour repartir du bon endroit après un arrêt.
 
-**9 h – 10 h 30. Point 1 : lire toutes les photos, et que la chaîne le vérifie elle-même.**
+**8 h 35 – 8 h 45. Point 1 : lire toutes les photos, et que la chaîne le vérifie elle-même.**
 - *Le défaut de départ* : à l'état des lieux, la salle d'eau d'app-002 était vide et ses placards absents. Cause : quatre de
   ses quinze photos n'avaient jamais été lues, et rien ne le signalait.
 - *Fait* : les quatre photos sont lues (le salon, la chambre 1 vue depuis la fenêtre avec son grand placard bâti, les deux
@@ -45,7 +45,7 @@ mais absent du plan, et les portes ouvertes ; 5. cuisines et salles d'eau ; 6. l
 - *En cours* : les trois logements refaits par la chaîne jusqu'aux meubles, pour mesurer ce que cela change.
 
 
-**10 h 30 – 13 h. Votre message, les cinq logements, et la suite du point 1.**
+**9 h 05 – 10 h. Votre message, les cinq logements, et la suite du point 1.**
 - *Erreur de ma part* : j'avais lancé la répétition aussitôt après votre « Oui », alors que vous vouliez d'abord m'écrire et
   m'envoyer les logements. Je me suis arrêté dès que vous l'avez dit, puis j'ai repris à votre message (pleine autonomie).
 - *Les cinq dépôts* : A et B sont ouverts pour le travail ; C, D et E restent fermés jusqu'au dernier jour (je n'ai lu que
