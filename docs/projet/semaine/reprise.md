@@ -36,28 +36,38 @@ photos compte les photos de dehors ; `planche_lecture_photos.py` et `planches_av
 nouveaux (ils lisent `banc_ressemblance.CAS`) : la planche « photo | maquette » sort quand même
 (`<sortie>\planches\planche-<logement>-apres.jpg`).
 
-**POINT 2 (les murs) : EN COURS.** Première brique écrite et testée (55 tests), PAS ENCORE VUE EN IMAGE :
-- format : `Piece.revetements` (`RevetementMur` : `de`, `a` = deux points sur le contour, `bas`, `haut`, `matiere` « peinture »
-  ou une matière, `couleur`, statut, source) ;
-- maquette : `habillage.revetements_des_murs` (peau de 3 mm, catégorie « menuiserie », matériau « peinture#rrggbb », découpée
-  par tranches de hauteur autour des portes et fenêtres) ; Blender : `materiaux.couleur_de_peinture` ; fiche Unreal :
-  `export_unreal.fiche_materiau` ; les peaux ne sont PAS dans `surfaces_blanches` (le photographe du film ne s'y règle pas) ;
-- lecture : champs `murs` (liste de `{"point": [x, y], "sorte", "couleur", "etendue": "credence" | "soubassement", "de", "a",
-  "partout": True}`) et `blanc` ([x, y], un blanc BIEN ÉCLAIRÉ) dans les notes `verites/<logement>/lecture_des_photos.py` ;
-- mesure : `moteur/murs_photos.py` (`lire`, `appliquer` ; garde-fous : jamais dans une autre pièce que celle de la photo,
-  blanc à l'ombre refusé, mur mesuré blanc = doute) ; étape « murs » de la chaîne (après baies / appareils, avant sols) ;
-- app-005 dit : mur vert foncé de la chambre [84, 90, 83], gris-vert du séjour-cuisine, crédence gris-vert, salle d'eau bleu
-  canard [53, 94, 123] partout ; faïence blanche RELEVÉE mais pas posée (matière à venir).
-- **Prochaine action** : dès que le tournage `jour0` (app-005 tel quel, son « avant ») est fini : (1) regarder ses vues
-  (`..telya2\semaine\jour0pp-005ues\`, planche par `pc/verification/planches_etat_des_lieux.py` à généraliser) ;
-  (2) refaire app-005 par la chaîne depuis « murs » jusqu'à la maquette dans `..telya2\semaine\point2pp-005` et
-  regarder dans Blender (photos 05, 06, 07) ; (3) lire les murs d'app-001 (mur gris, mur rouge ; la cloison bleue n'est pas
-  sur le plan : point 4), d'app-002 et d'app-004 en revoyant leurs photos ; (4) non-recul : sans `murs` dans la lecture rien
-  ne change (vérifié par les tests) ; (5) tournage du soir des quatre logements par
-  `powershell -File pc\semaine\lancer_tournage.ps1 jour1 j1` (copie figée du code dans `..telya-tournage`).
-- Ensuite dans le point 2 : faïence / carrelage mural (matières CC0 à choisir ou télécharger selon l'accord 4), crédences
-  (derrière un plan de travail), corniches / rosaces / plinthes dites par la lecture (champs `corniche`, `plinthes` existants),
-  boiseries. Rideaux d'app-005 gris au lieu de blancs dans Blender : à voir dans le film.
+**POINT 2 (les murs) : EN COURS** (mis à jour le 30/11 à 10 h 40).
+- FAIT ET VU DANS BLENDER : la peinture de couleur. `Piece.revetements` (`RevetementMur`) → `habillage.revetements_des_murs`
+  (peau de 3 mm, catégorie « menuiserie », « peinture#rrggbb ») ; lecture : champs `murs` et `blanc` des notes ;
+  `moteur/murs_photos.py` (deux clés ; garde-fous : même pièce que la photo, blanc ni à l'ombre ni brûlé, mur mesuré blanc =
+  doute ; `"partout": True` pour une petite pièce d'une seule teinte) ; étape « murs » de la chaîne. Planche :
+  `..\atelya\b2\semaine\point2\blender-005\planches\planche-app-005-apres.jpg` (mur vert de la chambre au bon endroit).
+- FAIT, PAS ENCORE VU EN IMAGE : le carrelage mural DESSINÉ SUR MESURE (`moteur/carrelage_sur_mesure.py` : carreau, pose
+  droite / décalée, couleur, joint ; `RevetementMur.matiere = "carrelage_sur_mesure"` + champ `carrelage` ; matériau
+  « csm_<clé>^<sens du mur> » ; dessiné par `moteur.construire` dans `<3d>/matieres-sur-mesure/` ; `murs_photos.carrelage_dit` :
+  format d'après les mots de la lecture). 70 tests du sujet.
+- Murs dits dans les notes de lecture : app-005 (vert, gris-vert, crédence, bleu canard partout), app-001 (gris clair de
+  l'entrée, rouge brique et faïence beige de la salle d'eau), app-002 (grands carreaux beiges partout dans la salle d'eau, mur
+  carrelé de la cuisine), app-004 (crédence métro blanche, marbre de la douche). PAS dits : la cloison bleue d'app-001 (pas
+  sur le plan : son bleu partirait sur le mur de derrière → point 4), les crédences à MOTIF (cubes d'app-001).
+- Calcul en cours (tâche de fond de la conversation) : `bash pc/semaine/chaine_des_logements.sh point2 maquette` (les quatre
+  logements, sortie `..\atelya\b2\semaine\point2\`). **Ne pas modifier moteur/ pendant qu'il tourne.**
+- **Prochaine action** : (1) lire le journal « murs » de chaque chaîne (`point2\<logement>-chaine.log`, étape « murs ») :
+  combien de pans posés, combien de doutes, et pourquoi ; (2) planches Blender : app-004 photos 06 et 11, app-001 photos 07
+  et 12, app-002 photo 09 (les salles d'eau SANS fenêtre sortent noires dans Blender : app-002 et app-005 se jugent dans le
+  film) ; vérifier que les carreaux sont d'aplomb sur les murs (sens du placage) ; (3) non-recul : banc officiel
+  `essai_lecture_photos.py <sortie> --cas app-001 app-002 app-004 --versions c` (les murs ne doivent rien changer aux
+  meubles) + série complète des tests en fond ; (4) tournage du soir : `powershell -NoProfile -ExecutionPolicy Bypass -File
+  pc\semaine\lancer_tournage.ps1 jour1 j1` ; pendant le tournage : rien de lourd, travail sur papier (lecture du plan
+  d'app-006, licences des banques de photos pour le banc de variété) ; (5) le lendemain matin : planches
+  `planches_etat_des_lieux.py <logements> --dossier ..\atelya\b2\semaine\jour1 --avant ..\atelya\b2\etat-des-lieux`
+  (app-005 : `--avant ..\atelya\b2\semaine\jour0`) et message du jour à NT avec deux ou trois planches.
+- Ensuite dans le point 2 : garde-fou « le mur du plan est-il bien à la distance que voit la photo ? » (relief MoGe-2 contre
+  distance du rayon : une cloison absente du plan ne doit pas peindre le mur de derrière) ; corniches / rosaces / plinthes
+  dites par la lecture (champs `corniche`, `plinthes` existants) ; crédences à motif ; veines de marbre ; boiseries.
+- Vu dans le film d'app-005 tel quel (`..\atelya\b2\semaine\jour0\planches\`) : rideaux gris-brun au lieu de blancs ;
+  salle d'eau filmée de l'intérieur d'un mur (appareil mal placé dans une petite pièce) ; vue de l'entrée fausse ; meubles pas
+  « les mêmes ».
 
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),

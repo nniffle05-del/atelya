@@ -62,7 +62,10 @@ NOTES = {
                            "12 electromenager plaque de cuisson ; 13 = 6 ; 14 = 2",
                  "sol": "carreaux", "manquants": "hotte 395,65,775,215 blanche",
                  # même réserve ; pan qui avance : colonne, réfrigérateur, petit meuble bas, jusqu'au mur de la porte
-                 "rangees": "vers2 : angle bas*(2) coin ; vers4 : coin colonne(6) frigo(4) bas(8) coin ; gauche2 : cadre basx3(1) coin"},
+                 "rangees": "vers2 : angle bas*(2) coin ; vers4 : coin colonne(6) frigo(4) bas(8) coin ; gauche2 : cadre basx3(1) coin",
+                 # LU LE 30/11/2026 (point 2 : les murs)
+                 "murs": [{"point": [220, 250], "sorte": "carrelage", "couleur": "grands carreaux beige clair"}],
+                 "blanc": [300, 40]},
     "photo-10": {"objets": "1 commode blanche, trois tiroirs ; 2 miroir posé au sol, cadre blanc ; 3 lit une place, blanc ; "
                            "4 meuble_tv blanc, bas ; 5 bibliotheque colonne blanche, étroite ; 6 suspension globe blanc ; 7 television",
                  "sol": "lames",
@@ -75,10 +78,15 @@ NOTES = {
     # photo-12 et photo-13 : la salle d'eau ; murs carrelés de grands carreaux beiges jusqu'au plafond, sol de même
     "photo-12": {"objets": "1 douche à l'italienne, paroi vitrée ; 2 lavabo meuble vasque suspendu, blanc, deux tiroirs ; "
                            "3 miroir armoire de toilette à trois miroirs ; 4 = 1 ; 5 banc bois, à lattes ; 6 faux ; 7 applique réglette lumineuse",
-                 "sol": "carreaux", "manquants": "porte 1028,0,1206,800 blanche, ouverte"},
+                 "sol": "carreaux", "manquants": "porte 1028,0,1206,800 blanche, ouverte",
+                 # LU LE 30/11/2026 (point 2 : les murs)
+                 "murs": [{"point": [620, 300], "sorte": "carrelage", "couleur": "grands carreaux beiges", "partout": True}],
+                 "blanc": [1120, 300]},
     "photo-13": {"objets": "1 douche à l'italienne, paroi vitrée ; 2 lavabo meuble vasque suspendu, blanc, deux tiroirs ; "
                            "3 miroir armoire de toilette à trois miroirs ; 4 banc bois, à lattes ; 5 = 2 ; 6 applique réglette lumineuse",
-                 "sol": "carreaux", "manquants": "porte 905,0,1206,800 blanche, ouverte"},
+                 "sol": "carreaux", "manquants": "porte 905,0,1206,800 blanche, ouverte",
+                 "murs": [{"point": [400, 430], "sorte": "carrelage", "couleur": "grands carreaux beiges", "partout": True}],
+                 "blanc": [1050, 300]},
     "photo-14": {"objets": "1 lit double, blanc ; 2 porte_fenetre ; 3 autre boîte de rangement en tissu ; 4 suspension globe blanc ; "
                            "5 autre clavier sur pied ; 6 chaise noire ; 7 faux ; 8 radiateur",
                  "sol": "lames"},

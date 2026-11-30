@@ -93,3 +93,16 @@ mais absent du plan, et les portes ouvertes ; 5. cuisines et salles d'eau ; 6. l
   ferai dessiner par Atelya sur mesure, comme les parquets, sans rien télécharger.
 - *Limite connue* : la cloison bleue d'app-001 n'est pas sur le plan ; je ne l'ai pas déclarée, sinon sa couleur serait
   partie sur le mur qui est derrière elle. Elle relève du point 4 (ce qui est bâti mais absent du plan).
+
+**10 h 25 – 10 h 45. Les murs peints vus dans Blender, et le carrelage mural dessiné sur mesure.**
+- *Le logement A filmé tel quel* (9 vues, son « avant ») : on le reconnaît, mais tous les murs sont blancs, les rideaux
+  sortent gris-brun au lieu de blancs, la salle d'eau est filmée de l'intérieur d'un mur et la vue de l'entrée est fausse.
+- *Vu dans Blender* : avec les murs peints, **le mur vert de la chambre apparaît au bon endroit**, comme sur la photo, et le
+  gris-vert derrière le canapé aussi.
+- *Le carrelage mural* : Atelya le **dessine lui-même** d'après ce que la lecture en dit (carreaux « métro », grands
+  carreaux, carrés, bandeaux), avec la couleur mesurée sur la photo, ses joints en creux et son brillant. Rien n'a été
+  téléchargé. Écrit et testé, pas encore vu en image.
+- *Déclarés* : les grands carreaux beiges de la salle d'eau d'app-002, la crédence métro et le marbre de la douche
+  d'app-004, la faïence beige de la salle d'eau d'app-001.
+- *Pas faits, et pourquoi* : les crédences à motif (les cubes jaunes et gris d'app-001 : un motif ne se résume pas à une
+  couleur) ; les veines du marbre ; la cloison bleue d'app-001.

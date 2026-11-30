@@ -30,7 +30,10 @@ NOTES = {
                  "rangees": "vers6 : coin bas*(4) coin ; droite6 : angle bas*(11) coin ; droite6+1 : coin colonnex1.5(2) cadre"},
     "photo-06": {"objets": "1 meuble_cuisine_bas blanc ; 2 electromenager four encastré ; 3 passe_plat ; 4 evier ; 5 colonne_cuisine blanc ; "
                            "6 meuble_cuisine_haut blanc ; 7 rangement meuble bas blanc à deux portes, sous le passe-plat ; "
-                           "8 suspension noire ; 9 suspension rotin, celle du séjour vue à travers le passe-plat"},
+                           "8 suspension noire ; 9 suspension rotin, celle du séjour vue à travers le passe-plat",
+                 # LU LE 30/11/2026 (point 2 : les murs)
+                 "murs": [{"point": [300, 300], "sorte": "faience", "couleur": "blanche, carreaux métro", "etendue": "credence"}],
+                 "blanc": [1000, 520]},
     "photo-07": {"objets": "1 placard armoire blanche à portes coulissantes, dans la chambre ; 2 canape bleu ; 3 suspension rotin ; "
                            "4 cheminee ; 5 chaise ; 6 rideaux ; 7 etagere_murale niche à étagères",
                  "sol": "lames", "manquants": "porte_fenetre 135,225,335,575"},
@@ -44,7 +47,10 @@ NOTES = {
                            "4 rideaux gris ; 5 suspension ; 6 table_de_chevet blanche ; 7 lampe rotin ; 8 table_de_chevet",
                  "sol": "point_de_hongrie", "manquants": "porte_fenetre 155,230,330,545"},
     "photo-11": {"objets": "1 autre paroi vitrée de la baignoire ; 2 baignoire ; 3 wc ; 4 = 3 ; 5 autre pommeau de douche",
-                 "sol": "carreaux", "manquants": "porte_fenetre 285,205,500,600 vitrage dépoli, garde-corps ; radiateur 225,175,270,700 sèche-serviettes"},
+                 "sol": "carreaux", "manquants": "porte_fenetre 285,205,500,600 vitrage dépoli, garde-corps ; radiateur 225,175,270,700 sèche-serviettes",
+                 # LU LE 30/11/2026 (point 2 : les murs)
+                 "murs": [{"point": [900, 300], "sorte": "faience", "couleur": "marbre blanc veiné, grand format"}],
+                 "blanc": [120, 300]},
     "photo-12": {"objets": "1 lit ; 2 rideaux ; 3 table ronde, celle du séjour ; 4 porte_fenetre ; 5 suspension ; "
                            "6 chaise celle du séjour ; 7 rangement meuble bas blanc {entier pied} ; 8 faux",
                  "sol": "point_de_hongrie", "manquants": "radiateur 750,490,805,570"},
