@@ -223,7 +223,7 @@ def _vues(ouvrir_la_seance) -> int:
             from moteur.cinema.navigation import portes_du_seuil, portes_pour_une_photo
 
             choisir = portes_pour_une_photo if PORTES_COMME_LE_FILM else portes_du_seuil
-            portes = choisir(logement, float(d["camera"]["x"]), float(d["camera"]["y"]))
+            portes = choisir(logement, float(d["camera"]["x"]), float(d["camera"]["y"]), cap=float(d["camera"]["cap"]))
             reglage = a.sortie / ("decor.json" if not portes else f"decor-{nom}.json")
             if portes:
                 reglage.write_text(json.dumps({**decor, "portes_ouvertes": portes}, ensure_ascii=False, indent=1), encoding="utf-8")

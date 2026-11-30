@@ -146,12 +146,15 @@ def portes_ouvertes(logement: dict, visitees: set | None = None) -> list[dict]:
 SEUIL_PHOTO_M = 0.35  # l'appareil d'une photo est « dans l'embrasure » d'une porte : à moins d'une demi-porte de son passage
 
 
-def portes_du_seuil(logement: dict, x: float, y: float, seuil: float = SEUIL_PHOTO_M) -> list[dict]:
+def portes_du_seuil(logement: dict, x: float, y: float, seuil: float = SEUIL_PHOTO_M, cap: float | None = None) -> list[dict]:
     """Les portes à OUVRIR pour filmer depuis la place d'une photo : celles dont l'appareil occupe l'embrasure (à moins de
     `seuil` du passage). Un photographe qui se tient sur le seuil d'une pièce a la porte ouverte ; dans la maquette toutes
     les portes sont fermées, et le battant fermé cachait la moitié de l'image (salle d'eau d'app-004, 24/11/2026, dès que
     l'appareil a été remis à sa vraie place, sur le seuil). Même forme que portes_ouvertes, sans le rectangle du battant
-    (prête à écrire en JSON pour le réglage « portes_ouvertes » du film)."""
+    (prête à écrire en JSON pour le réglage « portes_ouvertes » du film).
+    `cap` (degrés, la direction du regard de l'appareil) : le battant s'ouvre alors DANS LE DOS de l'appareil, vers la pièce où
+    se tient le photographe (30/11/2026, salle d'eau du logement A : ouvert « dans la plus petite pièce », le battant était
+    juste devant l'objectif et cachait toute la salle d'eau ; sur la photo on ne le voit pas)."""
     c = np.array([float(x), float(y)])
     sortie = []
     for p in portes_ouvertes(logement):
@@ -162,6 +165,12 @@ def portes_du_seuil(logement: dict, x: float, y: float, seuil: float = SEUIL_PHO
         p0, p1 = a + d * o["position"], a + d * (o["position"] + o["largeur"])
         t = float(np.clip(np.dot(c - p0, p1 - p0) / np.dot(p1 - p0, p1 - p0), 0.0, 1.0))
         if float(np.linalg.norm(c - (p0 + t * (p1 - p0)))) < seuil:
+            if cap is not None and not (o.get("sens") or {}).get("ouvre_vers"):
+                (gauche_p, droite_p), a_, d_, n_gauche, _ = _cotes(logement, o)
+                regard = np.array([math.cos(math.radians(cap)), math.sin(math.radians(cap))])
+                gauche = float(np.dot(n_gauche, regard)) < 0  # le battant part du côté opposé au regard
+                au_debut = (o.get("sens") or {}).get("charniere", "debut") == "debut"
+                p = _battant(o, a_, d_, n_gauche, gauche, au_debut, ((gauche_p if gauche else droite_p) or {}).get("id"))
             sortie.append({k: v for k, v in p.items() if k != "battant"})
     return sortie
 
@@ -170,7 +179,7 @@ PORTES_FERMEES_SUR = ("placard", "wc", "buanderie", "rangement", "cellier", "dre
 PRES_DU_BATTANT_M = 0.30  # un battant ouvert à moins de cette distance de l'appareil lui boucherait la vue
 
 
-def portes_pour_une_photo(logement: dict, x: float, y: float) -> list[dict]:
+def portes_pour_une_photo(logement: dict, x: float, y: float, cap: float | None = None) -> list[dict]:
     """Les portes OUVERTES pour filmer depuis la place d'une photo (30/11/2026) : les mêmes que dans le film entier — les
     portes entre deux pièces que l'on montre, ouvertes à 90° dans le même sens (portes_ouvertes) — car c'est ainsi que le
     client verra le logement, et c'est presque toujours ainsi que la photo le montre (état des lieux du 29/11 : portes fermées
@@ -180,7 +189,7 @@ def portes_pour_une_photo(logement: dict, x: float, y: float) -> list[dict]:
     Même forme que portes_du_seuil (prête pour le réglage « portes_ouvertes » du film)."""
     c = np.array([float(x), float(y)])
     montrees = {p["id"] for p in logement["pieces"] if rz._type(p) not in PORTES_FERMEES_SUR}
-    du_seuil = {p["id"]: p for p in portes_du_seuil(logement, x, y)}
+    du_seuil = {p["id"]: p for p in portes_du_seuil(logement, x, y, cap=cap)}
     sortie = dict(du_seuil)
     for p in portes_ouvertes(logement, montrees):
         if p["id"] in sortie:

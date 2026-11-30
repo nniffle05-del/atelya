@@ -76,3 +76,20 @@ def test_le_cote_ouvert_est_un_seuil_comme_une_porte():
     plan = _plan(True)
     assert (cp._passages(plan) & (np.array(plan["face_piece"]) == plan["ids"].index("cuisine_1"))).any()
     assert not cp._passages(_plan(False)).any()  # ce logement n'a pas de porte : sans l'interrupteur, aucun seuil
+
+
+def test_le_seuil_suppose_d_une_petite_piece_d_eau():
+    """Une salle d'eau de quelques m² à une seule porte : la photo est supposée prise du seuil, tournée vers l'intérieur (30/11/2026)."""
+    from moteur import caler_photos as cp
+
+    logement = {"pieces": [{"id": "sejour_1", "contour": [[0, 0], [5, 0], [5, 4], [0, 4]]},
+                           {"id": "salle_d_eau_1", "contour": [[5.1, 0], [7.1, 0], [7.1, 2], [5.1, 2]]},
+                           {"id": "salle_d_eau_2", "contour": [[5.1, 2.1], [9.1, 2.1], [9.1, 6.1], [5.1, 6.1]]}],
+                "murs": [{"id": "M1", "debut": [5.05, 0], "fin": [5.05, 4], "epaisseur": 0.1}],
+                "ouvertures": [{"id": "P1", "type": "porte", "mur": "M1", "position": 0.6, "largeur": 0.8},
+                               {"id": "P2", "type": "porte", "mur": "M1", "position": 2.6, "largeur": 0.8}]}
+    e = cp.endroits_du_seuil(logement, {"a": "salle_d_eau_1", "b": "sejour_1", "c": "salle_d_eau", "d": "salle_d_eau_2", "p": "salle_d_eau_1"}, deja=("p",))
+    assert set(e) == {"a"}  # ni le séjour, ni une sorte qui désigne deux pièces, ni la grande salle d'eau (16 m²), ni une photo déjà pointée
+    x, y, cap = e["a"]
+    assert abs(x - (5.1 + cp.SEUIL_DEDANS_M)) < 0.02 and abs(y - 1.0) < 0.01  # juste passé le seuil, au milieu de la porte
+    assert abs((cap + 180) % 360 - 180) < 10  # tourné vers l'intérieur de la salle d'eau

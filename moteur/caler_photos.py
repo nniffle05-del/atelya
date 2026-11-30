@@ -557,6 +557,59 @@ def sorte_de_piece(piece: str) -> str:
     return piece.rsplit("_", 1)[0]
 
 
+# LE SEUIL SUPPOSÉ D'UNE PETITE PIÈCE D'EAU (semaine en autonomie, 30/11/2026 ; ESSAI, éteint : ATELYA_SEUIL_SUPPOSE=1).
+# Une salle d'eau ou un WC de quelques mètres carrés se photographie depuis sa porte, tourné vers l'intérieur : il n'y a pas la
+# place de faire autrement. Or c'est là qu'Atelya se repère le plus mal (peu de murs vus, pas de sol, pas de plafond : salle
+# d'eau du logement A filmée depuis l'entrée, face à un mur ; salles d'eau d'app-002 « face à un coin nu »). Quand le client a
+# dit que la photo montre une telle pièce, et qu'elle n'a qu'UNE porte, Atelya se « pointe » lui-même l'endroit : juste passé
+# le seuil, tourné vers le milieu de la pièce — par la même entrée que l'endroit pointé à l'écran de vérification
+# (`endroits_donnes` : appareil cherché à moins de RAYON_POINTE, cap à SENS_POINTE_DEG près). Un endroit pointé par quelqu'un
+# passe toujours avant. C'est une SUPPOSITION : la photo garde son signal « endroit douteux ».
+SEUIL_SUPPOSE = os.environ.get("ATELYA_SEUIL_SUPPOSE", "0") == "1"
+PIECES_DU_SEUIL = ("salle_d_eau", "wc")
+SEUIL_AIRE_MAX_M2 = 7.0
+SEUIL_DEDANS_M = 0.25  # l'endroit supposé : à 25 cm passé le nu du mur, dans la pièce
+
+
+def endroits_du_seuil(logement: dict, pieces_donnees: dict | None, deja=()) -> dict:
+    """{photo: (x, y, cap)} : l'endroit SUPPOSÉ des photos d'une petite pièce d'eau à une seule porte (voir ci-dessus)."""
+    from moteur.sol_a_plat import piece_de
+
+    sortie = {}
+    for nom, valeur in (pieces_donnees or {}).items():
+        if nom in deja:
+            continue
+        v = [valeur] if isinstance(valeur, str) else list(valeur or [])
+        visees = [q for q in logement["pieces"] if q["id"] in v or sorte_de_piece(q["id"]) in v]
+        if len(visees) != 1 or sorte_de_piece(visees[0]["id"]) not in PIECES_DU_SEUIL:
+            continue
+        piece = visees[0]
+        c = np.asarray(piece["contour"], float)
+        aire = 0.5 * abs(float(np.sum(c[:, 0] * np.roll(c[:, 1], -1) - np.roll(c[:, 0], -1) * c[:, 1])))
+        if aire > SEUIL_AIRE_MAX_M2:
+            continue
+        portes = []
+        for o in logement.get("ouvertures", []):
+            m = next((m for m in logement["murs"] if m["id"] == o.get("mur")), None)
+            if o.get("type") != "porte" or m is None:
+                continue
+            a, b = np.asarray(m["debut"], float), np.asarray(m["fin"], float)
+            d = (b - a) / max(float(np.linalg.norm(b - a)), 1e-9)
+            centre, n, ep = a + d * (o["position"] + o["largeur"] / 2), np.array([-d[1], d[0]]), float(m.get("epaisseur", 0.1))
+            for s in (1.0, -1.0):
+                if piece_de(centre + n * s * (ep / 2 + 0.15), [piece]) is not None:
+                    portes.append((centre, n * s, ep))
+        if len(portes) != 1:
+            continue
+        centre, vers, ep = portes[0]
+        point = centre + vers * (ep / 2 + SEUIL_DEDANS_M)
+        regard = c.mean(0) - point
+        if float(np.dot(regard, vers)) <= 0:
+            regard = vers
+        sortie[nom] = (float(point[0]), float(point[1]), math.degrees(math.atan2(regard[1], regard[0])) % 360.0)
+    return sortie
+
+
 def indices_des_meubles(objs: list[dict]) -> dict:
     """Ce que les meubles vus (OWLv2) disent : {type de pièce: facteur} (1 = compatible). Vide = rien de net."""
     m = lambda *noms: max([o["note"] for o in objs if o["nom"] in noms] or [0.0])
@@ -1033,6 +1086,10 @@ def caler(logement: dict, photos: dict[str, np.ndarray], outils: Outils | None =
         elif nom in photos:
             journal(f"  {nom} : pièce donnée inconnue du plan ({valeur}), photo calée comme si rien n'était dit")
 
+    supposes = endroits_du_seuil(logement, pieces_donnees, deja=endroits_donnes or ()) if SEUIL_SUPPOSE else {}
+    if supposes:
+        endroits_donnes = {**supposes, **(endroits_donnes or {})}
+        journal("  seuil supposé (petite pièce d'eau à une seule porte) : " + ", ".join(sorted(supposes)))
     pres_du_point, sens_pointes = {}, {}
     for nom, point in (endroits_donnes or {}).items():
         if nom not in photos:
@@ -1259,6 +1316,9 @@ def caler(logement: dict, photos: dict[str, np.ndarray], outils: Outils | None =
             detail.update(det)
         affiner_dans_l_image(seul)
         _signaler_les_endroits(seul, journal)
+        for n in supposes:
+            if n in seul:
+                seul[n]["endroit_suppose"] = "le seuil de sa porte"
         return {"cameras": seul, "non_calees": {**non, **non_seul}}
     cameras, non_avec, det = choisir({**R, **Rd}, {**T, **Td}, PM, journal)  # avec les pièces données par le client
     if detail is not None:
@@ -1282,4 +1342,7 @@ def caler(logement: dict, photos: dict[str, np.ndarray], outils: Outils | None =
             journal(f"  {n} : À VÉRIFIER, {raison}")
     affiner_dans_l_image(cameras)
     _signaler_les_endroits(cameras, journal)
+    for n in supposes:
+        if n in cameras:
+            cameras[n]["endroit_suppose"] = "le seuil de sa porte"
     return {"cameras": cameras, "non_calees": {**non, **non_avec}}
