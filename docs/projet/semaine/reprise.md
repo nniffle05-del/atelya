@@ -20,25 +20,40 @@
 - Être économe du quota : pas de relecture de gros fichiers, pas de série complète des tests à chaque pas (les tests du
   sujet touché à chaque pas ; la série complète une fois par jour, lancée en fond).
 
-## EN PAUSE (30/11/2026, ~10 h 15) : NT VEUT ENVOYER UN MESSAGE ET LES CINQ LOGEMENTS AVANT QUE LE TRAVAIL COMMENCE
+## Où j'en suis (mis à jour le 30/11 vers 11 h 30)
 
-Claude avait lancé la répétition aussitôt après son « Oui » (il pensait « cette nuit », et voulait d'abord écrire). NT :
-« je ne t'ai pas encore envoyé les 5 logements, ainsi le fait que je voulais t'envoyer un message avant ». Le réveil
-(CronCreate) est SUPPRIMÉ. Ne rien lancer, ne rien reprendre avant son message. À sa reprise : recréer le réveil.
-Leçon : un « Oui » à « voulez-vous X, et si oui, quand ? » ne dit pas quand : redemander avant de démarrer.
+PAUSE LEVÉE le 30/11 vers 10 h 20 : NT a envoyé les cinq logements et son message (pleine autonomie, dans le cadre des six
+accords : `docs/projet/memoire/semaine-autonome-2026-12.md`). Réveil CronCreate recréé (3743d682, à :17) : s'il a disparu
+(nouvelle session), le recréer avec le même texte. Leçon : un « Oui » à « voulez-vous X, et si oui, quand ? » ne dit pas quand.
 
-## Où j'en suis
-
-- **Point en cours : 1. Lire toutes les photos et enchaîner les lectures** (commencé le 30/11 à 8 h 30).
-- Calcul en cours (30/11, 10 h 30) : `bash pc/semaine/chaine_des_logements.sh point1 meubles` (tâche de fond de la
-  conversation, PAS détachée ; sortie `..\atelya\b2\semaine\point1\chaine-meubles.txt`, logements dans
-  `..\atelya\b2\semaine\point1\<logement>\`). S'il a disparu (réveil sans résultat) : le relancer, il est court (~30 min).
-- Prochaine action : quand il finit, comparer chaque `logement-meuble.json` à celui de l'état des lieux
-  (`..\atelya\b2\etat-des-lieux\<logement>\logement-meuble.json`, outil `pc/verification/comparer_logements.py`) : app-001 et
-  app-004 ne doivent changer que par les fenêtres nouvellement lues ; app-002 doit gagner la salle d'eau et le placard de la
-  chambre 1 ; 0 collision partout. Puis planches Blender (`pc/verification/planches_avant_apres.py`, places : règle 25) des
-  photos 11, 12, 13, 06 d'app-002, avant = état des lieux. Puis tests du sujet, commit, push, journal. Ensuite le film
-  d'app-002 (salle d'eau : nouvelle sorte d'objets = l'aspect peut changer → un tournage, détaché) ; puis le point 2 (murs).
+- **Point en cours : 1. Lire toutes les photos et enchaîner les lectures.** Presque fini sur app-001, 002, 004.
+- **Trois règles nouvelles sur les meubles, EN ATTENTE DU BANC** (toutes nées du séjour d'app-002, où lire une photo de plus
+  avait fait disparaître un canapé puis déplacé l'autre de 0,8 m) :
+  (1) `ranger_meubles` règle 3 : deux meubles de même sorte qu'une même photo montre ensemble (clé privée `_photos`) ne sont
+  plus « le même vu deux fois » ; (2) `meubles_photos.PLACE_SANS_VUES_COUPEES` : la place d'un meuble ne suit plus ses vues
+  coupées par le bas de la photo s'il en a d'entières ; (3) `meubles_photos.CLARTE_AUTRE_MEUBLE` = 70 : un meuble très clair et
+  un très foncé ne sont jamais réunis. Trace des vues de chaque meuble : `<sortie>\logement-meuble.trace.json`.
+- Calcul en cours (tâche de fond de la conversation, pas détachée) : le banc officiel
+  `pc/verification/essai_lecture_photos.py ../atelya/b2/semaine/point1/banc --cas app-001 app-002 app-004 --versions a c`
+  (sortie `..telya2\semaine\point1anc.txt`, bilan `bancilan.txt`). Référence d'avant : CLAUDE.md § 5 (table de
+  chevet, 29/11) : app-001 en service 27 / 20 / 9 ; avec la lecture 37 / 37 / 8 sur 44, sols 91 %, accrochés 10/10 ;
+  app-002 21 / 14 / 3 et 25 / 23 / 3 sur 30, accrochés 7/8 ; app-004 18 et 35 objets ; 0 collision. Ancien bilan :
+  `..telya\lectures-photos\chevet\jugeilan.txt`. S'il a disparu : le relancer (~20 min).
+- **Prochaine action** : lire le bilan du banc. Aucun recul → garder les trois règles (commit), refaire les trois logements
+  jusqu'aux meubles (`bash pc/semaine/chaine_des_logements.sh point1 meubles`), planche Blender d'app-002 (photos 06, 07, 10,
+  11 ; la salle d'eau, sans fenêtre, sort NOIRE dans Blender : elle se juge dans le film), puis tournage des trois logements
+  (détaché) = le nouvel « avant » de la semaine. Un recul → isoler la règle fautive (interrupteurs ci-dessus), la retirer.
+- **Logements nouveaux** : app-005 (« A ») : plan LU et traduit (`verites/app-005/lecture_du_plan.py`,
+  `..telya\lectures-claudepp-005\`, 6 pièces, surfaces à 1 % près), photos rangées
+  (`..telya\photos-clientspp-005\photos\`, 12 photos dont 3 prises sur le balcon, sans pièce),
+  `pieces-des-photos.json` écrit par Claude. RESTE pour app-005 : retraduire avec `--photos` (hauteur sous plafond, il faut
+  la carte graphique libre), lancer la chaîne (elle s'arrêtera : LECTURES ATTENDUES), lire ses photos
+  (`verites/app-005/lecture_des_photos.py`) et ses fenêtres, l'ajouter à `pc/semaine/chaine_des_logements.sh`. Le nord est à
+  gauche du plan (façade du balcon au sud) : soleil réel possible. app-006 (« B », 20 images dans
+  `..telya\photos-clientspp-006\depot\`) : RIEN de fait (trouver le plan, ranger, lire).
+  app-007, 008, 009 : FERMÉS (`depot-de-nt.zip`), ne pas ouvrir avant le dernier jour.
+- Intérêt d'app-005 pour le point 2 (les murs) : mur vert dans la chambre, murs bleu canard et carrelage dans la salle d'eau,
+  cheminée, crédence, corniches.
 
 ## Point 1, le détail
 
