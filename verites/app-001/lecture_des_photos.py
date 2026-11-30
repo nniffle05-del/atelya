@@ -60,7 +60,11 @@ NOTES = {
     "photo-07": {"objets": "1 etagere_cubes blanc ; 2 porte blanche ; 3 rangement buffet bois et blanc ; 4 banc noir, à chaussures ; "
                            "5 colonne_cuisine grise, vue par l'ouverture ; 6 fenetre ; 7 fenetre",
                  "sol": "lames",
-                 "manquants": "horloge 838,110,1075,308 grande, noire et dorée ; applique 588,170,618,210 ; applique 765,238,783,262"},
+                 "manquants": "horloge 838,110,1075,308 grande, noire et dorée ; applique 588,170,618,210 ; applique 765,238,783,262",
+                 # LU LE 30/11/2026 (semaine en autonomie, point 2 : les murs)
+                 "murs": [{"point": [1000, 420], "sorte": "peinture", "couleur": "gris clair"},
+                          {"point": [790, 400], "sorte": "peinture", "couleur": "gris clair"}],
+                 "blanc": [60, 300]},
     "photo-08": {"objets": "1 lit double, beige ; 2 rideaux beige, avec voilages ; 3 placard dressing toute hauteur {g=bord d=cadre} ; 4 table_de_chevet noire ; "
                            "5 rideaux beige, avec voilages ; 6 = 3 ; 7 lampadaire ; 8 fauteuil noir ; 9 radiateur",
                  "sol": "lames", "manquants": "applique 243,312,300,395 ; applique 490,338,530,385"},
@@ -79,5 +83,9 @@ NOTES = {
     "photo-12": {"objets": "1 rangement meuble vasque blanc, à tiroirs ; 2 baignoire ; 3 miroir forme galet, cadre blanc ; "
                            "4 autre pommeau de douche sur la baignoire ; 5 faux filigrane ; 6 miroir ; 7 autre niche murale ; "
                            "8 faux filigrane ; 9 lavabo ; 10 lavabo ; 11 faux reflet",
-                 "sol": "carreaux", "manquants": "suspension 808,55,848,125 ampoule nue ; fenetre 0,0,150,300"},
+                 "sol": "carreaux", "manquants": "suspension 808,55,848,125 ampoule nue ; fenetre 0,0,150,300",
+                 # LU LE 30/11/2026 (point 2 : les murs)
+                 "murs": [{"point": [1050, 300], "sorte": "peinture", "couleur": "rouge brique"},
+                          {"point": [640, 300], "sorte": "faience", "couleur": "beige"}],
+                 "blanc": [900, 640]},
 }

@@ -112,7 +112,7 @@ il se trompe souvent sur ce que c'est. Tu remplis une fiche JSON au format {SCHE
   au-dessus d'un plan de travail) ou « soubassement » (le bas du mur) ; "partout": true si TOUS les murs de la pièce où se tient
   le photographe ont cette couleur (une petite salle d'eau peinte d'une seule teinte). Et « blanc » : [x, y], un pixel d'une surface BLANCHE de
   la même photo, la mieux ÉCLAIRÉE (un mur ou un plafond blanc en pleine lumière, une faïence blanche ; jamais une fenêtre, un
-  reflet, une lampe, ni un blanc à l'ombre) : Atelya mesure la couleur par rapport à lui.
+  reflet, une lampe, ni un blanc à l'ombre, ni un blanc brûlé par le soleil) : Atelya mesure la couleur par rapport à lui.
   Ne dis rien d'un mur blanc ou blanc cassé.
 - Ne donne aucune mesure en mètres. Ne recopie aucun nom ni aucune adresse.
 

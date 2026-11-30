@@ -35,7 +35,12 @@ RAYON = 7 / 1206.0  # demi-côté du carré de pixels mesuré autour d'un point,
 # bleu canard d'app-005 : rapporté à un carreau blanc à l'ombre (128 sur 255), le mur sortait bleu ciel ; rapporté à la faïence
 # éclairée (221), bleu canard comme sur la photo. Le but est que le mur du film ait la couleur qu'il a sur la photo.
 BLANC_MIN = 0.22
-CLARTE_BLANC_MIN = 0.80  # un mur aussi clair que cela (à côté du blanc = 1) …
+# … et pas BRÛLÉ non plus (250 sur 255 et plus). Mesuré sur l'entrée d'app-001 : rapporté à un mur blanc brûlé par une fenêtre,
+# le gris clair sortait gris moyen [157, 155, 155] ; rapporté à un mur blanc bien exposé (182), gris très clair, comme sur la photo.
+BLANC_BRULE = 250
+# Un mur n'est « blanc » qu'à moins de 15 % du blanc (0,80 avant : le gris clair d'app-001, à 0,81, était pris pour une ombre ;
+# c'est la lecture qui dit qu'un mur est peint, la mesure ne refuse que ce qui ne se distingue vraiment pas du blanc).
+CLARTE_BLANC_MIN = 0.85  # un mur aussi clair que cela (à côté du blanc = 1) …
 SATURATION_MAX_BLANC = 0.10  # … et aussi peu coloré n'est pas « de couleur » : doute, rien n'est posé
 ALBEDO_MIN, ALBEDO_MAX = 0.015, 0.85  # aucune peinture n'est plus noire ni plus blanche que cela
 PRES_DU_COTE = 0.30  # le point touché doit tomber à cette distance au plus d'un côté de la pièce (m)
@@ -72,6 +77,8 @@ def albedo(rgb: np.ndarray, point, blanc) -> np.ndarray | None:
     c, b = _carre(rgb, point), _carre(rgb, blanc)
     if c is None or b is None:
         return None
+    if float(np.median(b, axis=0).max()) >= BLANC_BRULE:
+        return None  # un blanc BRÛLÉ (fenêtre, reflet, mur surexposé) : on ne sait pas de combien il dépasse, le mur en sortirait trop foncé
     mur, etalon = np.median(lineaire(c), axis=0), np.median(lineaire(b), axis=0)
     if float(etalon.min()) < BLANC_MIN:
         return None  # un « blanc » à l'ombre n'est pas un étalon : le mur en sortirait bien trop clair
@@ -166,7 +173,7 @@ def lire(logement: dict, releve: dict, lecture: dict, racine, journal=lambda *_:
                 if mesure["sorte"] not in POSEES:
                     mesure["raison"] = f"matière « {mesure['sorte']} » : relevée, pas encore posée par la maquette"
                 elif a_mesure is None:
-                    mesure["raison"] = "pas de blanc montré sur cette photo, ou blanc à l'ombre, ou point hors de la photo : couleur non mesurée"
+                    mesure["raison"] = "pas de blanc montré sur cette photo, ou blanc à l'ombre ou brûlé, ou point hors de la photo : couleur non mesurée"
                 elif est_blanc(a_mesure):
                     mesure["raison"] = "mesuré aussi clair et aussi neutre que le blanc : doute, rien n'est posé"
                 else:
@@ -212,7 +219,7 @@ def lire(logement: dict, releve: dict, lecture: dict, racine, journal=lambda *_:
             else:
                 a = albedo(rgb, m["point"], fiche["blanc"])
                 if a is None:
-                    mesure["raison"] = "un des deux points (mur, blanc) sort de la photo, ou le blanc montré est à l'ombre"
+                    mesure["raison"] = "un des deux points (mur, blanc) sort de la photo, ou le blanc montré est à l'ombre ou brûlé"
                 elif est_blanc(a):
                     mesure["raison"] = "mesuré aussi clair et aussi neutre que le blanc : doute, rien n'est posé"
                 else:

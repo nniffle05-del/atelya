@@ -32,12 +32,16 @@ def test_la_couleur_se_mesure_contre_un_blanc_eclaire():
     # rapporté à un blanc À L'OMBRE, le mur sortirait bien trop clair : ce blanc-là n'est pas un étalon
     assert mp.albedo(rgb, (60, 150), (330, 150)) is None
     assert mp.albedo(rgb, (60, 150), (900, 150)) is None  # un point hors de la photo
+    # ni rapporté à un blanc BRÛLÉ (une fenêtre, un mur surexposé) : le mur sortirait trop foncé
+    assert mp.albedo(_photo(blanc=(254, 253, 255)), (60, 150), (200, 150)) is None
 
 
 def test_un_mur_aussi_clair_que_le_blanc_n_est_pas_de_couleur():
     rgb = _photo(mur=(210, 205, 198), blanc=(221, 214, 206))
     assert mp.est_blanc(mp.albedo(rgb, (60, 150), (200, 150)))
     rgb = _photo(mur=(165, 168, 157), blanc=(188, 180, 167))  # un gris-vert clair : de couleur, de peu
+    assert not mp.est_blanc(mp.albedo(rgb, (60, 150), (200, 150)))
+    rgb = _photo(mur=(167, 165, 170), blanc=(182, 182, 182))  # le gris clair de l'entrée d'app-001 : à 19 % du blanc, il compte
     assert not mp.est_blanc(mp.albedo(rgb, (60, 150), (200, 150)))
 
 
