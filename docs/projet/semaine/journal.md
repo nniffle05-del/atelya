@@ -133,3 +133,11 @@ mais absent du plan, et les portes ouvertes ; 5. cuisines et salles d'eau ; 6. l
 - Le tournage est plus lent que prévu (près de 4 minutes par vue au lieu de 2) : fin vers 15 h 30.
 - *Banques de photos libres (votre idée)* : Unsplash et Pexels écartés après lecture de leurs conditions (elles interdisent
   les jeux de données et la copie en nombre). Rien n'a été téléchargé. Détail dans la mémoire du projet.
+
+**13 h 25. Un plantage du tournage, rattrapé seul.**
+- Vers 12 h 45 le tournage a planté en passant d'app-001 à app-002 : la séance d'Unreal du logement précédent n'avait pas
+  fini de se fermer quand la suivante s'ouvrait. **Le gardien l'a relancé seul deux minutes plus tard**, sans rien perdre
+  des vues déjà prises (20 minutes de calcul refaites).
+- *Corrigé à la cause* : Atelya attend maintenant jusqu'à deux minutes qu'un Unreal sans écran finisse de se fermer, au lieu
+  de planter. (La correction vaudra pour les prochains tournages ; celui-ci tourne sur la copie figée du code.)
+- *À surveiller* : pendant les vues d'app-002, le plus gros logement, il ne reste que 5,5 Go de mémoire libres.
