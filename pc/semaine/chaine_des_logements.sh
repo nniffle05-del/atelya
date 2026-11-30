@@ -17,7 +17,7 @@ if [ $# -lt 2 ]; then echo "PLANTÉ : il faut le nom de l essai puis l étape (m
 ESSAI="$1"
 JUSQUA="$2"
 shift 2
-CAS="${*:-app-001 app-002 app-004}"
+CAS="${*:-app-001 app-002 app-004 app-005}"
 S=../atelya/b2/semaine/$ESSAI
 D=../atelya/b2/etat-des-lieux/depots
 mkdir -p "$S"
@@ -27,6 +27,7 @@ for cas in $CAS; do
     app-001) lecture=../atelya/lectures-claude/app-001; photos=$D/app-001 ;;
     app-002) lecture=../atelya/b2/app-002/ecran-enchaine; photos=$D/app-002 ;;
     app-004) lecture=../atelya/lectures-claude/v2/app-004; photos=../atelya/photos-clients/app-004/photos ;;
+    app-005) lecture=../atelya/lectures-claude/app-005; photos=../atelya/photos-clients/app-005/photos ;;
     *) echo "PLANTÉ : logement inconnu : $cas"; exit 1 ;;
   esac
   debut=$(date +%s)

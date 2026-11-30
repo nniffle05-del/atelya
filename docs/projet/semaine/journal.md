@@ -44,3 +44,30 @@ mais absent du plan, et les portes ouvertes ; 5. cuisines et salles d'eau ; 6. l
   nette (deux mesures qui ne s'accordent pas feraient douter Atelya de la bonne).
 - *En cours* : les trois logements refaits par la chaîne jusqu'aux meubles, pour mesurer ce que cela change.
 
+
+**10 h 30 – 13 h. Votre message, les cinq logements, et la suite du point 1.**
+- *Erreur de ma part* : j'avais lancé la répétition aussitôt après votre « Oui », alors que vous vouliez d'abord m'écrire et
+  m'envoyer les logements. Je me suis arrêté dès que vous l'avez dit, puis j'ai repris à votre message (pleine autonomie).
+- *Les cinq dépôts* : A et B sont ouverts pour le travail ; C, D et E restent fermés jusqu'au dernier jour (je n'ai lu que
+  les noms de leurs fichiers, pour vérifier qu'ils étaient complets).
+- *Défaut trouvé en vérifiant, et corrigé* : lire une photo de plus avait abîmé le séjour d'app-002 (un canapé disparu,
+  l'autre déplacé de 80 cm). Cause : Atelya mélangeait les vues du canapé clair et du canapé foncé. Trois règles essayées,
+  jugées par le banc officiel (celui des relevés faits à la main) :
+  - **gardée** : deux meubles qu'une même photo montre ensemble sont deux vrais meubles ;
+  - **gardée** : un meuble très clair et un meuble très foncé ne sont jamais pris pour le même ;
+  - **écartée** (elle faisait reculer deux logements : 62 meubles retrouvés sur 74 → 60) : ignorer, pour la place d'un
+    meuble, les photos qui le coupent. Laissée éteinte.
+  Résultat : les deux canapés sont chacun à sa place, et les trois logements connus ont exactement les mêmes notes qu'hier.
+- **Le logement A (app-005) est entré dans le travail, de bout en bout par Atelya** : plan lu (six pièces ; les surfaces
+  calculées retombent à 1 % près sur les surfaces écrites), hauteur sous plafond estimée d'après les photos (2,65 m), neuf
+  photos et cinq fenêtres lues, puis la chaîne jusqu'aux meubles du premier coup : fenêtres du séjour remises à leur vraie
+  hauteur (de 0,30 à 2,44 m) sans aucun doute, motif du garde-corps recopié des photos, cuisine rangée le long de son mur,
+  27 meubles et 10 équipements posés, 4 fenêtres habillées, zéro collision.
+  - *Fait à la main, à faire entrer dans Atelya* : j'ai dit la pièce de chaque photo à votre place ; j'ai mis de côté les
+    trois photos prises sur le balcon (Atelya en avait rangé deux dans des pièces, avec certitude : un défaut à corriger).
+  - *Ce qui ne va pas déjà* : deux éléments de cuisine retirés faute de place (les meubles hauts au-dessus du plan de
+    travail), un radiateur non posé ; le balcon n'existe pas encore dans la maquette.
+- *Constat* : **le logement B est une maison sur quatre niveaux**, dessinés côte à côte sur une petite image. Atelya ne sait
+  construire qu'un niveau. Décision : il n'entre pas tout de suite dans le travail ; je m'en servirai vers le milieu de la
+  semaine pour qu'Atelya sache faire proprement un niveau d'une maison et le dire, car un des trois logements d'examen peut
+  en être une.
