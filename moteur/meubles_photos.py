@@ -174,6 +174,7 @@ INCERTITUDE_PRES_M = 0.3  # la place de l'appareil lui-même
 APPROCHE = 1.5  # un rectangle approché (dessiné par la lecture, pas par le détecteur) compte comme vu 1,5 fois plus loin
 LOIN_COUPE_M = 4.0  # rang d'une vue coupée par le bas de la photo dans l'ordre des vues (comme une vue à 4 m)
 PETIT_M = 0.45  # la limite d'un petit meuble vu de près ; un GRAND meuble garde la sienne (ses vues s'étalent sur sa longueur)
+PLACE_SANS_VUES_COUPEES = True  # la place d'un meuble ne suit pas ses vues coupées par le bas de la photo, s'il en a d'entières
 COUPE_M = 1.0  # un meuble coupé par le bas de la photo : son pied est hors du cadre, sa place peut être fausse d'un mètre de plus
 
 
@@ -221,7 +222,12 @@ def _resume(paquet: list[dict]) -> dict:
     """Le meuble que ses vues décrivent : place = moyenne des vues, chacune pesée par sa sûreté (une vue à 2 m pèse quinze fois
     une vue à 6 m) ; sorte = celle de ses vues les plus sûres ; le reste comme `fusionner`."""
     poids = np.array([max(m["poids"], 1e-3) ** 0.5 * m["confiance"] / incertitude(eloignement(m)) ** 2 for m in paquet])
-    pos = (np.array([m["position"] for m in paquet]) * poids[:, None]).sum(0) / poids.sum()
+    # Une vue coupée par le bas de la photo n'a pas de pied : elle dit que le meuble EXISTE, pas où il est. Dès qu'une autre vue
+    # le montre entier, elle ne pèse plus dans sa place (30/11/2026 : un canapé d'app-002 dont on ne voyait qu'un coin au
+    # premier plan d'une photo de plus était tiré de 0,8 m hors de sa place).
+    entieres = np.array([not m.get("coupe") for m in paquet])
+    poids_place = poids * entieres if PLACE_SANS_VUES_COUPEES and entieres.any() else poids
+    pos = (np.array([m["position"] for m in paquet]) * poids_place[:, None]).sum(0) / poids_place.sum()
     voix: dict[str, float] = {}
     formes: dict[str, float] = {}
     for m, w in zip(paquet, poids):
@@ -237,7 +243,7 @@ def _resume(paquet: list[dict]) -> dict:
          "distance_min": round(min(eloignement(m) for m in paquet), 2), "photos": sorted({m.get("photo") for m in paquet}),
          "membres": [{"photo": m.get("photo"), "numero": m.get("numero"), "position": m["position"], "distance": m.get("distance"),
                       "categorie": m.get("categorie"), "approche": m.get("approche", False), "largeur_mur": m.get("largeur_mur"),
-                      "coupe_mur": m.get("coupe_mur")} for m in paquet], "_vues": paquet}
+                      "coupe_mur": m.get("coupe_mur"), "coupe": bool(m.get("coupe"))} for m in paquet], "_vues": paquet}
     if formes:
         r["forme"] = max(formes, key=formes.get)
     emprises = [m["emprise"] for m in paquet if m.get("emprise")]
@@ -274,6 +280,15 @@ def _resume(paquet: list[dict]) -> dict:
     return r
 
 
+CLARTE_AUTRE_MEUBLE = 70.0  # sur 255 : au-delà de cet écart de clarté, deux vues ne montrent pas le même meuble (0 = règle éteinte)
+
+
+def clarte(v: dict) -> float | None:
+    """La clarté (0 noir … 255 blanc) du cœur du rectangle d'une vue, si sa couleur a été mesurée."""
+    c = (v.get("mesure") or {}).get("couleur") or v.get("couleur")
+    return None if not c else 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]
+
+
 def associer(vus: list[dict], par_sorte: bool = True) -> list[dict]:
     """Le même meuble vu sur plusieurs photos ne compte qu'une fois — en partant des vues les plus SÛRES (les plus proches).
 
@@ -287,11 +302,19 @@ def associer(vus: list[dict], par_sorte: bool = True) -> list[dict]:
     for v in sorted(vus, key=eloignement):
         seuil = seuil_de(v, par_sorte)
         candidats = []
+        clarte_v = clarte(v)
         for k, paquet in enumerate(paquets):
             if paquet[0][cle] != v[cle] or (v.get("photo") is not None and any(m.get("photo") == v.get("photo") for m in paquet)):
                 continue
             if v.get("piece") is not None and paquet[0].get("piece") is not None and v["piece"] != paquet[0]["piece"]:
                 continue  # deux pièces : deux meubles (le meuble télé du séjour et celui de la chambre, de part et d'autre d'un mur)
+            if clarte_v is not None and CLARTE_AUTRE_MEUBLE:
+                # un meuble très clair et un meuble très foncé ne sont pas le même, même posés au même endroit par des vues
+                # incertaines (30/11/2026 : le canapé anthracite et le canapé blanc cassé du séjour d'app-002, à 2 m l'un de
+                # l'autre, échangeaient leurs vues : l'un sortait à 0,8 m de sa place, l'autre était retiré)
+                clartes = [c for c in map(clarte, paquet) if c is not None]
+                if clartes and abs(clarte_v - float(np.median(clartes))) > CLARTE_AUTRE_MEUBLE:
+                    continue
             cout = meme_meuble(v, places[k], seuil)
             if cout is not None:
                 candidats.append((cout, k))

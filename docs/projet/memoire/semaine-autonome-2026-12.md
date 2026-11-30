@@ -71,6 +71,28 @@ personne sur le PC, éditeur Unreal fermé.
   sols, meubles, et catalogue de ce qu'Atelya doit savoir dessiner. Licences À LIRE EN ENTIER avant la première photo (pistes :
   Wikimedia Commons, Unsplash, Pexels ; AUCUNE lue au 30/11) ; jamais d'annonces aspirées ni de collection non commerciale.
 
+## Le message de départ de NT (30/11/2026, avec les cinq logements) : pleine autonomie
+
+Claude avait lancé la répétition trop tôt (aussitôt après le « Oui ») ; NT : « je ne t'ai pas encore envoyé les 5 logements,
+ainsi le fait que je voulais t'envoyer un message avant ». Mis en pause, puis son message, mot pour mot :
+
+> Pour cette semaine, je te laisse entièrement la main. Je souhaite que tu sois le véritable pilote : tu prends les décisions,
+> gères les différentes questions et problématiques et coordonnes les actions nécessaires. Je te laisse une totale autonomie
+> dans tes choix et tes arbitrages. Prends les initiatives que tu juges pertinentes, anticipe les difficultés et organise le
+> travail de manière à obtenir le meilleur résultat possible. L'objectif est simple : que tu pilotes l'ensemble de la semaine
+> de manière autonome et que tu mettes tout en œuvre pour atteindre le meilleur résultat possible.
+
+Lecture de Claude : pleine autonomie sur les CHOIX et l'organisation (ordre, méthodes, arbitrages, ce qui est gardé ou écarté),
+DANS le cadre des six accords et de leurs limites (pas de dépense, pas de compte, pas de photo hors du PC, rien chez l'associé,
+rien dans `main`, téléchargements selon l'accord 4, ménage selon l'accord 5) : ce message ne les élargit pas.
+
+**Les cinq dépôts reçus** (zips « Appartement A » … « E » : seulement des images IMG_xxxx.jpg, 13 / 20 / 20 / 27 / 20 ; ni
+fichier « plan » à part, ni pièce de chaque photo, ni surface) : A → `app-005`, B → `app-006` (TRAVAIL, extraits dans
+`..\atelya\photos-clients\app-00x\depot\`) ; C → `app-007`, D → `app-008`, E → `app-009` (EXAMEN : zip copié dans
+`..\atelya\photos-clients\app-00x\depot-de-nt.zip`, NON OUVERT avant le dernier jour). La pièce de chaque photo n'étant pas
+donnée, Claude la dit à la place du client (geste à la main, à noter dans la liste) ; NT n'a pas redit qu'il a les droits sur
+ces images (à lui redemander au retour ; elles restent sur le PC).
+
 ## Restent à décider par NT (au 30/11/2026)
 
 - La nuit de répétition avant le départ (réveil, absence de clic, mémoire, température, quota d'abonnement consommé en une nuit).

@@ -104,6 +104,13 @@ def main() -> int:
     a.sortie.write_text(json.dumps(logement, ensure_ascii=False, indent=1), encoding="utf-8")
     e = r["equipements"]
     a.sortie.with_suffix(".equipements.json").write_text(json.dumps(e, ensure_ascii=False, indent=1), encoding="utf-8")
+    # la TRACE (30/11/2026) : d'où vient chaque meuble trouvé (ses vues : photo, numéro, place mesurée, distance, coupée ou non),
+    # pour comprendre une place fausse sans rejouer la pose. « reperage_k » est le k-ième de la liste.
+    trace = [{"id": f"reperage_{k}", "categorie": t.get("categorie"), "position": t.get("position"), "vues": t.get("vues"),
+              "membres": [{**m, "photo": r["trace"]["photos"][m["photo"]] if isinstance(m.get("photo"), int) else m.get("photo")}
+                          for m in t.get("membres", [])]}
+             for k, t in enumerate(r["trace"]["trouves"], start=1)]
+    a.sortie.with_suffix(".trace.json").write_text(json.dumps(trace, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
     gardes = {m["id"]: m for m in logement["meubles"]}
     for m in (gardes[x["id"]] for x in r["meubles"] + e["meubles"] if x["id"] in gardes):
         print(f"{str(m['piece']):14s} {m['categorie']:20s} {m['position']} face {m['face']}° ({m['source']})")
