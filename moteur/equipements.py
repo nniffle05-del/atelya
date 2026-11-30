@@ -133,7 +133,7 @@ def couleur_dite(mots: str | None) -> tuple[int, int, int] | None:
         return None
     bas = " " + mots.lower().replace(",", " ").replace(";", " ") + " "
     for nom, rgb in COULEURS.items():  # « blanc cassé » et « gris clair » avant « blanc » et « gris »
-        if f" {nom} " in bas:
+        if f" {nom} " in bas or f" {nom}s " in bas:  # (au pluriel aussi : « rideaux blancs » n'était pas compris, 30/11/2026)
             return rgb
     return None
 
@@ -1038,7 +1038,10 @@ def rideaux_des_fenetres(vues: list[dict], logement: dict, refuse=lambda *_: Non
         if v["sorte"] == "voilage":
             r["voilage"].append(v.get("couleur") or VOILAGE)
         else:
-            r["rideaux"].append(v.get("couleur_vue") or v.get("couleur") or (200, 195, 185))
+            # … sauf un rideau dit BLANC : à contre-jour devant sa fenêtre il se mesure gris-brun, et il est blanc (logement A,
+            # 30/11/2026 : rideaux blancs sortis gris-brun dans le film)
+            blanc = v.get("couleur") in (COULEURS["blanc"], COULEURS["blanc cassé"])
+            r["rideaux"].append((v.get("couleur") if blanc else v.get("couleur_vue")) or v.get("couleur") or (200, 195, 185))
             r["epais"].append(v)
         if v["sorte"] == "rideaux" and "avec voil" in _sans_accents(v.get("dit") or ""):
             r["voilage"].append(VOILAGE)  # des rideaux épais devant un voilage : la fenêtre a les deux
