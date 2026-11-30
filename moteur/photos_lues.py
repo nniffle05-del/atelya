@@ -802,7 +802,8 @@ def fusionner_au_mur(vus: list[dict], fusion_m: float = FUSION_MUR_M) -> list[di
         if entieres:
             tete["decoupe"] = max(entieres, key=lambda d: (d["pixels"].shape[0] * d["pixels"].shape[1] * d["de_face"]))
         # ses vues (photo, rectangle) : pour choisir le modèle qui lui ressemble (moteur/meubles_ressemblants.py)
-        tete["_vues"] = [{"photo": v["photo"], "boite": v["boite"]} for v in paquet if v.get("photo") is not None and not v.get("approche")]
+        tete["_vues"] = [{"photo": v["photo"], "boite": v["boite"]} for v in paquet
+                         if v.get("photo") is not None and v.get("boite") and not v.get("approche")]
         sortie.append({**tete, "vues": len(paquet), "bas": float(np.median([v["bas"] for v in paquet])),
                        "haut": float(np.median([v["haut"] for v in paquet])), "largeur": float(np.median(largeurs)) if largeurs else None,
                        "note": float(np.mean([v["note"] for v in paquet])),
