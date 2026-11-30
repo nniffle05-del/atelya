@@ -218,3 +218,22 @@ mais absent du plan, et les portes ouvertes ; 5. cuisines et salles d'eau ; 6. l
 - *Luminaires et miroirs* : Atelya garde maintenant la trace des photos qui les montrent, pour pouvoir leur choisir aussi
   le modèle « qui ressemble » (le lustre en rotin d'app-004 sort aujourd'hui en lustre de laiton).
 - Aucun de ces changements ne déplace un meuble sur les trois logements du banc ; 0 collision.
+
+**17 h 45 – 18 h 50. Le catalogue est prêt ; les meubles « qui ressemblent » ; le tournage de la nuit est parti.**
+- *Catalogue* : fini à 18 h 34. Les 6 397 meubles ont leur image et leur « empreinte », sans un seul échec.
+- *Meubles « qui ressemblent », essayés sur les quatre logements* (planches « meuble de la photo | modèle choisi | modèle
+  d'avant »). Nets progrès : canapé bleu marine d'app-004, canapé de cuir brun d'app-002, tabourets et fauteuil jaunes
+  d'app-001, chaises à piètement traîneau du logement A, tables rondes là où la photo en montre une, lits à tête de lit,
+  chevets et meubles télé de la bonne couleur, lustres en rotin d'app-004, miroirs encadrés. 102 meubles reçoivent un modèle
+  choisi « à l'œil ».
+- *Ce qu'il a fallu corriger en regardant les planches* (cinq réglages, tous généraux) : la couleur d'un meuble mince (chaise,
+  table) vient de ce que la lecture dit, pas du rectangle (il montre surtout le sol derrière) ; deux lustres semblables
+  peuvent prendre le même modèle ; une table rectangulaire ne reçoit pas un modèle rond ; pas de choix quand il y a moins
+  de trois modèles à comparer ; et surtout **les images du catalogue sortent plus sombres que les vraies matières** : un
+  canapé crème y passait pour gris et était choisi pour le canapé gris d'app-001. Étalonné.
+- *Ce qui reste faible* : les luminaires (66 suspensions seulement au catalogue : le grand lustre noir d'app-001 n'a pas
+  d'équivalent) ; certains modèles du catalogue sont étranges (un canapé avec un logo sur l'assise).
+- *Tournage de la nuit* : lancé une première fois à 18 h 41, arrêté au bout de cinq minutes pour le défaut du canapé crème,
+  relancé à 18 h 45 avec la correction. Il porte tout le travail du jour (sols, portes, tableaux, cloison bleue, corniches,
+  radiateurs, télévisions, rideaux) et les deux essais à juger dans le film : meubles « qui ressemblent » et petites salles
+  d'eau photographiées depuis leur porte. Planches demain matin (film d'hier | film de cette nuit).
