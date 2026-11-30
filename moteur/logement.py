@@ -373,12 +373,17 @@ class RevetementMur(BaseModel):
     haut: Longueur | None = Field(default=None, description="Si absent : jusqu'au plafond")
     matiere: str = Field(default="peinture", min_length=1)
     couleur: Couleur | None = Field(default=None, description="La couleur d'une peinture (rouge, vert, bleu de 0 à 255)")
+    carrelage: dict | None = Field(
+        default=None, description="Matière « carrelage_sur_mesure » : la fiche du carrelage dessiné par Atelya (format du carreau, "
+                                  "pose, couleur, joint : moteur/carrelage_sur_mesure.py)")
     statut: Statut
     source: str = Field(min_length=1)
     confiance: float = Field(default=1.0, ge=0, le=1)
 
     @model_validator(mode="after")
     def _coherent(self) -> RevetementMur:
+        if self.matiere == "carrelage_sur_mesure" and not self.carrelage:
+            raise ValueError("un carrelage sur mesure doit porter sa fiche (champ carrelage)")
         if math.dist(self.de, self.a) < 0.02:
             raise ValueError("un revêtement de mur a ses deux bouts au même endroit")
         if self.haut is not None and self.haut <= self.bas:

@@ -13,9 +13,10 @@ DEUX CLÉS, comme pour l'échelle et la hauteur des fenêtres :
 Rien n'est posé si les deux ne s'accordent pas : un mur dit « de couleur » que la mesure trouve aussi clair et aussi neutre
 que le blanc est un DOUTE (une ombre ne peint pas un mur), de même un point qui ne tombe sur aucun mur.
 
-Ce que ce module ne fait pas encore : les matières autres que la peinture (faïence, carrelage mural, boiserie, papier peint)
-sont RELEVÉES (bilan : « matières à venir ») mais pas posées ; un mur dont la couleur change en hauteur (soubassement) ; un
-mur que l'appareil ne voit pas.
+La FAÏENCE et le CARRELAGE mural sont posés en carrelage DESSINÉ SUR MESURE (moteur/carrelage_sur_mesure.py) : le format et la
+pose que disent les mots de la lecture (« métro », « grands carreaux », « marbre »…), la couleur mesurée (un carreau blanc est
+une vraie couleur de carreau). Ce que ce module ne fait pas encore : boiserie, papier peint, brique, pierre, miroir (RELEVÉS,
+pas posés) ; les veines d'un marbre ; un mur dont la couleur change en hauteur ; un mur que l'appareil ne voit pas.
 
     lire(logement, fiche des photos placées, lecture des photos, racine) → mesures
     appliquer(logement, mesures)                                          → (logement, changements, doutes)
@@ -46,7 +47,45 @@ ALBEDO_MIN, ALBEDO_MAX = 0.015, 0.85  # aucune peinture n'est plus noire ni plus
 PRES_DU_COTE = 0.30  # le point touché doit tomber à cette distance au plus d'un côté de la pièce (m)
 MEME_PAN = 0.5  # deux mesures dont les pans se recouvrent de plus de cette part décrivent le même pan
 HAUTEURS = {"credence": (0.90, 1.50), "soubassement": (0.0, 1.00)}  # étendues dites par un mot ; rien : du sol au plafond
-POSEES = ("peinture",)  # les sortes que la maquette sait construire aujourd'hui
+CARRELEES = ("faience", "carrelage")  # posées en carrelage dessiné sur mesure (moteur/carrelage_sur_mesure.py)
+POSEES = ("peinture",) + CARRELEES  # les sortes que la maquette sait construire aujourd'hui
+BLANC_DIT = (236, 236, 232)  # un carreau dit « blanc » dont la couleur n'a pas pu être mesurée
+
+
+def carrelage_dit(sorte: str, mots: str, couleur) -> dict | None:
+    """La fiche du carrelage que disent les mots de la lecture (« blanche, carreaux métro », « grands carreaux beiges ») et la
+    couleur mesurée. Sans couleur mesurée : un carreau dit blanc est blanc ; sinon None (on ne devine pas une couleur)."""
+    from moteur import carrelage_sur_mesure as csm
+
+    m = (mots or "").lower()
+    if couleur is None:
+        if not any(mot in m for mot in ("blanc", "blanche")):
+            return None
+        couleur = BLANC_DIT
+    dit = csm.format_dit(m)
+    carreau, pose = dit if dit else (((0.20, 0.20), "droite") if sorte == "faience" else ((0.60, 0.30), "droite"))
+    fini = "mat" if " mat" in " " + m else ("satine" if sorte == "carrelage" or "marbre" in m else "brillant")
+    return csm.fiche(carreau=carreau, pose=pose, couleur=couleur, fini=fini, nuance=0.03 if "marbre" in m or carreau[0] >= 0.5 else 0.015)
+
+
+def _couleur_mesuree(mesure: dict, rgb, point, blanc) -> None:
+    """Remplit mesure["couleur"] (et, pour une faïence ou un carrelage, mesure["carrelage"]) ou mesure["raison"]."""
+    a = albedo(rgb, point, blanc) if blanc else None
+    if mesure["sorte"] in CARRELEES:
+        # un carreau BLANC est une vraie couleur de carreau : la règle « aussi clair que le blanc = doute » ne vaut que pour la peinture
+        fiche = carrelage_dit(mesure["sorte"], mesure["dit"], ecran(a) if a is not None else None)
+        if fiche is None:
+            mesure["raison"] = "carreau de couleur dont la couleur n'a pas pu être mesurée (pas de blanc bien éclairé sur la photo)"
+        else:
+            mesure["couleur"], mesure["carrelage"] = fiche["couleur"], fiche
+    elif mesure["sorte"] not in POSEES:
+        mesure["raison"] = f"matière « {mesure['sorte']} » : relevée, pas encore posée par la maquette"
+    elif a is None:
+        mesure["raison"] = "pas de blanc montré sur cette photo, ou blanc à l'ombre ou brûlé, ou point hors de la photo : couleur non mesurée"
+    elif est_blanc(a):
+        mesure["raison"] = "mesuré aussi clair et aussi neutre que le blanc : doute, rien n'est posé"
+    else:
+        mesure["couleur"] = ecran(a)
 
 
 def lineaire(pixels: np.ndarray) -> np.ndarray:
@@ -169,15 +208,7 @@ def lire(logement: dict, releve: dict, lecture: dict, racine, journal=lambda *_:
                     mesures.append(mesure)
                     journal(f"  {nom} mur {k + 1} ({mesure['dit']}) : {mesure['raison']}")
                     continue
-                a_mesure = albedo(rgb, m["point"], fiche["blanc"]) if fiche.get("blanc") else None
-                if mesure["sorte"] not in POSEES:
-                    mesure["raison"] = f"matière « {mesure['sorte']} » : relevée, pas encore posée par la maquette"
-                elif a_mesure is None:
-                    mesure["raison"] = "pas de blanc montré sur cette photo, ou blanc à l'ombre ou brûlé, ou point hors de la photo : couleur non mesurée"
-                elif est_blanc(a_mesure):
-                    mesure["raison"] = "mesuré aussi clair et aussi neutre que le blanc : doute, rien n'est posé"
-                else:
-                    mesure["couleur"] = ecran(a_mesure)
+                _couleur_mesuree(mesure, rgb, m["point"], fiche.get("blanc"))
                 c = contours[piece_de_la_photo]
                 for i in range(len(c)):
                     if math.dist(c[i], c[(i + 1) % len(c)]) >= 0.05:
@@ -212,18 +243,7 @@ def lire(logement: dict, releve: dict, lecture: dict, racine, journal=lambda *_:
                 s0, s1 = sorted(b["s"] for b in bouts)
                 if s1 - s0 >= 0.10:
                     mesure.update(de=[round(float(v), 3) for v in A + s0 * t], a=[round(float(v), 3) for v in A + s1 * t])
-            if mesure["sorte"] not in POSEES:
-                mesure["raison"] = f"matière « {mesure['sorte']} » : relevée, pas encore posée par la maquette"
-            elif not fiche.get("blanc"):
-                mesure["raison"] = "la lecture ne montre aucun blanc sur cette photo : couleur non mesurée"
-            else:
-                a = albedo(rgb, m["point"], fiche["blanc"])
-                if a is None:
-                    mesure["raison"] = "un des deux points (mur, blanc) sort de la photo, ou le blanc montré est à l'ombre ou brûlé"
-                elif est_blanc(a):
-                    mesure["raison"] = "mesuré aussi clair et aussi neutre que le blanc : doute, rien n'est posé"
-                else:
-                    mesure["couleur"] = ecran(a)
+            _couleur_mesuree(mesure, rgb, m["point"], fiche.get("blanc"))
             mesures.append(mesure)
             journal(f"  {nom} mur {k + 1} ({mesure['dit']}) : {pan['piece']}, côté {pan['cote']}, "
                     + (f"couleur mesurée {mesure['couleur']}" if mesure["couleur"] else mesure["raison"]))
@@ -269,6 +289,9 @@ def appliquer(logement: dict, mesures: list[dict], journal=lambda *_: None) -> t
         r = {"de": tete["de"], "a": tete["a"], "bas": tete["bas"], "matiere": "peinture", "couleur": couleur, "statut": "estime",
              "source": f"photos (couleur mesurée sur {', '.join(photos)} ; dite « {tete['dit']} »)",
              "confiance": round(min(0.9, 0.6 + 0.1 * len(photos)), 2)}
+        if tete["sorte"] in CARRELEES:  # un carrelage dessiné sur mesure : le format dit par la lecture, la couleur mesurée
+            r.update(matiere="carrelage_sur_mesure", carrelage={**tete["carrelage"], "couleur": couleur})
+            r["source"] = f"photos ({tete['sorte']} dite « {tete['dit']} » sur {', '.join(photos)})"
         if tete["haut"] is not None:
             r["haut"] = tete["haut"]
         piece = pieces[tete["piece"]]
@@ -277,8 +300,8 @@ def appliquer(logement: dict, mesures: list[dict], journal=lambda *_: None) -> t
             doutes.append({**tete, "raison": "ce pan a déjà été dit par une personne : laissé tel quel"})
             continue
         piece["revetements"] = [x for x in piece.get("revetements") or [] if _recouvrement({"de": x["de"], "a": x["a"]}, r) < MEME_PAN] + [r]
-        changements.append({"piece": tete["piece"], "cote": tete["cote"], "couleur": couleur, "photos": photos, "dit": tete["dit"],
+        changements.append({"piece": tete["piece"], "cote": tete["cote"], "sorte": tete["sorte"], "couleur": couleur, "photos": photos, "dit": tete["dit"],
                             "longueur": round(math.dist(r["de"], r["a"]), 2)})
-        journal(f"  mur de {tete['piece']} (côté {tete['cote']}, {math.dist(r['de'], r['a']):.2f} m) : peint {couleur} "
+        journal(f"  mur de {tete['piece']} (côté {tete['cote']}, {math.dist(r['de'], r['a']):.2f} m) : {tete['sorte']} {couleur} "
                 f"(« {tete['dit']} », {len(photos)} photo(s))")
     return logement, changements, doutes

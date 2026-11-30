@@ -159,7 +159,9 @@ def plan_habille(logement: Logement) -> dict:
         "meubles": meubles_du_plan(logement),
         # la sorte (bois ou carrelage) de chaque matière du catalogue : Blender en a besoin pour la brillance et le relief,
         # sans pouvoir lire moteur/matieres.py (catalogue passé à 61 matières le 09/11/2026)
-        "sortes_sols": {nom: sorte(nom) for nom in NOMS_SOLS},
+        "sortes_sols": {**{nom: sorte(nom) for nom in NOMS_SOLS}, **{nom: "carrelage" for nom in carrelages_sur_mesure(logement)}},
+        # les carrelages muraux dessinés sur mesure d'après les photos : {nom de la matière : sa fiche} ; moteur.construire les dessine
+        "carrelages_sur_mesure": carrelages_sur_mesure(logement),
         # les parquets faits sur mesure d'après les photos : {nom de la matière : sa fiche} ; moteur.construire les dessine
         "parquets_sur_mesure": parquets_sur_mesure(logement),
         "rideaux": rideaux_du_plan(logement),
@@ -1136,11 +1138,26 @@ PEAU_MIN = 0.03  # un morceau de peau plus court ne se voit pas
 PRES_DU_COTE = 0.12  # les bouts d'un pan sont posés sur le contour de la pièce, à cette distance près
 
 
-def materiau_du_revetement(r) -> str:
-    """Le nom du matériau d'un revêtement de mur : « peinture#2f4a3c » (sa couleur, en hexadécimal) ou sa matière."""
+def materiau_du_revetement(r, angle: float | None = None) -> str:
+    """Le nom du matériau d'un revêtement de mur : « peinture#2f4a3c » (sa couleur, en hexadécimal), « csm_3fa91c20^90 » (un
+    carrelage dessiné sur mesure, posé dans le sens du mur : `angle`, en degrés), ou sa matière de la bibliothèque."""
     if r.matiere == "peinture":
         return "peinture#%02x%02x%02x" % tuple(int(c) for c in r.couleur)
-    return r.matiere
+    matiere = r.matiere
+    if r.matiere == "carrelage_sur_mesure":
+        from moteur.carrelage_sur_mesure import nom
+
+        matiere = nom(r.carrelage)
+    # une matière en image se pose DANS LE SENS DU MUR (ses carreaux d'aplomb, ses rangs de niveau), pas dans celui des sols
+    return matiere if angle is None else nom_materiau(matiere, sens=angle)
+
+
+def carrelages_sur_mesure(logement: Logement) -> dict:
+    """Les carrelages muraux à dessiner pour ce logement : {nom de la matière (« csm_… ») : sa fiche}."""
+    from moteur.carrelage_sur_mesure import nom
+
+    return {nom(r.carrelage): r.carrelage for p in logement.pieces for r in p.revetements
+            if r.matiere == "carrelage_sur_mesure" and r.carrelage}
 
 
 def revetements_des_murs(briques: list[Brique], logement: Logement) -> list[Brique]:
@@ -1163,7 +1180,6 @@ def revetements_des_murs(briques: list[Brique], logement: Logement) -> list[Briq
             bas, haut = float(r.bas), min(float(r.haut), hsp) if r.haut is not None else hsp
             if haut - bas < PEAU_MIN:
                 continue
-            materiau = materiau_du_revetement(r)
             for i in range(n):
                 a, b = contour[i], contour[(i + 1) % n]
                 longueur = math.dist(a, b)
@@ -1171,6 +1187,7 @@ def revetements_des_murs(briques: list[Brique], logement: Logement) -> list[Briq
                     continue
                 u = ((b[0] - a[0]) / longueur, (b[1] - a[1]) / longueur)
                 gauche = (-u[1], u[0])
+                materiau = materiau_du_revetement(r, None if r.matiere == "peinture" else math.degrees(math.atan2(u[1], u[0])) % 180.0)
                 # les deux bouts du pan, projetés sur ce côté : (abscisse le long du côté, écart au côté)
                 bouts = [((p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1], abs((p[0] - a[0]) * gauche[0] + (p[1] - a[1]) * gauche[1]))
                          for p in (r.de, r.a)]

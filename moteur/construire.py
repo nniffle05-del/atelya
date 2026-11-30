@@ -146,6 +146,13 @@ def construire(chemin_logement: str | Path, dossier_sortie: str | Path) -> Path:
     contenu = choisir_modeles(plan_habille(logement), trouver_meubles())
     matieres = trouver_matieres()
     contenu["matieres_sur_mesure"] = dessiner_parquets(contenu.get("parquets_sur_mesure") or {}, matieres, dossier)
+    # les carrelages muraux sur mesure (moteur/carrelage_sur_mesure.py, 30/11/2026) : dessinés par calcul, sans la bibliothèque ;
+    # rangés avec les parquets sur mesure, Blender et le paquet pour Unreal les prennent de la même façon
+    if contenu.get("carrelages_sur_mesure"):
+        from moteur import carrelage_sur_mesure as csm
+
+        contenu["matieres_sur_mesure"].update({nom: csm.ecrire(fiche, dossier / "matieres-sur-mesure")
+                                               for nom, fiche in contenu["carrelages_sur_mesure"].items()})
     plan.write_text(json.dumps(contenu, indent=2, ensure_ascii=False), encoding="utf-8")
 
     maquette = dossier / "maquette.blend"

@@ -175,4 +175,6 @@ def sorte(matiere: str) -> str:
     matiere = matiere_et_teinte(matiere)[0]
     if matiere in SOLS:
         return SOLS[matiere][1]
+    if matiere.startswith("csm_"):  # un carrelage mural dessiné sur mesure (moteur/carrelage_sur_mesure.py)
+        return "carrelage"
     return "carrelage" if "carrel" in matiere else "bois"
