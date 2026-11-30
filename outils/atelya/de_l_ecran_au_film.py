@@ -319,6 +319,10 @@ def main() -> int:
         note("sols", lancer("sols", commande + (["--lecture", a.lecture_photos / "lecture.json"] if lecture_seule else []), journaux))
     if "meubles" in faire:
         if a.lecture_photos:  # essai : les meubles posés d'après la lecture des photos (ou, en référence, la sorte du détecteur)
+            # LES DÉCOUPES (30/11/2026) : le contour exact de chaque meuble de chaque photo (SAM 2.1, moteur/sam2.py), rangé dans
+            # le dossier de la lecture ; une photo déjà découpée n'est pas refaite. La pose et le choix des modèles s'en servent.
+            if os.environ.get("ATELYA_DECOUPES", "1") != "0":
+                note("decoupes", lancer("decoupes", [py, "outils/lecture_photos/decouper_photos.py", fiche, a.lecture_photos], journaux))
             commande = [py, "outils/lecture_photos/poser_photos_lues.py", fiche, sols, meuble, a.lecture_photos]
             note("meubles", lancer("meubles", commande + (["--detecteur"] if a.sortes_du_detecteur else []), journaux))
         else:
@@ -329,9 +333,10 @@ def main() -> int:
             shutil.copy2(a.lecture_photos / "vitrages.json", meuble.with_name("vitrages.json"))
             dire("   dessin des fenêtres lu sur les photos : pris pour la vue par les fenêtres")
         # LES MEUBLES « LES MÊMES » (semaine en autonomie, 30/11/2026) : chaque meuble du commerce prend le modèle du catalogue
-        # qui RESSEMBLE le plus à celui de la photo (couleur d'abord, forme ensuite : moteur/meubles_ressemblants.py). ESSAI,
-        # éteint tant qu'il n'est pas jugé sur tous les logements : ATELYA_MEUBLES_RESSEMBLANTS=1 pour l'allumer.
-        if a.lecture_photos and os.environ.get("ATELYA_MEUBLES_RESSEMBLANTS", "0") == "1":
+        # qui RESSEMBLE le plus à celui de la photo (couleur d'abord, forme ensuite : moteur/meubles_ressemblants.py). PAR DÉFAUT
+        # depuis le soir du 30/11 (jugé dans le film des quatre logements) ; ATELYA_MEUBLES_RESSEMBLANTS=0 = le choix d'avant
+        # (sorte, taille, couleur moyenne).
+        if a.lecture_photos and os.environ.get("ATELYA_MEUBLES_RESSEMBLANTS", "1") != "0":
             note("ressemblants", lancer("ressemblants", [py, "outils/habillage/meubles_ressemblants.py", meuble, fiche, a.lecture_photos,
                                                          "--planche", sortie / "meubles-ressemblants.jpg"], journaux))
         # LE CONTRÔLE « ZÉRO COLLISION » (NT, 16/11/2026) : mesuré sur le logement meublé, écrit dans le bilan. Les deux outils

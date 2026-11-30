@@ -40,7 +40,9 @@ POIDS_CLARTE = 0.75  # (à 0,5 un canapé blanc passait pour « de la couleur »
 # LA FORME VUE DE DESSUS : un meuble nettement plus long que large (une table rectangulaire) ne reçoit pas un modèle carré ou rond,
 # ni l'inverse (logement A : table rectangulaire blanche → table ronde blanche). Écart toléré entre les rapports longueur / largeur.
 EMPRISE_MAX = 0.30
-POIDS_COULEUR = 0.004  # ce que coûte, en ressemblance, chaque point d'écart de couleur (10 points d'écart = 0,04 de ressemblance)
+POIDS_COULEUR = 0.002  # ce que coûte, en ressemblance, chaque point d'écart de couleur (10 points = 0,02) : de quoi départager deux
+# modèles presque aussi ressemblants, pas de quoi écarter le seul qui ressemble (à 0,004 les lustres en rotin d'app-004, dont
+# la couleur se mesure mal à contre-jour, recevaient un lustre blanc)
 COULEUR_MIN_CANDIDATS = 6  # s'il n'y a AUCUN modèle de cette couleur : les 6 plus proches en couleur
 FOND_TOLERANCE = 7  # un pixel de vignette à moins de 7 niveaux du gris du fond est du fond
 # L'ÉTALON DES VIGNETTES (30/11/2026, MESURÉ). La couleur lue sur une vignette n'est pas celle de la matière : Blender éclaire

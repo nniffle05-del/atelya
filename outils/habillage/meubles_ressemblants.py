@@ -33,6 +33,7 @@ from moteur.meubles import SUR_MESURE, charger_liste, choisir  # noqa: E402
 BIBLIOTHEQUE = RACINE.parent / "atelya" / "bibliotheque" / "meubles-abo"
 # un MIROIR reflète la pièce : son rectangle montre autre chose que lui (app-002 : miroir sans cadre -> miroir à cadre de bois)
 SANS_RESSEMBLANCE = ("miroir",)
+LUMINAIRES = ("suspension", "lampe", "lampadaire")  # (lustres en rotin d'app-004 : choisis blancs quand la couleur comptait)
 CANDIDATS_MIN = 3  # en dessous, « le plus ressemblant » ne veut rien dire (logement A : une seule table possible, note 0,22)
 MINCES = ("chaise", "tabouret_haut", "chaise_de_bureau", "table", "table_basse", "table_d_appoint", "bureau", "lampe", "lampadaire")
 
@@ -86,7 +87,7 @@ def main() -> int:
 
     from moteur import masques
 
-    avec_decoupes = os.environ.get("ATELYA_DECOUPES", "0") == "1"
+    avec_decoupes = os.environ.get("ATELYA_DECOUPES", "1") != "0"
     rangees: dict[str, dict] = {}
 
     def decoupe_de(nom: str, numero: int, boite):
@@ -145,6 +146,8 @@ def main() -> int:
             vue = dite
         # (pas d'exclusion : deux meubles qui se ressemblent — deux lustres en rotin — peuvent prendre le même modèle ; essai du
         # 30/11/2026 : le second lustre en rotin d'app-004, privé du modèle en rotin déjà pris, recevait un lustre noir)
+        if categorie in LUMINAIRES:  # allumé, ou à contre-jour devant le plafond : sa couleur se mesure mal, la forme décide seule
+            vue = None
         choix = mr.choisir(categorie, dimensions, np.stack(vecteurs), liste, catalogue, couleur=vue, forme=forme_dite(vues))
         if choix is None or choix["candidats"] < CANDIDATS_MIN:  # trop peu de modèles à comparer : le choix d'avant reste
             continue

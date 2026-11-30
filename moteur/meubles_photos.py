@@ -466,6 +466,7 @@ def dimensions(categorie: str, face: float, position, mesures: list[dict]) -> tu
     return taille_courante(categorie)
 
 
+BLANC_DIT, SANS_COULEUR, PAS_SOMBRE = 220, 30, 110  # une couleur dite « blanche » ; une mesure sans couleur ; pas sombre
 COULEUR_DITE_FAIT_FOI = 26.0  # écart (moteur.meubles_ressemblants.ecart_de_couleur) au-delà duquel la couleur dite l'emporte
 
 
@@ -488,5 +489,10 @@ def couleur(mesures: list[dict]) -> list[int] | None:
 
     dite = couleur_dite(max(sorted(voix), key=voix.get))
     if dite is not None and (vue is None or ecart_de_couleur(dite, vue) > COULEUR_DITE_FAIT_FOI):
+        return [int(v) for v in dite]
+    # UN MEUBLE DIT BLANC, MESURÉ GRIS CLAIR, EST BLANC (30/11/2026) : un meuble blanc à l'ombre se photographie gris (meuble télé
+    # blanc d'app-001 mesuré 156 sur 255, même découpé au plus juste) ; la mesure est alors sans couleur (les trois canaux
+    # voisins) et pas sombre. Rendu gris, il serait faux dans le film ; c'est la lumière du film qui l'ombrera.
+    if dite is not None and vue is not None and min(dite) >= BLANC_DIT and max(vue) - min(vue) <= SANS_COULEUR and min(vue) >= PAS_SOMBRE:
         return [int(v) for v in dite]
     return vue

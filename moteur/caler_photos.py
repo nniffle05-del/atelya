@@ -557,7 +557,9 @@ def sorte_de_piece(piece: str) -> str:
     return piece.rsplit("_", 1)[0]
 
 
-# LE SEUIL SUPPOSÉ D'UNE PETITE PIÈCE D'EAU (semaine en autonomie, 30/11/2026 ; ESSAI, éteint : ATELYA_SEUIL_SUPPOSE=1).
+# LE SEUIL SUPPOSÉ D'UNE PETITE PIÈCE D'EAU (semaine en autonomie, 30/11/2026 ; PAR DÉFAUT depuis le soir du 30/11, après le
+# film des quatre logements : salle de bains d'app-001 remise dans le bon sens, salle d'eau du logement A enfin filmée de
+# l'intérieur, app-002 et app-004 inchangés ; ATELYA_SEUIL_SUPPOSE=0 = comme avant).
 # Une salle d'eau ou un WC de quelques mètres carrés se photographie depuis sa porte, tourné vers l'intérieur : il n'y a pas la
 # place de faire autrement. Or c'est là qu'Atelya se repère le plus mal (peu de murs vus, pas de sol, pas de plafond : salle
 # d'eau du logement A filmée depuis l'entrée, face à un mur ; salles d'eau d'app-002 « face à un coin nu »). Quand le client a
@@ -565,7 +567,7 @@ def sorte_de_piece(piece: str) -> str:
 # le seuil, tourné vers le milieu de la pièce — par la même entrée que l'endroit pointé à l'écran de vérification
 # (`endroits_donnes` : appareil cherché à moins de RAYON_POINTE, cap à SENS_POINTE_DEG près). Un endroit pointé par quelqu'un
 # passe toujours avant. C'est une SUPPOSITION : la photo garde son signal « endroit douteux ».
-SEUIL_SUPPOSE = os.environ.get("ATELYA_SEUIL_SUPPOSE", "0") == "1"
+SEUIL_SUPPOSE = os.environ.get("ATELYA_SEUIL_SUPPOSE", "1") != "0"
 PIECES_DU_SEUIL = ("salle_d_eau", "wc")
 SEUIL_AIRE_MAX_M2 = 7.0
 SEUIL_DEDANS_M = 0.25  # l'endroit supposé : à 25 cm passé le nu du mur, dans la pièce

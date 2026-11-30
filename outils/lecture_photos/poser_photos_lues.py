@@ -45,8 +45,9 @@ def objets_des_photos(fiche: dict, dossier: Path, detecteur: bool = False) -> di
     return sortie
 
 
-# LES DÉCOUPES (moteur/masques.py, 30/11/2026) : ESSAI, éteint tant qu'il n'est pas jugé sur tous les logements (ATELYA_DECOUPES=1)
-DECOUPES = os.environ.get("ATELYA_DECOUPES", "0") == "1"
+# LES DÉCOUPES (moteur/masques.py, 30/11/2026) : PAR DÉFAUT depuis le soir du 30/11 (banc : meubles retrouvés identiques, 0
+# collision ; couleurs mesurées sur le meuble seul). ATELYA_DECOUPES=0 = comme avant (le cœur du rectangle).
+DECOUPES = os.environ.get("ATELYA_DECOUPES", "1") != "0"
 
 
 def joindre_les_decoupes(objets: dict[str, list[dict]], dossier: Path) -> int:

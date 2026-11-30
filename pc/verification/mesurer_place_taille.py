@@ -37,6 +37,8 @@ def refaire(cas: str, depart: Path, sortie: Path, modele, options: dict, sans_ra
     fiche = essai.lire(CAS[cas]["fiche"])
     logement = essai.lire(depart / cas / "c" / "logement-sols.json")
     objets = ppl.objets_des_photos(fiche, PC / "lectures-photos" / cas)
+    if ppl.DECOUPES:  # (essai des découpes, ATELYA_DECOUPES=1 : la couleur de chaque meuble mesurée sur lui seul)
+        ppl.joindre_les_decoupes(objets, PC / "lectures-photos" / cas)
     journal: list[str] = []
     r = photos_lues.poser(fiche, logement, RACINE, objets, modele_moge=modele, journal=lambda *a: journal.append(" ".join(str(x) for x in a)),
                           rangees_par_photo=None if sans_rangees else ppl.rangees_des_photos(fiche, PC / "lectures-photos" / cas), **options)
