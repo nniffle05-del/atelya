@@ -1,0 +1,133 @@
+r"""Donner à chaque meuble du logement le modèle du catalogue qui RESSEMBLE le plus à celui de la photo (30/11/2026).
+
+    ..\atelya\.venv\Scripts\python.exe outils\habillage\meubles_ressemblants.py <logement-meuble.json> <fiche des photos placées>
+        <dossier de lecture (envoi\<photo>.json)> [--sortie <logement>] [--planche <image>]
+
+Entrées : le logement meublé de la chaîne et sa TRACE (<logement-meuble>.trace.json, écrite par poser_photos_lues.py : pour
+chaque meuble trouvé, les rectangles des photos qui l'ont montré), les photos, les rectangles numérotés. Pour chaque meuble du
+commerce posé d'après les photos : ses vues ENTIÈRES (ni coupées par le cadre, ni approchées) sont décrites par l'œil DINOv2,
+et le modèle de sa sorte et de sa taille qui leur ressemble le plus est écrit dans son champ `modele` (moteur/
+meubles_ressemblants.py). Les meubles identiques (même sorte, mêmes dimensions, même couleur : les chaises d'une table)
+choisissent ENSEMBLE, sur toutes leurs vues. Sans vue utilisable, sans vignette : rien ne change (le choix par taille et
+couleur de moteur.construire reste). Écrit aussi <sortie>.modeles.json (ce qui a été choisi, avec sa note) et, avec
+--planche, une image « le meuble sur la photo | le modèle choisi | le modèle d'avant » à REGARDER.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+
+RACINE = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(RACINE))
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+from moteur import meubles_ressemblants as mr  # noqa: E402
+from moteur.images import ecrire_image, lire_image  # noqa: E402
+from moteur.meubles import SUR_MESURE, charger_liste, choisir  # noqa: E402
+
+BIBLIOTHEQUE = RACINE.parent / "atelya" / "bibliotheque" / "meubles-abo"
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Le modèle du catalogue qui ressemble le plus à chaque meuble des photos")
+    ap.add_argument("logement", type=Path)
+    ap.add_argument("fiche", type=Path)
+    ap.add_argument("lecture", type=Path)
+    ap.add_argument("--sortie", type=Path)
+    ap.add_argument("--planche", type=Path)
+    a = ap.parse_args()
+    vignettes = BIBLIOTHEQUE / "vignettes"
+    trace_f = a.logement.with_suffix(".trace.json")
+    if not trace_f.is_file() or not vignettes.is_dir():
+        print(f"rien à faire : {'pas de trace des vues' if not trace_f.is_file() else 'pas de vignettes du catalogue'}")
+        return 0
+    from moteur.oeil_dinov2 import charger
+
+    oeil = charger("vitb14")
+    catalogue = mr.empreintes_du_catalogue(vignettes, oeil)
+    if not catalogue["ids"]:
+        print("rien à faire : aucune vignette du catalogue")
+        return 0
+    logement = json.loads(a.logement.read_text(encoding="utf-8"))
+    fiche = json.loads(a.fiche.read_text(encoding="utf-8"))
+    trace = {t["id"]: t for t in json.loads(trace_f.read_text(encoding="utf-8"))}
+    liste = charger_liste(BIBLIOTHEQUE)
+    dossier, fichier = RACINE / fiche["photos"], fiche.get("fichier", "{nom}.png")
+    photos: dict[str, np.ndarray] = {}
+    boites: dict[str, dict] = {}
+
+    def vues_de(ident: str) -> list[tuple[str, list]]:
+        t = trace.get(ident.rstrip("b")) or trace.get(ident)
+        sortie = []
+        for m in (t or {}).get("membres", []):
+            nom, numero = m.get("photo"), m.get("numero")
+            if not isinstance(nom, str) or not isinstance(numero, int) or numero <= 0 or m.get("coupe") or m.get("approche"):
+                continue
+            if nom not in boites:
+                f = a.lecture / "envoi" / f"{nom}.json"
+                boites[nom] = {o["numero"]: o["boite"] for o in json.loads(f.read_text(encoding="utf-8"))} if f.is_file() else {}
+            if numero in boites[nom]:
+                sortie.append((nom, boites[nom][numero]))
+        return sortie
+
+    # les meubles identiques choisissent ensemble (comme moteur.construire.choisir_modeles : même sorte, dimensions, couleur)
+    groupes: dict[tuple, list[dict]] = {}
+    for m in logement.get("meubles", []):
+        if m.get("categorie") in SUR_MESURE or m.get("modele") or not str(m.get("id", "")).startswith("reperage_"):
+            continue
+        groupes.setdefault((m["categorie"], tuple(round(float(d), 2) for d in m["dimensions"]), tuple(m.get("couleur") or ())), []).append(m)
+    choisis, pris, lignes = [], {}, []
+    for (categorie, dimensions, couleur), meubles in groupes.items():
+        vues = [v for m in meubles for v in vues_de(m["id"])]
+        if not vues:
+            continue
+        vecteurs = []
+        for nom, boite in vues:
+            if nom not in photos:
+                photos[nom] = lire_image(dossier / fichier.format(nom=nom))[:, :, ::-1]
+            vecteurs.append(mr.empreinte_d_un_rectangle(oeil, photos[nom], boite))
+        choix = mr.choisir(categorie, dimensions, np.stack(vecteurs), liste, catalogue, exclure=pris.get(categorie, set()))
+        if choix is None:
+            continue
+        ancien = choisir(categorie, dimensions, list(couleur) or None, liste, exclure=pris.get(categorie, set()))
+        pris.setdefault(categorie, set()).add(choix["id"])
+        for m in meubles:
+            m["modele"] = choix["id"]
+        choisis.append({"meubles": [m["id"] for m in meubles], "categorie": categorie, "vues": len(vues), **choix,
+                        "avant": ancien["id"] if ancien else None})
+        lignes.append((vues[0], choix["id"], ancien["id"] if ancien else None, f"{categorie} ×{len(meubles)}  note {choix['note']:.2f}"))
+        print(f"  {categorie:18s} ×{len(meubles)} ({len(vues)} vue(s)) : {choix['id']} note {choix['note']:.2f} "
+              f"(suivant {choix['second']}, {choix['candidats']} regardés) ; avant : {ancien['id'] if ancien else '—'}  | {choix['nom']}")
+    sortie = a.sortie or a.logement
+    sortie.write_text(json.dumps(logement, ensure_ascii=False, indent=1), encoding="utf-8")
+    sortie.with_suffix(".modeles.json").write_text(json.dumps(choisis, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"{len(choisis)} groupe(s) de meubles ont leur modèle choisi par ressemblance ({sum(len(c['meubles']) for c in choisis)} meubles) : {sortie}")
+    if a.planche and lignes:
+        import cv2
+
+        def vignette(ident):
+            image = lire_image(vignettes / f"{ident}-a.jpg") if ident and (vignettes / f"{ident}-a.jpg").is_file() else None
+            return cv2.resize(image, (224, 224)) if image is not None else np.full((224, 224, 3), 235, np.uint8)
+
+        rangs = []
+        for (nom, boite), nouveau, ancien, texte in lignes:
+            ligne = np.concatenate([mr.carre(photos[nom], boite)[:, :, ::-1], vignette(nouveau), vignette(ancien)], 1)
+            cv2.putText(ligne, texte, (4, 14), cv2.FONT_HERSHEY_SIMPLEX, 0.42, (0, 0, 200), 1, cv2.LINE_AA)
+            rangs.append(ligne)
+        colonnes = 3
+        while len(rangs) % colonnes:
+            rangs.append(np.full_like(rangs[0], 255))
+        planche = np.concatenate([np.concatenate(rangs[i:i + colonnes], 1) for i in range(0, len(rangs), colonnes)], 0)
+        a.planche.parent.mkdir(parents=True, exist_ok=True)
+        ecrire_image(a.planche, planche)
+        print(f"planche (photo | modèle choisi | modèle d'avant) : {a.planche}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

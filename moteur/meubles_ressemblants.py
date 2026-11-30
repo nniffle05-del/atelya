@@ -1,0 +1,117 @@
+r"""LE MEUBLE DU CATALOGUE QUI RESSEMBLE LE PLUS À CELUI DE LA PHOTO (semaine en autonomie, 30/11/2026).
+
+Pourquoi : à l'état des lieux du 29/11/2026, « les meubles ne sont pas les mêmes » était le défaut le plus gênant à l'image
+(~32 vues sur 39). Un meuble du catalogue (7 641 modèles ABO) est choisi par sa sorte, sa taille et sa couleur moyenne
+(moteur/meubles.choisir), sans jamais être REGARDÉ : un canapé gris de la bonne taille, quel qu'il soit. Ici le choix se fait
+À L'ŒIL : l'œil DINOv2 (déjà dans Atelya, moteur/oeil_dinov2.py) décrit le meuble tel que la photo le montre (son rectangle,
+recadré) et chaque modèle du catalogue tel que sa vignette le montre (outils/bibliotheque/vignettes_meubles.py : trois quarts
+et face) ; parmi les modèles de la bonne SORTE et d'une TAILLE compatible, on prend celui dont l'empreinte est la plus proche.
+Ce n'est pas « le même meuble » (le catalogue ne l'a pas forcément) : c'est son sosie le plus proche, propre et complet, qui
+tient sous tous les angles. La fabrication d'après la photo (TRELLIS.2) viendra en plus, pour les meubles bien vus.
+
+Garde-fous : la SORTE reste celle que la lecture a dite ; la TAILLE reste celle qu'Atelya a mesurée (le modèle est mis à ces
+dimensions à la pose : on écarte donc les modèles dont les proportions en sont trop loin, qui sortiraient déformés) ; seules les
+vues ENTIÈRES d'un meuble comptent (un rectangle coupé par le cadre ou approché montre autre chose) ; sans vue utilisable,
+le choix d'avant ne change pas. Un meuble dont le modèle a été choisi par une personne n'est jamais touché.
+
+    empreintes_du_catalogue(dossier des vignettes, œil)  → {"ids", "vecteurs" (N, 2, D)}, gardées dans empreintes-<œil>.npz
+    empreinte_d_un_rectangle(œil, photo, rectangle)      → (D,)
+    choisir(sorte, dimensions, empreintes des vues, liste du catalogue, empreintes du catalogue) → {"id", "note", …} | None
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+
+VERSION = "0.1.0"
+COTE = 224  # côté de l'image donnée à l'œil (16 carrés de 14 px)
+MARGE = 0.06  # part du rectangle ajoutée autour du meuble
+TAILLE_MAX = 0.45  # écart de proportions toléré entre le modèle et la taille mesurée (moteur.meubles.ecart : logarithmes)
+RETENUS_MIN = 12  # on regarde au moins ce nombre de modèles de la sorte, les plus proches en taille
+FOND = 209  # le gris du fond des vignettes (0,82 en lumière, à l'écran) : le recadrage d'une photo est complété de ce gris
+
+
+def carre(rgb: np.ndarray, boite, marge: float = MARGE) -> np.ndarray:
+    """Le rectangle de la photo recadré et posé au milieu d'un carré gris de COTE pixels, sans le déformer."""
+    import cv2
+
+    h, w = rgb.shape[:2]
+    x0, y0, x1, y1 = (float(v) for v in boite)
+    dx, dy = (x1 - x0) * marge, (y1 - y0) * marge
+    x0, y0, x1, y1 = max(0, int(x0 - dx)), max(0, int(y0 - dy)), min(w, int(round(x1 + dx))), min(h, int(round(y1 + dy)))
+    morceau = rgb[y0:y1, x0:x1]
+    if morceau.size == 0:
+        return np.full((COTE, COTE, 3), FOND, np.uint8)
+    k = COTE / max(morceau.shape[:2])
+    petit = cv2.resize(morceau, (max(1, int(round(morceau.shape[1] * k))), max(1, int(round(morceau.shape[0] * k)))), interpolation=cv2.INTER_AREA)
+    sortie = np.full((COTE, COTE, 3), FOND, np.uint8)
+    oy, ox = (COTE - petit.shape[0]) // 2, (COTE - petit.shape[1]) // 2
+    sortie[oy:oy + petit.shape[0], ox:ox + petit.shape[1]] = petit
+    return sortie
+
+
+def empreinte_d_un_rectangle(oeil, rgb: np.ndarray, boite) -> np.ndarray:
+    from moteur.oeil_dinov2 import empreintes
+
+    return empreintes(oeil, carre(rgb, boite)[None])[0]
+
+
+def empreintes_du_catalogue(vignettes: Path, oeil=None, nom_oeil: str = "vitb14") -> dict:
+    """L'empreinte de chaque modèle qui a ses deux vignettes (<id>-a.jpg, <id>-b.jpg) : {"ids": [...], "vecteurs": (N, 2, D)}.
+    Gardées dans <vignettes>/empreintes-<œil>.npz ; recalculées seulement pour les modèles nouveaux."""
+    import cv2
+
+    from moteur.images import lire_image
+    from moteur.oeil_dinov2 import charger, empreintes
+
+    vignettes = Path(vignettes)
+    fichier = vignettes / f"empreintes-{nom_oeil}.npz"
+    connus: dict[str, np.ndarray] = {}
+    if fichier.is_file():
+        z = np.load(fichier, allow_pickle=False)
+        connus = {str(i): v for i, v in zip(z["ids"], z["vecteurs"])}
+    presents = sorted(p.name[:-6] for p in vignettes.glob("*-a.jpg") if (vignettes / (p.name[:-6] + "-b.jpg")).is_file())
+    nouveaux = [i for i in presents if i not in connus]
+    if nouveaux:
+        oeil = oeil or charger(nom_oeil)
+        for debut in range(0, len(nouveaux), 128):
+            lot = nouveaux[debut:debut + 128]
+            images = []
+            for ident in lot:
+                for suffixe in ("a", "b"):
+                    image = lire_image(vignettes / f"{ident}-{suffixe}.jpg")
+                    images.append(cv2.resize(image[:, :, ::-1], (COTE, COTE), interpolation=cv2.INTER_AREA))
+            e = empreintes(oeil, np.stack(images))
+            for k, ident in enumerate(lot):
+                connus[ident] = e[2 * k:2 * k + 2]
+        ids = sorted(connus)
+        np.savez(fichier, ids=np.array(ids), vecteurs=np.stack([connus[i] for i in ids]).astype(np.float32))
+    ids = [i for i in sorted(connus) if i in set(presents)]
+    return {"ids": ids, "vecteurs": np.stack([connus[i] for i in ids]).astype(np.float32) if ids else np.zeros((0, 2, 1), np.float32)}
+
+
+def choisir(categorie: str, dimensions, vues: np.ndarray, liste: list[dict], catalogue: dict, exclure=()) -> dict | None:
+    """Le modèle de la sorte `categorie` qui ressemble le plus aux `vues` du meuble (k, D : une empreinte par vue entière),
+    parmi ceux dont les proportions vont avec `dimensions`. Rend {"id", "note" (ressemblance, de −1 à 1), "taille" (écart de
+    proportions), "candidats" (combien ont été regardés), "second" (note du suivant)} ; None sans vue ni candidat."""
+    from moteur.meubles import candidats, ecart
+
+    if vues is None or len(vues) == 0 or not catalogue["ids"]:
+        return None
+    rang = {ident: k for k, ident in enumerate(catalogue["ids"])}
+    c = [e for e in candidats(categorie, liste) if e["id"] in rang and e["id"] not in exclure]
+    if not c:
+        return None
+    c.sort(key=lambda e: (ecart(e, dimensions), e["id"]))
+    retenus = [e for e in c if ecart(e, dimensions) <= TAILLE_MAX]
+    if len(retenus) < RETENUS_MIN:
+        retenus = c[:RETENUS_MIN]
+    v = catalogue["vecteurs"][[rang[e["id"]] for e in retenus]]  # (n, 2, D)
+    # chaque vue du meuble contre les deux vignettes du modèle : la meilleure des deux ; puis la moyenne sur les vues
+    notes = np.einsum("nvd,kd->nvk", v, np.asarray(vues, np.float32)).max(1).mean(1)
+    ordre = np.argsort(-notes)
+    meilleur = retenus[int(ordre[0])]
+    return {"id": meilleur["id"], "note": round(float(notes[ordre[0]]), 4), "taille": round(float(ecart(meilleur, dimensions)), 3),
+            "candidats": len(retenus), "second": round(float(notes[ordre[1]]), 4) if len(ordre) > 1 else None,
+            "nom": (meilleur.get("name") or "")[:80]}
