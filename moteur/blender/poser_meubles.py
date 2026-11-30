@@ -17,6 +17,7 @@ from mathutils import Vector
 ECART_FORME = 0.15
 A_PLAT_AU_MUR = ("tableau", "miroir", "horloge")
 PENDUS = ("suspension",)
+GROSSI_MAX_PENDU = 1.6  # un modèle de luminaire n'est jamais grossi de plus de 60 %
 TEXTURE_RENDU, TEXTURE_VUE = "2048", "1024"  # les modèles ABO ont des photos de 4096 points : trop pour 8 Go de carte graphique
 
 
@@ -99,6 +100,12 @@ def instancier(scene, m: dict, racine, collection) -> None:
     depasse = max(echelle[k] / voulu[k] for k in axes)
     if depasse > 1.0:
         echelle = [e / depasse for e in echelle]
+    if m["categorie"] in PENDUS and max(echelle) > GROSSI_MAX_PENDU:
+        # UN LUMINAIRE N'EST PAS GROSSI À L'INFINI (30/11/2026) : un lustre d'1,60 m (grand lustre en fil du séjour d'app-001)
+        # recevait un modèle de 40 cm grossi quatre fois, une coupole pleine énorme au plafond. Au-delà de GROSSI_MAX_PENDU le
+        # modèle garde cette limite : plus petit que le vrai, mais à sa place et vraisemblable.
+        k = GROSSI_MAX_PENDU / max(echelle)
+        echelle = [e * k for e in echelle]
     inst = bpy.data.objects.new("Modele_" + m["id"], None)
     inst.instance_type = "COLLECTION"
     inst.instance_collection = coll
