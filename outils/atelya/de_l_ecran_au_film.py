@@ -328,6 +328,12 @@ def main() -> int:
         if a.lecture_photos and (a.lecture_photos / "vitrages.json").is_file():
             shutil.copy2(a.lecture_photos / "vitrages.json", meuble.with_name("vitrages.json"))
             dire("   dessin des fenêtres lu sur les photos : pris pour la vue par les fenêtres")
+        # LES MEUBLES « LES MÊMES » (semaine en autonomie, 30/11/2026) : chaque meuble du commerce prend le modèle du catalogue
+        # qui RESSEMBLE le plus à celui de la photo (couleur d'abord, forme ensuite : moteur/meubles_ressemblants.py). ESSAI,
+        # éteint tant qu'il n'est pas jugé sur tous les logements : ATELYA_MEUBLES_RESSEMBLANTS=1 pour l'allumer.
+        if a.lecture_photos and os.environ.get("ATELYA_MEUBLES_RESSEMBLANTS", "0") == "1":
+            note("ressemblants", lancer("ressemblants", [py, "outils/habillage/meubles_ressemblants.py", meuble, fiche, a.lecture_photos,
+                                                         "--planche", sortie / "meubles-ressemblants.jpg"], journaux))
         # LE CONTRÔLE « ZÉRO COLLISION » (NT, 16/11/2026) : mesuré sur le logement meublé, écrit dans le bilan. Les deux outils
         # ci-dessus réparent eux-mêmes ; il ne peut rester que des objets placés par quelqu'un (jamais déplacés par Atelya).
         from moteur import collisions
