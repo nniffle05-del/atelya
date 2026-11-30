@@ -53,8 +53,9 @@ def test_la_couleur_d_une_vignette_n_est_pas_celle_du_fond():
     image = np.full((64, 64, 3), mr.FOND, np.uint8)
     image[20:44, 10:54] = (40, 60, 110)
     vue = mr.couleur_d_une_vignette(image)
-    assert vue[2] > vue[1] > vue[0] and vue[2] > 110  # toujours bleu, remonté par l'étalon (les vignettes sont écrites trop sombres)
-    fond = mr.couleur_d_une_vignette(np.full((64, 64, 3), mr.FOND, np.uint8))  # un meuble du gris du fond : sa vraie clarté (82 %)
-    assert fond[0] == fond[1] == fond[2] and abs(fond[0] - 234) <= 2
+    assert vue[2] > vue[1] > vue[0] and vue[2] < 110  # toujours bleu ; une vignette sombre est lue trop claire : ramenée (étalon mesuré)
+    fond = mr.couleur_d_une_vignette(np.full((64, 64, 3), mr.FOND, np.uint8))  # un meuble du gris du fond
+    assert fond[0] == fond[1] == fond[2] == 200
+    assert mr._vraie_couleur([0, 168, 255]) == [0, 158, 255]
     assert mr.ecart_de_couleur([40, 60, 110], [40, 60, 110]) == 0.0
     assert mr.ecart_de_couleur([40, 60, 110], [150, 150, 150]) > mr.COULEUR_MAX

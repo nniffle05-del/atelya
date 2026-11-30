@@ -43,20 +43,20 @@ EMPRISE_MAX = 0.30
 POIDS_COULEUR = 0.004  # ce que coûte, en ressemblance, chaque point d'écart de couleur (10 points d'écart = 0,04 de ressemblance)
 COULEUR_MIN_CANDIDATS = 6  # s'il n'y a AUCUN modèle de cette couleur : les 6 plus proches en couleur
 FOND_TOLERANCE = 7  # un pixel de vignette à moins de 7 niveaux du gris du fond est du fond
-# L'ÉTALON DES VIGNETTES (30/11/2026) : Blender écrit ses images plus SOMBRES que les matières ne sont (le fond, qui renvoie 82 %
-# de la lumière, sort à 190 sur 255 au lieu de 234). Lue telle quelle, la couleur d'un canapé crème était celle d'un canapé gris
-# moyen, et il était choisi pour le canapé gris d'app-001. Chaque couleur lue sur une vignette est donc remontée du même
-# rapport que le fond (en lumière), pour se comparer à une couleur vue sur une photo bien exposée.
-FOND_VRAI = 0.82
-CLE_COULEURS = "couleurs_etalonnees"  # (les couleurs lues avant l'étalon, rangées sous « couleurs », ne servent plus)
+# L'ÉTALON DES VIGNETTES (30/11/2026, MESURÉ). La couleur lue sur une vignette n'est pas celle de la matière : Blender éclaire
+# et « développe » l'image. Comparée à la vraie couleur des textures de 1 300 modèles (couleurs-mesurees.json, moteur.meubles.
+# couleur_texture), une vignette sort trop CLAIRE dans les sombres et les moyens (55 lu pour 29 vrai, 104 pour 75, 135 pour 109),
+# juste vers 170, trop sombre au-delà (190 pour 200). La table ci-dessous (ces médianes, canal par canal) ramène l'écart de
+# couleur médian de 10,0 à 5,5. (Un premier étalon « au jugé », d'après le seul gris du fond, allait dans le mauvais sens :
+# écart doublé ; le canapé gris clair d'app-001 recevait un canapé anthracite, vu dans le film.) Quand la vraie couleur d'un
+# modèle a déjà été mesurée sur sa texture, c'est elle qui sert.
+ETALON_LU = (0, 55, 77, 104, 135, 168, 190, 215, 255)
+ETALON_VRAI = (0, 29, 49, 75, 109, 158, 200, 235, 255)
+CLE_COULEURS = "couleurs_etalonnees_2"  # (les couleurs des essais précédents, sous d'autres clés, ne servent plus)
 
 
 def _vraie_couleur(rgb) -> list[int]:
-    c = np.clip(np.asarray(rgb, np.float64) / 255.0, 0.0, 1.0)
-    lumiere = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
-    f = FOND / 255.0
-    lumiere = np.clip(lumiere * FOND_VRAI / (((f + 0.055) / 1.055) ** 2.4), 0.0, 1.0)
-    return [int(round(255 * v)) for v in np.where(lumiere <= 0.0031308, lumiere * 12.92, 1.055 * lumiere ** (1 / 2.4) - 0.055)]
+    return [int(round(v)) for v in np.interp(np.asarray(rgb, np.float64), ETALON_LU, ETALON_VRAI)]
 
 
 def _lab(rgb) -> np.ndarray:
@@ -138,8 +138,14 @@ def empreintes_du_catalogue(vignettes: Path, oeil=None, nom_oeil: str = "vitb14"
             for k, ident in enumerate(lot):
                 connus[ident] = e[2 * k:2 * k + 2]
     sans_couleur = [i for i in connus if i not in couleurs and (vignettes / f"{i}-a.jpg").is_file()]
-    for ident in sans_couleur:  # la couleur de chaque modèle, lue sur sa vignette de trois quarts
-        couleurs[ident] = couleur_d_une_vignette(lire_image(vignettes / f"{ident}-a.jpg")[:, :, ::-1])
+    if sans_couleur:
+        import json
+
+        mesurees = vignettes.parent / "couleurs-mesurees.json"  # la vraie couleur des textures déjà mesurées (moteur.construire)
+        vraies = json.loads(mesurees.read_text(encoding="utf-8")) if mesurees.is_file() else {}
+        for ident in sans_couleur:  # la couleur de chaque modèle : mesurée sur sa texture, sinon lue sur sa vignette et étalonnée
+            couleurs[ident] = ([int(round(float(c))) for c in vraies[ident]] if vraies.get(ident)
+                               else couleur_d_une_vignette(lire_image(vignettes / f"{ident}-a.jpg")[:, :, ::-1]))
     if nouveaux or sans_couleur:
         ids = sorted(connus)
         np.savez(fichier, ids=np.array(ids), vecteurs=np.stack([connus[i] for i in ids]).astype(np.float32),
