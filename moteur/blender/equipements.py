@@ -108,6 +108,9 @@ def cheminee(m, racine, collection):
           collection, biseau=0.002)
 
 
+RADIATEUR_PLAT = ("plat", "panneau", "lisse", "convecteur")  # mots de la lecture qui disent un radiateur sans éléments
+
+
 def radiateur(m, racine, collection):
     """Un radiateur à eau : un corps plat et ses éléments verticaux ; haut et étroit (plus de 1 m) : un sèche-serviettes, deux
     montants et des barreaux."""
@@ -122,6 +125,14 @@ def radiateur(m, racine, collection):
                 continue  # un vide tous les cinq barreaux, où pend la serviette
             boite(f"Barreau_{m['id']}_{k + 1}", (0, -0.012, 0.05 + k * (H - 0.1) / max(n - 1, 1) - 0.011), (L - 0.06, 0.022, 0.022), email,
                   racine, collection, biseau=0.006)
+        return
+    if any(mot in str(m.get("description") or "").lower() for mot in RADIATEUR_PLAT):
+        # un radiateur PLAT (panneau lisse, électrique ou à eau : ce que la lecture de la photo a dit) : une façade unie aux
+        # bords arrondis, décollée du mur, et la grille sombre de son dessus (30/11/2026 ; avant : toujours à éléments)
+        epais = min(P, 0.07)
+        boite("Bloc_" + m["id"], (0, -P / 2 + epais / 2, 0), (L, epais, H), email, racine, collection, biseau=0.012)
+        boite(f"Grille_{m['id']}", (0, -P / 2 + epais / 2, H - 0.002), (L * 0.92, epais * 0.5, 0.004), materiau("Grille_radiateur", (150, 150, 150), 0.5),
+              racine, collection, biseau=0.0)
         return
     boite("Bloc_" + m["id"], (0, P * 0.2, 0.02), (L, P * 0.6, H - 0.04), email, racine, collection, biseau=0.004)
     n = max(3, round(L / 0.075))

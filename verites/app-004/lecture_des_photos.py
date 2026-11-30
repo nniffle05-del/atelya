@@ -11,7 +11,7 @@ NOTES = {
     "photo-02": {"objets": "1 canape bleu ; 2 suspension rotin ; 3 table ronde, bois ; 4 passe_plat ; 5 chaise ; 6 porte ; 7 chaise ; 8 porte ; "
                            "9 autre foyer carrelé de la cheminée ; 10 faux",
                  "sol": "lames",
-                 "manquants": "radiateur 0,600,215,790 ; etagere_murale 0,190,235,570 ; cheminee 1085,490,1206,792", "corniche": "moulure"},
+                 "manquants": "radiateur 0,600,215,790 plat, blanc ; etagere_murale 0,190,235,570 ; cheminee 1085,490,1206,792", "corniche": "moulure"},
     "photo-03": {"objets": "1 rideaux ; 2 meuble_tv banc bas, bois clair ; 3 television ; 4 cheminee ; 5 suspension rotin ; "
                            "6 autre foyer carrelé de la cheminée ; 7 passe_plat ; 8 table ronde, bois ; 9 chaise ; 10 chaise ; "
                            "11 colonne_cuisine vue à travers le passe-plat ; 12 = 11 ; 13 = 5",
