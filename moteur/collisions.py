@@ -617,7 +617,7 @@ def reparer(logement: dict, journal=None) -> tuple[dict, list[dict]]:
         s0 = float(np.clip((point - face["a"]) @ face["t"], largeur / 2, face["longueur"] - largeur / 2))
         garde = dict(m)
         if abs(largeur - float(m["dimensions"][0])) > 1e-9:
-            if m["categorie"] == "television":  # un écran rétréci garde sa forme (16/9)
+            if m["categorie"] == "television" or m.get("image"):  # un écran, un tableau qui porte son image : rétréci, il garde sa forme
                 h = round(h * largeur / float(m["dimensions"][0]), 2)
             m["dimensions"] = [round(largeur, 2), ep, h]
         m["face"] = round(math.degrees(math.atan2(face["n"][1], face["n"][0])), 1)
