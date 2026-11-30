@@ -171,10 +171,10 @@ nouveaux (ils lisent `banc_ressemblance.CAS`) : la planche « photo | maquette �
   test rouge à 17 h 27, corrigé au suivant).
 
 **État à 19 h 30 (30/11) — TOURNAGE `jour2` EN COURS depuis 19 h 28** (TROISIÈME lancement : arrêté à 18 h 46 puis à 19 h 25 pour la couleur des meubles ressemblants ; suffixe Unreal `j2b`, copie figée sur d464ba3 ; le tournage arrêté est rangé dans `jour2-arrete-19h25`,
-journal `..\atelya\b2\semaine\jour2\tournage.log`, fin attendue vers 22 h 30). Lancé avec DEUX ESSAIS ALLUMÉS par
+journal `..\atelya\b2\semaine\jour2\tournage.log`). Lancé avec DEUX ESSAIS ALLUMÉS par
 l'environnement : `ATELYA_MEUBLES_RESSEMBLANTS=1` et `ATELYA_SEUIL_SUPPOSE=1` (pour relancer à l'identique :
 `$env:ATELYA_MEUBLES_RESSEMBLANTS = "1"; $env:ATELYA_SEUIL_SUPPOSE = "1"; powershell -NoProfile -ExecutionPolicy Bypass
--File pc\semaine\lancer_tournage.ps1 jour2 j2` ; il reprend où il en était).
+-File pc\semaine\lancer_tournage.ps1 jour2 j2b` ; il reprend où il en était). Fin attendue vers 23 h 15.
 PENDANT LE TOURNAGE : rien sur la carte graphique, ni Blender, ni chaîne, ni boucle courte, ni série de tests ; coder est permis.
 - Catalogue : 6 397 vignettes + empreintes (`..\atelya\bibliotheque\meubles-abo\vignettes\empreintes-vitb14.npz`, couleurs
   étalonnées sous la clé « couleurs_etalonnees »). Planches des choix : `..\atelya\b2\semaine\point6\<logement>\choix.jpg`.
