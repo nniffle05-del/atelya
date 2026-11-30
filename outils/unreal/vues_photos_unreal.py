@@ -43,6 +43,8 @@ import seance_unreal  # noqa: E402  (Unreal ouvert UNE fois pour tout le tournag
 
 STUDIO = Path("D:/Atelya-Unreal")
 SCENES = {"jour_voile": "2 Jour voilé", "jour_soleil": "1 Jour ensoleillé"}
+# Le coup d'œil vers le plafond (degrés au-dessus de l'horizontale) d'une vue sans mur blanc ; 0 = ne pas le faire
+SONDE_PLAFOND = float(os.environ.get("ATELYA_SONDE_PLAFOND", "60"))
 
 
 def lancer(commande: list, journal: Path, quoi: str) -> None:
@@ -153,12 +155,18 @@ def _vues(ouvrir_la_seance) -> int:
     ouvrir_la_seance()  # (après le paquet et le décor : rien n'attend pendant qu'Unreal est ouvert)
     bilans: dict[str, dict] = {}
 
-    def tourner(nom: str, d: dict, impose: list[str] | None = None) -> int:
+    def tourner(nom: str, d: dict, impose: list[str] | None = None, sonde: float | None = None) -> int:
+        """`sonde` (degrés) : un COUP D'ŒIL VERS LE PLAFOND depuis la même place (l'appareil levé de cet angle), pour le seul
+        réglage du photographe : son bilan est rangé sous « <nom>-plafond », aucune image n'est gardée."""
         nonlocal importee
         debut = time.time()
-        trajet = a.sortie / f"trajet-{nom}.json"
-        trajet.write_text(json.dumps(trajet_de_la_photo(d, a.eclairage), ensure_ascii=False, indent=1), encoding="utf-8")
-        suffixe = f"-{nom}"
+        trajet = a.sortie / (f"trajet-{nom}.json" if sonde is None else f"trajet-{nom}-plafond.json")
+        le_trajet = trajet_de_la_photo(d, a.eclairage)
+        if sonde is not None:
+            for point in le_trajet["points"]:
+                point[4] = float(sonde)
+        trajet.write_text(json.dumps(le_trajet, ensure_ascii=False, indent=1), encoding="utf-8")
+        suffixe = f"-{nom}" if sonde is None else f"-{nom}-plafond"
         du_decor = []
         if decor is not None:
             # la porte dont l'appareil occupe l'embrasure est OUVERTE (le photographe se tenait sur le seuil) : sinon son
@@ -183,7 +191,9 @@ def _vues(ouvrir_la_seance) -> int:
         rendu = max(dossiers, key=lambda p: p.stat().st_mtime)
         images = sorted(rendu.glob("image-*.png"))
         if not impose and (rendu / "rendu-unreal.json").is_file():
-            bilans[nom] = json.loads((rendu / "rendu-unreal.json").read_text(encoding="utf-8"))
+            bilans[nom if sonde is None else f"{nom}-plafond"] = json.loads((rendu / "rendu-unreal.json").read_text(encoding="utf-8"))
+        if sonde is not None:
+            return 0
         from moteur.images import ecrire_image, lire_image
 
         x, y, w, h = json.loads(trajet.read_text(encoding="utf-8"))["rognage"]
@@ -230,12 +240,21 @@ def _vues(ouvrir_la_seance) -> int:
             continue
         memes = [n for n in reussies if piece_de_la_vue(nom) is not None and piece_de_la_vue(n) == piece_de_la_vue(nom)]
         memes = memes if len(memes) >= 2 else []  # (une seule vue de la pièce, un gros plan par exemple, ne fait pas un réglage)
+        # LE PLAFOND DE SA PIÈCE (30/11/2026) : sans autre vue réglée de la même pièce, le photographe lève l'appareil vers le
+        # plafond, depuis la même place, et se règle dessus. Une salle d'eau SANS FENÊTRE aux murs entièrement carrelés
+        # (app-002) n'a plus aucun mur blanc : avec le réglage du reste du logement, éclairé par le jour, elle sortait NOIRE.
+        plafond = None
+        if not memes and SONDE_PLAFOND and tourner(nom, cameras[nom], sonde=SONDE_PLAFOND) == 0:
+            b = bilans.get(f"{nom}-plafond")
+            if b and not en_echec(b) and b.get("controles"):
+                plafond = b["controles"][-1]
         source = memes or reussies
-        derniers = [bilans[n]["controles"][-1] for n in source]
+        derniers = [plafond] if plafond else [bilans[n]["controles"][-1] for n in source]
         exposition = float(np.median([c["exposition_unreal"] for c in derniers]))
         gain = [float(np.median([c["gain"][k] for c in derniers])) for k in range(3)]
         print(f"{nom} : le photographe n'a pas su régler cette vue (presque pas de mur) : elle prend le réglage "
-              f"{'de sa pièce' if memes else 'du logement'} ({len(source)} vue(s) : exposition {exposition:+.2f})", flush=True)
+              + (f"du PLAFOND de sa pièce (exposition {exposition:+.2f})" if plafond else
+                 f"{'de sa pièce' if memes else 'du logement'} ({len(source)} vue(s) : exposition {exposition:+.2f})"), flush=True)
         if tourner(nom, cameras[nom], [f"--exposition-fixe={exposition:.3f}", "--gain-fixe=" + ",".join(f"{g:.4f}" for g in gain)]):
             return 1
     # la planche : la photo | l'image du film
