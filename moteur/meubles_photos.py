@@ -458,7 +458,27 @@ def dimensions(categorie: str, face: float, position, mesures: list[dict]) -> tu
     return taille_courante(categorie)
 
 
+COULEUR_DITE_FAIT_FOI = 26.0  # écart (moteur.meubles_ressemblants.ecart_de_couleur) au-delà duquel la couleur dite l'emporte
+
+
 def couleur(mesures: list[dict]) -> list[int] | None:
-    """La couleur du meuble : la médiane, canal par canal, de ce que ses vues montrent en son cœur."""
+    """La couleur du meuble : la médiane, canal par canal, de ce que ses vues montrent en son cœur.
+    DEUX CLÉS (30/11/2026) : quand la lecture a DIT sa couleur (« blanc », « bois clair » : champ couleur_dite de chaque vue) et
+    que la mesure la contredit nettement, c'est la couleur dite qui est rendue : le cœur du rectangle montrait autre chose que
+    le meuble (l'îlot blanc d'app-001, vu derrière ses tabourets, sortait brun ; les chaises blanches d'app-004, beiges comme
+    le parquet derrière elles). Quand elles s'accordent, la mesure reste : elle est plus fine qu'un mot."""
     c = [m["couleur"] for m in mesures if m.get("couleur")]
-    return [int(v) for v in np.median(np.array(c), axis=0)] if c else None
+    vue = [int(v) for v in np.median(np.array(c), axis=0)] if c else None
+    voix: dict[str, int] = {}
+    for m in mesures:
+        if m.get("couleur_dite"):
+            voix[m["couleur_dite"]] = voix.get(m["couleur_dite"], 0) + 1
+    if not voix:
+        return vue
+    from moteur.equipements import couleur_dite
+    from moteur.meubles_ressemblants import ecart_de_couleur
+
+    dite = couleur_dite(max(sorted(voix), key=voix.get))
+    if dite is not None and (vue is None or ecart_de_couleur(dite, vue) > COULEUR_DITE_FAIT_FOI):
+        return [int(v) for v in dite]
+    return vue

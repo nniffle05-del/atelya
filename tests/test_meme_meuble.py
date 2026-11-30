@@ -135,3 +135,15 @@ def test_le_plus_sur_est_garde_quand_il_y_en_a_trop():
     devine = {"vues": 2, "confiance": 0.5, "distance_min": 6.0}
     assert rm.surete(net) > rm.surete(devine)
     assert rm.surete({"vues": 2, "confiance": 0.5}) > rm.surete({"vues": 1, "confiance": 0.55})  # sans distance : comme avant
+
+
+def test_la_couleur_dite_l_emporte_quand_la_mesure_la_contredit():
+    """Deux clés pour la couleur d'un meuble : la mesure sur le rectangle, contrôlée par le mot de la lecture (30/11/2026)."""
+    from moteur import meubles_photos as mp
+
+    brun = [{"couleur": [150, 110, 80], "couleur_dite": "blanc"}, {"couleur": [160, 120, 90], "couleur_dite": "blanc"}]
+    assert mp.couleur(brun) == [240, 240, 236]  # un îlot blanc vu derrière ses tabourets : la mesure disait brun
+    assert mp.couleur([{"couleur": [40, 87, 121], "couleur_dite": "bleu"}]) == [40, 87, 121]  # d'accord : la mesure, plus fine, reste
+    assert mp.couleur([{"couleur": [150, 110, 80]}]) == [150, 110, 80]  # rien de dit : la mesure
+    assert mp.couleur([{"couleur_dite": "noire"}]) == [30, 30, 32]  # rien de mesuré : le mot
+    assert mp.couleur([]) is None
