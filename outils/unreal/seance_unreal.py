@@ -111,7 +111,14 @@ def ouvrir() -> dict:
     if ancienne and _vivant(ancienne["pid"]):
         subprocess.run(["taskkill", "/PID", str(ancienne["pid"]), "/T", "/F"], capture_output=True)
         time.sleep(5)
+    # Un Unreal sans écran qui FINIT DE SE FERMER (« -unattended » : une séance qu'on vient de refermer, un rendu lancé à part)
+    # n'est pas l'éditeur de NT : on l'attend. Le 30/11/2026 un tournage a planté ici, la séance d'un gros logement
+    # (3,5 millions de triangles) n'ayant pas fini de quitter quand la suivante s'ouvrait. Deux minutes au plus.
     autres = _editeurs_ouverts()
+    attente = time.time() + 120
+    while autres and all("-unattended" in a for a in autres) and time.time() < attente:
+        time.sleep(3)
+        autres = _editeurs_ouverts()
     if autres:
         sys.exit(f"PLANTÉ : séance d'Unreal non ouverte : l'éditeur Unreal est déjà ouvert sur le studio (le fermer) : {autres[0][:120]}")
     if DOSSIER.exists():
