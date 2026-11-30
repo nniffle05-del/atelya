@@ -179,6 +179,10 @@ PENDANT LE TOURNAGE : rien sur la carte graphique, ni Blender, ni chaîne, ni bo
 - Catalogue : 6 397 vignettes + empreintes (`..\atelya\bibliotheque\meubles-abo\vignettes\empreintes-vitb14.npz`, couleurs
   étalonnées sous la clé « couleurs_etalonnees »). Planches des choix : `..\atelya\b2\semaine\point6\<logement>\choix.jpg`.
 - **À LA FIN DU TOURNAGE, dans l'ordre** :
+  0. Rejouer le banc court (`pcerification\mesurer_place_taille.py ..telya2\semaine\point1anc-2
+     ..telya2\semaine\point7oucle-couleur-dite`) : la règle « couleur dite contre couleur mesurée » de la pose
+     (`meubles_photos.couleur`, enregistrée à 19 h 30 SANS avoir été rejouée) ne doit déplacer aucun meuble ; lister les
+     couleurs qui changent et les regarder.
   1. `planches_etat_des_lieux.py app-001 app-002 app-004 app-005 --dossier ..\atelya\b2\semaine\jour2 --avant
      ..\atelya\b2\semaine\jour1`, puis REGARDER toutes les planches : (a) sols : le parquet est-il miel et non plus
      jaune-vert ? carrelages clairs ? (b) portes ouvertes : un battant bouche-t-il une vue ? (c) tableaux recopiés :
