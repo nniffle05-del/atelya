@@ -20,7 +20,7 @@
 - Être économe du quota : pas de relecture de gros fichiers, pas de série complète des tests à chaque pas (les tests du
   sujet touché à chaque pas ; la série complète une fois par jour, lancée en fond).
 
-## Où j'en suis (mis à jour le 30/11 à 10 h 15 ; lire l'heure : `date +%H:%M`)
+## Où j'en suis (mis à jour le 30/11 à 16 h 30 ; lire l'heure : `date +%H:%M`)
 
 NT a donné la pleine autonomie le 30/11 vers 9 h 10 (dans le cadre des six accords : `docs/projet/memoire/semaine-autonome-2026-12.md`).
 Réveil CronCreate 3743d682 (à :17) : s'il a disparu (nouvelle session), le recréer avec le même texte.
@@ -84,37 +84,33 @@ nouveaux (ils lisent `banc_ressemblance.CAS`) : la planche « photo | maquette �
   lecture), chaîne seule, tournage, note honnête, compte rendu.
 - Chaque jour : un message court à NT avec deux ou trois planches ; journal ; série complète des tests une fois.
 
-**État à 11 h 25 (30/11)** :
-- Tournage `jour1` EN COURS depuis 11 h 16 (suffixe Unreal `j1`, copie figée `..\atelya-tournage` sur f164843 = murs peints
-  + carrelages, SANS les corniches ; journal `..\atelya\b2\semaine\jour1\tournage.log` ; fin attendue vers 13 h 45).
-  PENDANT LE TOURNAGE : ni chaîne, ni Blender, ni rien sur la carte graphique ; coder est permis (la copie est figée).
-- Corniches par la lecture : codées, testées, enregistrées, PAS encore vues en image (tournage suivant).
-- POINT 6 PRÉPARÉ (rien de branché, rien de jugé) : `outils/bibliotheque/vignettes_meubles.py` (une vignette de trois quarts
-  et une de face de chaque modèle ABO, Blender par lots, reprenable ; À LANCER DE NUIT, détaché, après le tournage :
-  `..\atelya\.venv\Scripts\python.exe outils\bibliotheque\vignettes_meubles.py` ; d'abord un essai `--limite 20` et
-  REGARDER quelques vignettes) ; `moteur/meubles_ressemblants.py` + `outils/habillage/meubles_ressemblants.py <logement-meuble>
-  <fiche> <dossier de lecture> --planche <image>` (écrit le champ `modele` des meubles ; `moteur.construire` le respecte).
-  À faire ensuite : le brancher dans la chaîne après l'étape « meubles » (interrupteur éteint tant qu'il n'est pas jugé),
-  le juger sur les planches et le banc.
-- Série complète des tests lancée en fond à 11 h : résultat à lire (dernière connue : 1 290 réussis + 1 attendu ; depuis :
-  + ~25 tests nouveaux).
-- **Prochaine action** : à la fin du tournage, planches « photo | avant | aujourd'hui » des quatre logements
-  (`planches_etat_des_lieux.py app-001 app-002 app-004 --dossier ..\atelya\b2\semaine\jour1 --avant
-  ..\atelya\b2\etat-des-lieux` ; app-005 : `--avant ..\atelya\b2\semaine\jour0`), les REGARDER (murs peints, carrelages
-  dans le film : couleur juste ? carreaux d'aplomb ? le photographe du film est-il dérangé par les murs de couleur ?), puis
-  message du jour à NT (SendUserFile : deux ou trois planches) ; puis essai des vignettes, puis leur lot de nuit.
-
-**À FAIRE DÈS LA FIN DU TOURNAGE `jour1` (noté à 14 h 30)** : RECUL vu dans le film : la salle d'eau SANS FENÊTRE d'app-002
-(photos 12 et 13) sort NOIRE depuis que tous ses murs sont carrelés (plus de mur blanc pour le photographe du film → réglage du
-logement). Correction écrite (`vues_photos_unreal.SONDE_PLAFOND` : coup d'œil à 60° vers le plafond de la pièce), PAS vérifiée.
-Refilmer ces deux vues avec le code du dépôt principal (éditeur fermé, rien d'autre sur la carte graphique) :
-`..\atelya\.venv\Scripts\python.exe outils\unreal\vues_photos_unreal.py ..\atelya\b2\semaine\jour1\app-002\3d app002j1
-..\atelya\b2\semaine\jour1\app-002\cameras-photos-affinees.json ..\atelya\b2\semaine\point2\vues-sde-002 --photos photo-12 photo-13
---paquet D:/Atelya-Unreal/Paquets/app002j1 --sans-import --logement ..\atelya\b2\semaine\jour1\app-002\logement-meuble.json`,
-puis REGARDER. Si c'est encore trop sombre ou brûlé : marquer aussi les peaux CLAIRES comme surfaces de mesure du photographe.
-Vérifier de même les salles d'eau d'app-004 et d'app-005 (bleu canard partout ; elles ont une fenêtre) quand leurs vues sortent.
-Séance d'Unreal : attente de 2 min ajoutée (plantage de 12 h 45, rattrapé par le gardien ; il ne lui reste AUCUNE relance :
-si le tournage replante, le relancer par `lancer_tournage.ps1 jour1 j1`, il reprend où il en était).
+**État à 16 h 30 (30/11, fin du jour 1)** :
+- Tournage `jour1` FINI (48 vues, quatre logements, niveaux Unreal `app001j1`, `app002j1`, `app004j1`, `app005j1` ; sorties
+  `..\atelya\b2\semaine\jour1\<logement>\`, planches `…\jour1\planches\`, planche envoyée à NT : `jour1-pour-nt.jpg`).
+  Murs peints et carrelages VUS DANS LE FILM sur les quatre logements. La copie figée du tournage n'avait PAS les corniches.
+- Salle d'eau sans fenêtre NOIRE dans les vues : RÉPARÉE ET VÉRIFIÉE (cause : le plafonnier des pièces sans fenêtre n'était
+  allumé que dans le film entier, pas dans les vues depuis la place des photos ; `vues_photos_unreal.pieces_sans_fenetre`).
+  Le coup d'œil au plafond (`SONDE_PLAFOND`) reste en secours du photographe.
+- Séance d'Unreal : elle attend 2 minutes un Unreal qui finit de se fermer (plantage de 12 h 45).
+- EN COURS depuis 16 h 25, DÉTACHÉ : les vignettes du catalogue (`pc/semaine/vignettes_du_catalogue.sh`, journal
+  `..\atelya\b2\semaine\vignettes\vignettes.log` ; ~6 400 modèles, 2,2 s chacun : fin vers 20 h 30 ; puis les empreintes,
+  `vignettes\empreintes-vitb14.npz`). Cadrage vérifié sur deux essais de 12 (canapés, chaises) : meuble entier, au plus près.
+  **Tant qu'il tourne : pas de tournage Unreal, pas de chaîne avec Blender en rendu lourd** (la carte graphique) ; coder,
+  lire, et de petites planches Blender sont permis. Ne PAS modifier `vignettes_du_catalogue.sh` pendant qu'il tourne.
+- **Prochaines actions, dans l'ordre** :
+  1. (pendant les vignettes) JOUR 2 commencé en avance, sur papier et en code : la couleur des parquets (point 3), le
+     garde-fou « relief contre plan » des murs et les cloisons absentes du plan (point 4), les portes ouvertes.
+  2. Quand les vignettes sont finies (ligne « VIGNETTES ET EMPREINTES FAITES ») : essai du choix par ressemblance sur
+     app-004 et app-005 (`outils/habillage/meubles_ressemblants.py <logement-meuble> <fiche> <dossier de lecture> --planche
+     <image>`), REGARDER la planche (le meuble choisi ressemble-t-il ?), puis le brancher dans la chaîne (interrupteur éteint
+     tant qu'il n'est pas jugé).
+  3. Tournage de nuit `jour2` (suffixe `j2`) avec tout ce qui est gardé à ce moment-là (corniches comprises) :
+     `powershell -NoProfile -ExecutionPolicy Bypass -File pc\semaine\lancer_tournage.ps1 jour2 j2` ; planches le matin
+     (`planches_etat_des_lieux.py <logements> --dossier ..\atelya\b2\semaine\jour2 --avant ..\atelya\b2\semaine\jour1`).
+  4. Série complète des tests une fois par jour (dernière : 1 306 réussis + 1 attendu, le 30/11 à 11 h 28, avant les
+     corniches et les meubles ressemblants) : la lancer quand rien de lourd ne tourne.
+- Disque D : ~73 Go libres le 30/11 à 16 h (108 la veille : 17 Go de maquettes temporaires de Blender). Donner TOUJOURS la
+  même sortie `..\atelya\b2\semaine\tmp-blender` aux planches Blender ; pas de `du` sur D pendant un calcul (disque dur lent).
 
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
