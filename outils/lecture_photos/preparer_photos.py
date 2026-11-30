@@ -1,6 +1,6 @@
 r"""LA LECTURE DES PHOTOS PAR CLAUDE, sans appeler l'API : préparer ce qu'on lui enverrait (essai du 16/11/2026, accord de NT).
 
-    ..\atelya\.venv\Scripts\python.exe outils\lecture_photos\preparer_photos.py <fiche cameras-photos.json> <dossier de sortie>
+    ..\atelya\.venv\Scripts\python.exe outils\lecture_photos\preparer_photos.py <fiche cameras-photos.json> <dossier de sortie> [photo-06 …]
 
 Pourquoi : les détecteurs d'Atelya encadrent des objets sans les comprendre (« un rangement »). Dans cet essai, Claude ne
 dessine RIEN : Atelya lui montre chaque photo avec ses rectangles NUMÉROTÉS, et Claude dit, numéro par numéro, ce que c'est
@@ -64,17 +64,26 @@ def dessiner(image: Image.Image, liste: list[dict]) -> Image.Image:
     return image
 
 
-def main() -> int:
-    fiche = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-    sortie = Path(sys.argv[2])
+def preparer(fiche: dict, sortie: Path, seulement: set[str] | None = None) -> list[str]:
+    """Écrit <sortie>/<photo>.jpg et .json pour chaque photo placée (ou seulement celles nommées) ; rend leurs noms.
+    Une photo déjà préparée et déjà lue ne doit pas être refaite pour rien : ses numéros sont ceux que la lecture cite."""
     sortie.mkdir(parents=True, exist_ok=True)
     detecteur = Detecteur()
+    faites = []
     for nom in fiche["cameras"]:
+        if seulement is not None and nom not in seulement:
+            continue
         image, liste = objets_numerotes(detecteur, fiche, nom)
         dessiner(image, liste).save(sortie / f"{nom}.jpg", quality=92)
         (sortie / f"{nom}.json").write_text(json.dumps(liste, ensure_ascii=False, indent=1), encoding="utf-8")
         print(f"{nom} : " + ", ".join(f"{o['numero']} {NOMS.get(o['detecteur'], o['detecteur'])}" for o in liste), flush=True)
+        faites.append(nom)
     (sortie / "consigne.txt").write_text(consigne(), encoding="utf-8")
+    return faites
+
+
+def main() -> int:
+    preparer(json.loads(Path(sys.argv[1]).read_text(encoding="utf-8")), Path(sys.argv[2]), set(sys.argv[3:]) or None)
     return 0
 
 

@@ -26,6 +26,10 @@ VITRAGES = {
         {"baie": "O6", "coins": [[961, 239.5], [1030, 229], [1030, 527], [961, 517.5]],
          "traverses": [[330, 335.5, 325.5, 330.5], [423, 429, 425.5, 432]], "garde_corps": [426, 429]},
     ],
+    # LU LE 30/11/2026 (point 1 de la semaine en autonomie) : deux fenêtres vues de loin par le passe-plat, petites et en
+    # partie cachées (un battant de porte, la suspension) : rien à en tirer, « non ».
+    "photo-02": [{"baie": "O4", "vue": "non"}],
+    "photo-06": [{"baie": "O6", "vue": "non"}],
     # photo-04 : la fenêtre est loin et la marque de l'agence (un grand cercle) passe en travers de ses vitres
     "photo-04": [{"baie": "O6", "vue": "non"}],
     "photo-05": [  # la cuisine : fenêtre sur allège, deux battants sans traverse ; une hotte cache le haut du battant de droite

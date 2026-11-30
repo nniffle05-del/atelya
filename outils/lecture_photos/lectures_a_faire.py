@@ -1,0 +1,84 @@
+r"""LES LECTURES À FAIRE (30/11/2026, semaine en autonomie, point 1) : la chaîne dit ELLE-MÊME ce qui attend d'être lu.
+
+    ..\atelya\.venv\Scripts\python.exe outils\lecture_photos\lectures_a_faire.py <logement.json> <fiche des photos placées> <dossier de lecture> [--sans-preparer]
+
+Pourquoi : à l'état des lieux du 29/11/2026, la salle d'eau d'app-002 est sortie VIDE et ses placards absents parce que quatre
+de ses photos n'avaient jamais été lues ; personne ne l'avait vu, car la préparation et l'écriture des lectures étaient des
+commandes à la main, faites une fois sur les seules photos des anciens relevés. Ici, pour CHAQUE photo placée :
+- la lecture des OBJETS (lecture.json, moteur/lecture_photos.py) : la photo est-elle lue ? Sinon ses rectangles numérotés sont
+  préparés dans <dossier>/envoi (outils/lecture_photos/preparer_photos.py) ;
+- la lecture des FENÊTRES (vitrages.json, moteur/vitrages.py) : chaque fenêtre que la photo montre (d'après le plan et la
+  place de l'appareil) est-elle lue ? Sinon ses images agrandies sont préparées dans <dossier>/envoi-vitrages, liste dans
+  a-lire.json.
+Écrit <dossier>/lectures-a-faire.json ({"photos": […], "fenetres": [{"photo", "baie"}, …]}) et le dit. Code de sortie :
+0 = tout est lu ; 4 = des lectures attendent (rien n'est planté : c'est une demande de lecture). Au lancement, c'est ici que
+le service de lecture sera appelé ; aujourd'hui Claude lit dans la conversation (verites/<logement>/lecture_des_photos.py et
+lecture_des_vitrages.py, puis ecrire_lecture.py et ecrire_vitrages.py).
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+RACINE = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(RACINE))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+A_LIRE = 4  # le code de sortie « des lectures attendent »
+
+
+def etat(logement_json: Path, fiche_json: Path, dossier: Path, preparer: bool = True) -> dict:
+    """Ce qui manque aux lectures de ce logement ; prépare (sauf `preparer=False`) ce qu'il faut montrer au lecteur."""
+    fiche = json.loads(fiche_json.read_text(encoding="utf-8"))
+    placees = list(fiche["cameras"])
+    dossier.mkdir(parents=True, exist_ok=True)
+
+    # 1. les objets de chaque photo
+    lecture_f = dossier / "lecture.json"
+    lues = set(json.loads(lecture_f.read_text(encoding="utf-8"))["photos"]) if lecture_f.is_file() else set()
+    photos = [n for n in placees if n not in lues]
+    sans_envoi = {n for n in photos if not (dossier / "envoi" / f"{n}.json").is_file()}
+    if sans_envoi and preparer:
+        import preparer_photos  # le détecteur (carte graphique) n'est chargé que s'il y a quelque chose à préparer
+        preparer_photos.preparer(fiche, dossier / "envoi", sans_envoi)
+
+    # 2. les fenêtres que chaque photo montre
+    import preparer_vitrages
+    logement = json.loads(logement_json.read_text(encoding="utf-8"))
+    montrees = preparer_vitrages.cadres(logement, fiche, fiche_json.parent, voilees=True)
+    vitrages_f = dossier / "vitrages.json"
+    deja = json.loads(vitrages_f.read_text(encoding="utf-8")).get("photos", {}) if vitrages_f.is_file() else {}
+    lues_f = {(p, f["baie"]) for p, fs in deja.items() for f in fs}
+    fenetres = [{"photo": c["photo"], "baie": c["baie"], "trou": c["trou"], **({"voilee": True} if c.get("voilee") else {})}
+                for c in montrees if (c["photo"], c["baie"]) not in lues_f]
+    if fenetres and preparer:
+        preparer_vitrages.preparer(logement_json, fiche_json, dossier / "envoi-vitrages",
+                                   seulement={(f["photo"], f["baie"]) for f in fenetres}, nom_de_la_liste="a-lire.json")
+
+    res = {"photos_placees": len(placees), "photos": photos, "fenetres_montrees": len(montrees), "fenetres": fenetres}
+    (dossier / "lectures-a-faire.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
+    return res
+
+
+def main() -> int:
+    arguments = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if len(arguments) != 3:
+        print(__doc__)
+        return 2
+    res = etat(Path(arguments[0]), Path(arguments[1]), Path(arguments[2]), preparer="--sans-preparer" not in sys.argv)
+    print(f"photos placées : {res['photos_placees']} ; photos à lire : {len(res['photos'])}"
+          + (f" ({', '.join(res['photos'])})" if res["photos"] else ""))
+    print(f"fenêtres montrées par les photos : {res['fenetres_montrees']} ; fenêtres à lire : {len(res['fenetres'])}"
+          + (" (" + ", ".join(f"{f['photo']} {f['baie']}" for f in res["fenetres"]) + ")" if res["fenetres"] else ""))
+    if res["photos"] or res["fenetres"]:
+        print(f"LECTURES ATTENDUES : voir {Path(arguments[2]) / 'lectures-a-faire.json'}")
+        return A_LIRE
+    print("toutes les photos placées et toutes leurs fenêtres sont lues")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

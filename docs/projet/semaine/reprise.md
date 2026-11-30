@@ -23,8 +23,15 @@
 ## Où j'en suis
 
 - **Point en cours : 1. Lire toutes les photos et enchaîner les lectures** (commencé le 30/11 à 8 h 30).
-- Calcul détaché en cours : aucun.
-- Prochaine action : voir ci-dessous.
+- Calcul en cours (30/11, 10 h 30) : `bash pc/semaine/chaine_des_logements.sh point1 meubles` (tâche de fond de la
+  conversation, PAS détachée ; sortie `..\atelya\b2\semaine\point1\chaine-meubles.txt`, logements dans
+  `..\atelya\b2\semaine\point1\<logement>\`). S'il a disparu (réveil sans résultat) : le relancer, il est court (~30 min).
+- Prochaine action : quand il finit, comparer chaque `logement-meuble.json` à celui de l'état des lieux
+  (`..\atelya\b2\etat-des-lieux\<logement>\logement-meuble.json`, outil `pc/verification/comparer_logements.py`) : app-001 et
+  app-004 ne doivent changer que par les fenêtres nouvellement lues ; app-002 doit gagner la salle d'eau et le placard de la
+  chambre 1 ; 0 collision partout. Puis planches Blender (`pc/verification/planches_avant_apres.py`, places : règle 25) des
+  photos 11, 12, 13, 06 d'app-002, avant = état des lieux. Puis tests du sujet, commit, push, journal. Ensuite le film
+  d'app-002 (salle d'eau : nouvelle sorte d'objets = l'aspect peut changer → un tournage, détaché) ; puis le point 2 (murs).
 
 ## Point 1, le détail
 
@@ -34,11 +41,18 @@ Constat de départ (30/11) : photos jamais lues : app-001 photo 09 (montage de g
 (rectangles numérotés) et `preparer_vitrages.py` ; rangées dans `..\atelya\lectures-photos\<logement>\`.
 
 À faire :
-1. [ ] lire les photos manquantes d'app-002 (06, 11, 12, 13) et d'app-001 (09 si elle apporte quelque chose) ;
-2. [ ] enchaîner dans la chaîne : la préparation des lectures (photos puis fenêtres) devient une étape de
-   `de_l_ecran_au_film.py`, qui s'arrête proprement en disant quelles photos attendent leur lecture, et reprend ;
-3. [ ] la lecture des photos PAR DÉFAUT dans la chaîne quand une lecture existe (règle 8 : sans recul) ;
-4. [ ] refaire app-002 par la chaîne, juger (Blender pour les places ; film pour la salle d'eau et la chambre 1).
+1. [x] photos manquantes d'app-002 (06, 11, 12, 13) lues (`verites/app-002/lecture_des_photos.py`) ; app-001 photo 09 : non
+   placée (montage de gros plans), une lecture n'y servirait à rien : laissée ;
+2. [x] étape « lectures » de la chaîne (`outils/lecture_photos/lectures_a_faire.py`, code 4 = des lectures attendent,
+   `--depuis lectures` pour reprendre, `--sans-attendre-les-lectures`) ; les dix fenêtres qu'elle a signalées sont lues
+   (`verites/app-00x/lecture_des_vitrages.py`) ;
+3. [x] lecture des photos PAR DÉFAUT hors des bancs (`--sans-lecture-photos` = l'ancien) ; reste à MESURER le non-recul ;
+4. [ ] refaire les trois logements par la chaîne, juger (Blender pour les places ; film pour la salle d'eau d'app-002).
+
+Appris : pour lire une fenêtre, les notes sont dans `verites/<logement>/lecture_des_vitrages.py` ; traverse = [y gauche
+haut, y gauche bas, y droite haut, y droite bas] ; une lecture minimale valable : `{"baie": "O4", "vue": "non"}` ou
+`{"baie": "O10", "vue": "voilee"}` ; ne PAS redonner `sol` / `plafond` d'une baie déjà mesurée (risque de « doute »).
+Heredocs avec des barres obliques inverses : fragiles → modifier les fichiers avec l'outil Edit, ou un script dans $TEMP.
 
 ## Fait
 

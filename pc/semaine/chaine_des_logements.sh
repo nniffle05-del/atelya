@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# SEMAINE EN AUTONOMIE (30/11/2026) : refaire les logements de travail par LA CHAÎNE D'ATELYA, comme à l'état des lieux du 29/11
+# (pc/verification/etat_des_lieux.sh), dans un dossier de la semaine. La lecture des photos est PAR DÉFAUT dans la chaîne.
+#
+#     bash pc/semaine/chaine_des_logements.sh <nom de l'essai> <jusqu'à quelle étape : meubles | maquette | film> [logements…]
+#     ex. bash pc/semaine/chaine_des_logements.sh point1 meubles            (léger : pas d'Unreal, ~10 min par logement)
+#     tournage (jusqu'au film) : par pc\verification\lancer_detache.ps1, éditeur Unreal fermé, rien de lourd à côté.
+#
+# Sorties : ..\atelya\b2\semaine\<essai>\<logement>\ ; journal de chaque chaîne : <logement>-chaine.log.
+# Un logement dont la chaîne attend des LECTURES (code 4) est signalé et les autres continuent ; tout autre code arrête tout.
+# Les logements nouveaux (app-005, app-006) s'ajoutent à la liste CAS ci-dessous quand leur plan est lu.
+set -u
+cd "$(dirname "$0")/../.."
+export PYTHONIOENCODING=utf-8
+PY=../atelya/.venv/Scripts/python.exe
+ESSAI="${1:?nom de l'essai}"
+JUSQUA="${2:?meubles | maquette | film}"
+shift 2
+CAS="${*:-app-001 app-002 app-004}"
+S=../atelya/b2/semaine/$ESSAI
+D=../atelya/b2/etat-des-lieux/depots
+mkdir -p "$S"
+attendent=""
+for cas in $CAS; do
+  case "$cas" in
+    app-001) lecture=../atelya/lectures-claude/app-001; photos=$D/app-001 ;;
+    app-002) lecture=../atelya/b2/app-002/ecran-enchaine; photos=$D/app-002 ;;
+    app-004) lecture=../atelya/lectures-claude/v2/app-004; photos=../atelya/photos-clients/app-004/photos ;;
+    *) echo "PLANTÉ : logement inconnu : $cas"; exit 1 ;;
+  esac
+  debut=$(date +%s)
+  echo "=== $cas : la chaîne d'Atelya jusqu'à « $JUSQUA » ($(date +%H:%M))"
+  $PY outils/atelya/de_l_ecran_au_film.py "$lecture" "$photos" --sans-verification --sortie "$S/$cas" --jusqu-a "$JUSQUA" \
+      > "$S/$cas-chaine.log" 2>&1
+  code=$?
+  grep -E "^=== .* fait en|CHAÎNE TERMINÉE|photos sûres|contrôle :|LECTURES ATTENDUES|à lire|PLANTÉ" "$S/$cas-chaine.log"
+  if [ $code -eq 4 ]; then attendent="$attendent $cas"; echo "$cas : des lectures attendent (rien n'est planté)"; continue; fi
+  if [ $code -ne 0 ]; then tail -5 "$S/$cas-chaine.log"; echo "PLANTÉ : chaîne de $cas (code $code) : voir $S/$cas-chaine.log"; exit 1; fi
+  echo "chaîne de $cas faite en $(( $(date +%s) - debut )) s"
+done
+[ -n "$attendent" ] && echo "LECTURES ATTENDUES pour :$attendent"
+echo "fini ($(date +%H:%M))"
+echo "code=0"

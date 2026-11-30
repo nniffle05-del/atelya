@@ -33,6 +33,12 @@ NOTES = {
                            "17 autre cadres photo posés sur le buffet",
                  "sol": "lames",
                  "manquants": "applique 738,285,772,310 ; fenetre 448,272,632,462 ; bureau 1065,430,1206,690 blanc ; porte 1018,235,1068,492"},
+    # LUE LE 30/11/2026 (semaine en autonomie, point 1 : les photos jamais lues), comme les autres : sans ouvrir le relevé à la main
+    "photo-06": {"objets": "1 canape gris anthracite, deux places ; 2 meuble_tv blanc ; 3 porte_fenetre baie coulissante ; "
+                           "4 bibliotheque pin, étroite, enceintes posées dessus ; 5 bibliotheque pin, étroite ; 6 television ; "
+                           "7 suspension plafonnier à vasque, sur rosace ; 8 autre boîte blanche ; 9 miroir cadre bois, étroit",
+                 "sol": "lames",
+                 "manquants": "canape 0,480,500,800 blanc cassé ; applique 345,245,382,295 ; applique 580,285,612,320"},
     "photo-07": {"objets": "1 canape gris anthracite ; 2 meuble_tv blanc ; 3 canape blanc cassé ; 4 television ; 5 bibliotheque pin ; "
                            "6 rangement buffet, bois clair ; 7 chaise brun ; 8 bureau blanc, vu de bout ; 9 autre boîte blanche ; "
                            "10 autre tabouret pliant en bois",
@@ -61,6 +67,18 @@ NOTES = {
                            "4 meuble_tv blanc, bas ; 5 bibliotheque colonne blanche, étroite ; 6 suspension globe blanc ; 7 television",
                  "sol": "lames",
                  "manquants": "porte_fenetre 270,235,545,520 ; radiateur 565,405,612,445 ; caisson 540,425,872,700 panneau blanc à mi-hauteur"},
+    # LUES LE 30/11/2026 (point 1 de la semaine en autonomie). photo-11 : la chambre 1 vue depuis la fenêtre ; le mur du fond à
+    # droite est un PLACARD BÂTI toute hauteur (portes blanches moulurées, deux rangs), absent du plan.
+    "photo-11": {"objets": "1 lit blanc, tête de lit haute en panneau blanc ; 2 placard bâti toute hauteur, portes blanches moulurées {g=coin d=cadre} ; "
+                           "3 meuble_tv blanc, bas, à tiroirs ; 4 = 2 ; 5 television ; 6 radiateur ; 7 suspension globe blanc ; 8 = 2",
+                 "sol": "lames"},
+    # photo-12 et photo-13 : la salle d'eau ; murs carrelés de grands carreaux beiges jusqu'au plafond, sol de même
+    "photo-12": {"objets": "1 douche à l'italienne, paroi vitrée ; 2 lavabo meuble vasque suspendu, blanc, deux tiroirs ; "
+                           "3 miroir armoire de toilette à trois miroirs ; 4 = 1 ; 5 banc bois, à lattes ; 6 faux ; 7 applique réglette lumineuse",
+                 "sol": "carreaux", "manquants": "porte 1028,0,1206,800 blanche, ouverte"},
+    "photo-13": {"objets": "1 douche à l'italienne, paroi vitrée ; 2 lavabo meuble vasque suspendu, blanc, deux tiroirs ; "
+                           "3 miroir armoire de toilette à trois miroirs ; 4 banc bois, à lattes ; 5 = 2 ; 6 applique réglette lumineuse",
+                 "sol": "carreaux", "manquants": "porte 905,0,1206,800 blanche, ouverte"},
     "photo-14": {"objets": "1 lit double, blanc ; 2 porte_fenetre ; 3 autre boîte de rangement en tissu ; 4 suspension globe blanc ; "
                            "5 autre clavier sur pied ; 6 chaise noire ; 7 faux ; 8 radiateur",
                  "sol": "lames"},

@@ -37,6 +37,14 @@ VITRAGES = {
         {"baie": "O9", "vue": "non"},  # le chant d'un vantail ouvert
     ],
     # photo-07 : là où le plan met ces fenêtres, la photo montre un mur et un coin d'écran
+    # LU LE 30/11/2026 (semaine en autonomie, point 1). photo-06 : la baie coulissante du séjour vue du salon, deux grands
+    # vantaux, dehors net (immeubles d'en face, balcon vitré). Le meuble blanc cache le bas du vantail de droite. Sa hauteur
+    # est déjà mesurée par d'autres photos : ni sol ni plafond redits ici.
+    "photo-06": [
+        {"baie": "O14", "coins": [[812, 290], [926, 272], [926, 506], [812, 497]],
+         "cadre": [[803, 281], [1116, 241], [1116, 528], [803, 500]]},
+        {"baie": "O14", "coins": [[946, 268], [1110, 246], [1110, 524], [946, 508]], "caches": [[1035, 490, 1120, 540]]},
+    ],
     "photo-07": [{"baie": "O8", "vue": "non"}, {"baie": "O10", "vue": "non"}],
     "photo-08": [  # la fenêtre de la cuisine, deux vantaux ; le robinet devant le vantail de gauche, une plante au bord du droit
         {"baie": "O1", "coins": [[226, 246.5], [345.5, 261], [345.5, 413.5], [226, 416.5]], "caches": [[316, 385, 356, 420]],

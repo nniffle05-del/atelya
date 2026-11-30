@@ -126,11 +126,16 @@ def contraste(image: np.ndarray) -> np.ndarray:
     return cv2.cvtColor(lab, cv2.COLOR_LAB2BGR)
 
 
-def preparer(logement_json: Path, cameras_json: Path, sortie: Path) -> list[dict]:
+def preparer(logement_json: Path, cameras_json: Path, sortie: Path, seulement: set[tuple[str, str]] | None = None,
+             nom_de_la_liste: str = "liste.json") -> list[dict]:
+    """`seulement` : les seules (photo, baie) à préparer (outils/lecture_photos/lectures_a_faire.py : celles qui n'ont pas
+    encore été lues) ; la liste s'écrit alors sous `nom_de_la_liste`, sans toucher à liste.json."""
     logement = json.loads(logement_json.read_text(encoding="utf-8"))
     fiche = json.loads(cameras_json.read_text(encoding="utf-8"))
     sortie.mkdir(parents=True, exist_ok=True)
     liste = cadres(logement, fiche, cameras_json.parent, voilees=True)
+    if seulement is not None:
+        liste = [c for c in liste if (c["photo"], c["baie"]) in seulement]
     for c in liste:
         image = lire_image(c["chemin"])
         c["image"] = f"{c['photo']}-{vue_dehors.nom_de_fichier(c['baie'])}.jpg"
@@ -142,7 +147,7 @@ def preparer(logement_json: Path, cameras_json: Path, sortie: Path) -> list[dict
                 ecrire_image(sortie / c["image"].replace(".jpg", f"-{nom}.jpg"), agrandir(net, bande))
         print(f"{c['photo']} {c['baie']} : trou {c['trou']} px, cadre {c['cadre']} → {c['image']}"
               + (" (derrière un voilage)" if c.get("voilee") else ""), flush=True)
-    (sortie / "liste.json").write_text(json.dumps({"format": vitrages.FORMAT, "consigne": vitrages.consigne(),
+    (sortie / nom_de_la_liste).write_text(json.dumps({"format": vitrages.FORMAT, "consigne": vitrages.consigne(),
                                                     "a_lire": [{k: v for k, v in c.items() if k != "chemin"} for c in liste]},
                                                    ensure_ascii=False, indent=1), encoding="utf-8")
     return liste

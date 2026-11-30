@@ -2,7 +2,7 @@ r"""LA SUITE DE LA CHAÎNE, EN UNE COMMANDE : de l'écran de vérification termi
 
     ..\atelya\.venv\Scripts\python.exe outils\atelya\de_l_ecran_au_film.py <dossier de lecture> <dossier des photos>
         [--sortie ..\atelya\b2\<logement>\chaine] [--eclairage jour_voile] [--depuis enveloppe|baies|sols|meubles|maquette|paquet|import|film]
-        [--jusqu-a …] [--sans-vue] [--sans-verification]
+        [--jusqu-a …] [--sans-vue] [--sans-verification] [--sans-lecture-photos] [--sans-attendre-les-lectures]
 
 Pourquoi : jusqu'ici chaque brique se lançait à la main, avec des copies de fichiers entre elles (carte du 16/11/2026 dans
 docs/projet/memoire/produit-livre-client.md, « LA SUITE DE LA CHAÎNE »). Ici chaque JOINTURE est écrite une fois pour toutes :
@@ -10,6 +10,9 @@ docs/projet/memoire/produit-livre-client.md, « LA SUITE DE LA CHAÎNE »). Ici 
     écran terminé (logement-verifie.json + questions-photos\cameras-photos-seul.json, voir fin-verification.json)
       0. enveloppe moteur
 accorder_murs.fermer_les_fentes      → logement-depart.json (fentes entre bouts de murs refermées)
+         lectures  outils/lecture_photos/lectures_a_faire.py           → chaque photo placée et chaque fenêtre qu'elle montre
+                   ont-elles été LUES ? Sinon la chaîne prépare ce qu'il faut montrer au lecteur, dit ce qui attend
+                   (lectures-a-faire.json) et S'ARRÊTE (code 4, « LECTURES ATTENDUES ») ; --depuis lectures la reprend.
          baies     moteur/ouvertures_photos                             → les baies qui descendent jusqu'au sol, lues sur les photos
                    (avec --lecture-photos : largeur des baies, leur bas et leur haut mesurés sur les photos — moteur/hauteur_baies —,
                    dessin des fenêtres, ferronnerie)
@@ -29,6 +32,12 @@ Sans orientation connue (pas de nord), le film est tourné en « Jour voilé » 
 par les fenêtres est tirée des photos rangées à l'écran (--sans-vue pour s'en passer). L'ordinateur est tenu éveillé pendant
 toute la chaîne. Une étape qui échoue arrête tout avec une ligne « PLANTÉ … » et un code ≠ 0 ; --depuis reprend à une étape.
 Chaque étape écrit son journal dans <sortie>\journaux\ et sa durée dans <sortie>\chaine.json.
+
+LA LECTURE DES PHOTOS EST PAR DÉFAUT depuis le 30/11/2026 (semaine en autonomie, accords de NT ; aucun recul mesuré contre le
+service depuis l'étape 4 des sols, et rideaux, équipements, fenêtres, cuisines rangées, taille des meubles n'existent qu'avec
+elle) : le dossier ..\atelya\lectures-photos\<logement> est pris tout seul (--lecture-photos pour un autre dossier,
+--sans-lecture-photos pour l'ancien comportement). Les bancs (--logement + --fiche) ne changent pas : la lecture n'y entre que
+par --lecture-photos. --sans-attendre-les-lectures : continuer avec ce qui est déjà lu (sans rien de lu : sans la lecture).
 """
 from __future__ import annotations
 
@@ -47,7 +56,9 @@ RACINE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(RACINE))
 sys.path.insert(0, str(RACINE / "outils" / "unreal"))
 
-ETAPES = ("enveloppe", "baies", "sols", "meubles", "maquette", "paquet", "import", "film")
+ETAPES = ("enveloppe", "lectures", "baies", "sols", "meubles", "maquette", "paquet", "import", "film")
+LECTURES_PHOTOS = RACINE.parent / "atelya" / "lectures-photos"
+A_LIRE = 4  # code de sortie : des lectures attendent (outils/lecture_photos/lectures_a_faire.py) ; rien n'est planté
 MODELE_SOLS = RACINE / "moteur" / "modeles" / "sols-vits14-v2.pt"
 FICHE_PHOTOS = Path("questions-photos") / "cameras-photos-seul.json"
 
@@ -68,8 +79,9 @@ def nom_sans_accent(projet: str) -> str:
     return nom
 
 
-def lancer(etape: str, commande: list, journaux: Path, env: dict | None = None) -> float:
-    """Une étape = une commande ; sa sortie va à l'écran et dans journaux\\<étape>.txt ; code ≠ 0 → on arrête tout."""
+def lancer(etape: str, commande: list, journaux: Path, env: dict | None = None, admis: tuple = (0,)) -> float:
+    """Une étape = une commande ; sa sortie va à l'écran et dans journaux\\<étape>.txt ; code ≠ 0 → on arrête tout
+    (sauf un code `admis` : il est rangé dans `lancer.code`, à celui qui appelle d'en décider)."""
     journaux.mkdir(parents=True, exist_ok=True)
     debut = time.time()
     dire(f"\n=== {etape} : {' '.join(str(c) for c in commande[1:4])} …")
@@ -83,7 +95,8 @@ def lancer(etape: str, commande: list, journaux: Path, env: dict | None = None) 
             dire("   " + ligne.rstrip()[:300])
         code = p.wait()
     duree = time.time() - debut
-    if code != 0:
+    lancer.code = code
+    if code not in admis:
         dire(f"PLANTÉ à l'étape « {etape} » (code {code}) : voir {journaux / (etape + '.txt')}")
         sys.exit(code or 1)
     dire(f"=== {etape} : fait en {duree:.0f} s")
@@ -107,6 +120,9 @@ def main() -> int:
                     help="essai : le dossier d'une lecture des photos (lecture.json et dossier envoi, outils/lecture_photos) ; les baies, "
                          "les sols, les meubles et les équipements (cheminée, radiateurs, cuisine, salle de bains, rideaux, passe-plat : "
                          "moteur/equipements.py) suivent ce que la lecture dit")
+    ap.add_argument("--sans-lecture-photos", action="store_true", help="l'ancien comportement : sans la lecture des photos")
+    ap.add_argument("--sans-attendre-les-lectures", action="store_true",
+                    help="ne pas s'arrêter quand des photos ou des fenêtres attendent leur lecture : continuer avec ce qui est lu")
     ap.add_argument("--sortes-du-detecteur", action="store_true",
                     help="essai, avec --lecture-photos : les mêmes rectangles, mais avec la sorte du détecteur (la référence)")
     a = ap.parse_args()
@@ -129,6 +145,9 @@ def main() -> int:
         logement_de_depart = json.loads(verifie.read_text(encoding="utf-8"))
     projet = logement_de_depart.get("projet_id") or a.lecture.name
     nom = nom_sans_accent(projet)
+    # LA LECTURE DES PHOTOS PAR DÉFAUT (30/11/2026) : le dossier de lecture du logement, pris tout seul hors des bancs
+    if a.lecture_photos is None and a.logement is None and not a.sans_lecture_photos:
+        a.lecture_photos = LECTURES_PHOTOS / projet
     sortie = a.sortie or RACINE.parent / "atelya" / "b2" / projet / "chaine"
     sortie.mkdir(parents=True, exist_ok=True)
     journaux = sortie / "journaux"
@@ -168,6 +187,24 @@ def main() -> int:
         fiche = sortie / "cameras-photos-seul.json"
         if "enveloppe" in faire or not fiche.is_file():  # pas d'écran : Atelya range les photos seul, sur le logement lu
             note("photos", lancer("photos", [py, "outils/habillage/caler_photos_seul.py", depart, a.photos, fiche], journaux))
+    if a.lecture_photos is not None and a.logement is None and not a.sortes_du_detecteur:
+        # LES LECTURES (30/11/2026) : chaque photo placée et chaque fenêtre qu'elle montre ont-elles été lues ? La chaîne le
+        # vérifie elle-même, prépare ce qui manque et s'arrête en le disant (à l'état des lieux du 29/11, quatre photos
+        # jamais lues avaient laissé une salle d'eau vide sans que personne le voie).
+        if "lectures" in faire:
+            note("lectures", lancer("lectures", [py, "outils/lecture_photos/lectures_a_faire.py", depart, fiche, a.lecture_photos],
+                                    journaux, admis=(0, A_LIRE)))
+            attendues = json.loads((a.lecture_photos / "lectures-a-faire.json").read_text(encoding="utf-8"))
+            bilan["lectures"] = {"dossier": str(a.lecture_photos), "photos_a_lire": attendues["photos"],
+                                 "fenetres_a_lire": [f"{f['photo']} {f['baie']}" for f in attendues["fenetres"]]}
+            note("lectures", bilan["durees_s"]["lectures"])
+            if lancer.code == A_LIRE and not a.sans_attendre_les_lectures:
+                dire(f"LECTURES ATTENDUES : {len(attendues['photos'])} photo(s), {len(attendues['fenetres'])} fenêtre(s) ; "
+                     f"voir {a.lecture_photos / 'lectures-a-faire.json'} ; puis reprendre avec --depuis lectures")
+                return A_LIRE
+        if not (a.lecture_photos / "lecture.json").is_file():
+            dire("   aucune photo lue pour ce logement : la chaîne continue SANS la lecture des photos")
+            a.lecture_photos = None
     if "baies" in faire:
         # jointure : ce que le plan ne dit pas et que les photos montrent (une baie qui descend jusqu'au sol)
         from moteur import ouvertures_photos
