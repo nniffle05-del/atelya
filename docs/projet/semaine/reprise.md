@@ -157,6 +157,19 @@ nouveaux (ils lisent `banc_ressemblance.CAS`) : la planche « photo | maquette �
   plantée à 16 h 44, mémoire tombée à 3,6 Go) ; les boucles courtes (`mesurer_place_taille.py`) et une construction sans
   images passent.
 
+**Pistes notées le 30/11 au soir (pas commencées)** :
+- app-001, appareils mal placés (photo 01 : la caméra du film est 1 à 2 m trop en avant) : la cloison bleue, absente du plan,
+  est un grand « mur » que le calage et l'affinage essaient de poser sur les murs du plan. Maintenant que la lecture la
+  nomme (rectangles « caisson »), l'écarter des lignes de mur dans l'étape « appareils » (comme les voilages et les meubles
+  hauts écartés par le détecteur), puis rejuger (corrigé à la main d'app-001, repères, meubles).
+- Miroirs et télévisions : hauteur un tiers trop petite (lue au cœur du rectangle) ; il faut un petit relevé (hauteur vraie
+  de 5 ou 6 miroirs et télévisions d'app-001 / app-002) pour juger une correction.
+- Moulures murales et rosaces de plafond (app-001, app-004 ?) : à dire par la lecture, à construire (détails demandés par NT).
+- Niche à portes vitrées d'app-004 (sortie en étagères ouvertes), radiateur plat (sorti à ailettes).
+- Tapis : plats eux aussi, on peut les recopier de la photo mise à plat (attention aux meubles posés dessus).
+- Ne JAMAIS enchaîner « tests | tail && git commit » : le code de sortie est celui de tail (un commit est parti avec un
+  test rouge à 17 h 27, corrigé au suivant).
+
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
 `outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..\atelya\b2\semaine\`.
