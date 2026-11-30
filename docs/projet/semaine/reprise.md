@@ -69,6 +69,26 @@ nouveaux (ils lisent `banc_ressemblance.CAS`) : la planche « photo | maquette �
   salle d'eau filmée de l'intérieur d'un mur (appareil mal placé dans une petite pièce) ; vue de l'entrée fausse ; meubles pas
   « les mêmes ».
 
+**LE PLAN DE LA SEMAINE (décidé le 30/11 à 11 h 20, pilote ; l'ordre convenu avec NT reste la base, adapté au résultat)** :
+- Jour 1 (lundi 30/11) : points 1 et 2 (murs peints, carrelage sur mesure, corniches) ; tournage `jour1` des quatre logements.
+- Jour 2 : point 3 (couleur des sols, carrelages à motif), point 4 (cloisons bâties absentes du plan, portes ouvertes), garde-fou
+  « relief contre plan » des murs ; faire tourner LA NUIT les lots longs sur la carte graphique.
+- Jours 3 et 4 : point 6, LES MEUBLES « les mêmes » (le défaut n° 1 de l'état des lieux : ~32 vues sur 39) : (a) catalogue par
+  ressemblance (7 641 meubles ABO : une vignette rendue de chacun, œil DINOv2 déjà sur le PC, le plus ressemblant de sa sorte à
+  la taille mesurée) ; (b) fabrication d'après la photo pour les meubles bien vus (TRELLIS.2 déjà installé,
+  `D:\Atelya-Essais\comfyui`, ~15 min par meuble, marqué « essai », interrupteur) ; juges : planches et banc officiel.
+- Jour 5 : point 5 (cuisines, salles d'eau : appareil mal placé dans les petites pièces), point 7 (tapis, cadres, plantes) ;
+  app-006 (un niveau d'une maison, et le DIRE).
+- Jours 6 et 7 : consolidation, série complète, état des lieux final des logements de travail (planches avant / après pour
+  NT), puis L'EXAMEN : ouvrir app-007, 008, 009 (lire plan, pièces des photos, photos, fenêtres : compter une demi-journée de
+  lecture), chaîne seule, tournage, note honnête, compte rendu.
+- Chaque jour : un message court à NT avec deux ou trois planches ; journal ; série complète des tests une fois.
+
+**État à 11 h 20** : tournage `jour1` EN COURS depuis 11 h 16 (suffixe Unreal `j1`, copie figée `..\atelya-tournage` sur
+f164843 = murs peints + carrelages, SANS les corniches ; journal `..\atelya\b2\semaine\jour1\tournage.log` ; fin vers
+13 h 45). Corniches par la lecture : codées, testées, enregistrées, PAS encore vues en image (elles entreront au tournage
+suivant). Série complète des tests lancée en fond à 11 h : résultat à lire (dernière connue : 1 290 réussis + 1 attendu).
+
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
 `outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..telya2\semaine\`.
