@@ -26,6 +26,7 @@ l'écran : statut autre que « estime » ou source sans « repérage ») ne sont
 from __future__ import annotations
 
 import math
+import os
 
 import numpy as np
 
@@ -70,6 +71,9 @@ def _dans_le_meuble(P: np.ndarray, m: dict) -> np.ndarray:
     a = math.radians(float(m.get("face", 0.0)))
     d = P - np.asarray(m["position"], float)
     return (np.abs(d @ np.array([-math.sin(a), math.cos(a)])) <= l / 2) & (np.abs(d @ np.array([math.cos(a), math.sin(a)])) <= p / 2)
+
+
+VUS_ENSEMBLE = os.environ.get("ATELYA_VUS_ENSEMBLE", "1") != "0"  # deux meubles vus ensemble sur une photo restent deux (0 = comme avant)
 
 
 def recouvrement(a: dict, b: dict) -> float:
@@ -252,7 +256,7 @@ def ranger(meubles: list[dict], logement: dict, journal=None) -> tuple[list[dict
             # Deux meubles qu'une MÊME photo montre tous les deux (clé privée « _photos », moteur/photos_lues.py) sont deux
             # vrais meubles, même s'ils sont posés l'un sur l'autre : on les dégage au lieu d'en retirer un (30/11/2026 :
             # les deux canapés du séjour d'app-002, vus ensemble sur une photo, étaient réduits à un seul).
-            ensemble = bool(set(m.get("_photos") or ()) & set(autre.get("_photos") or ()))
+            ensemble = VUS_ENSEMBLE and bool(set(m.get("_photos") or ()) & set(autre.get("_photos") or ()))
             if autre["categorie"] == m["categorie"] and (g[1] > MEME_OBJET or not petits) and not ensemble:  # règle 3
                 note(m, "retiré", f"le même meuble que {autre['id']}, vu deux fois")
                 continue

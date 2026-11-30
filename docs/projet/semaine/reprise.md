@@ -51,6 +51,13 @@ accords : `docs/projet/memoire/semaine-autonome-2026-12.md`). Réveil CronCreate
   (`verites/app-005/lecture_des_photos.py`) et ses fenêtres, l'ajouter à `pc/semaine/chaine_des_logements.sh`. Le nord est à
   gauche du plan (façade du balcon au sud) : soleil réel possible. app-006 (« B », 20 images dans
   `..telya\photos-clientspp-006\depot\`) : RIEN de fait (trouver le plan, ranger, lire).
+  **app-006 VU le 30/11 (planche `..\atelya\b2\semaine\depots\app-006-mosaique.jpg`) : c'est une MAISON SUR QUATRE NIVEAUX**
+  (sous-sol, rez-de-chaussée, 1er, 2e étage) dessinés côte à côte sur UNE image de 1 206 × 616 px (IMG_2660 : chaque niveau
+  ~250 px de large, donc peu précis), 19 photos dont 4 de jardin / terrasse. La chaîne ne construit qu'UN niveau. DÉCISION
+  (pilote) : app-006 n'entre PAS tout de suite dans les logements de travail ; les logements de travail sont app-001, 002,
+  004, 005. Vers le milieu de la semaine, s'en servir pour le chemin « un niveau = un logement » (lire le rez-de-chaussée,
+  qui a le plus de photos : salle à manger, séjour, cuisine ; `niveau_lu` / `autres_niveaux` du format) : un des trois
+  logements d'examen peut être une maison, il faut que la chaîne sache au moins en faire un niveau proprement et le DIRE.
   app-007, 008, 009 : FERMÉS (`depot-de-nt.zip`), ne pas ouvrir avant le dernier jour.
 - Intérêt d'app-005 pour le point 2 (les murs) : mur vert dans la chambre, murs bleu canard et carrelage dans la salle d'eau,
   cheminée, crédence, corniches.

@@ -19,6 +19,7 @@ avec ses mesures), la fusion entre photos, puis la sorte, la taille et la couleu
 from __future__ import annotations
 
 import math
+import os
 
 import numpy as np
 
@@ -174,7 +175,10 @@ INCERTITUDE_PRES_M = 0.3  # la place de l'appareil lui-même
 APPROCHE = 1.5  # un rectangle approché (dessiné par la lecture, pas par le détecteur) compte comme vu 1,5 fois plus loin
 LOIN_COUPE_M = 4.0  # rang d'une vue coupée par le bas de la photo dans l'ordre des vues (comme une vue à 4 m)
 PETIT_M = 0.45  # la limite d'un petit meuble vu de près ; un GRAND meuble garde la sienne (ses vues s'étalent sur sa longueur)
-PLACE_SANS_VUES_COUPEES = True  # la place d'un meuble ne suit pas ses vues coupées par le bas de la photo, s'il en a d'entières
+# ESSAYÉ ET ÉCARTÉ le 30/11/2026 (éteint ; ATELYA_PLACE_SANS_VUES_COUPEES=1 pour le rejouer) : « la place d'un meuble ne suit pas ses vues
+# coupées par le bas de la photo, s'il en a d'entières ». Banc officiel : retrouvés 62 → 60 sur 74 (app-002 25 → 23), app-004 perd
+# un chevet et sa lampe : une vue coupée mais PROCHE place souvent mieux un lit ou un buffet qu'une vue entière lointaine.
+PLACE_SANS_VUES_COUPEES = os.environ.get("ATELYA_PLACE_SANS_VUES_COUPEES", "0") == "1"
 COUPE_M = 1.0  # un meuble coupé par le bas de la photo : son pied est hors du cadre, sa place peut être fausse d'un mètre de plus
 
 
@@ -280,7 +284,7 @@ def _resume(paquet: list[dict]) -> dict:
     return r
 
 
-CLARTE_AUTRE_MEUBLE = 70.0  # sur 255 : au-delà de cet écart de clarté, deux vues ne montrent pas le même meuble (0 = règle éteinte)
+CLARTE_AUTRE_MEUBLE = float(os.environ.get("ATELYA_CLARTE_AUTRE_MEUBLE", "70"))  # sur 255 : au-delà de cet écart de clarté, deux vues ne montrent pas le même meuble (0 = règle éteinte)
 
 
 def clarte(v: dict) -> float | None:
