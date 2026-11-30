@@ -26,7 +26,7 @@ NT a donné la pleine autonomie le 30/11 vers 9 h 10 (dans le cadre des six acco
 Réveil CronCreate 3743d682 (à :17) : s'il a disparu (nouvelle session), le recréer avec le même texte.
 
 **Logements de travail : app-001, app-002, app-004, app-005.** app-006 = maison sur quatre niveaux (plus tard, voir plus bas).
-app-007, 008, 009 : FERMÉS (`..telya\photos-clientspp-00x\depot-de-nt.zip`), ne pas ouvrir avant le dernier jour.
+app-007, 008, 009 : FERMÉS (`..\atelya\photos-clients\app-00x\depot-de-nt.zip`), ne pas ouvrir avant le dernier jour.
 
 **POINT 1 (lire toutes les photos, enchaîner les lectures) : FAIT** sur les quatre logements (étape « lectures » de la chaîne ;
 lecture des photos par défaut ; deux règles de meubles gardées, une écartée ; banc officiel identique à la veille).
@@ -143,12 +143,12 @@ nouveaux (ils lisent `banc_ressemblance.CAS`) : la planche « photo | maquette �
 - **Tableaux recopiés de la photo** (`photos_lues.IMAGE_RECOPIEE`, `decoupe`, `redresser`, `hauteur_par_la_forme`,
   `image_en_texte` ; champ `image` du meuble = « data:image/jpeg;base64,… » ; `construire.ecrire_les_images` →
   `<3d>/images-meubles/<id>.jpg` ; `blender/poser_meubles.panneau_a_image`). Vérifié jusqu'au paquet (matériaux `Image_<id>`
-  avec leur texture). Interrupteur `photos_lues.RECOPIER_LES_TABLEAUX`. Maquette d'essai : `..telya2\semaine	mp-blender\essai-app-001`.
+  avec leur texture). Interrupteur `photos_lues.RECOPIER_LES_TABLEAUX`. Maquette d'essai : `..\atelya\b2\semaine	mp-blender\essai-app-001`.
 - **Hauteur des objets accrochés** : lue sur le cœur du rectangle (un tiers trop petite). Corrigée pour les TABLEAUX seulement
   (`HAUTEUR_DU_RECTANGLE`). Miroirs, télévisions, meubles hauts : essayé et écarté (rectangles trop larges : télévision carrée,
   une télévision retirée) → il faut un juge (relever la hauteur de quelques miroirs et télévisions sur app-001 / app-002).
 - **Seuil supposé des petites pièces d'eau** (`caler_photos.endroits_du_seuil`, `ATELYA_SEUIL_SUPPOSE=1`, ÉTEINT) : fiches
-  d'essai `..telya2\semaine\point5\<logement>-seuil.json`. À REGARDER dans Blender (app-005 photo-08, app-001 photo-12,
+  d'essai `..\atelya\b2\semaine\point5\<logement>-seuil.json`. À REGARDER dans Blender (app-005 photo-08, app-001 photo-12,
   app-002 photo-13) avec `planches_avant_apres.py … --fiche <fiche seuil> --fiche-avant <fiche du jour1>` puis décider.
 - **Porte du seuil** : s'ouvre dans le dos de l'appareil (`navigation.portes_du_seuil(cap=)`).
 - Série complète des tests (16 h 33) : 1 311 réussis + 1 attendu. Tests ajoutés depuis : volumes bâtis, ressemblants (couleur),
@@ -159,9 +159,9 @@ nouveaux (ils lisent `banc_ressemblance.CAS`) : la planche « photo | maquette �
 
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
-`outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..telya2\semaine\`.
+`outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..\atelya\b2\semaine\`.
 
-**app-006** (planche `..telya2\semaine\depotspp-006-mosaique.jpg`) : MAISON sur quatre niveaux dessinés côte à côte
+**app-006** (planche `..\atelya\b2\semaine\depots\app-006-mosaique.jpg`) : MAISON sur quatre niveaux dessinés côte à côte
 sur une image de 1 206 × 616 px (IMG_2660), 19 photos dont 4 de jardin. Vers le milieu de la semaine : chemin « un niveau =
 un logement » (lire le rez-de-chaussée ; `niveau_lu` / `autres_niveaux`), pour que la chaîne sache faire un niveau d'une
 maison et le DIRE : un des trois logements d'examen peut en être une.
@@ -208,10 +208,10 @@ Heredocs avec des barres obliques inverses : fragiles → modifier les fichiers 
 
 - 30/11 matin : garde-fous (sante.ps1, température au gardien, réveil CronCreate 5b791366 à :17, journal, carnet), branche.
 - DISQUE (30/11, 11 h 25) : D est passé de 108 à 83 Go en une matinée ; 17 Go = les maquettes temporaires des planches Blender
-  (`..telya2\semaine\point2lender-*`, deux maquettes par logement). DÉSORMAIS : donner TOUJOURS la même sortie à
-  `planches_avant_apres.py` (`..telya2\semaine	mp-blender`, chaque passage remplace le précédent) et recopier la
+  (`..\atelya\b2\semaine\point2\blender-*`, deux maquettes par logement). DÉSORMAIS : donner TOUJOURS la même sortie à
+  `planches_avant_apres.py` (`..\atelya\b2\semaine	mp-blender`, chaque passage remplace le précédent) et recopier la
   planche .jpg ailleurs ; ne pas lancer `du` sur D pendant un tournage (disque dur lent). Sous 30 Go : ménage de l'accord 5
-  (d'abord `point1`, `point2lender-*`, puis `D:\Atelya-Unreal\Logements-ranges`).
+  (d'abord `point1`, `point2\blender-*`, puis `D:\Atelya-Unreal\Logements-ranges`).
 - Série complète des tests à 11 h 28 le 30/11 : 1 306 réussis + 1 attendu (avant les tests des corniches et des meubles
   ressemblants : + 3).
 - Leçon : lire l'HEURE du PC (`date +%H:%M`) avant de l'écrire dans le journal : je l'avais estimée, avec deux heures d'erreur.
