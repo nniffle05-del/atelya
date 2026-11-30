@@ -305,3 +305,47 @@ def appliquer(logement: dict, mesures: list[dict], journal=lambda *_: None) -> t
         journal(f"  mur de {tete['piece']} (côté {tete['cote']}, {math.dist(r['de'], r['a']):.2f} m) : {tete['sorte']} {couleur} "
                 f"(« {tete['dit']} », {len(photos)} photo(s))")
     return logement, changements, doutes
+
+
+# ---------------------------------------------------------------- corniches et plinthes : ce que la lecture dit, pièce par pièce
+ORDRE_CORNICHES = ("aucune", "simple", "moulure")
+
+
+def lire_les_finitions(releve: dict, lecture: dict) -> dict:
+    """Ce que les photos disent de la corniche et des plinthes de chaque pièce : {pièce : {"corniche": {choix : [photos]},
+    "plinthes": {choix : [photos]}}}. La pièce est celle où se tient l'appareil de la photo (fiche des photos placées)."""
+    votes: dict = {}
+    for nom, d in releve["cameras"].items():
+        fiche = (lecture.get("photos") or {}).get(nom) or {}
+        piece = d.get("piece")
+        if isinstance(piece, (list, tuple)):
+            piece = piece[0] if piece else None
+        if not piece:
+            continue
+        for champ in ("corniche", "plinthes"):
+            if fiche.get(champ):
+                votes.setdefault(piece, {}).setdefault(champ, {}).setdefault(fiche[champ], []).append(nom)
+    return votes
+
+
+def appliquer_les_finitions(logement: dict, votes: dict, journal=lambda *_: None) -> tuple[dict, list[dict]]:
+    """La corniche et les plinthes de chaque pièce d'après ses photos (statut « estime ») : le choix que le plus de photos
+    disent ; à égalité, pour une corniche, le plus ouvragé (une moulure vue de loin passe pour une bande simple, pas
+    l'inverse). Un choix fait par une personne (statut « mesure ») n'est jamais remplacé. Rend (logement, changements)."""
+    logement = copy.deepcopy(logement)
+    changements = []
+    for piece in logement["pieces"]:
+        for champ in ("corniche", "plinthes"):
+            voix = (votes.get(piece["id"]) or {}).get(champ)
+            if not voix or (piece.get(champ) or {}).get("statut") == "mesure":
+                continue
+            rang = ORDRE_CORNICHES.index if champ == "corniche" else (lambda c: 0)
+            choix = max(voix, key=lambda c: (len(voix[c]), rang(c)))
+            photos = sorted(p for liste in voix.values() for p in liste)
+            avant = (piece.get(champ) or {}).get("choix")
+            piece[champ] = {"choix": choix, "statut": "estime", "source": f"photos ({', '.join(sorted(voix[choix]))})",
+                            "confiance": round(len(voix[choix]) / len(photos) * min(0.9, 0.6 + 0.1 * len(voix[choix])), 2)}
+            if avant != choix:
+                changements.append({"piece": piece["id"], "champ": champ, "avant": avant, "choix": choix, "photos": sorted(voix[choix])})
+                journal(f"  {champ} de {piece['id']} : {choix} (dit par {len(voix[choix])} photo(s) sur {len(photos)})")
+    return logement, changements

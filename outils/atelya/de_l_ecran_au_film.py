@@ -305,8 +305,13 @@ def main() -> int:
                                    json.loads((a.lecture_photos / "lecture.json").read_text(encoding="utf-8")), RACINE,
                                    journal=lambda s: dire("   " + s))
         logement, pans, doutes_murs = murs_photos.appliquer(logement, mesures, journal=lambda s: dire("   " + s))
+        # la corniche et les plinthes de chaque pièce, dites par la lecture de ses photos (un vote par pièce)
+        lecture_lue = json.loads((a.lecture_photos / "lecture.json").read_text(encoding="utf-8"))
+        logement, finitions = murs_photos.appliquer_les_finitions(
+            logement, murs_photos.lire_les_finitions(json.loads(fiche.read_text(encoding="utf-8")), lecture_lue), journal=lambda s: dire("   " + s))
         depart.write_text(json.dumps(logement, ensure_ascii=False, indent=1), encoding="utf-8")
-        bilan["murs"] = {"pans": pans, "doutes": [{k: d.get(k) for k in ("photo", "piece", "sorte", "dit", "raison")} for d in doutes_murs]}
+        bilan["murs"] = {"pans": pans, "doutes": [{k: d.get(k) for k in ("photo", "piece", "sorte", "dit", "raison")} for d in doutes_murs],
+                         "finitions": finitions}
         dire(f"   {len(pans)} pan(s) de mur peint(s) d'après les photos, {len(doutes_murs)} dit(s) mais non posé(s)")
         note("murs", time.time() - debut)
     if "sols" in faire:

@@ -21,25 +21,25 @@ NOTES = {
                            "17 tableau ; 18 tableau",
                  "sol": "lames",
                  "manquants": "porte_fenetre 840,100,1150,470 ; porte_fenetre 520,160,700,440 ; porte_fenetre 310,195,440,450 ; "
-                              "cheminee 1030,350,1206,676 marbre noir ; radiateur 455,355,525,440 plat, blanc"},
+                              "cheminee 1030,350,1206,676 marbre noir ; radiateur 455,355,525,440 plat, blanc", "corniche": "simple"},
     "photo-02": {"objets": "1 table_basse noire, laquée, ovale ; 2 faux ; 3 meuble_tv bois clair, bas ; 4 television ; 5 chaise bois clair ; "
                            "6 faux ; 7 autre panier en fil ; 8 tableau ; 9 tableau ; 10 faux",
                  "sol": "lames",
                  "manquants": "porte_fenetre 20,130,190,470 ; porte_fenetre 440,135,620,465 ; porte_fenetre 800,135,945,455 ; "
                               "radiateur 225,375,395,490 plat, blanc ; radiateur 675,375,770,485 plat, blanc ; "
-                              "rideaux 203,105,240,480 blancs ; rideaux 383,105,420,490 blancs ; rideaux 768,105,802,480 blancs"},
+                              "rideaux 203,105,240,480 blancs ; rideaux 383,105,420,490 blancs ; rideaux 768,105,802,480 blancs", "corniche": "simple"},
     "photo-03": {"objets": "1 porte_fenetre ; 2 table_basse noire, laquée, ovale ; 3 porte blanche, moulurée ; 4 canape gris ; 5 = 1 ; "
                            "6 cheminee marbre noir ; 7 miroir trumeau, cadre blanc mouluré ; 8 faux ; 9 faux ; 10 rideaux blancs ; "
                            "11 television ; 12 faux ; 13 meuble_tv bois clair, bas ; 14 tableau",
                  "sol": "lames",
-                 "manquants": "porte_fenetre 410,95,500,440 ; autre 835,395,935,490 sculpture blanche en croix"},
+                 "manquants": "porte_fenetre 410,95,500,440 ; autre 835,395,935,490 sculpture blanche en croix", "corniche": "simple"},
     "photo-04": {"objets": "1 table blanche, rectangulaire, pieds métal ; 2 chaise bois clair ; 3 chaise bois clair ; 4 chaise bois clair ; "
                            "5 canape gris ; 6 faux ; 7 fauteuil blanc, coque pivotante ; 8 rideaux blancs ; 9 table_basse noire, laquée, ovale ; "
                            "10 cheminee marbre noir ; 11 miroir trumeau, cadre blanc mouluré ; 12 porte blanche, moulurée ; "
                            "13 radiateur plat, blanc ; 14 television ; 15 autre sculpture blanche en croix ; 16 meuble_tv bois clair, bas ; "
                            "17 = 4 ; 18 tableau ; 19 = 10 ; 20 faux ; 21 faux",
                  "sol": "lames",
-                 "manquants": "porte_fenetre 45,35,300,520 ; porte_fenetre 520,170,610,440"},
+                 "manquants": "porte_fenetre 45,35,300,520 ; porte_fenetre 520,170,610,440", "corniche": "simple"},
     "photo-05": {"objets": "1 table blanche, rectangulaire, pieds métal ; 2 chaise bois clair ; 3 meuble_cuisine_haut blanc, laqué ; "
                            "4 meuble_cuisine_bas blanc, laqué ; 5 colonne_cuisine blanche, laquée ; 6 chaise bois clair ; "
                            "7 fauteuil blanc, coque pivotante ; 8 canape gris ; 9 = 3 ; 10 four inox, encastré ; 11 meuble_cuisine_bas blanc, sous l'évier ; "
@@ -49,7 +49,7 @@ NOTES = {
                  # la rangée de la cuisine n'est pas dite ici (aucun de ses bouts ne touche un coin sur cette photo : les colonnes
                  # ont leur flanc libre côté séjour, les meubles bas sortent du cadre) : elle est dite par la photo 06
                  "sol": "lames",
-                 "murs": [{"point": [520, 262], "sorte": "peinture", "couleur": "gris-vert"},
+                 "murs": [{"point": [520, 262], "sorte": "peinture", "couleur": "gris-vert", "corniche": "simple"},
                           {"point": [1000, 278], "sorte": "peinture", "couleur": "gris-vert", "etendue": "credence"}],
                  "blanc": [330, 300]},
     "photo-06": {"objets": "1 table blanche, rectangulaire, pieds métal ; 2 colonne_cuisine blanche, laquée ; 3 meuble_cuisine_haut blanc, laqué ; "
@@ -61,18 +61,18 @@ NOTES = {
                  "murs": [{"point": [300, 322], "sorte": "peinture", "couleur": "gris-vert", "etendue": "credence"}],
                  "blanc": [700, 150],
                  # le même mur vu de l'autre bout : les colonnes sortent de la photo à gauche, les meubles bas vont jusqu'au coin
-                 "rangees": "vers16 : cadre colonnex2(2) bas*(18,16,14) coin"},
+                 "rangees": "vers16 : cadre colonnex2(2) bas*(18,16,14) coin", "corniche": "simple"},
     "photo-07": {"objets": "1 fenetre haute, deux battants, garde-corps en fer forgé ; 2 lit double, tête de lit beige capitonnée, linge blanc ; "
                            "3 autre échelle décorative en bois ; 4 radiateur plat, blanc ; 5 table_de_chevet bois foncé ; 6 rideaux blancs ; "
                            "7 rideaux blancs ; 8 tableau ; 9 tableau ; 10 tableau",
                  "sol": "lames",
                  "manquants": "fenetre 505,185,565,370 ; table_de_chevet 590,388,662,412 bois foncé ; lampadaire 1010,355,1105,560 trépied bois",
                  "murs": [{"point": [1075, 250], "sorte": "peinture", "couleur": "vert foncé"}],
-                 "blanc": [940, 320]},
+                 "blanc": [940, 320], "corniche": "moulure"},
     "photo-08": {"objets": "1 lavabo plan vasque blanc sur piètement chromé ; 2 miroir cadre chromé ; 3 douche à l'italienne, paroi vitrée ; "
                            "4 faux ; 5 faux ; 6 autre porte-savon ; 7 = 3 ; 8 faux",
                  "sol": "carreaux", "manquants": "fenetre 495,175,555,430",
-                 "murs": [{"point": [215, 300], "sorte": "peinture", "couleur": "bleu canard", "partout": True},
+                 "murs": [{"point": [215, 300], "sorte": "peinture", "couleur": "bleu canard", "partout": True, "corniche": "aucune"},
                           {"point": [1000, 400], "sorte": "faience", "couleur": "blanche", "etendue": "credence"},
                           {"point": [440, 330], "sorte": "faience", "couleur": "blanche"}],
                  "blanc": [1000, 400]},
@@ -80,5 +80,5 @@ NOTES = {
     "photo-09": {"objets": "1 lavabo plan vasque blanc sur piètement chromé ; 2 table_basse noire, laquée, ovale ; 3 faux ; 4 porte blanche, moulurée ; "
                            "5 canape gris ; 6 = 1 ; 7 rideaux blancs ; 8 radiateur sèche-serviettes, chromé ; 9 autre échelle décorative en bois ; "
                            "10 faux ; 11 tableau ; 12 faux ; 13 faux",
-                 "sol": "lames"},
+                 "sol": "lames", "corniche": "simple"},
 }

@@ -95,3 +95,25 @@ def test_la_lecture_dit_les_murs_et_le_blanc():
     assert defauts_des_murs({"murs": [{"point": [1, 2], "sorte": "moquette"}], "blanc": [1, 2]}) != []  # sorte inconnue
     assert defauts_des_murs({"murs": [{"point": [1, 2], "de": [0, 2]}], "blanc": [1, 2]}) != []  # « de » sans « a »
     assert "murs" not in fiche_depuis_notes("1 lit blanc", "lames")  # rien de dit : rien d'écrit
+
+
+def test_corniche_et_plinthes_votees_par_piece():
+    releve = {"cameras": {"photo-01": {"piece": "sejour_1"}, "photo-02": {"piece": "sejour_1"}, "photo-03": {"piece": "sejour_1"},
+                          "photo-04": {"piece": "chambre_1"}, "photo-05": {"piece": ["chambre_2", "sejour_1"]}, "photo-06": {}}}
+    lecture = {"photos": {"photo-01": {"corniche": "moulure"}, "photo-02": {"corniche": "simple"}, "photo-03": {"corniche": "moulure", "plinthes": "bois"},
+                          "photo-04": {"corniche": "aucune"}, "photo-05": {"corniche": "simple"}, "photo-06": {"corniche": "moulure"}}}
+    votes = mp.lire_les_finitions(releve, lecture)
+    assert votes["sejour_1"]["corniche"] == {"moulure": ["photo-01", "photo-03"], "simple": ["photo-02"]} and "photo-06" not in str(votes)
+    logement = {"pieces": [{"id": "sejour_1"}, {"id": "chambre_1", "corniche": {"choix": "moulure", "statut": "mesure", "source": "verification"}},
+                           {"id": "chambre_2"}, {"id": "cuisine_1"}]}
+    apres, changements = mp.appliquer_les_finitions(logement, votes)
+    pieces = {p["id"]: p for p in apres["pieces"]}
+    assert pieces["sejour_1"]["corniche"]["choix"] == "moulure" and pieces["sejour_1"]["corniche"]["statut"] == "estime"
+    assert pieces["sejour_1"]["plinthes"]["choix"] == "bois"
+    assert pieces["chambre_1"]["corniche"]["choix"] == "moulure" and pieces["chambre_1"]["corniche"]["statut"] == "mesure"  # la personne garde la main
+    assert pieces["chambre_2"]["corniche"]["choix"] == "simple" and "corniche" not in pieces["cuisine_1"]
+    assert {(c["piece"], c["champ"]) for c in changements} == {("sejour_1", "corniche"), ("sejour_1", "plinthes"), ("chambre_2", "corniche")}
+    # à égalité de voix, la corniche la plus ouvragée (une moulure vue de loin passe pour une bande simple, pas l'inverse)
+    egal = mp.appliquer_les_finitions({"pieces": [{"id": "p"}]}, {"p": {"corniche": {"simple": ["a"], "moulure": ["b"]}}})[0]
+    assert egal["pieces"][0]["corniche"]["choix"] == "moulure"
+    assert defauts_des_murs({"corniche": "rococo"}) != [] and defauts_des_murs({"corniche": "simple", "plinthes": "bois"}) == []
