@@ -247,3 +247,23 @@ mais absent du plan, et les portes ouvertes ; 5. cuisines et salles d'eau ; 6. l
   (l'erreur de couleur est divisée par deux ; mon étalon au jugé la doublait). Le canapé d'app-001 est maintenant gris clair.
 - Leçon notée : je ne règle plus une mesure « au jugé » quand une vérité existe déjà sur le PC.
 - Tournage relancé à 19 h 28 (40 minutes perdues). Fin vers 23 h 15.
+
+**20 h 25 – 21 h 10. Film de la nuit : premières planches d'app-001 ; et une décision de NT sur SAM 2.**
+- *Film d'app-001 (11 vues)* : parquet miel partout, canapé gris clair, corniche au plafond des chambres, entrée bien mieux
+  (console noire comme sur la photo), cadres des chambres qui portent les vraies images du client, **salle de bains enfin
+  filmée dans le bon sens** (baignoire à gauche, meuble vasque et mur rouge à droite). Deux défauts : le grand lustre du
+  séjour devenait une énorme coupole blanche (un petit modèle grossi quatre fois : je borne maintenant le grossissement
+  des luminaires) ; et le séjour reste mauvais, la cloison bleue (à sa vraie hauteur désormais) se retrouve trop près de la
+  caméra, parce que les appareils des photos d'app-001 sont placés 1 à 2 m trop en avant.
+- *Question de NT* (il suivait à distance) : des services payants aideraient-ils vraiment Atelya ? Réponse donnée : oui sur
+  deux points (lire le plan et les photos, déjà décidé ; fabriquer chaque meuble d'après sa photo, 0,30 à 0,60 € par meuble,
+  la même chose existant en libre), non pour tout ce qui est géométrie et film. De la liste proposée par ChatGPT, un seul
+  outil à prendre, et il est gratuit : **SAM 2**, qui découpe précisément un meuble dans une photo.
+- *Décision de NT* : SAM 2 passe en tête (« c'est une pièce manquante »). Il servira à mesurer la couleur d'un meuble sur le
+  meuble seul (et non sur un rectangle qui contient aussi le parquet et les voisins), à mieux choisir le meuble « qui
+  ressemble », puis à la fabrication des meubles d'après photo. Ma part dans le retard, dite à NT : je ne l'avais vu que
+  comme une étape de cette fabrication, repoussée depuis le 16/11.
+- *Fait le soir même* : licence relue (libre et commerciale, identique au texte lu le 16/11), modèle téléchargé (1,22 Go,
+  empreintes identiques à celles de l'éditeur, inscrit au registre), écriture du découpeur dans Atelya lancée — sans rien
+  installer, sur le processeur pour ne pas gêner le tournage.
+

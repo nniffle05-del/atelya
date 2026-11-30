@@ -197,6 +197,22 @@ PENDANT LE TOURNAGE : rien sur la carte graphique, ni Blender, ni chaîne, ni bo
   5. Jour 2 : appareils d'app-001 (cloison bleue à écarter du calage), carrelages de sol à motif, moulures et rosaces,
      miroirs (hauteur), puis TRELLIS.2 pour les meubles bien vus (jours 3-4).
 
+**SAM 2 EN TÊTE (décision de NT, 30/11 vers 21 h : « c'est une pièce manquante, il est donc d'urgence de l'installer »)** —
+détail et registre : `docs/projet/memoire/semaine-autonome-2026-12.md` (fin).
+- FAIT : licence relue (Apache 2.0, identique au texte du 16/11), poids téléchargés et vérifiés
+  (`..\atelya\modeles-externes\sam2.1\sam2.1_hiera_base_plus.pt` et `sam2.1_hiera_large.pt`, 1,22 Go), code officiel à LIRE dans
+  `…\sam2.1\reference-officielle\`, registre tenu.
+- EN COURS (agent lancé à 21 h 05, sur le PROCESSEUR, pendant le tournage) : réécriture `moteur/sam2.py` (`charger`,
+  `Decoupeur.preparer`, `Decoupeur.decouper`, `decouper_les_boites`) + `tests/test_sam2.py` ; images de contrôle attendues :
+  `..\atelya\b2\semaine\sam2\essai\photo-07-masques.jpg` (app-004) et `photo-01-masques.jpg` (app-005). À SON RETOUR : relire
+  le module, REGARDER les deux images, lancer `tests/test_sam2.py`, puis enregistrer.
+- ENSUITE (dès que la carte graphique est libre) : (1) essai sur la carte, temps par photo ; (2) brancher le masque dans la
+  MESURE DE COULEUR d'un meuble (`meubles_photos.mesurer` : médiane sur le masque au lieu du cœur du rectangle) et dans le
+  recadrage du choix par ressemblance (`meubles_ressemblants.carre` : le meuble découpé sur le gris du fond des vignettes),
+  avec un interrupteur ; (3) juger sur les quatre logements : planches des choix avant / après, banc (aucun meuble déplacé),
+  couleurs qui changent ; (4) seulement alors par défaut. Mercredi-jeudi : le même masque pour TRELLIS.2.
+- Les appareils d'app-001 (cloison bleue à écarter du calage) passent APRÈS.
+
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
 `outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..\atelya\b2\semaine\`.
