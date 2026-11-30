@@ -31,6 +31,8 @@ from moteur.images import ecrire_image, lire_image  # noqa: E402
 from moteur.meubles import SUR_MESURE, charger_liste, choisir  # noqa: E402
 
 BIBLIOTHEQUE = RACINE.parent / "atelya" / "bibliotheque" / "meubles-abo"
+# un MIROIR reflète la pièce : son rectangle montre autre chose que lui (app-002 : miroir sans cadre -> miroir à cadre de bois)
+SANS_RESSEMBLANCE = ("miroir",)
 CANDIDATS_MIN = 3  # en dessous, « le plus ressemblant » ne veut rien dire (logement A : une seule table possible, note 0,22)
 MINCES = ("chaise", "tabouret_haut", "chaise_de_bureau", "table", "table_basse", "table_d_appoint", "bureau", "lampe", "lampadaire")
 
@@ -107,7 +109,7 @@ def main() -> int:
     # les meubles identiques choisissent ensemble (comme moteur.construire.choisir_modeles : même sorte, dimensions, couleur)
     groupes: dict[tuple, list[dict]] = {}
     for m in logement.get("meubles", []):
-        if m.get("categorie") in SUR_MESURE or m.get("modele") or m.get("image") or (
+        if m.get("categorie") in SUR_MESURE or m.get("categorie") in SANS_RESSEMBLANCE or m.get("modele") or m.get("image") or (
                 str(m.get("id", "")) not in trace and str(m.get("id", "")).rstrip("b") not in trace):
             continue
         groupes.setdefault((m["categorie"], tuple(round(float(d), 2) for d in m["dimensions"]), tuple(m.get("couleur") or ())), []).append(m)
