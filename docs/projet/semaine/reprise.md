@@ -170,7 +170,7 @@ nouveaux (ils lisent `banc_ressemblance.CAS`) : la planche « photo | maquette �
 - Ne JAMAIS enchaîner « tests | tail && git commit » : le code de sortie est celui de tail (un commit est parti avec un
   test rouge à 17 h 27, corrigé au suivant).
 
-**État à 18 h 50 (30/11) — TOURNAGE `jour2` EN COURS depuis 18 h 45** (suffixe Unreal `j2`, copie figée sur cfe2afa,
+**État à 19 h 30 (30/11) — TOURNAGE `jour2` EN COURS depuis 19 h 28** (TROISIÈME lancement : arrêté à 18 h 46 puis à 19 h 25 pour la couleur des meubles ressemblants ; suffixe Unreal `j2b`, copie figée sur d464ba3 ; le tournage arrêté est rangé dans `jour2-arrete-19h25`,
 journal `..\atelya\b2\semaine\jour2\tournage.log`, fin attendue vers 22 h 30). Lancé avec DEUX ESSAIS ALLUMÉS par
 l'environnement : `ATELYA_MEUBLES_RESSEMBLANTS=1` et `ATELYA_SEUIL_SUPPOSE=1` (pour relancer à l'identique :
 `$env:ATELYA_MEUBLES_RESSEMBLANTS = "1"; $env:ATELYA_SEUIL_SUPPOSE = "1"; powershell -NoProfile -ExecutionPolicy Bypass

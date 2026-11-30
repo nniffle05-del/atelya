@@ -237,3 +237,13 @@ mais absent du plan, et les portes ouvertes ; 5. cuisines et salles d'eau ; 6. l
   relancé à 18 h 45 avec la correction. Il porte tout le travail du jour (sols, portes, tableaux, cloison bleue, corniches,
   radiateurs, télévisions, rideaux) et les deux essais à juger dans le film : meubles « qui ressemblent » et petites salles
   d'eau photographiées depuis leur porte. Planches demain matin (film d'hier | film de cette nuit).
+
+**19 h 25. Tournage arrêté une seconde fois, et pourquoi.**
+- Premières images du film de la nuit sur app-001 : **le parquet est enfin couleur miel** (la correction de l'après-midi
+  fonctionne), la cloison bleue monte au plafond, le fauteuil jaune est là.
+- Mais le canapé choisi « par ressemblance » sortait presque noir, pour un canapé gris clair sur la photo. Mon étalonnage des
+  couleurs du catalogue (fait « au jugé » à 18 h 45) était faux. Je l'ai refait en le **mesurant** : pour 1 300 meubles, Atelya
+  connaît déjà la vraie couleur de la matière ; comparée à la couleur lue sur leur image, elle donne une table de correction
+  (l'erreur de couleur est divisée par deux ; mon étalon au jugé la doublait). Le canapé d'app-001 est maintenant gris clair.
+- Leçon notée : je ne règle plus une mesure « au jugé » quand une vérité existe déjà sur le PC.
+- Tournage relancé à 19 h 28 (40 minutes perdues). Fin vers 23 h 15.
