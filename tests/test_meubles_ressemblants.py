@@ -32,3 +32,27 @@ def test_le_plus_ressemblant_de_la_bonne_sorte_et_de_la_bonne_taille():
     assert mr.choisir("canape", [2.0, 0.9, 0.85], vues, liste, catalogue, exclure={"CANAPE_B"})["id"] != "CANAPE_B"
     assert mr.choisir("canape", [2.0, 0.9, 0.85], np.zeros((0, 3), np.float32), liste, catalogue) is None  # aucune vue entière
     assert mr.choisir("canape", [2.0, 0.9, 0.85], vues, liste, {"ids": [], "vecteurs": np.zeros((0, 2, 1))}) is None  # pas de vignettes
+
+
+def test_la_couleur_d_abord_la_forme_ensuite():
+    """Un canapé bleu ne devient pas gris parce qu'un canapé gris a la même forme (premier essai du 30/11/2026)."""
+    liste = [{"id": f"GRIS_{k}", "name": "sofa", "product_type": "sofa", "size_metres": [2.0, 0.85, 0.9]} for k in range(8)]
+    liste += [{"id": "BLEU_ROND", "name": "sofa", "product_type": "sofa", "size_metres": [2.0, 0.85, 0.9]},
+              {"id": "BLEU_DROIT", "name": "sofa", "product_type": "sofa", "size_metres": [2.0, 0.85, 0.9]}]
+    e = {f"GRIS_{k}": np.array([1.0, 0.0, 0.0]) for k in range(8)}  # les gris ont exactement la forme du meuble de la photo
+    e["BLEU_ROND"], e["BLEU_DROIT"] = np.array([0.9, 0.3, 0.0]), np.array([0.2, 0.9, 0.0])
+    catalogue = _catalogue(e)
+    catalogue["couleurs"] = {**{f"GRIS_{k}": [150, 150, 150] for k in range(8)}, "BLEU_ROND": [40, 60, 110], "BLEU_DROIT": [50, 90, 160]}
+    vues = np.array([[1.0, 0.0, 0.0]], np.float32)
+    assert mr.choisir("canape", [2.0, 0.9, 0.85], vues, liste, catalogue)["id"].startswith("GRIS")  # sans couleur : la forme seule
+    choix = mr.choisir("canape", [2.0, 0.9, 0.85], vues, liste, catalogue, couleur=[40, 87, 121])
+    assert choix["id"] == "BLEU_ROND" and choix["couleur"] < mr.COULEUR_MAX  # parmi les bleus, le plus ressemblant
+
+
+def test_la_couleur_d_une_vignette_n_est_pas_celle_du_fond():
+    image = np.full((64, 64, 3), mr.FOND, np.uint8)
+    image[20:44, 10:54] = (40, 60, 110)
+    assert mr.couleur_d_une_vignette(image) == [40, 60, 110]
+    assert mr.couleur_d_une_vignette(np.full((64, 64, 3), mr.FOND, np.uint8)) == [mr.FOND] * 3  # un meuble du gris du fond
+    assert mr.ecart_de_couleur([40, 60, 110], [40, 60, 110]) == 0.0
+    assert mr.ecart_de_couleur([40, 60, 110], [150, 150, 150]) > mr.COULEUR_MAX

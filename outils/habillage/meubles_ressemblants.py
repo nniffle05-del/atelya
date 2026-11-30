@@ -91,7 +91,8 @@ def main() -> int:
             if nom not in photos:
                 photos[nom] = lire_image(dossier / fichier.format(nom=nom))[:, :, ::-1]
             vecteurs.append(mr.empreinte_d_un_rectangle(oeil, photos[nom], boite))
-        choix = mr.choisir(categorie, dimensions, np.stack(vecteurs), liste, catalogue, exclure=pris.get(categorie, set()))
+        choix = mr.choisir(categorie, dimensions, np.stack(vecteurs), liste, catalogue, exclure=pris.get(categorie, set()),
+                           couleur=list(couleur) or None)
         if choix is None:
             continue
         ancien = choisir(categorie, dimensions, list(couleur) or None, liste, exclure=pris.get(categorie, set()))
@@ -101,7 +102,7 @@ def main() -> int:
         choisis.append({"meubles": [m["id"] for m in meubles], "categorie": categorie, "vues": len(vues), **choix,
                         "avant": ancien["id"] if ancien else None})
         lignes.append((vues[0], choix["id"], ancien["id"] if ancien else None, f"{categorie} ×{len(meubles)}  note {choix['note']:.2f}"))
-        print(f"  {categorie:18s} ×{len(meubles)} ({len(vues)} vue(s)) : {choix['id']} note {choix['note']:.2f} "
+        print(f"  {categorie:18s} ×{len(meubles)} ({len(vues)} vue(s)) : {choix['id']} note {choix['note']:.2f} couleur {choix['couleur']} "
               f"(suivant {choix['second']}, {choix['candidats']} regardés) ; avant : {ancien['id'] if ancien else '—'}  | {choix['nom']}")
     sortie = a.sortie or a.logement
     sortie.write_text(json.dumps(logement, ensure_ascii=False, indent=1), encoding="utf-8")

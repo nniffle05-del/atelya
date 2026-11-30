@@ -29,7 +29,36 @@ COTE = 224  # côté de l'image donnée à l'œil (16 carrés de 14 px)
 MARGE = 0.06  # part du rectangle ajoutée autour du meuble
 TAILLE_MAX = 0.45  # écart de proportions toléré entre le modèle et la taille mesurée (moteur.meubles.ecart : logarithmes)
 RETENUS_MIN = 12  # on regarde au moins ce nombre de modèles de la sorte, les plus proches en taille
-FOND = 209  # le gris du fond des vignettes (0,82 en lumière, à l'écran) : le recadrage d'une photo est complété de ce gris
+FOND = 190  # le gris du fond des vignettes tel que Blender l'écrit (MESURÉ sur les images : 190 ; j'avais écrit 209 sans regarder,
+# et la couleur de chaque modèle était lue sur le fond) ; le recadrage d'une photo est complété de ce gris
+# LA COULEUR D'ABORD, LA FORME ENSUITE (30/11/2026, premier essai sur le canapé bleu d'app-004 : l'œil trouvait la bonne forme —
+# accoudoirs ronds, coussins — mais sur un canapé GRIS ; il décrit les formes, très peu les couleurs). Quand la couleur du meuble
+# est connue, on ne regarde que les modèles dont la couleur en est proche, et on prend le plus ressemblant parmi eux.
+COULEUR_MAX = 26.0  # écart de couleur toléré (CIELAB, la clarté comptant moitié : l'éclairage d'une photo n'est pas celui d'une vignette)
+COULEUR_MIN_CANDIDATS = 6  # s'il n'y a AUCUN modèle de cette couleur : les 6 plus proches en couleur
+FOND_TOLERANCE = 7  # un pixel de vignette à moins de 7 niveaux du gris du fond est du fond
+
+
+def _lab(rgb) -> np.ndarray:
+    import cv2
+
+    return cv2.cvtColor(np.asarray(rgb, np.float32).reshape(1, -1, 3) / 255.0, cv2.COLOR_RGB2Lab)[0]
+
+
+def ecart_de_couleur(a, b) -> float:
+    """Écart entre deux couleurs [r, g, b] (0 à 255) : distance CIELAB où la clarté compte moitié."""
+    d = _lab(a)[0] - _lab(b)[0]
+    return float(np.sqrt((0.5 * d[0]) ** 2 + d[1] ** 2 + d[2] ** 2))
+
+
+def couleur_d_une_vignette(rgb: np.ndarray) -> list[int]:
+    """La couleur du meuble d'une vignette : la médiane de ses pixels qui ne sont pas le gris du fond (un meuble du même gris
+    que le fond rend ce gris, ce qui est juste)."""
+    p = np.asarray(rgb).reshape(-1, 3).astype(np.int16)
+    meuble = p[np.abs(p - FOND).max(1) > FOND_TOLERANCE]
+    if len(meuble) < 0.02 * len(p):
+        return [FOND, FOND, FOND]
+    return [int(v) for v in np.median(meuble, axis=0)]
 
 
 def carre(rgb: np.ndarray, boite, marge: float = MARGE) -> np.ndarray:
@@ -68,9 +97,12 @@ def empreintes_du_catalogue(vignettes: Path, oeil=None, nom_oeil: str = "vitb14"
     vignettes = Path(vignettes)
     fichier = vignettes / f"empreintes-{nom_oeil}.npz"
     connus: dict[str, np.ndarray] = {}
+    couleurs: dict[str, list] = {}
     if fichier.is_file():
         z = np.load(fichier, allow_pickle=False)
         connus = {str(i): v for i, v in zip(z["ids"], z["vecteurs"])}
+        if "couleurs" in z.files:
+            couleurs = {str(i): [int(x) for x in c] for i, c in zip(z["ids"], z["couleurs"])}
     presents = sorted(p.name[:-6] for p in vignettes.glob("*-a.jpg") if (vignettes / (p.name[:-6] + "-b.jpg")).is_file())
     nouveaux = [i for i in presents if i not in connus]
     if nouveaux:
@@ -85,16 +117,25 @@ def empreintes_du_catalogue(vignettes: Path, oeil=None, nom_oeil: str = "vitb14"
             e = empreintes(oeil, np.stack(images))
             for k, ident in enumerate(lot):
                 connus[ident] = e[2 * k:2 * k + 2]
+    sans_couleur = [i for i in connus if i not in couleurs and (vignettes / f"{i}-a.jpg").is_file()]
+    for ident in sans_couleur:  # la couleur de chaque modèle, lue sur sa vignette de trois quarts
+        couleurs[ident] = couleur_d_une_vignette(lire_image(vignettes / f"{ident}-a.jpg")[:, :, ::-1])
+    if nouveaux or sans_couleur:
         ids = sorted(connus)
-        np.savez(fichier, ids=np.array(ids), vecteurs=np.stack([connus[i] for i in ids]).astype(np.float32))
-    ids = [i for i in sorted(connus) if i in set(presents)]
-    return {"ids": ids, "vecteurs": np.stack([connus[i] for i in ids]).astype(np.float32) if ids else np.zeros((0, 2, 1), np.float32)}
+        np.savez(fichier, ids=np.array(ids), vecteurs=np.stack([connus[i] for i in ids]).astype(np.float32),
+                 couleurs=np.array([couleurs.get(i, [FOND, FOND, FOND]) for i in ids], np.int16))
+    la = set(presents)
+    ids = [i for i in sorted(connus) if i in la]
+    return {"ids": ids, "vecteurs": np.stack([connus[i] for i in ids]).astype(np.float32) if ids else np.zeros((0, 2, 1), np.float32),
+            "couleurs": {i: couleurs[i] for i in ids if i in couleurs}}
 
 
-def choisir(categorie: str, dimensions, vues: np.ndarray, liste: list[dict], catalogue: dict, exclure=()) -> dict | None:
+def choisir(categorie: str, dimensions, vues: np.ndarray, liste: list[dict], catalogue: dict, exclure=(), couleur=None) -> dict | None:
     """Le modèle de la sorte `categorie` qui ressemble le plus aux `vues` du meuble (k, D : une empreinte par vue entière),
-    parmi ceux dont les proportions vont avec `dimensions`. Rend {"id", "note" (ressemblance, de −1 à 1), "taille" (écart de
-    proportions), "candidats" (combien ont été regardés), "second" (note du suivant)} ; None sans vue ni candidat."""
+    parmi ceux dont les proportions vont avec `dimensions` et, si la `couleur` du meuble est donnée ([r, g, b] vue sur la
+    photo), dont la couleur en est proche (COULEUR_MAX ; s'il n'y en a aucun, les COULEUR_MIN_CANDIDATS plus proches). Rend {"id", "note"
+    (ressemblance, de −1 à 1), "taille" (écart de proportions), "candidats" (combien ont été regardés), "second" (note du
+    suivant), "couleur" (écart de couleur du modèle choisi)} ; None sans vue ni candidat."""
     from moteur.meubles import candidats, ecart
 
     if vues is None or len(vues) == 0 or not catalogue["ids"]:
@@ -107,6 +148,14 @@ def choisir(categorie: str, dimensions, vues: np.ndarray, liste: list[dict], cat
     retenus = [e for e in c if ecart(e, dimensions) <= TAILLE_MAX]
     if len(retenus) < RETENUS_MIN:
         retenus = c[:RETENUS_MIN]
+    ecarts = {}
+    connues = catalogue.get("couleurs") or {}
+    if couleur is not None and connues:
+        ecarts = {e["id"]: ecart_de_couleur(connues[e["id"]], couleur) for e in retenus if e["id"] in connues}
+        de_la_couleur = [e for e in retenus if ecarts.get(e["id"], np.inf) <= COULEUR_MAX]
+        if not de_la_couleur:  # aucun modèle de cette couleur : les plus proches (un seul bleu vaut mieux que cinq gris)
+            de_la_couleur = sorted((e for e in retenus if e["id"] in ecarts), key=lambda e: (ecarts[e["id"]], e["id"]))[:COULEUR_MIN_CANDIDATS]
+        retenus = de_la_couleur or retenus
     v = catalogue["vecteurs"][[rang[e["id"]] for e in retenus]]  # (n, 2, D)
     # chaque vue du meuble contre les deux vignettes du modèle : la meilleure des deux ; puis la moyenne sur les vues
     notes = np.einsum("nvd,kd->nvk", v, np.asarray(vues, np.float32)).max(1).mean(1)
@@ -114,4 +163,5 @@ def choisir(categorie: str, dimensions, vues: np.ndarray, liste: list[dict], cat
     meilleur = retenus[int(ordre[0])]
     return {"id": meilleur["id"], "note": round(float(notes[ordre[0]]), 4), "taille": round(float(ecart(meilleur, dimensions)), 3),
             "candidats": len(retenus), "second": round(float(notes[ordre[1]]), 4) if len(ordre) > 1 else None,
+            "couleur": round(ecarts[meilleur["id"]], 1) if meilleur["id"] in ecarts else None,
             "nom": (meilleur.get("name") or "")[:80]}
