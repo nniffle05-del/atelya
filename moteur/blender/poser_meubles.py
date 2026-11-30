@@ -35,7 +35,9 @@ def poser_meubles(scene, meubles: list[dict]) -> int:
         racine["categorie"] = m["categorie"]
         if m.get("modele"):
             racine["modele_abo"] = m["modele"]
-        if m.get("fichier") and not m.get("sur_mesure"):
+        if m.get("fichier_image"):
+            panneau_a_image(m, racine, collection)
+        elif m.get("fichier") and not m.get("sur_mesure"):
             instancier(scene, m, racine, collection)
         else:
             bloc(m, racine, collection)
@@ -105,6 +107,38 @@ def instancier(scene, m: dict, racine, collection) -> None:
     inst.scale = echelle
     if m["categorie"] in PENDUS:  # un luminaire reste accroché au plafond : c'est son HAUT qui est à la hauteur demandée
         inst.location = (0.0, 0.0, max(0.0, hauteur - taille.z * echelle[2]))
+
+
+def panneau_a_image(m: dict, racine, collection) -> None:
+    """Un objet PLAT qui porte l'image recopiée de la photo du client (un tableau, 30/11/2026) : un panneau mince à ses mesures,
+    l'image sur sa face avant (elle comprend le cadre), ses chants de la couleur du bord de l'image. Vraie image de matière :
+    elle part telle quelle dans le paquet pour Unreal."""
+    largeur, profondeur, hauteur = m["dimensions"]
+    x, y = largeur / 2, min(profondeur, 0.03) / 2
+    maillage = bpy.data.meshes.new("Panneau_" + m["id"])
+    sommets = [(-x, -y, 0), (x, -y, 0), (x, y, 0), (-x, y, 0), (-x, -y, hauteur), (x, -y, hauteur), (x, y, hauteur), (-x, y, hauteur)]
+    faces = [(0, 1, 5, 4), (0, 3, 2, 1), (4, 5, 6, 7), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]  # la face AVANT (−y) en premier
+    maillage.from_pydata(sommets, [], faces)
+    maillage.update()
+    uv = maillage.uv_layers.new(name="image")
+    coins = {0: (0.0, 0.0), 1: (1.0, 0.0), 5: (1.0, 1.0), 4: (0.0, 1.0)}
+    for boucle in maillage.loops:
+        # la face avant porte toute l'image ; les autres faces prennent un point du bord (la couleur du cadre)
+        uv.data[boucle.index].uv = coins.get(boucle.vertex_index, (0.01, 0.01)) if boucle.index < 4 else (0.01, 0.01)
+    objet = bpy.data.objects.new("Panneau_" + m["id"], maillage)
+    objet.parent = racine
+    collection.objects.link(objet)
+    materiau = bpy.data.materials.new("Image_" + m["id"])
+    materiau.use_nodes = True
+    arbre = materiau.node_tree
+    bsdf = next(n for n in arbre.nodes if n.type == "BSDF_PRINCIPLED")
+    photo = arbre.nodes.new("ShaderNodeTexImage")
+    photo.image = bpy.data.images.load(m["fichier_image"], check_existing=True)
+    photo.image.pack()
+    photo.extension = "EXTEND"
+    arbre.links.new(photo.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 0.45
+    maillage.materials.append(materiau)
 
 
 def bloc(m: dict, racine, collection) -> None:

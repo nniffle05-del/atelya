@@ -467,6 +467,8 @@ class Meuble(Element):
     couleur: tuple[Annotated[int, Field(ge=0, le=255)], Annotated[int, Field(ge=0, le=255)],
                    Annotated[int, Field(ge=0, le=255)]] | None = Field(default=None, description="Couleur principale vue (sRGB)")
     modele: str | None = Field(default=None, description="Modèle ABO imposé ; sinon Atelya choisit le plus proche")
+    image: str | None = Field(default=None, description="Objet PLAT (tableau) : l'image qu'il porte, recopiée de la photo du "
+                              "client (« data:image/jpeg;base64,… », dans le fichier même pour qu'elle suive le logement partout)")
     description: str | None = None
     literie: Literie | None = Field(default=None, description="Couette, oreillers, plaid (lits seulement)")
 

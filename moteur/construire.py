@@ -92,7 +92,7 @@ def choisir_modeles(plan: dict, bibliotheque: Path | None) -> dict:
     deja: dict[tuple, str] = {}
     pris: dict[str, set] = {}
     for m in plan["meubles"]:
-        if m["sur_mesure"]:
+        if m["sur_mesure"] or m.get("image"):  # (un tableau qui porte son image n'a pas besoin d'un modèle du catalogue)
             continue
         cle = (m["categorie"], tuple(round(d, 2) for d in m["dimensions"]), tuple(m["couleur"] or ()))
         ident = m.get("modele") or deja.get(cle)
@@ -110,6 +110,25 @@ def choisir_modeles(plan: dict, bibliotheque: Path | None) -> dict:
     if len(memoire) > avant:
         fichier_memoire.write_text(json.dumps(memoire), encoding="utf-8")
     return plan
+
+
+def ecrire_les_images(plan: dict, dossier: Path) -> int:
+    """Les objets plats qui portent une image recopiée de la photo du client (tableaux : champ `image` du meuble, un texte
+    « data:image/jpeg;base64,… ») : l'image est écrite dans <dossier>/images-meubles/<id>.jpg et le meuble du plan reçoit son
+    chemin (`fichier_image`) à la place du texte, pour Blender. Renvoie leur nombre."""
+    import base64
+
+    n = 0
+    for m in plan.get("meubles") or []:
+        texte = m.pop("image", None)
+        if not texte or "base64," not in texte:
+            continue
+        fichier = dossier / "images-meubles" / f"{m['id']}.jpg"
+        fichier.parent.mkdir(parents=True, exist_ok=True)
+        fichier.write_bytes(base64.b64decode(texte.split("base64,", 1)[1]))
+        m["fichier_image"] = str(fichier.resolve())
+        n += 1
+    return n
 
 
 def lancer_blender(*arguments: str) -> None:
@@ -153,6 +172,7 @@ def construire(chemin_logement: str | Path, dossier_sortie: str | Path) -> Path:
 
         contenu["matieres_sur_mesure"].update({nom: csm.ecrire(fiche, dossier / "matieres-sur-mesure")
                                                for nom, fiche in contenu["carrelages_sur_mesure"].items()})
+    ecrire_les_images(contenu, dossier)
     plan.write_text(json.dumps(contenu, indent=2, ensure_ascii=False), encoding="utf-8")
 
     maquette = dossier / "maquette.blend"

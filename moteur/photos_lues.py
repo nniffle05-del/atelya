@@ -90,6 +90,98 @@ def mur_le_plus_proche(point, logement: dict, vers) -> tuple[np.ndarray, np.ndar
     return meilleur
 
 
+# UN TABLEAU EST PLAT : IL PORTE L'IMAGE MÊME QUE LA PHOTO EN MONTRE (semaine en autonomie, 30/11/2026). Avant : un tableau
+# quelconque du catalogue, de la bonne taille. Maintenant : le rectangle du tableau, découpé dans la photo du client (cadre
+# compris), est gardé avec chaque vue ; à la fusion c'est la vue la plus grande et entière qui donne l'image ; elle est écrite
+# dans le meuble (champ `image`) et posée sur un panneau à ses mesures (moteur/blender/poser_meubles.py). C'est « le même
+# tableau » : rien n'est inventé. Limites : ce qui passe DEVANT le tableau sur la photo (une lampe, une plante) est recopié
+# avec lui ; une vue de biais est seulement étirée à la largeur mesurée.
+IMAGE_RECOPIEE = ("tableau",)
+IMAGE_COTE_MAX = 512  # grand côté (pixels) de l'image gardée
+IMAGE_COTE_MIN = 40  # un rectangle plus petit sur la photo ne montre rien de lisible : modèle du catalogue
+RECOPIER_LES_TABLEAUX = True  # (interrupteur : False = un tableau du catalogue, comme avant)
+HAUTEUR_ENTIERE = True  # la hauteur = celle du rectangle entier (False = celle du cœur du relief, comme avant)…
+# … pour les TABLEAUX seulement : leur rectangle est serré sur le cadre (prouvé : sur les vues de face, la forme du rectangle et
+# la forme mesurée s'accordent alors à 1 %). Essayé sur toutes les sortes le 30/11/2026 et écarté : le rectangle d'une
+# télévision ou d'un meuble haut prend aussi ce qui est autour (télévisions carrées, meuble haut de 1,33 m, une télévision
+# retirée faute de place). Les miroirs et les télévisions restent donc trop bas d'un tiers : à reprendre avec un juge.
+HAUTEUR_DU_RECTANGLE = ("tableau",)
+DE_FACE_MIN = 0.6  # un tableau vu plus en biais (moins de 0,6 = plus de 53°) n'est pas recopié : son image serait illisible
+
+
+def coins_sur_la_photo(position, n, etendue: float, bas: float, haut: float, cam) -> list:
+    """Où tombent sur la photo les coins du rectangle (largeur `etendue`, de `bas` à `haut`) posé sur le mur de normale `n` :
+    haut gauche, haut droit, bas droit, bas gauche (gauche et droite comme sur la photo)."""
+    from moteur.camera_photo import projeter
+
+    le_long = np.array([-n[1], n[0]])
+    c = [projeter((*(np.asarray(position, float) + le_long * s * etendue / 2), z), cam)[:2] for s, z in ((-1, haut), (1, haut), (1, bas), (-1, bas))]
+    return [c[1], c[0], c[3], c[2]] if c[0][0] > c[1][0] else c
+
+
+def hauteur_par_la_forme(position, n, etendue: float, milieu: float, hauteur_max: float, cam, forme: float) -> float:
+    """La hauteur d'un tableau vu de biais. Le rectangle du détecteur entoure un tableau que la perspective penche : il est plus
+    haut que lui (grand tableau du séjour d'app-001 : 1,47 m « mesurés » pour ~0,9 m). On cherche donc la hauteur pour laquelle
+    le rectangle posé sur le mur, vu par l'appareil, tient dans un cadre de la même FORME (largeur / hauteur) que celui du
+    détecteur. De face, c'est la hauteur du rectangle (`hauteur_max`)."""
+    meilleure, ecart = hauteur_max, math.inf
+    for h in np.linspace(0.3 * hauteur_max, hauteur_max, 36):
+        q = np.asarray(coins_sur_la_photo(position, n, etendue, milieu - h / 2, milieu + h / 2, cam), float)
+        large, haute = np.ptp(q[:, 0]), np.ptp(q[:, 1])
+        if large < 1e-6 or haute < 1e-6:
+            continue
+        e = abs(math.log(large / haute / forme))
+        if e < ecart:
+            meilleure, ecart = float(h), e
+    return meilleure
+
+
+def redresser(rgb: np.ndarray, boite, coins, forme: float) -> np.ndarray | None:
+    """Le tableau d'une photo remis DE FACE : `coins` = où tombent sur la photo les quatre coins du rectangle mesuré sur le
+    mur (haut gauche, haut droit, bas droit, bas gauche : ils disent comment la perspective le déforme) ; ils sont d'abord
+    recalés sur le rectangle `boite` vu par le détecteur (qui, lui, est au bon endroit de l'image), puis l'image est dépliée
+    en un rectangle de forme `forme` (largeur / hauteur vraies)."""
+    import cv2
+
+    x0, y0, x1, y1 = (float(v) for v in boite)
+    q = np.asarray(coins, np.float32)
+    (qx0, qy0), (qx1, qy1) = q.min(0), q.max(0)
+    if qx1 - qx0 < 2 or qy1 - qy0 < 2:
+        return None
+    q[:, 0] = x0 + (q[:, 0] - qx0) * (x1 - x0) / (qx1 - qx0)
+    q[:, 1] = y0 + (q[:, 1] - qy0) * (y1 - y0) / (qy1 - qy0)
+    haut_px = int(min(IMAGE_COTE_MAX, max(IMAGE_COTE_MIN, y1 - y0)))
+    large_px = int(min(2 * IMAGE_COTE_MAX, max(IMAGE_COTE_MIN, round(haut_px * forme))))
+    vers = np.array([[0, 0], [large_px, 0], [large_px, haut_px], [0, haut_px]], np.float32)
+    return cv2.warpPerspective(rgb, cv2.getPerspectiveTransform(q, vers), (large_px, haut_px), flags=cv2.INTER_LINEAR,
+                               borderMode=cv2.BORDER_REPLICATE)
+
+
+def decoupe(rgb: np.ndarray | None, boite, largeur: int, hauteur: int) -> dict | None:
+    """Le rectangle `boite` découpé dans la photo : {"pixels" (RGB), "entier" (il ne touche pas le bord de la photo)}."""
+    if rgb is None:
+        return None
+    x0, y0, x1, y1 = (int(round(float(v))) for v in boite)
+    x0, y0, x1, y1 = max(0, x0), max(0, y0), min(rgb.shape[1], x1), min(rgb.shape[0], y1)
+    if min(x1 - x0, y1 - y0) < IMAGE_COTE_MIN:
+        return None
+    bord = 3
+    return {"pixels": rgb[y0:y1, x0:x1].copy(), "entier": x0 > bord and y0 > bord and x1 < largeur - bord and y1 < hauteur - bord}
+
+
+def image_en_texte(pixels: np.ndarray) -> str:
+    """L'image (RGB) réduite à IMAGE_COTE_MAX et écrite en texte « data:image/jpeg;base64,… » (elle voyage dans le logement)."""
+    import base64
+
+    import cv2
+
+    k = IMAGE_COTE_MAX / max(pixels.shape[:2])
+    if k < 1.0:
+        pixels = cv2.resize(pixels, (max(1, int(round(pixels.shape[1] * k))), max(1, int(round(pixels.shape[0] * k)))), interpolation=cv2.INTER_AREA)
+    ok, tampon = cv2.imencode(".jpg", np.ascontiguousarray(pixels[:, :, ::-1]), [cv2.IMWRITE_JPEG_QUALITY, 88])
+    return "data:image/jpeg;base64," + base64.b64encode(tampon.tobytes()).decode("ascii")
+
+
 def _couleur(rgb: np.ndarray | None, boite) -> list[int] | None:
     if rgb is None:
         return None
@@ -660,14 +752,34 @@ def au_mur_d_une_photo(objets: list[dict], cam, camera: dict, plan: dict, repere
             face = math.degrees(math.atan2(-regard[1], -regard[0]))
         if mesure is not None:
             bas, haut = mesure["bas"], mesure["haut"]
+            if HAUTEUR_ENTIERE and o["sorte"] in HAUTEUR_DU_RECTANGLE:
+                # LA HAUTEUR ENTIÈRE (30/11/2026). Le relief n'est lu qu'au CŒUR du rectangle (70 % de sa hauteur, puis du 5e au
+                # 95e centième des points) : le bas et le haut ainsi mesurés ne couvraient que ~60 % de l'objet. Tout objet
+                # accroché sortait trop bas d'un bon tiers (un tableau en hauteur devenait un tableau en largeur ; vu en
+                # comparant la forme du rectangle à la forme mesurée, toutes les vues de face désaccordées de la même façon).
+                # Le relief donne toujours le MILIEU de l'objet et sa distance ; sa hauteur est celle du rectangle entier.
+                demi = (y1 - y0) / 2.0 / float(cam[5]) * math.hypot(distance, (bas + haut) / 2 - float(cam[2]))
+                bas, haut = (bas + haut) / 2 - demi, (bas + haut) / 2 + demi
         else:
             bas, haut = (float(cam[2]) + rayon(cam, (x0 + x1) / 2, v)[1] * distance for v in (y1, y0))
         # la largeur vraie d'un objet plat vu de biais est sa largeur apparente divisée par le cosinus de l'angle de vue
         etendue = (x1 - x0) / float(cam[5]) * math.hypot(distance, (bas + haut) / 2 - float(cam[2])) / max(de_face, DE_BIAIS_MIN)
+        if HAUTEUR_ENTIERE and o["sorte"] in HAUTEUR_DU_RECTANGLE and sur_le_mur and mesure is not None and etendue < LARGEUR_MAX_M:
+            h = hauteur_par_la_forme(position, n, etendue, (bas + haut) / 2, haut - bas, cam, (x1 - x0) / max(y1 - y0, 1e-6))
+            bas, haut = (bas + haut) / 2 - h / 2, (bas + haut) / 2 + h / 2
         sortie.append({"sorte": o["sorte"], "position": [float(position[0]), float(position[1])], "face": float(face), "bas": float(bas),
                        "haut": float(haut), "largeur": float(etendue) if etendue < LARGEUR_MAX_M else None, "note": float(o["note"]),
                        "photo": photo, "poids": (x1 - x0) * (y1 - y0), "couleur": _couleur(rgb, o["boite"]), "sur_le_mur": sur_le_mur,
                        "dit": o.get("dit"), "distance": float(distance), "appareil": [float(origine[0]), float(origine[1])]})
+        if (RECOPIER_LES_TABLEAUX and o["sorte"] in IMAGE_RECOPIEE and sur_le_mur and not o.get("approche") and de_face >= DE_FACE_MIN
+                and etendue < LARGEUR_MAX_M and haut - bas > 0.05):
+            vue = decoupe(rgb, o["boite"], largeur, hauteur)
+            if vue is not None:
+                # remis de face : les quatre coins du rectangle mesuré sur le mur, vus par l'appareil
+                droit = redresser(rgb, o["boite"], coins_sur_la_photo(position, n, etendue, bas, haut, cam), etendue / (haut - bas))
+                if droit is not None:
+                    vue["pixels"] = droit
+                sortie[-1]["decoupe"] = {**vue, "de_face": float(de_face)}
     return sortie
 
 
@@ -682,6 +794,12 @@ def fusionner_au_mur(vus: list[dict], fusion_m: float = FUSION_MUR_M) -> list[di
         tete = paquet[0]
         largeurs = [v["largeur"] for v in paquet if v.get("largeur")]
         couleurs = [v["couleur"] for v in paquet if v.get("couleur")]
+        # l'image d'un tableau : celle de sa vue ENTIÈRE la plus grande, à égalité la plus de face
+        decoupes = [v["decoupe"] for v in paquet if v.get("decoupe")]
+        entieres = [d for d in decoupes if d["entier"]] or decoupes
+        tete = {k: v for k, v in tete.items() if k != "decoupe"}
+        if entieres:
+            tete["decoupe"] = max(entieres, key=lambda d: (d["pixels"].shape[0] * d["pixels"].shape[1] * d["de_face"]))
         sortie.append({**tete, "vues": len(paquet), "bas": float(np.median([v["bas"] for v in paquet])),
                        "haut": float(np.median([v["haut"] for v in paquet])), "largeur": float(np.median(largeurs)) if largeurs else None,
                        "note": float(np.mean([v["note"] for v in paquet])),
@@ -704,6 +822,8 @@ def vers_meubles_au_mur(trouves: list[dict], logement: dict, source: str = "rep�
             continue
         largeur = min(max(t["largeur"] or l0, 0.5 * l0), 2.5 * l0)
         hauteur = min(max(t["haut"] - t["bas"], 0.5 * h0), 2.0 * h0)
+        if t.get("decoupe") and t.get("largeur"):  # un tableau qui porte son image garde sa FORME quand sa largeur est bornée
+            hauteur = min(max((t["haut"] - t["bas"]) * largeur / t["largeur"], 0.2), 2.0 * h0)
         if t["sorte"] == "horloge":
             largeur = hauteur = (largeur + hauteur) / 2
         altitude = min(max(t["bas"], bas_min), bas_max, hsp - 0.05 - hauteur)
@@ -716,6 +836,8 @@ def vers_meubles_au_mur(trouves: list[dict], logement: dict, source: str = "rep�
              "source": f"{source} ({t['vues']} photo(s))", "confiance": min(1.0, t["note"])}
         if t.get("couleur") and t["sorte"] != "miroir":
             m["couleur"] = t["couleur"]
+        if t.get("decoupe"):  # le tableau porte l'image que la photo en montre
+            m["image"] = image_en_texte(t["decoupe"]["pixels"])
         sortie.append(m)
     return sortie
 
