@@ -52,6 +52,18 @@ POSEES = ("peinture",) + CARRELEES  # les sortes que la maquette sait construire
 BLANC_DIT = (236, 236, 232)  # un carreau dit « blanc » dont la couleur n'a pas pu être mesurée
 
 
+# (1/12/2026) les PIERRES VEINÉES qu'un dessin de carreaux unis ne rend pas : les mots de la lecture → la photo d'une vraie pierre de
+# la bibliothèque (murs seulement, moteur.matieres.MURS_SEULEMENT). Le marbre blanc veiné de la salle d'eau d'app-004 sortait en
+# grands carreaux beiges unis.
+PIERRES_DITES = ((("marbre", "blanc"), "marbre_blanc_veine"),)
+
+
+def pierre_dite(mots: str) -> str | None:
+    """La matière de la bibliothèque d'une pierre veinée dite par la lecture (« marbre blanc veiné, grand format »), ou None."""
+    m = (mots or "").lower()
+    return next((matiere for clefs, matiere in PIERRES_DITES if all(c in m for c in clefs)), None)
+
+
 def carrelage_dit(sorte: str, mots: str, couleur) -> dict | None:
     """La fiche du carrelage que disent les mots de la lecture (« blanche, carreaux métro », « grands carreaux beiges ») et la
     couleur mesurée. Sans couleur mesurée : un carreau dit blanc est blanc ; sinon None (on ne devine pas une couleur)."""
@@ -335,6 +347,10 @@ def appliquer(logement: dict, mesures: list[dict], journal=lambda *_: None) -> t
             net = max(avec_motif, key=lambda m: m["motif"]["note"])
             r.update(matiere="carrelage_photo", motif=mp.fiche(net["motif"], net.get("albedo_moyen")))
             r["source"] = f"photos ({tete['sorte']} dite « {tete['dit']} », motif « {net['motif']['famille']} » recopié de {net['photo']})"
+        elif tete["sorte"] in CARRELEES and (pierre := pierre_dite(tete["dit"])):  # un marbre veiné : la photo d'un vrai marbre
+            r.update(matiere=pierre)
+            r.pop("couleur", None)
+            r["source"] = f"photos ({tete['sorte']} dite « {tete['dit']} » sur {', '.join(photos)} : {pierre})"
         elif tete["sorte"] in CARRELEES:  # un carrelage dessiné sur mesure : le format dit par la lecture, la couleur mesurée
             r.update(matiere="carrelage_sur_mesure", carrelage={**tete["carrelage"], "couleur": couleur})
             r["source"] = f"photos ({tete['sorte']} dite « {tete['dit']} » sur {', '.join(photos)})"

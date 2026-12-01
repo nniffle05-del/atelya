@@ -55,6 +55,9 @@ SOLS: dict[str, tuple[str, str]] = {
     "damier_marbre_jaune": ("Damier de marbre clair et ocre", "carrelage"),
     "marbre_motif_noir_blanc": ("Grands carreaux de marbre noir et blanc", "carrelage"),
     "marbre_motif_bleu": ("Marbre bleu nuit et gris", "carrelage"),
+    # (1/12/2026) un marbre blanc veiné de gris, pour un MUR dit en marbre blanc par la lecture des photos (salle d'eau d'app-004) :
+    # jamais proposé pour un sol (MURS_SEULEMENT)
+    "marbre_blanc_veine": ("Marbre blanc veiné de gris", "carrelage"),
     "damier_marbre": ("Petit damier noir et blanc", "carrelage"),
     "mosaique_hexa_blanche": ("Mosaïque hexagonale blanche", "carrelage"),
     "mosaique_hexa_noire": ("Mosaïque hexagonale noire", "carrelage"),
@@ -101,6 +104,7 @@ NOMS_SOLS = tuple(SOLS)
 # catalogue, mais un parquet dessiné par Atelya d'après ce qu'il a mesuré sur les photos du client (largeur et longueur des
 # lames, nuances, joints : champ « parquet » du sol, moteur/parquet_photo.py et moteur/parquet_sur_mesure.py). Dans la
 # maquette, sa matière s'appelle « psm_ » + la clé de sa fiche : deux pièces au même parquet partagent la même image.
+MURS_SEULEMENT = ("marbre_blanc_veine",)  # matières du catalogue réservées aux murs : jamais choisies pour un sol
 SUR_MESURE = "parquet_sur_mesure"
 CARRELAGE_PHOTO = "carrelage_photo"  # un sol carrelé dont le motif est recopié de la photo (moteur/motif_photo.py, 1/12/2026)
 LIBELLE_SUR_MESURE = "Parquet sur mesure (d'après les photos)"

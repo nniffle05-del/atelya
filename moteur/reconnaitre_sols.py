@@ -1086,14 +1086,14 @@ def prototypes_bibliotheque(oeil, bibliotheque, par_matiere: int = 16, graine: i
     import json as _json
     from pathlib import Path
     from moteur.images import lire_image
-    from moteur.matieres import CALCULEES, NOMS_SOLS
+    from moteur.matieres import CALCULEES, MURS_SEULEMENT, NOMS_SOLS
     from moteur.oeil_dinov2 import empreintes
     alea = np.random.default_rng(graine)
     bib = Path(bibliotheque)
     infos = _json.loads((bib / "matieres.json").read_text(encoding="utf-8"))
     sortie = {}
     for matiere in NOMS_SOLS:
-        if matiere in CALCULEES or matiere not in infos or not (bib / matiere / "couleur.jpg").is_file():
+        if matiere in CALCULEES or matiere in MURS_SEULEMENT or matiere not in infos or not (bib / matiere / "couleur.jpg").is_file():
             continue
         tex = lire_image(bib / matiere / "couleur.jpg")
         tex = cv2.cvtColor(tex, cv2.COLOR_BGR2RGB)

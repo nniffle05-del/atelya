@@ -117,3 +117,17 @@ def test_corniche_et_plinthes_votees_par_piece():
     egal = mp.appliquer_les_finitions({"pieces": [{"id": "p"}]}, {"p": {"corniche": {"simple": ["a"], "moulure": ["b"]}}})[0]
     assert egal["pieces"][0]["corniche"]["choix"] == "moulure"
     assert defauts_des_murs({"corniche": "rococo"}) != [] and defauts_des_murs({"corniche": "simple", "plinthes": "bois"}) == []
+
+
+def test_un_marbre_blanc_dit_par_la_lecture_est_la_photo_d_un_vrai_marbre():
+    from moteur.matieres import MURS_SEULEMENT, NOMS_SOLS
+
+    assert mp.pierre_dite("marbre blanc veiné, grand format") == "marbre_blanc_veine"
+    assert mp.pierre_dite("grands carreaux beiges") is None and mp.pierre_dite("marbre noir") is None
+    assert "marbre_blanc_veine" in NOMS_SOLS and "marbre_blanc_veine" in MURS_SEULEMENT  # au catalogue, jamais pour un sol
+    m = [_mesure("photo-11", [229, 221, 211], sorte="faience", dit="marbre blanc veiné, grand format")]
+    m[0]["carrelage"] = {"carreau": [0.6, 0.6]}
+    logement = {"pieces": [{"id": "sejour_1", "contour": [[0, 0], [3, 0], [3, 3], [0, 3]]}]}
+    lg, changements, _ = mp.appliquer(logement, m)
+    r = lg["pieces"][0]["revetements"][0]
+    assert r["matiere"] == "marbre_blanc_veine" and "couleur" not in r and "carrelage" not in r

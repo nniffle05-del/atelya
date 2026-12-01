@@ -120,6 +120,14 @@ licence et conditions d'Unsplash (unsplash.com/license, /terms), licence et cond
 |---|---|---|---|---|---|
 | 30/11/2026 | **SAM 2.1** (Meta), le découpeur d'objets | `sam2.1_hiera_base_plus.pt`, 323 606 802 octets, a2345aed…c004c5 ; `sam2.1_hiera_large.pt`, 898 083 611 octets, 2647878d…7dd318 (identiques aux empreintes publiées sur la fiche Hugging Face de l'éditeur, `facebook/sam2.1-hiera-base-plus` et `-large`) ; source : `dl.fbaipublicfiles.com/segment_anything_2/092824/` (liens du README officiel) ; sans compte ni formulaire | Apache 2.0, code ET poids (README officiel § License : « The SAM 2 model checkpoints, SAM 2 demo code […] and SAM 2 training code are licensed under Apache 2.0 ») ; `LICENSE` retéléchargé le 30/11 = identique octet pour octet au texte lu le 16/11 (SHA256 c71d239d…, 11 357 octets) ; rangé `..\atelya\licences\sam2-2026-11-30\` (LICENSE, LICENSE_cctorch, README) | Découper chaque meuble dans la photo (couleur mesurée sur le meuble seul, choix « qui ressemble », fabrication d'après photo) ; réécrit dans `moteur/sam2.py`, aucune installation ; le post-traitement facultatif `cc_torch` (licence à part) n'est PAS utilisé | `..\atelya\modeles-externes\sam2.1\` (+ `reference-officielle\` : 13 fichiers du code officiel, 3 643 lignes, à LIRE pour la réécriture, jamais lancés) |
 
+- **1/12/2026, 8 h 40 — Marble019 d'ambientCG** (« marbre blanc veiné de gris »), pour le mur de marbre de la salle d'eau
+  d'app-004 (lecture : « marbre blanc veiné, grand format » ; aucun marbre blanc dans la bibliothèque). Licence : page de licence
+  d'ambientCG (tout est CC0 1.0) et texte complet de CC0 1.0 (Creative Commons, legalcode), lus et rangés dans
+  `..\atelya\licences\ambientcg-2026-12-01\` (`licence.html`, `licence.txt`, `cc0-legalcode.txt`). Fichier : archive officielle
+  `Marble019_2K-JPG.zip` (11,3 Mo annoncés), trois images gardées dans `..\atelya\bibliotheque\matieres\marbre_blanc_veine\`
+  (6 027 781 octets). Usage : murs seulement (`matieres.MURS_SEULEMENT`), jamais un sol. Aperçus des onze marbres blancs
+  comparés : `..\atelya\b2\semaine\point12\marbres\choix.jpg`. **Total de la semaine : ~1,23 Go.**
+
 ## SAM 2 remonté en tête par NT (30/11/2026, vers 21 h, pendant le tournage)
 
 NT a montré à Claude une liste de services proposée par ChatGPT (OpenAI Vision, Google Cloud Vision, Azure Vision, SAM 2,

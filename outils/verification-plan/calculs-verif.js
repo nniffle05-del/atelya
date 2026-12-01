@@ -1075,6 +1075,7 @@
     damier_marbre_jaune: "Damier de marbre clair et ocre",
     marbre_motif_noir_blanc: "Grands carreaux de marbre noir et blanc",
     marbre_motif_bleu: "Marbre bleu nuit et gris",
+    marbre_blanc_veine: "Marbre blanc veiné de gris",
     damier_marbre: "Petit damier noir et blanc",
     mosaique_hexa_blanche: "Mosaïque hexagonale blanche",
     mosaique_hexa_noire: "Mosaïque hexagonale noire",
