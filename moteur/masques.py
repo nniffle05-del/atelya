@@ -32,11 +32,15 @@ POINTS_MIN = 150  # il faut au moins ce nombre de points pour mesurer une couleu
 
 
 def ecrire(fichier: Path, forme: tuple[int, int], decoupes: dict[int, dict]) -> None:
-    """Range les découpes d'une photo : {numéro: {"masque" (booléens H × W), "note"}} → un fichier .npz compact."""
-    tableaux = {f"m{numero}": np.packbits(np.asarray(d["masque"], bool)) for numero, d in decoupes.items()}
+    """Range les découpes d'une photo : {numéro: {"masque" (booléens H × W), "note"[, "boite"]}} → un fichier .npz compact.
+    `boite` = le rectangle qui a servi à découper : il dit plus tard si la découpe est encore celle de ce rectangle (un numéro
+    négatif = un objet « manquant » de la lecture, dont le rectangle peut changer d'une lecture à l'autre)."""
+    tableaux = {f"m{numero}".replace("-", "n"): np.packbits(np.asarray(d["masque"], bool)) for numero, d in decoupes.items()}
     notes = {str(numero): round(float(d["note"]), 4) for numero, d in decoupes.items()}
+    boites = {str(numero): [round(float(v), 2) for v in d["boite"]] for numero, d in decoupes.items() if d.get("boite") is not None}
     fichier.parent.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(fichier, forme=np.array(forme, np.int32), notes=np.frombuffer(json.dumps(notes).encode("utf-8"), np.uint8), **tableaux)
+    np.savez_compressed(fichier, forme=np.array(forme, np.int32), notes=np.frombuffer(json.dumps(notes).encode("utf-8"), np.uint8),
+                        boites=np.frombuffer(json.dumps(boites).encode("utf-8"), np.uint8), **tableaux)
 
 
 def lire(dossier: Path | None, photo: str) -> dict[int, dict]:
@@ -47,8 +51,25 @@ def lire(dossier: Path | None, photo: str) -> dict[int, dict]:
     with np.load(fichier, allow_pickle=False) as z:
         h, w = (int(v) for v in z["forme"])
         notes = json.loads(bytes(z["notes"]).decode("utf-8"))
-        return {int(numero): {"masque": np.unpackbits(z[f"m{numero}"])[:h * w].reshape(h, w).astype(bool), "note": float(note)}
-                for numero, note in notes.items() if f"m{numero}" in z.files}
+        boites = json.loads(bytes(z["boites"]).decode("utf-8")) if "boites" in z.files else {}
+        cle = lambda numero: f"m{numero}".replace("-", "n")  # noqa: E731
+        return {int(numero): {"masque": np.unpackbits(z[cle(numero)])[:h * w].reshape(h, w).astype(bool), "note": float(note),
+                              "boite": boites.get(numero)}
+                for numero, note in notes.items() if cle(numero) in z.files}
+
+
+def meme_boite(a, b, tolerance: float = 0.6) -> bool:
+    """Deux rectangles sont-ils le même, à l'arrondi près ? (une découpe ne vaut que pour le rectangle qui l'a demandée)"""
+    return a is not None and b is not None and len(a) == len(b) == 4 and all(abs(float(x) - float(y)) <= tolerance for x, y in zip(a, b))
+
+
+def rectangles_a_decouper(liste: list[dict], lecture_de_la_photo: dict | None) -> dict[int, list[float]]:
+    """Tous les rectangles d'une photo qui méritent une découpe : ceux du détecteur (numéros de la liste envoyée) et les objets
+    « manquants » que la lecture a ajoutés (numéros négatifs −1, −2… dans leur ordre, comme moteur.lecture_photos.objets_lus)."""
+    voulus = {int(o["numero"]): [float(v) for v in o["boite"]] for o in liste}
+    for k, m in enumerate((lecture_de_la_photo or {}).get("manquants") or [], start=1):
+        voulus[-k] = [float(v) for v in m["boite"]]
+    return voulus
 
 
 def sur(decoupe: dict | None, boite) -> bool:

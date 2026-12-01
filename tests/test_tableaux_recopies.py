@@ -56,3 +56,28 @@ def test_un_tableau_de_face_est_recopie_tel_quel():
     rgb = _photo()
     droit = pl.redresser(rgb, (500, 300, 700, 500), [(500, 300), (700, 300), (700, 500), (500, 500)], 1.0)
     assert droit.shape[:2] == (200, 200) and tuple(droit[100, 100]) == (200, 40, 40) and tuple(droit[5, 5]) == (200, 40, 40)
+
+
+def test_les_vrais_coins_d_un_tableau_viennent_de_sa_decoupe():
+    import cv2
+
+    # un tableau vu de biais : sa découpe est un quadrilatère, ses quatre coins sont retrouvés dans l'ordre
+    coins = [(420, 280), (700, 320), (690, 520), (430, 560)]
+    masque = np.zeros((800, 1200), np.uint8)
+    cv2.fillPoly(masque, [np.array(coins, np.int32)], 1)
+    vus = pl.coins_du_masque(masque.astype(bool))
+    assert vus is not None and all(abs(a - b) <= 3 for v, c in zip(vus, coins) for a, b in zip(v, c))
+    # une découpe ronde (un miroir, une horloge) n'a pas quatre coins : rien
+    rond = np.zeros((800, 1200), np.uint8)
+    cv2.circle(rond, (600, 400), 120, 1, -1)
+    assert pl.coins_du_masque(rond.astype(bool)) is None
+    # un tableau à moitié caché (un coin mangé par un meuble) : le quadrilatère ne recouvre pas la découpe, rien
+    cache = masque.copy()
+    cache[420:, 560:] = 0
+    assert pl.coins_du_masque(cache.astype(bool)) is None
+    # avec ses vrais coins, le tableau est redressé sans passer par la place de l'appareil
+    rgb = np.full((800, 1200, 3), 230, np.uint8)
+    cv2.fillPoly(rgb, [np.array(coins, np.int32)], (200, 40, 40))
+    droit = pl.redresser(rgb, (420, 280, 700, 560), vus, 1.2, tels_quels=True)
+    assert droit is not None and tuple(int(v) for v in droit[droit.shape[0] // 2, droit.shape[1] // 2]) == (200, 40, 40)
+    assert all(abs(int(v) - w) < 40 for v, w in zip(droit[6, 6], (200, 40, 40)))  # le coin de l'image est bien dans le tableau

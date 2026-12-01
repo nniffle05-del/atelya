@@ -52,3 +52,18 @@ def test_le_meuble_detoure_est_seul_sur_le_fond_des_vignettes():
     carre = mr.carre(rgb, boite, masque=masque)
     assert carre.shape == (mr.COTE, mr.COTE, 3) and not (np.abs(carre.astype(int) - (150, 100, 60)).sum(2) < 12).any()
     assert (np.abs(mr.carre(rgb, boite).astype(int) - (150, 100, 60)).sum(2) < 12).any()  # sans découpe : le parquet est là
+
+
+def test_les_objets_ajoutes_par_la_lecture_ont_aussi_leur_decoupe(tmp_path):
+    liste = [{"numero": 1, "boite": [10, 10, 60, 60]}, {"numero": 2, "boite": [5, 5, 20, 20]}]
+    voulus = masques.rectangles_a_decouper(liste, {"manquants": [{"sorte": "fauteuil", "boite": [30, 30, 90, 80]}]})
+    assert voulus == {1: [10.0, 10.0, 60.0, 60.0], 2: [5.0, 5.0, 20.0, 20.0], -1: [30.0, 30.0, 90.0, 80.0]}
+    assert masques.rectangles_a_decouper(liste, None).keys() == {1, 2}
+    masque = np.zeros((100, 120), bool)
+    masque[35:75, 35:85] = True
+    masques.ecrire(tmp_path / "masques" / "photo-01.npz", masque.shape, {n: {"masque": masque, "note": 0.9, "boite": b} for n, b in voulus.items()})
+    lues = masques.lire(tmp_path / "masques", "photo-01")
+    assert set(lues) == {1, 2, -1} and lues[-1]["masque"].sum() == masque.sum()
+    # une découpe ne vaut que pour le rectangle qui l'a demandée : si la lecture a déplacé son rectangle, elle est à refaire
+    assert masques.meme_boite(lues[-1]["boite"], [30, 30, 90, 80]) and not masques.meme_boite(lues[-1]["boite"], [30, 30, 110, 80])
+    assert not masques.meme_boite(None, [30, 30, 90, 80])

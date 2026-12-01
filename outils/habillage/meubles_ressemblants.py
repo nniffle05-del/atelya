@@ -37,6 +37,7 @@ LUMINAIRES = ("suspension", "lampe", "lampadaire")  # (lustres en rotin d'app-00
 DESSINABLES = ("table", "bureau", "table_basse", "table_d_appoint")  # meubles simples qu'Atelya sait dessiner lui-même
 SANS_MODELE_DE_CETTE_COULEUR = 30.0  # écart de couleur du meilleur modèle au-delà duquel « le catalogue n'a pas cette couleur »
 DESSIN = "atelya-dessin"  # « modèle » d'un meuble dessiné : aucun fichier ne porte ce nom, la maquette le dessine
+BORD_PHOTO_PX = 4  # un rectangle ajouté par la lecture qui touche le bord de la photo est un meuble coupé : sa vue ne compte pas
 CANDIDATS_MIN = 3  # en dessous, « le plus ressemblant » ne veut rien dire (logement A : une seule table possible, note 0,22)
 MINCES = ("chaise", "tabouret_haut", "chaise_de_bureau", "table", "table_basse", "table_d_appoint", "bureau", "lampe", "lampadaire")
 
@@ -99,12 +100,18 @@ def main() -> int:
         if nom not in rangees:
             rangees[nom] = masques.lire(a.lecture / "masques", nom)
         d = rangees[nom].get(numero)
+        if numero < 0 and (d is None or not masques.meme_boite(d.get("boite"), boite)):  # un objet ajouté par la lecture
+            return None
         return d["masque"] if masques.sur(d, boite) else None
 
     def forme_dite(vues: list) -> str | None:
         voix: dict[str, int] = {}
         for nom, _, numero in vues:
-            mot = ((lus.get(nom, {}).get("objets") or {}).get(str(numero)) or {}).get("forme")
+            if numero < 0:
+                ajoutes = lus.get(nom, {}).get("manquants") or []
+                mot = ajoutes[-numero - 1].get("forme") if -numero <= len(ajoutes) else None
+            else:
+                mot = ((lus.get(nom, {}).get("objets") or {}).get(str(numero)) or {}).get("forme")
             if mot:
                 voix[mot] = voix.get(mot, 0) + 1
         return max(sorted(voix), key=voix.get) if voix else None
@@ -116,6 +123,17 @@ def main() -> int:
             nom, numero = m.get("photo"), m.get("numero")
             if isinstance(nom, str) and m.get("boite"):  # un objet accroché : sa vue porte son rectangle
                 sortie.append((nom, m["boite"], 0))
+                continue
+            if isinstance(nom, str) and isinstance(numero, int) and numero < 0 and not m.get("coupe"):
+                # un objet AJOUTÉ PAR LA LECTURE (rectangle tracé à l'œil) : sa vue compte quand sa découpe existe — le meuble
+                # y est comparé seul, le rectangle approché ne gêne plus (1/12/2026 ; avant : jamais comparé, modèle par défaut)
+                ajoutes = lus.get(nom, {}).get("manquants") or []
+                if -numero <= len(ajoutes):
+                    b = ajoutes[-numero - 1]["boite"]
+                    d = decoupe_de(nom, numero, b)
+                    # … sauf s'il est coupé par le bord de la photo (un éclat de fauteuil ne dit pas quel fauteuil c'est)
+                    if d is not None and b[0] > BORD_PHOTO_PX and b[1] > BORD_PHOTO_PX and b[2] < d.shape[1] - BORD_PHOTO_PX and b[3] < d.shape[0] - BORD_PHOTO_PX:
+                        sortie.append((nom, b, numero))
                 continue
             if not isinstance(nom, str) or not isinstance(numero, int) or numero <= 0 or m.get("coupe") or m.get("approche"):
                 continue

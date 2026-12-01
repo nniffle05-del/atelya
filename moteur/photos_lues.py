@@ -137,7 +137,46 @@ def hauteur_par_la_forme(position, n, etendue: float, milieu: float, hauteur_max
     return meilleure
 
 
-def redresser(rgb: np.ndarray, boite, coins, forme: float) -> np.ndarray | None:
+QUADRILATERE_MIN = 0.92  # part commune (sur la réunion) entre la découpe d'un tableau et le quadrilatère de ses coins
+
+
+def coins_du_masque(masque: np.ndarray) -> list | None:
+    """Les quatre coins d'un tableau d'après sa DÉCOUPE (moteur/masques.py) : haut gauche, haut droit, bas droit, bas gauche,
+    en pixels de la photo ; None si la découpe n'est pas un quadrilatère net (objet devant le tableau, cadre arrondi).
+    Ce sont ses VRAIS coins sur la photo : le redressement ne dépend plus de la place de l'appareil (1/12/2026 ; avant : les
+    coins étaient calculés d'après l'appareil et le mur du plan, et un tableau vu de biais gardait des coins de mur)."""
+    import cv2
+
+    contours, _ = cv2.findContours(np.asarray(masque).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    if not contours:
+        return None
+    contour = max(contours, key=cv2.contourArea)
+    aire = float(cv2.contourArea(contour))
+    if aire < IMAGE_COTE_MIN * IMAGE_COTE_MIN:
+        return None
+    enveloppe = cv2.convexHull(contour)
+    quadrilatere = None
+    for finesse in (0.02, 0.03, 0.05, 0.08):
+        essai = cv2.approxPolyDP(enveloppe, finesse * cv2.arcLength(enveloppe, True), True)
+        if len(essai) == 4:
+            quadrilatere = essai.reshape(4, 2).astype(float)
+            break
+    if quadrilatere is None:
+        return None
+    # le quadrilatère doit ÊTRE la découpe (ni un tableau à moitié caché, ni un cadre ovale) : les deux se recouvrent presque
+    # entièrement (comparer les aires ne suffit pas : un coin mangé par un meuble donne un quadrilatère faux de même aire)
+    plein = np.zeros(np.asarray(masque).shape[:2], np.uint8)
+    cv2.fillPoly(plein, [np.round(quadrilatere).astype(np.int32)], 1)
+    decoupe = np.asarray(masque).astype(bool)
+    commun, reunion = int((plein.astype(bool) & decoupe).sum()), int((plein.astype(bool) | decoupe).sum())
+    if reunion == 0 or commun / reunion < QUADRILATERE_MIN:
+        return None
+    par_hauteur = quadrilatere[np.argsort(quadrilatere[:, 1])]
+    haut, bas = par_hauteur[:2][np.argsort(par_hauteur[:2, 0])], par_hauteur[2:][np.argsort(par_hauteur[2:, 0])]
+    return [tuple(haut[0]), tuple(haut[1]), tuple(bas[1]), tuple(bas[0])]
+
+
+def redresser(rgb: np.ndarray, boite, coins, forme: float, tels_quels: bool = False) -> np.ndarray | None:
     """Le tableau d'une photo remis DE FACE : `coins` = où tombent sur la photo les quatre coins du rectangle mesuré sur le
     mur (haut gauche, haut droit, bas droit, bas gauche : ils disent comment la perspective le déforme) ; ils sont d'abord
     recalés sur le rectangle `boite` vu par le détecteur (qui, lui, est au bon endroit de l'image), puis l'image est dépliée
@@ -149,8 +188,9 @@ def redresser(rgb: np.ndarray, boite, coins, forme: float) -> np.ndarray | None:
     (qx0, qy0), (qx1, qy1) = q.min(0), q.max(0)
     if qx1 - qx0 < 2 or qy1 - qy0 < 2:
         return None
-    q[:, 0] = x0 + (q[:, 0] - qx0) * (x1 - x0) / (qx1 - qx0)
-    q[:, 1] = y0 + (q[:, 1] - qy0) * (y1 - y0) / (qy1 - qy0)
+    if not tels_quels:  # (des coins lus sur la découpe du tableau sont déjà à leur place : `tels_quels`)
+        q[:, 0] = x0 + (q[:, 0] - qx0) * (x1 - x0) / (qx1 - qx0)
+        q[:, 1] = y0 + (q[:, 1] - qy0) * (y1 - y0) / (qy1 - qy0)
     haut_px = int(min(IMAGE_COTE_MAX, max(IMAGE_COTE_MIN, y1 - y0)))
     large_px = int(min(2 * IMAGE_COTE_MAX, max(IMAGE_COTE_MIN, round(haut_px * forme))))
     vers = np.array([[0, 0], [large_px, 0], [large_px, haut_px], [0, haut_px]], np.float32)
@@ -183,9 +223,17 @@ def image_en_texte(pixels: np.ndarray) -> str:
     return "data:image/jpeg;base64," + base64.b64encode(tampon.tobytes()).decode("ascii")
 
 
-def _couleur(rgb: np.ndarray | None, boite) -> list[int] | None:
+def _couleur(rgb: np.ndarray | None, boite, masque: np.ndarray | None = None) -> list[int] | None:
+    """La couleur d'un objet d'une photo : sur sa DÉCOUPE quand elle existe (lui seul, sans le mur autour : 1/12/2026), sinon
+    au cœur de son rectangle."""
     if rgb is None:
         return None
+    if masque is not None:
+        from moteur import masques
+
+        c = masques.couleur(rgb, masque)
+        if c is not None:
+            return c
     x0, y0, x1, y1 = (int(v) for v in boite)
     coeur = rgb[max(0, y0 + (y1 - y0) // 4):max(y0 + (y1 - y0) // 4 + 1, y1 - (y1 - y0) // 4),
                 max(0, x0 + (x1 - x0) // 4):max(x0 + (x1 - x0) // 4 + 1, x1 - (x1 - x0) // 4)].reshape(-1, 3)
@@ -771,7 +819,7 @@ def au_mur_d_une_photo(objets: list[dict], cam, camera: dict, plan: dict, repere
             bas, haut = (bas + haut) / 2 - h / 2, (bas + haut) / 2 + h / 2
         sortie.append({"sorte": o["sorte"], "position": [float(position[0]), float(position[1])], "face": float(face), "bas": float(bas),
                        "haut": float(haut), "largeur": float(etendue) if etendue < LARGEUR_MAX_M else None, "note": float(o["note"]),
-                       "photo": photo, "poids": (x1 - x0) * (y1 - y0), "couleur": _couleur(rgb, o["boite"]), "sur_le_mur": sur_le_mur,
+                       "photo": photo, "poids": (x1 - x0) * (y1 - y0), "couleur": _couleur(rgb, o["boite"], o.get("masque")), "sur_le_mur": sur_le_mur,
                        "dit": o.get("dit"), "distance": float(distance), "appareil": [float(origine[0]), float(origine[1])],
                        "boite": [x0, y0, x1, y1], "approche": bool(o.get("approche"))})
         if (RECOPIER_LES_TABLEAUX and o["sorte"] in IMAGE_RECOPIEE and sur_le_mur and not o.get("approche") and de_face >= DE_FACE_MIN
@@ -779,7 +827,11 @@ def au_mur_d_une_photo(objets: list[dict], cam, camera: dict, plan: dict, repere
             vue = decoupe(rgb, o["boite"], largeur, hauteur)
             if vue is not None:
                 # remis de face : les quatre coins du rectangle mesuré sur le mur, vus par l'appareil
-                droit = redresser(rgb, o["boite"], coins_sur_la_photo(position, n, etendue, bas, haut, cam), etendue / (haut - bas))
+                vrais = coins_du_masque(o["masque"]) if o.get("masque") is not None else None
+                if vrais is not None:  # ses vrais coins, lus sur sa découpe
+                    droit = redresser(rgb, o["boite"], vrais, etendue / (haut - bas), tels_quels=True)
+                else:
+                    droit = redresser(rgb, o["boite"], coins_sur_la_photo(position, n, etendue, bas, haut, cam), etendue / (haut - bas))
                 if droit is not None:
                     vue["pixels"] = droit
                 sortie[-1]["decoupe"] = {**vue, "de_face": float(de_face)}
@@ -1011,7 +1063,8 @@ def poser(releve: dict, logement: dict, racine, objets_par_photo: dict[str, list
             image = lire_image(dossier / fichier.format(nom=nom))
             rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB) if image is not None else None
             boites = {int(o["numero"]): o["boite"] for o in objets_par_photo.get(nom) or []}
-            couleurs = {n: _couleur(rgb, b) for n, b in boites.items()}
+            decoupes = {int(o["numero"]): o.get("masque") for o in objets_par_photo.get(nom) or []}
+            couleurs = {n: _couleur(rgb, b, decoupes.get(n)) for n, b in boites.items()}
             declarations += [{"photo": nom, "cam": camera_depuis_dict(d["camera"]), "mur": r["mur"], "suite": r["suite"], "boites": boites,
                               "couleurs": couleurs} for r in rangees_par_photo[nom]]
         rangees = rg.poser(declarations, logement, plan, journal)

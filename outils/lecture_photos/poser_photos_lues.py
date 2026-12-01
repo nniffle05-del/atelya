@@ -52,7 +52,8 @@ DECOUPES = os.environ.get("ATELYA_DECOUPES", "1") != "0"
 
 def joindre_les_decoupes(objets: dict[str, list[dict]], dossier: Path) -> int:
     """Donne à chaque objet lu sa découpe (champ `masque`), quand elle existe et qu'elle est utilisable (moteur.masques.sur).
-    Un objet au rectangle approché (tracé à l'œil par la lecture) ou réuni de plusieurs rectangles n'en reçoit pas."""
+    Un objet réuni de plusieurs rectangles n'en reçoit pas ; un objet « manquant » ajouté par la lecture (rectangle tracé à
+    l'œil, numéro négatif) reçoit la sienne si elle a bien été faite pour ce rectangle (1/12/2026 ; avant : jamais)."""
     from moteur import masques
 
     n = 0
@@ -63,7 +64,12 @@ def joindre_les_decoupes(objets: dict[str, list[dict]], dossier: Path) -> int:
         d_origine = {o["numero"]: o["boite"] for o in json.loads((dossier / "envoi" / f"{nom}.json").read_text(encoding="utf-8"))}
         for o in liste:
             d = rangees.get(o.get("numero"))
-            if d is None or o.get("approche") or list(o["boite"]) != list(d_origine.get(o["numero"], [])) or not masques.sur(d, o["boite"]):
+            if d is None or not masques.sur(d, o["boite"]):
+                continue
+            if o.get("approche"):
+                if not masques.meme_boite(d.get("boite"), o["boite"]):
+                    continue
+            elif list(o["boite"]) != list(d_origine.get(o["numero"], [])):
                 continue
             o["masque"] = d["masque"]
             n += 1

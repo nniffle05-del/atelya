@@ -70,11 +70,17 @@ def main() -> int:
     dossier, modele = RACINE / fiche["photos"], fiche.get("fichier", "{nom}.png")
     noms = [n for groupe in ("cameras", "incertaines", "a_verifier") for n in (fiche.get(groupe) or {})]
     a_faire = []
+    lecture_f = a.lecture / "lecture.json"
+    lues = json.loads(lecture_f.read_text(encoding="utf-8")).get("photos", {}) if lecture_f.is_file() else {}
     for nom in noms:
         liste_f, sortie = a.lecture / "envoi" / f"{nom}.json", a.lecture / "masques" / f"{nom}.npz"
         if not liste_f.is_file():
             continue
-        if a.refaire or not sortie.is_file() or sortie.stat().st_mtime < liste_f.stat().st_mtime:
+        # à refaire si un rectangle voulu n'a pas SA découpe (rectangles du détecteur changés, objets « manquants » ajoutés ou
+        # déplacés par une nouvelle lecture) — depuis le 1/12/2026 ; avant : la date du fichier, et pas de « manquants »
+        voulus = masques.rectangles_a_decouper(json.loads(liste_f.read_text(encoding="utf-8")), lues.get(nom))
+        faites = masques.lire(a.lecture / "masques", nom)
+        if a.refaire or any(n not in faites or not masques.meme_boite(faites[n].get("boite"), b) for n, b in voulus.items()):
             a_faire.append((nom, liste_f, sortie))
     print(f"{len(noms)} photos, {len(a_faire)} à découper → {a.lecture / 'masques'}", flush=True)
     if not a_faire and not a.controle:
@@ -89,10 +95,12 @@ def main() -> int:
         rgb = lire_image(dossier / modele.format(nom=nom))[:, :, ::-1]
         liste = json.loads(liste_f.read_text(encoding="utf-8"))
         etat = decoupeur.preparer(np.ascontiguousarray(rgb))
-        decoupes = {int(o["numero"]): decoupeur.decouper(etat, o["boite"]) for o in liste}
+        voulus = masques.rectangles_a_decouper(liste, lues.get(nom))
+        decoupes = {n: {**decoupeur.decouper(etat, b), "boite": b} for n, b in voulus.items()}
         masques.ecrire(sortie, rgb.shape[:2], decoupes)
-        bons = sum(1 for o in liste if masques.sur(decoupes[int(o["numero"])], o["boite"]))
-        print(f"  {nom} : {len(liste)} rectangles, {bons} découpes utilisables", flush=True)
+        bons = sum(1 for n, b in voulus.items() if masques.sur(decoupes[n], b))
+        ajoutes = sum(1 for n in voulus if n < 0)
+        print(f"  {nom} : {len(voulus)} rectangles (dont {ajoutes} ajoutés par la lecture), {bons} découpes utilisables", flush=True)
     if a_faire:
         print(f"découpé en {time.time() - debut:.0f} s", flush=True)
     if a.controle:
