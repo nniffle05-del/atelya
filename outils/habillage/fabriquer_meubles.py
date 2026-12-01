@@ -54,6 +54,7 @@ CACHE_MAX = 0.25  # … et pas plus d'un quart de son rectangle n'est couvert pa
 COTE_IMAGE = 768  # l'image donnée à TRELLIS.2 : carrée, le meuble au milieu
 MARGE = 0.10
 PREFIXE = "essai_trellis_"
+METALLIQUES = ()  # sortes de meubles dont l'objet fabriqué garde le métal estimé (aucune pour l'instant : la lecture le dira)
 PROFONDEUR_MIN = 0.25  # profondeur / largeur minimale d'un meuble fabriqué (en dessous : une plaque)
 PROPORTIONS_MAX = 1.6  # écart de hauteur/largeur permis entre l'objet fabriqué (de face) et le meuble sur la photo
 RETROUVE_M = 0.6  # un meuble d'un logement refait est « le même » s'il est de la même sorte à moins de 60 cm
@@ -182,6 +183,31 @@ def preparer(a) -> int:
     return 0
 
 
+def sans_metal(glb: Path) -> int:
+    """Un meuble fabriqué est MAT, non métallique (1/12/2026) : TRELLIS.2 estime du métal un peu partout (14 à 46 % en moyenne
+    sur nos objets : une chaise en plastique, une bibliothèque en bois), et un métal sans reflet à renvoyer sort SOMBRE dans le
+    film (chaises jaunes d'app-001 olive, bibliothèque blanche d'app-002 grise). Le réglage « métal » de chaque matière du GLB est
+    mis à 0 (la rugosité estimée est gardée). Rend le nombre de matières changées."""
+    import struct
+
+    brut = glb.read_bytes()
+    lj, _ = struct.unpack_from("<II", brut, 12)
+    gltf = json.loads(brut[20:20 + lj])
+    n = 0
+    for m in gltf.get("materials", []):
+        pbr = m.setdefault("pbrMetallicRoughness", {})
+        if pbr.get("metallicFactor", 1.0) != 0.0:
+            pbr["metallicFactor"] = 0.0
+            n += 1
+    if n:
+        texte = json.dumps(gltf, separators=(",", ":")).encode("utf-8")
+        texte += b" " * ((4 - len(texte) % 4) % 4)
+        reste = brut[20 + lj:]
+        total = 12 + 8 + len(texte) + len(reste)
+        glb.write_bytes(struct.pack("<III", 0x46546C67, 2, total) + struct.pack("<II", len(texte), 0x4E4F534A) + texte + reste)
+    return n
+
+
 def fabriquer(a) -> int:
     essai = a.essai
     candidats = json.loads((essai / "candidats.json").read_text(encoding="utf-8"))
@@ -206,6 +232,8 @@ def fabriquer(a) -> int:
             print(f"PLANTÉ : {c['ident']} : voir {essai / (c['ident'] + '.log')}", flush=True)
             return 1
         shutil.copyfile(nouveaux[-1], cible)
+        if c["categorie"] not in METALLIQUES:
+            sans_metal(cible)
         print(f"  {c['ident']} : fabriqué en {time.time() - debut:.0f} s → {cible}", flush=True)
     return 0
 
