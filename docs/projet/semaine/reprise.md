@@ -384,6 +384,30 @@ DÉFAUT (`ATELYA_MOTIF_PHOTO=0` = comme avant) — `moteur/motif_photo.py` 0.1.0
   film `jour3`.
 **Suite** : (5) moulures et rosaces, (6) app-006 ; ce soir UN tournage `jour3` (suffixe `j3`).
 
+**État à 9 h 10 (1/12)** — fait depuis 8 h 30, tout enregistré et poussé :
+- **Rosaces** (0296895) : `photos_lues.rosaces` (au moins un tiers des vues d'un luminaire disent « sur rosace » → rosace collée
+  au plafond, centrée, 50-60 cm) ; le mot de la lecture suit le luminaire (`objets_accroches` : `dit` dans les vues) ; sorte
+  « rosace » (équipement, `blender/equipements.rosace`), « à plat » pour les collisions. Lecture d'app-002 : rosace sur les photos
+  01, 03, 04, 05, 06 (planche des 40 luminaires lus : `..\atelya\b2\semaine\point12\luminaires.jpg` : SEULE rosace des quatre
+  logements). Banc court identique. Planche Blender `…\point12\blender\planches\comparaison-app-002.jpg`.
+- **Moulures murales** : aucune photo n'en montre (corniches moulurées déjà construites) : rien à faire.
+- **Mur de marbre** (6a3558b) : `murs_photos.pierre_dite` (« marbre » + « blanc » → `marbre_blanc_veine`), ambientCG Marble019
+  téléchargé (CC0 lue et rangée `..\atelya\licences\ambientcg-2026-12-01\`, registre à jour, total semaine ~1,23 Go),
+  `matieres.MURS_SEULEMENT` (jamais un sol). Seule la salle d'eau d'app-004 change. Pas vu dans Blender (appareil de la
+  photo-11 sur le seuil, porte fermée dans Blender) : à voir dans le film.
+- **Sol vu depuis un seuil** (0db49fd) : `sol_a_plat.piece_montree` ; 3 photos d'app-004 (salle d'eau, cuisine, séjour vus de
+  l'entrée) ; salle d'eau et cuisine : sol enfin vu (1,5 et 1,6 m²) mais trop peu pour décider (sol par défaut, comme avant).
+- **Ménage (accord 5a)** : D à 22,7 Go à 8 h 50 : mes maquettes Blender des planches du matin (point11 9 Go, point12 4,2 Go)
+  → 24 fichiers .blend supprimés (planches gardées) → 35,8 Go. L'outil des planches efface désormais ses maquettes (8f4aa60).
+- **Tournage `jour3` LANCÉ à 9 h 06** (copie 8f4aa60, suffixe `j3`), fin prévue ~12 h 30, journal
+  `..\atelya\b2\semaine\jour3\tournage.log`. À faire à la fin : planches contre `nuit1`, juge de la lumière, regarder les vues
+  des cuisines d'app-001 (cubes au sol et en crédence), du séjour d'app-002 (rosaces), de la salle d'eau d'app-004 (marbre),
+  des tableaux (coins), du logement A (calage en deux temps, table dessinée).
+- Piège : les journaux de mes essais doivent finir par une ligne `code=…`, sinon le contrôle de santé les croit en cours et
+  REFUSE le tournage (arrivé deux fois aujourd'hui).
+**Pendant le tournage (rien de lourd)** : préparer l'essai TRELLIS.2 de demain (meubles bien vus, découpes SAM 2), lire.
+**Après** : planches, puis TRELLIS.2 ; (6) app-006 plus tard.
+
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
 `outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..\atelya\b2\semaine\`.

@@ -371,3 +371,15 @@ mais absent du plan, et les portes ouvertes ; 5. cuisines et salles d'eau ; 6. l
   milieu (l'appareil est mal placé), Atelya ne pose rien plutôt que de carreler le mauvais mur.
 - Tests : tout est vert. À voir dans le film de ce soir : les couleurs sont un peu plus pâles que sur la photo.
 
+**Mardi 1/12, 8 h 30 – 9 h 10. Rosaces, marbre, et le film du jour lancé.**
+- *Rosaces* : j'ai regardé les 40 luminaires vus sur les photos des quatre logements : une seule rosace (le médaillon de plâtre
+  au plafond, autour du point d'accroche), celle du séjour d'app-002, vue sur cinq photos. Atelya la pose maintenant, au
+  plafond, autour du plafonnier. Pas de moulures aux murs sur ces logements (les corniches, elles, étaient déjà faites).
+- *Marbre* : le mur de la salle d'eau d'app-004 est en marbre blanc veiné ; il sortait en grands carreaux beiges unis. J'ai
+  téléchargé un vrai marbre blanc veiné, libre de droits (CC0, licence lue et rangée, 6 Mo), réservé aux murs.
+- *Salle d'eau vue depuis l'entrée* : quand une photo est prise depuis le pas de la porte, Atelya regardait le sol de l'entrée
+  au lieu de celui de la salle d'eau. Corrigé (trois photos d'app-004 concernées).
+- *Disque* : mes essais du matin avaient pris 13 Go (les maquettes construites pour comparer). Supprimés (les images de
+  comparaison sont gardées) ; l'outil les efface maintenant tout seul.
+- *Le film du jour* tourne depuis 9 h 06 (fin vers 12 h 30), avec tout ce qui a été fait depuis hier soir.
+
