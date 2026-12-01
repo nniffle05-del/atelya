@@ -84,6 +84,7 @@ def suspensions_d_une_photo(objets: list[dict], repere: dict | None, camera: dic
                         x0 + (x1 - x0) // 4:max(x0 + (x1 - x0) // 4 + 1, x1 - (x1 - x0) // 4)].reshape(-1, 3)
             couleur = [int(v) for v in np.median(coeur, axis=0)] if len(coeur) else None
         sortie.append({**p, "note": float(o["note"]), "photo": photo, "couleur": couleur, "boite": [float(v) for v in o["boite"]],
+                       **({"dit": o["dit"]} if o.get("dit") else {}),
                        "appareil": [float(camera["x"]), float(camera["y"])]})
     return sortie
 
@@ -123,7 +124,8 @@ def fusionner(vus: list[dict]) -> list[dict]:
                        "haut": float(np.median([v["haut"] for v in paquet])), "largeur": float(np.median([v["largeur"] for v in paquet])),
                        "couleur": [int(c) for c in np.median(np.array(couleurs), axis=0)] if couleurs else None,
                        # ses vues (photo, rectangle) : pour choisir le modèle qui lui ressemble (moteur/meubles_ressemblants.py)
-                       "_vues": [{"photo": v["photo"], "boite": v["boite"]} for v in paquet if v.get("photo") is not None and v.get("boite")]})
+                       "_vues": [{"photo": v["photo"], "boite": v["boite"], **({"dit": v["dit"]} if v.get("dit") else {})}
+                                 for v in paquet if v.get("photo") is not None and v.get("boite")]})
     return sortie
 
 

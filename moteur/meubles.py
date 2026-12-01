@@ -75,13 +75,14 @@ CATEGORIES: dict[str, tuple[str, tuple[str, ...] | None, tuple[str, ...], tuple[
     "wc": ("WC", None, (), ()),
     "applique": ("Applique murale", None, (), ()),
     "plafonnier": ("Plafonnier, spots", None, (), ()),
+    "rosace": ("Rosace de plâtre au plafond", None, (), ()),
     "etagere_murale": ("Étagères murales, niche", None, (), ()),
 }
 NOMS_MEUBLES = tuple(CATEGORIES)
 SUR_MESURE = {c for c, v in CATEGORIES.items() if v[1] is None}
 # les équipements du logement : fixés au bâti, jamais « rangés » comme des meubles (un évier est DANS son meuble)
 EQUIPEMENTS = ("cheminee", "radiateur", "refrigerateur", "four", "plaque", "hotte", "evier", "electromenager", "lavabo", "baignoire",
-               "douche", "wc", "applique", "plafonnier", "etagere_murale")
+               "douche", "wc", "applique", "plafonnier", "etagere_murale", "rosace")
 
 # Couleurs des mots de couleur d'ABO (champ « color », souvent un nom commercial : on garde le premier mot connu).
 COULEURS_NOMMEES = {

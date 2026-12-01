@@ -165,6 +165,24 @@ def plafonnier(m, racine, collection):
     prisme("Bloc_" + m["id"], (0, 0), (L / 2, P / 2), (0.0, H), materiau("Opalin", (247, 245, 238), 0.5), racine, collection, pied=0.86)
 
 
+def rosace(m, racine, collection):
+    """Une ROSACE de plâtre collée au plafond : des anneaux étagés, du plus large (contre le plafond) au plus petit (le
+    culot), et une couronne de feuilles en relief, du même blanc que le plafond (1/12/2026)."""
+    L, P, H = m["dimensions"]
+    platre = materiau("Rosace", _teinte(m, (246, 245, 241)), 0.75)
+    r = L / 2
+    # du plafond vers le bas : le fond, une gorge, la couronne, un tore, le culot
+    gradins = [(1.00, 0.30), (0.86, 0.45), (0.72, 0.62), (0.55, 0.78), (0.34, 0.92), (0.16, 1.00)]
+    for k, (part, profondeur) in enumerate(gradins):
+        z0 = H * (1.0 - profondeur)
+        prisme(f"Rosace_{m['id']}_{k + 1}", (0, 0), (r * part, r * part), (z0, H), platre, racine, collection, cotes=48)
+    n = 16  # la couronne de feuilles
+    for k in range(n):
+        a = 2 * math.pi * k / n
+        x, y = math.cos(a) * r * 0.64, math.sin(a) * r * 0.64
+        prisme(f"Feuille_{m['id']}_{k + 1}", (x, y), (r * 0.09, r * 0.09), (H * 0.32, H * 0.5), platre, racine, collection, cotes=8)
+
+
 def etagere_murale(m, racine, collection):
     """Des étagères au mur (ou une niche à étagères) : un fond, deux joues, des tablettes tous les 30-35 cm."""
     L, P, H = m["dimensions"]
@@ -366,6 +384,6 @@ def table(m, racine, collection):
 
 
 DESSINS = {"table": table, "bureau": table, "table_basse": table, "table_d_appoint": table,
-           "cheminee": cheminee, "radiateur": radiateur, "applique": applique, "plafonnier": plafonnier, "etagere_murale": etagere_murale,
+           "cheminee": cheminee, "radiateur": radiateur, "applique": applique, "plafonnier": plafonnier, "etagere_murale": etagere_murale, "rosace": rosace,
            "refrigerateur": refrigerateur, "four": four, "plaque": plaque, "hotte": hotte, "evier": evier, "electromenager": electromenager,
            "lavabo": lavabo, "baignoire": baignoire, "douche": douche, "wc": wc}

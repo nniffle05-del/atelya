@@ -131,7 +131,7 @@ def famille(m: dict) -> str:
     c, (z0, z1) = m["categorie"], hauteurs(m)
     if c in ENCASTRES or (c == "lavabo" and z0 >= 0.3):
         return "encastre"
-    if c == "tapis" or (z1 - z0 <= 0.05 and z0 < 0.05):
+    if c in ("tapis", "rosace") or (z1 - z0 <= 0.05 and z0 < 0.05):  # une rosace est collée au plafond, sous son luminaire
         return "plat"
     if c in AU_PLAFOND:
         return "plafond"

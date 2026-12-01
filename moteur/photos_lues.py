@@ -992,6 +992,33 @@ def sols_lus(lecture: dict, releve: dict, logement: dict) -> dict[str, dict]:
     return sortie
 
 
+ROSACE_DIAMETRE_M = 0.50  # une rosace de plâtre courante : 40 à 60 cm de diamètre (la largeur n'est pas encore mesurée)
+ROSACE_DIAMETRE_MAX_M = 0.60  # la largeur d'un luminaire vu sur photo est souvent un peu forte : la rosace n'en suit que 1,1 fois
+ROSACE_EPAISSEUR_M = 0.035
+ROSACE_PART_MIN = 0.34  # au moins un tiers des vues d'un luminaire disent « rosace »
+
+
+def rosaces(accroches: list[dict], logement: dict, source: str) -> list[dict]:
+    """Les ROSACES de plâtre au plafond (1/12/2026) : un luminaire au plafond dont la lecture dit, sur au moins un tiers de
+    ses vues, qu'il est « sur rosace » reçoit une rosace collée au plafond, centrée sur son point d'accroche (le plafonnier à
+    vasque du séjour d'app-002, vu sur cinq photos ; le film montrait un plafond nu). La largeur n'est pas mesurée : celle d'une
+    rosace courante, un peu plus large que le luminaire (une rosace déborde de ce qu'elle porte), au plus 60 cm."""
+    hsp = float(logement.get("hauteur_sous_plafond", 2.5))
+    sortie = []
+    for m in accroches:
+        if m.get("categorie") != "suspension" or not m.get("_vues"):
+            continue
+        dits = [str(v.get("dit") or "").lower() for v in m["_vues"]]
+        if sum("rosace" in d for d in dits) < max(1, ROSACE_PART_MIN * len(dits)):
+            continue
+        d = min(ROSACE_DIAMETRE_MAX_M, max(ROSACE_DIAMETRE_M, 1.1 * float(m["dimensions"][0])))
+        sortie.append({"id": f"rosace_{m['id']}", "categorie": "rosace", "piece": m["piece"], "position": list(m["position"]),
+                       "face": 0.0, "dimensions": [round(d, 2), round(d, 2), ROSACE_EPAISSEUR_M],
+                       "altitude": round(hsp - ROSACE_EPAISSEUR_M, 3), "statut": "estime",
+                       "source": f"{source} (rosace dite sur {sum('rosace' in x for x in dits)} vue(s) du luminaire)", "confiance": 0.7})
+    return sortie
+
+
 def sols_des_photos(lecture: dict) -> dict[str, tuple]:
     """Les sols que la lecture dit pour CHAQUE photo : {nom : (famille principale, autre famille)} (photos sans sol lu : absentes).
     Sert à moteur.reconnaitre_sols.reconnaitre : une photo ne vote que parmi ses sols."""
@@ -1096,7 +1123,8 @@ def poser(releve: dict, logement: dict, racine, objets_par_photo: dict[str, list
         vus += de_la_photo
         par_photo.append(de_la_photo)
         suspendus += oa.suspensions_d_une_photo(
-            [{"phrase": oa.PHRASES[0], "note": max(float(o["note"]), oa.NOTE_MIN), "boite": o["boite"]} for o in objets if o["sorte"] == "suspension"],
+            [{"phrase": oa.PHRASES[0], "note": max(float(o["note"]), oa.NOTE_MIN), "boite": o["boite"], "dit": o.get("dit")}
+             for o in objets if o["sorte"] == "suspension"],
             repere, d["camera"], largeur, hauteur, logement, rgb, photo=k)
         au_mur += au_mur_d_une_photo(objets, cam, d["camera"], plan, repere, largeur, hauteur, logement, rgb, photo=k)
         vues_equipements += [v for v in eq.vues_d_une_photo(objets, cam, d["camera"], plan, repere, largeur, hauteur, logement, rgb, photo=k,
@@ -1144,6 +1172,7 @@ def poser(releve: dict, logement: dict, racine, objets_par_photo: dict[str, list
         ranges, _ = tb.ranger(ranges, logement)
     nouveaux = [m for m in ranges if not any(m["id"] == x["id"] for x in deja)]
     accroches = oa.vers_meubles(oa.fusionner(suspendus), logement, avec_vues=True) + vers_meubles_au_mur(fusionner_au_mur(au_mur), logement, source)
+    accroches += rosaces(accroches, logement, source)
     for m in accroches:
         m["source"] = m["source"].replace("repérage photos", source)
     pris = {m["id"] for m in deja} | {p["id"] for p in logement["pieces"]}

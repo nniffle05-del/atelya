@@ -8,7 +8,7 @@ Fiche écrite par : outils/lecture_photos/ecrire_lecture.py app-002
 NOTES = {
     "photo-01": {"objets": "1 table rectangulaire, plateau bois, pieds métal ; 2 chaise brun ; 3 rangement buffet, bois clair {entier} ; 4 chaise brun ; "
                            "5 chaise brun ; 6 canape blanc cassé ; 7 chaise brun ; 8 chaise brun ; 9 radiateur ; 10 bureau blanc ; 11 porte ; "
-                           "12 suspension plafonnier à vasque, pendu court ; 13 chaise brun ; 14 bibliotheque pin, étroite ; 15 tableau ; "
+                           "12 suspension plafonnier à vasque, pendu court, sur rosace ; 13 chaise brun ; 14 bibliotheque pin, étroite ; 15 tableau ; "
                            "16 autre écran d'ordinateur ; 17 applique",
                  "sol": "lames", "manquants": "applique 483,240,527,275 ; canape 1145,375,1206,492 gris", "corniche": "moulure"},
     "photo-02": {"objets": "1 porte porte d'entrée, bois foncé ; 2 miroir octogonal ; 3 placard portes blanches ; 4 = 3 ; 5 porte blanche ; "
@@ -16,11 +16,11 @@ NOTES = {
                            "8 meuble_cuisine_bas bois, vu par la porte",
                  "sol": "lames", "corniche": "moulure"},
     "photo-03": {"objets": "1 table rectangulaire, plateau bois ; 2 chaise brun ; 3 chaise brun ; 4 chaise brun ; 5 chaise brun ; 6 bureau blanc ; "
-                           "7 rangement buffet, bois clair ; 8 chaise brun ; 9 suspension plafonnier à vasque ; 10 tableau ; "
+                           "7 rangement buffet, bois clair ; 8 chaise brun ; 9 suspension plafonnier à vasque, sur rosace ; 10 tableau ; "
                            "11 autre écran d'ordinateur ; 12 bibliotheque pin ; 13 miroir cadre bois ; 14 canape blanc cassé",
                  "sol": "lames", "manquants": "porte_fenetre 655,185,1165,555 baie coulissante ; chaise 780,400,882,470 brun", "corniche": "moulure"},
     "photo-04": {"objets": "1 table rectangulaire, plateau bois ; 2 bureau blanc ; 3 porte_fenetre baie coulissante ; 4 chaise brun ; "
-                           "5 chaise brun ; 6 chaise brun ; 7 chaise brun ; 8 chaise brun ; 9 chaise brun ; 10 suspension plafonnier à vasque ; "
+                           "5 chaise brun ; 6 chaise brun ; 7 chaise brun ; 8 chaise brun ; 9 chaise brun ; 10 suspension plafonnier à vasque, sur rosace ; "
                            "11 rangement buffet, bois clair ; 12 tableau ; 13 radiateur ; 14 autre écran d'ordinateur ; 15 chaise brun ; "
                            "16 applique",
                  "sol": "lames",
@@ -28,7 +28,7 @@ NOTES = {
                               "fauteuil 0,480,32,705 rotin", "corniche": "moulure"},
     "photo-05": {"objets": "1 porte_fenetre baie coulissante ; 2 table rectangulaire, plateau bois ; 3 rangement buffet, bois clair ; "
                            "4 chaise brun ; 5 commode ancienne, marqueterie, bois foncé ; 6 chaise brun ; 7 chaise brun ; 8 chaise brun ; "
-                           "9 faux ; 10 suspension plafonnier à vasque ; 11 autre tabouret pliant en bois ; 12 chaise brun ; "
+                           "9 faux ; 10 suspension plafonnier à vasque, sur rosace ; 11 autre tabouret pliant en bois ; 12 chaise brun ; "
                            "13 meuble_cuisine_bas bois, vu par l'ouverture ; 14 tableau ; 15 autre écran d'ordinateur ; 16 applique ; "
                            "17 autre cadres photo posés sur le buffet",
                  "sol": "lames",
