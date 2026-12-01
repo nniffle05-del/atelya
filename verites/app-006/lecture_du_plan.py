@@ -64,7 +64,10 @@ OUVERTURES = {
     "f_cuisine_2": ("fenetre", (378.3, 451.0, 378.3, 471.0), "m_gauche"),
     "f_cuisine_bas": ("fenetre", (401.0, 541.0, 433.0, 541.0), "m_cuisine_bas"),
     "f_sejour": ("porte_fenetre", (588.0, 193.0, 588.0, 271.0), "m_droite"),
-    "f_sam": ("porte_fenetre", (588.0, 360.0, 588.0, 498.0), "m_droite"),
+    # (relu le 1/12 à 23 h, après avoir vu les photos : les petits traits du plan à y ≈ 413 et 447 séparent deux baies par un pan
+    # de mur de ~1,2 m — celui du tableau sur les photos 01 et 03 ; première lecture : une seule baie de 360 à 498)
+    "f_sam_1": ("porte_fenetre", (588.0, 364.0, 588.0, 413.0), "m_droite"),
+    "f_sam_2": ("porte_fenetre", (588.0, 447.0, 588.0, 486.0), "m_droite"),
 }
 
 # ---------------------------------------------------------------- les pièces : nom écrit, type, point, contour intérieur
@@ -120,9 +123,9 @@ DOUTES = [
      "faible", (516.0, 285.0, 585.0, 305.0), "p_sam"),
     ("Le dégagement s'ouvre sur la salle à manger sans porte (entre les deux bouts de mur).", "faible",
      (460.0, 305.0, 470.0, 362.0), "p_dgt"),
-    ("Façade de la terrasse : une baie au séjour et une très grande baie (~4,8 m) à la salle à manger, lues comme portes-fenêtres ; "
-     "la grande est peut-être deux baies côte à côte. En haut à droite du séjour, un trait clair dans le mur (petite fenêtre ?) : non lu.",
-     "faible", (580.0, 155.0, 596.0, 500.0), "f_sam"),
+    ("Façade de la terrasse : une baie au séjour et deux à la salle à manger, lues comme portes-fenêtres ; les deux de la salle à "
+     "manger sont séparées par un court pan de mur marqué de petits traits (lu comme un mur). En haut à droite du séjour, un trait "
+     "clair dans le mur (petite fenêtre ?) : non lu.", "faible", (580.0, 155.0, 596.0, 500.0), "f_sam_1"),
     ("Le mur du bas de la salle à manger a une coupure sans arc de porte (vers x 540) : là où la ligne de la terrasse le croise ; "
      "non lue.", "faible", (528.0, 515.0, 552.0, 528.0), "m_bas_sam"),
     ("Petit rectangle au-dessus du WC avec deux petits battants côté WC : lu comme un placard.", "faible",
