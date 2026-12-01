@@ -296,6 +296,18 @@ détail et registre : `docs/projet/memoire/semaine-autonome-2026-12.md` (fin).
   4. Sols et crédences à motif ; moulures et rosaces ; rideaux blancs du logement A (voilages ?) ; app-006.
   5. Le soir : UN tournage (`lancer_tournage.ps1 jour3 j3`), puis ménage du disque s'il est sous 30 Go.
 
+**Séjour d'app-001, mesuré à 1 h 45 (1/12) — action 1 du jour 2, à poursuivre** : appareil du CALAGE (avant affinage) contre
+le relevé à la main, les 7 photos du séjour : décalage moyen (−0,70 ; −0,72) m, puis un reste de 0,1 à 2,0 m par photo ; le
+rapport des distances entre appareils vaut 0,94 en médiane (0,15 à 1,44) : le groupe n'est pas seulement glissé, il est déformé.
+Les ZOOMS du calage sont trop serrés (604 pour 487, 617 pour 520, 630 pour 540 ; défaut connu de MoGe-2) : un zoom trop serré
+recule l'appareil ET resserre le champ, d'où l'impression « trop près » dans le film. L'affinage corrige le zoom quand il
+trouve les lignes du mur (photo 01 : 505 puis 485 pour 487) mais échoue (« depart ») sur les photos 02, 03, 04, et se
+trompe sur la 05 (634 pour 520). PISTES à mesurer, pas faites : (1) un zoom COMMUN aux photos d'un même logement (même
+photographe, même objectif : relevé 487-540 sauf une à 621), pris sur les photos où l'affinage a réussi avec le meilleur
+accord, puis imposé aux autres avant de recaler leur place ; (2) recaler la place avec ce zoom (`caler(..., zoom_par_fuites)`
+existe « en réserve » : relire pourquoi il n'a pas été gardé le 15/11 — chambres jumelles — avant de retenter) ; juge :
+ce même tableau + `pc\essais-place-appareils\juger.py` sur app-001, app-002, app-003, et le banc des jumelles.
+
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
 `outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..\atelya\b2\semaine\`.
