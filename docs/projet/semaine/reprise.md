@@ -416,6 +416,19 @@ calage en deux temps, la photo-02 « voit » O6 ; l'image agrandie ne montre que
 (`..\atelya\b2\semaine\trellis\candidats.jpg`) ; écartés à la main pour l'essai : lit d'app-002, table du logement A (la règle
 automatique les laisse encore passer).
 
+**État à 11 h 40 (1/12)** : tournage `jour3` fini à 11 h 19 pour app-002, app-004, app-005 (aucun plantage) ; app-001 relancé
+SEUL à 11 h 19 (même essai, suffixe `j3`) : veille en cours. Planches photo | nuit1 | jour3 : `..\atelya\b2\semaine\jour3\
+planches\` (`pc/verification/planches_etat_des_lieux.py --dossier …\jour3 --avant …\nuit1 <logements>`). Vu :
+- app-002 séjour : la rosace apparaît au plafond (discrète, blanc sur blanc) ; le lustre reste le mauvais modèle (bras) ;
+- app-004 salle d'eau (photo-11) : mur en MARBRE veiné au lieu de grands carreaux unis ; veines trop fines et pâles → image du
+  marbre posée à 2 m au lieu de 1,2 m (commit suivant, à voir au prochain film) ; sol toujours carreaux beiges (vrai : grands
+  hexagones blancs) : la brique du motif ne trouve pas le réseau sur cette photo (barres de la paroi de douche et WC plus forts
+  que les joints fins, 3-4 carreaux de large seulement) : LIMITE notée, pas réglée sur un seul cas ;
+- logement A : table BLANCHE (dessinée par Atelya) comme sur la photo ; miroir au-dessus de la cheminée ; vue de l'entrée
+  (photo-09) qui montre enfin le séjour (calage en deux temps) ; rien en recul vu.
+**Ensuite** : planches d'app-001 (cubes au sol et en crédence, tableaux) quand son tournage finit, juge de la lumière sur les
+quatre, message du jour à NT ; puis TRELLIS.2 sur les 7 candidats (`fabriquer_meubles.py fabriquer`, ComfyUI à lancer).
+
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
 `outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..\atelya\b2\semaine\`.

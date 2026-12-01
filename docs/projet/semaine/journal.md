@@ -410,3 +410,12 @@ mais absent du plan, et les portes ouvertes ; 5. cuisines et salles d'eau ; 6. l
 - *Ce que je change dès maintenant* : le reste de la semaine se concentre sur le défaut le plus visible, les meubles qui ne
   sont pas « les mêmes » que sur les photos (fabrication d'après photo par TRELLIS.2 dès que la carte graphique est libre).
 
+**Mardi 1/12, 11 h 40. Le film du jour, trois logements sur quatre.**
+- *app-002* : la rosace est au plafond du séjour, autour du lustre (le lustre lui-même n'est pas encore le bon modèle).
+- *app-004* : le mur de la salle d'eau est en marbre veiné, comme sur la photo (hier : grands carreaux unis). Les veines sont
+  encore trop fines : je l'ai agrandi pour le prochain film. Le sol en grands hexagones blancs n'est pas encore reconnu sur
+  cette photo (trop peu de carreaux visibles, et la paroi de douche gêne) : noté.
+- *Logement A* : la table est blanche comme sur la photo, le miroir est au-dessus de la cheminée, et la vue depuis l'entrée
+  montre enfin le séjour au lieu d'un mur.
+- *app-001* (la cuisine aux cubes) est en train d'être filmé ; je regarderai ses images dès qu'il a fini.
+
