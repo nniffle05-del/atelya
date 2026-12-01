@@ -187,7 +187,10 @@ def fabriquer(a) -> int:
         shutil.copyfile(essai / c["image"], COMFYUI / "input" / c["image"])
         avant = set((COMFYUI / "output").rglob("*.glb"))
         debut = time.time()
-        r = subprocess.run([sys.executable, str(RACINE / "pc" / "essais-meubles-photo" / "comfyui_trellis2.py"), c["image"], c["ident"]],
+        # détourage par BiRefNet DANS l'enchaînement (MIT, installé avec ComfyUI) : la transparence de notre image n'y est pas
+        # suivie (essais du 1/12/2026 : le mur, le sol ou le fond blanc étaient fabriqués avec le meuble)
+        r = subprocess.run([sys.executable, str(RACINE / "pc" / "essais-meubles-photo" / "comfyui_trellis2.py"), c["image"], c["ident"],
+                            "--detourage", "birefnet"],
                            cwd=RACINE, capture_output=True, text=True, encoding="utf-8", errors="replace")
         (essai / f"{c['ident']}.log").write_text(r.stdout + r.stderr + f"\ncode={r.returncode}\n", encoding="utf-8")
         nouveaux = sorted(set((COMFYUI / "output").rglob("*.glb")) - avant, key=lambda f: f.stat().st_mtime)
