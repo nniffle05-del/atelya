@@ -473,3 +473,15 @@ peu plus olive et plus sombre que sur la photo. Le reste du tournage (app-002, a
 - Les photos montrent un séjour surélevé d'une marche, ouvert sur la salle à manger : le plan ne dessine ni la marche ni le mur.
   Je ne les invente pas (ta règle : rien qui ne soit sur le plan) ; ce sera un point à montrer à l'écran de vérification.
 
+**Mardi 1/12, 23 h. Le film de la nuit, et la maison dans le film pour la première fois.**
+- Le film de la nuit (quatre logements, 3 heures, aucun plantage) : les chaises de la cuisine d'app-001 sont maintenant les
+  vraies chaises ajourées de la photo, et moins sombres qu'à midi (encore un peu olive). Le canapé du fond d'app-002 a la forme
+  de la photo mais sort gris au lieu de crème : la couleur des meubles fabriqués est le point suivant. La lumière du film n'a pas
+  bougé (mesuré) : rien n'a reculé.
+- La maison (app-006) est passée de bout en bout, rez-de-chaussée seulement : Atelya a estimé la hauteur sous plafond (2,70 m)
+  d'après les photos, placé les quatre photos, posé les meubles sans collision et l'a mise dans Unreal en 6 minutes. Dans le
+  film, la salle à manger se reconnaît (grande table, chaises rouges, grandes baies sur la terrasse) ; mais la vue par les baies
+  est un aplat gris-vert au lieu du jardin, les meubles ne sont pas encore « les mêmes » (chaises modernes au lieu des chaises
+  médaillon, table claire au lieu de foncée, bibliothèque murale et vaisselier absents), et une photo du séjour est vue depuis
+  un mauvais endroit. Je regarde ces défauts demain.
+

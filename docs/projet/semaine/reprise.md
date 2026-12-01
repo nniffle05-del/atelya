@@ -499,6 +499,25 @@ tomettes.
 `preparer_photos.py` et lecture des photos (`verites/app-006/lecture_des_photos.py`), puis calage + `preparer_vitrages.py` et
 lecture des fenêtres, puis chaîne ; (3) demain matin : planches jour5 contre jour3, juge de la lumière, message du jour.
 
+**État à 23 h (1/12)** : tournage `jour5` FINI à 22 h 29 (3 h, code 0, aucun plantage ; mémoire au pire ~8 Go libres) ;
+planches `..\atelya\b2\semaine\jour5\planches\` (contre jour3) ; juge de la lumière `jour5\juge-lumiere.log` : identique à jour3
+au bruit près (murs 79,26 pour 79,20 ; sol 56,96 pour 57,07 ; écart de couleur du sol 17,9 pour 17,5) : AUCUN RECUL. Vu : tabourets
+fabriqués d'app-001 = la vraie forme (chaises ajourées), moins sombres qu'à jour4 (mat), encore un peu olive ; canapé fabriqué
+d'app-002 = la bonne forme, mais GRIS au lieu de crème (couleur des objets fabriqués : à traiter).
+**app-006 DE BOUT EN BOUT (premier passage, 22 h 45-23 h)** : HSP 2,70 m d'après les photos (4 sur 4) ; 4 photos sûres ; lectures
+écrites (c9455c7 : 4 photos, 2 baies lues, 5 vues de fenêtres écartées avec leur raison) ; chaîne reprise `--depuis lectures` →
+import en 6 min, 0 collision (`..\atelya\b2\semaine\app-006\chaine\`, niveau Unreal `app006`) ; vues
+`…\chaine\vues\film-contre-photos.jpg`. CONSTATS : salle à manger reconnaissable (table, chaises rouges, grandes baies) mais vue
+par les baies = aplat gris-vert (toile non peinte ?), chaises modernes au lieu de médaillons, table claire au lieu de foncée,
+bibliothèque murale et vaisselier absents ; photo 02 : APPAREIL FAUX (face à une grande baie voilée au lieu du séjour surélevé ;
+déjà soupçonné à la lecture des fenêtres : la pièce donnée « séjour » alors que le photographe est dans la salle à manger) ;
+cuisine : péninsule et fenêtre là, table de verre rendue en table blanche, tomettes absentes.
+**Prochaine action** : (1) demain matin : message du jour à NT (planches `jour5\planches\app-001-photo-05.jpg`,
+`app-002-photo-07.jpg`, et `app-006\chaine\vues\film-contre-photos.jpg`) ; (2) app-006 : pourquoi la vue par les baies est un
+aplat (toile, distance, photos voilées ?) ; la photo 02 (pièce donnée « séjour » vs photographe dans la salle à manger : dire
+« salle à manger » ? le côté ouvert devrait le permettre — mesurer) ; tomettes (sol « carreaux » lu, rendu ?) ; (3) couleur des
+meubles fabriqués (canapé crème sorti gris) ; puis cuisines et salles d'eau, petits objets.
+
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
 `outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..\atelya\b2\semaine\`.
