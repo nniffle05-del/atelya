@@ -1,0 +1,62 @@
+r"""APP-006 (maison de NT, logement de travail de la semaine en autonomie ; le REZ-DE-CHAUSSÉE seul) : LES PHOTOS LUES PAR CLAUDE, à
+la place du service payant.
+
+Lues le 1/12/2026 au soir dans la conversation, une par une, sur les photos numérotées de ..\atelya\lectures-photos\app-006\envoi
+(préparées par la chaîne elle-même : étape « lectures », outils/lecture_photos/lectures_a_faire.py). Aucun relevé à la main
+n'existe pour ce logement. Format des notes : moteur/lecture_photos.fiche_depuis_notes.
+Fiche écrite par : outils/lecture_photos/ecrire_lecture.py app-006
+
+Le niveau : une salle à manger blanche ouverte sur la terrasse par de grandes portes-fenêtres à deux battants (rideaux beiges),
+grande table de bois foncé et chaises médaillon rouges à assise rayée, suspension chromée à pampilles de verre, bibliothèque
+blanche murale et vaisselier sculpté au fond ; le SÉJOUR est SURÉLEVÉ d'une marche et s'ouvre sur la salle à manger par une
+large baie sans porte (murs tendus de papier peint rose saumon, mobilier ancien : fauteuil doré, commode, bureau) ; une cheminée
+électrique murale à vitre noire sur un socle en miroir près du placard ; cuisine blanche en L avec retour en péninsule, sol de
+tomettes, crédence de petits carreaux blancs, table de verre et chaises filaires blanches à coussins bleus.
+À NOTER, que le format ne sait pas dire : la MARCHE entre la salle à manger et le séjour (le plan ne la dessine pas), le muret
+de la péninsule de la cuisine.
+"""
+NOTES = {
+    # photo-01 : prise dans la salle à manger, vers le séjour surélevé (au fond, par la large baie) ; la terrasse à droite
+    "photo-01": {"objets": "1 table bois foncé, rectangulaire ; 2 suspension chromée, pampilles de verre ; 3 chaise rouge, médaillon, assise rayée ; "
+                           "4 chaise rouge, médaillon, assise rayée ; 5 chaise rouge, médaillon, assise rayée ; 6 chaise rouge, médaillon, assise rayée ; "
+                           "7 chaise rouge, médaillon, assise rayée ; 8 radiateur fonte, blanc ; 9 tableau ; 10 chaise rouge, médaillon, assise rayée ; "
+                           "11 rideaux beiges ; 12 tableau ; 13 faux ; 14 fauteuil doré, médaillon, assise rouge ; 15 commode bois foncé ; 16 faux ; "
+                           "17 table_basse dorée, plateau de verre ; 18 cheminee électrique murale, vitre noire ; 19 tableau ; 20 tableau ; 21 faux ; "
+                           "22 chaise rouge, médaillon, assise rayée ; 23 tableau ; 24 tableau",
+                 "sol": "lames",
+                 "manquants": "porte_fenetre 870,150,1206,560",
+                 "murs": [{"point": [300, 300], "sorte": "papier_peint", "couleur": "rose"}],
+                 "blanc": [90, 330]},
+    # photo-02 : prise dans la salle à manger, au pied de la marche du séjour ; à droite le placard (porte blanche), la cheminée
+    # électrique sur son socle en miroir, puis une porte-fenêtre ouverte sur la terrasse
+    "photo-02": {"objets": "1 porte_fenetre ; 2 commode bois foncé ; 3 cheminee électrique murale, vitre noire ; 4 = 3 ; 5 table_basse dorée, plateau de verre ; "
+                           "6 faux ; 7 fauteuil doré, médaillon, assise rouge ; 8 rideaux blancs, voilage fleuri ; 9 chaise bois clair ; 10 tableau ; "
+                           "11 tableau ; 12 bureau bois clair, pieds fins ; 13 tableau ; 14 lampe ; 15 applique dorée ; 16 faux",
+                 "sol": "lames",
+                 "manquants": "fauteuil 0,460,115,740 blanc ; applique 75,250,105,280 dorée ; applique 560,195,590,235 chromée ; "
+                              "lampadaire 795,285,825,420 chromé",
+                 "murs": [{"point": [300, 170], "sorte": "papier_peint", "couleur": "rose"}],
+                 "blanc": [680, 170]},
+    # photo-03 : prise depuis le haut de la salle à manger (près du placard), vers le sud : la terrasse à gauche, la bibliothèque
+    # blanche et le vaisselier au fond
+    "photo-03": {"objets": "1 bibliotheque blanche, étagères ouvertes, murale ; 2 table bois foncé, rectangulaire ; 3 suspension chromée, pampilles de verre ; "
+                           "4 commode rouge, laquée ; 5 rangement bois foncé, vaisselier sculpté, vitré ; 6 lampe orange, globe ; "
+                           "7 fauteuil marron, cuir, club ; 8 porte_fenetre ; 9 chaise rouge, médaillon, assise rayée ; 10 chaise rouge, médaillon, assise rayée ; "
+                           "11 bibliotheque blanche, étagères ouvertes, murale ; 12 cheminee électrique murale, vitre noire ; 13 lampadaire chromé ; "
+                           "14 chaise rouge, médaillon, assise rayée ; 15 chaise rouge, médaillon, assise rayée ; 16 chaise rouge, médaillon, assise rayée ; "
+                           "17 chaise rouge, médaillon, assise rayée ; 18 table_d_appoint noire, métal ; 19 tableau ; 20 faux ; "
+                           "21 chaise rouge, médaillon, assise rayée",
+                 "sol": "lames",
+                 "manquants": "porte_fenetre 585,235,690,395 ; rideaux 490,210,525,480 beiges",
+                 "blanc": [160, 300]},
+    # photo-04 : prise dans la cuisine, vers la fenêtre du fond ; la péninsule (muret blanc, plan de travail bois) au milieu
+    "photo-04": {"objets": "1 table plateau de verre, rectangulaire ; 2 chaise blanche, filaire, coussin bleu ; 3 chaise blanche, filaire, coussin bleu ; "
+                           "4 colonne_cuisine blanche ; 5 chaise blanche, filaire, coussin bleu ; 6 meuble_cuisine_bas blanc ; "
+                           "7 chaise blanche, filaire, coussin bleu ; 8 plafonnier spots sur rail, blancs ; 9 rideaux beiges ; 10 rideaux beiges ; "
+                           "11 fenetre ; 12 fenetre ; 13 meuble_cuisine_haut blanc ; 14 meuble_cuisine_haut blanc, vitré ; 15 = 14 ; 16 = 4 ; "
+                           "17 lave_vaisselle inox ; 18 micro_ondes",
+                 "sol": "carreaux",
+                 "manquants": "evier 430,362,490,402 ; meuble_cuisine_bas 300,405,620,720 blanc, péninsule ; fenetre 660,155,745,430",
+                 "murs": [{"point": [470, 355], "sorte": "faience", "couleur": "blanche", "etendue": "credence"}],
+                 "blanc": [900, 250]},
+}
