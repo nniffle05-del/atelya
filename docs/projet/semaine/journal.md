@@ -308,3 +308,14 @@ mais absent du plan, et les portes ouvertes ; 5. cuisines et salles d'eau ; 6. l
 - *Disque D* : 38 Go libres (108 la veille au matin). Chaque tournage prend environ 10 Go. Le ménage n'est permis que sous
   30 Go : il viendra au prochain tournage.
 
+**Mardi 1/12, 1 h 30 – 1 h 50. Début du jour 2 : tests verts, et une hypothèse réfutée.**
+- *Série complète des tests* : 1 331 réussis, aucun échec.
+- *Les appareils des photos d'app-001* (le séjour reste la vue la plus fausse). Mesure : ils sont à 0,72 m (médiane) du
+  relevé fait à la main, et à 2 à 3 m sur deux photos du séjour. Je pensais que la cloison bleue, absente du plan, était
+  prise pour un mur. **Essai fait : la cacher ne change rien, au centimètre près.** L'hypothèse est fausse ; je n'ai rien
+  construit dessus. Le défaut est en amont, dans le premier placement des sept photos du grand séjour : c'est là que je
+  regarde ensuite.
+- *Noté* : la table blanche du logement A sort en bois parce que le catalogue n'a aucune table blanche de cette forme (six
+  modèles possibles, tous loin). Piste : pour les meubles simples (table, bureau, console), un dessin d'Atelya à la couleur
+  et à la taille vues, quand le catalogue n'a rien d'approchant.
+

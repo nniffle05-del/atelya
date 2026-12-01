@@ -274,6 +274,28 @@ détail et registre : `docs/projet/memoire/semaine-autonome-2026-12.md` (fin).
   ce que le catalogue n'a pas).
 - Tournage : UN par nuit désormais (disque) ; dans la journée, les places se regardent dans Blender.
 
+**État à 1 h 50 (1/12) — c'est CE BLOC qui fait foi pour la suite du JOUR 2** :
+- Série complète des tests (1 h 10 → 1 h 32) : **1 331 réussis + 1 attendu**, aucun échec.
+- **Appareils d'app-001 : hypothèse RÉFUTÉE.** Mesure de départ (`nuit1`, contre `verites/app-001/cameras-photos.json`) :
+  médiane 0,72 m, au pire 2,92 m (photo-02, relevé « approchée »), photo-04 à 2,04 m, photos 03 / 06 / 07 à ~1 m ; l'affinage
+  reste « depart » sur les photos 02, 03, 04. Essai `pc\semaine\essai_caches_appareils.py` : écarter la cloison bleue
+  (rectangles « caisson » de la lecture) de l'affinage ne change RIEN (identique au centimètre). Le défaut est dans le PREMIER
+  CALAGE des photos du grand séjour (bloc de 7 photos), pas dans l'affinage. `caches_de` reste dans `affiner_les_appareils`,
+  non branché. NE PAS refaire cet essai.
+- **Prochaines actions, dans l'ordre (jour 2)** :
+  1. Appareils d'app-001, vraie cause : regarder le bloc du séjour (7 photos) — le journal du calage
+     (`..\atelya\b2\semaine\nuit1\app-001\journaux\photos.txt`), la marge du bloc, les poses relatives de DA3 contre le relevé ;
+     le zoom (photos 04, 05 : 630-650 pour 520-540 vrais) ; est-ce le bloc entier qui est mal posé (alors toutes ses photos
+     sont décalées du même vecteur) ou des photos isolées ? Calculer ce vecteur avant d'écrire quoi que ce soit.
+  2. Meubles sans modèle de la bonne couleur au catalogue (table blanche du logement A : 6 modèles regardés, le plus proche
+     à 44,7 d'écart ; fauteuil jaune d'app-001 : jaune pâle à 25) : pour les meubles SIMPLES (table, bureau, console, banc,
+     étagère), un dessin sur mesure d'Atelya à la couleur dite et à la taille mesurée (`moteur/blender/sur_mesure.DESSINS`,
+     `poser_meubles.bloc` est déjà pris quand un meuble n'a pas de fichier) quand l'écart de couleur du meilleur modèle dépasse
+     ~30 ; pour les autres (fauteuil, lustres) : TRELLIS.2 mercredi-jeudi.
+  3. Découpes pour les tableaux (contour au lieu du rectangle), les objets accrochés, les « manquants ».
+  4. Sols et crédences à motif ; moulures et rosaces ; rideaux blancs du logement A (voilages ?) ; app-006.
+  5. Le soir : UN tournage (`lancer_tournage.ps1 jour3 j3`), puis ménage du disque s'il est sous 30 Go.
+
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
 `outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..\atelya\b2\semaine\`.
