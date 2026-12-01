@@ -177,6 +177,29 @@ def piece_de_l_appareil(cam, pieces: list[dict]):
     return None, None
 
 
+SEUIL_MONTRE_M = 1.5  # la pièce montrée par une photo prise sur un seuil commence à moins de 1,5 m devant l'appareil
+
+
+def piece_montree(cam, donnee, pieces: list[dict], piece, point):
+    """La pièce dont la photo montre le sol (1/12/2026) : quand la photo est rangée dans une pièce (`donnee` : par le client ou
+    le calage) et que l'appareil se tient juste de l'autre côté d'une porte (une salle d'eau photographiée depuis l'entrée),
+    c'est le sol de la pièce MONTRÉE qui est mis à plat, vu d'un point juste à l'intérieur, dans le sens du regard. Avant,
+    le sol de la pièce où se tenait l'appareil était mis à plat : 0 m² vu (salle d'eau d'app-004, photo-11). Sinon : inchangé."""
+    if isinstance(donnee, (list, tuple)):
+        donnee = donnee[0] if donnee else None
+    if not donnee or (piece is not None and piece["id"] == donnee):
+        return piece, point
+    cible = next((p for p in pieces if p["id"] == donnee), None)
+    if cible is None:
+        return piece, point
+    a = np.radians(cam[3])
+    for avance in np.arange(0.1, SEUIL_MONTRE_M + 1e-9, 0.1):
+        q = (float(cam[0] + avance * np.cos(a)), float(cam[1] + avance * np.sin(a)))
+        if dans_polygone(np.array([q[0]]), np.array([q[1]]), cible["contour"])[0]:
+            return cible, q
+    return piece, point
+
+
 def emprise_du_logement(logement: dict, marge: float = MARGE_M):
     tous = np.array([pt for p in logement["pieces"] for pt in p["contour"]], float)
     return (tous[:, 0].min() - marge, tous[:, 1].min() - marge, tous[:, 0].max() + marge, tous[:, 1].max() + marge)
@@ -198,6 +221,7 @@ def photos_a_plat(releve: dict, logement: dict, racine, resolution: float = RESO
     for nom, d in releve["cameras"].items():
         cam = camera_depuis_dict(d["camera"])
         piece, point = piece_de_l_appareil(cam, logement["pieces"])
+        piece, point = piece_montree(cam, d.get("piece"), logement["pieces"], piece, point)
         if piece is None:
             journal(f"  {nom} : appareil hors des pièces, photo écartée")
             continue

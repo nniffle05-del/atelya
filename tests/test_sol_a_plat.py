@@ -68,3 +68,20 @@ def test_assembler_prend_la_photo_la_plus_fine():
     l_bas, l_haut = int((6 - 2.5) / 0.05), int((6 - 4.0) / 0.05)  # y = 2,5 m (près de a) et y = 4 m (près de b)
     assert choix[l_bas, 40] == 0 and choix[l_haut, 40] == 1  # chacun le côté proche de lui
     assert (finesse > 0).mean() > (a.finesse > 0).mean()
+
+
+def test_une_photo_prise_sur_un_seuil_montre_le_sol_de_la_piece_rangee():
+    from moteur.sol_a_plat import piece_de_l_appareil, piece_montree
+
+    entree = {"id": "entree_1", "contour": [[0, 0], [2, 0], [2, 2], [0, 2]]}
+    sde = {"id": "salle_d_eau_1", "contour": [[2, 0], [4, 0], [4, 2], [2, 2]]}
+    cam = [1.8, 1.0, 1.4, 0.0, 0.0, 500.0, 400.0, 300.0]  # dans l'entrée, à 20 cm de la porte, regarde vers la salle d'eau
+    p, q = piece_de_l_appareil(cam, [entree, sde])
+    assert p["id"] == "entree_1"
+    p2, q2 = piece_montree(cam, "salle_d_eau_1", [entree, sde], p, q)
+    assert p2["id"] == "salle_d_eau_1" and 2.0 <= q2[0] < 2.2
+    assert piece_montree(cam, "entree_1", [entree, sde], p, q)[0]["id"] == "entree_1"  # rangée là où il se tient : inchangé
+    assert piece_montree(cam, None, [entree, sde], p, q)[0]["id"] == "entree_1"
+    loin = [0.1, 1.0, 1.4, 0.0, 0.0, 500.0, 400.0, 300.0]  # à 1,9 m de la porte : trop loin pour un seuil
+    p3, q3 = piece_de_l_appareil(loin, [entree, sde])
+    assert piece_montree(loin, "salle_d_eau_1", [entree, sde], p3, q3)[0]["id"] == "entree_1"
