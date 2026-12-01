@@ -351,6 +351,39 @@ lecture ; (4) sols et crédences à motif ; (5) moulures et rosaces ; (6) app-00
   moins noire quand sa couleur est lue sur la découpe (reflets), sans effet connu sur son dessin.
 **Suite** : (4) sols et crédences à motif ; (5) moulures et rosaces ; (6) app-006 ; ce soir UN tournage `jour3` (suffixe `j3`).
 
+**État à 8 h 15 (1/12)** : (de 3 h 40 à 7 h 28 la conversation s'était arrêtée : rien n'a tourné ; 12 fausses alertes du contrôle
+de santé = journaux de 3 h 30 sans ligne de fin, corrigé.) Action 4 « sols à motif » : **le carrelage recopié de la photo**, PAR
+DÉFAUT (`ATELYA_MOTIF_PHOTO=0` = comme avant) — `moteur/motif_photo.py` 0.1.0 :
+- sol carrelé mis à plat (`parquet_photo.sol_dans_le_sens`, dans le sens des murs de la pièce, `reconnaitre_sols.sens_des_murs`),
+  bois franc écarté, lumière retirée, JOINTS (traits fins sombres) comparés à eux-mêmes décalés → RÉSEAU (deux pas, toutes
+  directions) ; seule la part du sol qui se répète est gardée (`part_qui_se_repete`, tolérante à 2,5 px) ;
+- la mise à plat n'est juste qu'à 10-15 % près (cubes d'app-001 mesurés 21 et 25 cm à 68°) : recopier les traits tels quels
+  donnait une matière floue (essayé, écarté) → **familles de pose** (`forme_du_reseau` : carré / rectangle / triangle ; `poser` :
+  carres, rectangles, hexagones, cubes, cubes_inverses), ajustées sur les joints vus (`famille_de_pose`, corrélation circulaire,
+  `FAMILLE_MIN` 0,25), redessinées RÉGULIÈRES, remises d'équerre avec les murs (45° carrés, 90° triangles, au plus 12°) ;
+- couleurs : relevées au CŒUR de chaque carreau vu (`CŒUR` 0,45), une PALETTE par forme avec les fréquences (poses mélangées :
+  losanges blancs, gris, ocre posés au hasard) ; clarté ramenée à `couleur_photo` par un seul gain (pas de couleur : la zone peut
+  mordre sur le parquet) ; matière dessinée carrée, sans couture (`cote_de_l_image`), tirage de chaque carreau fixé par sa place.
+- Branché : `reconnaitre_sols.motifs_des_sols` → `sol_vers_logement` (matière `carrelage_photo`, champ `motif` du format `Sol`),
+  `habillage.motifs_sur_mesure` / `matiere_d_un_sol` (« cph_… », sorte carrelage), `construire` (images dans
+  `matieres-sur-mesure`, prises par Blender et le paquet Unreal comme un parquet sur mesure), écran de vérification (option
+  « Carrelage recopié de vos photos »).
+- Mesuré : sols des quatre logements identiques à hier SAUF les deux zones carrelées de la cuisine d'app-001 (cubes, pas 23 cm,
+  ajustement 0,80 sur photo-06, 0,80 sur photo-05 : les deux photos d'accord). Cuisine d'app-002 (grands carreaux unis, joints
+  dans un seul sens lisibles) : aucun motif net → catalogue (inchangé). Planches : `..\atelya\b2\semaine\point11\
+  cubes-photo-aplat-matiere.jpg` (photo | sol mis à plat | matière) et Blender `…\point11\blender\planches\comparaison-app-001.jpg`.
+- Tests : `tests/test_motif_photo.py` (5) ; série complète : 1 339 réussis + 1 attendu (avant la crédence ; tests ciblés et écran verts après).
+- CRÉDENCE (8 h 30, commit b4ee31e) : lecture d'app-001 complétée (photos 05 et 06 : faïence en crédence « cubes blancs, gris
+  et ocre », avec `blanc`) ; `motif_photo.mur_a_plat` (pan de mur de face, vu depuis la pièce) ; MAIS le motif lu sur le mur
+  est FAUX (« rectangles 5 × 53 cm » : mur mis à plat étiré ~1,7 fois en hauteur, appareils devant) → `murs_photos.MOTIF_MUR`
+  EN RÉSERVE (`ATELYA_MOTIF_MUR=1`). Par défaut : `reconnaitre_sols.motifs_aux_faiences` (deux clés : les mots de la lecture
+  « cube » / « hexagon » / « damier » ET le motif mesuré au sol de la même pièce) → la crédence d'app-001 (3,05 m, 0,90-1,50 m)
+  prend les cubes du sol. Nouvelle règle générale : un pan dont les bouts montrés tombent sur un AUTRE mur que son milieu =
+  doute, rien n'est posé (photo-06 : appareil collé à un mur, 0,27 m). Planche Blender `…\point11\blender\planches2\`.
+- RESTE : couleurs un peu pâles (ocre moins vif que la photo) ; grands carreaux unis (taille des carreaux) ; à juger dans le
+  film `jour3`.
+**Suite** : (5) moulures et rosaces, (6) app-006 ; ce soir UN tournage `jour3` (suffixe `j3`).
+
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
 `outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..\atelya\b2\semaine\`.

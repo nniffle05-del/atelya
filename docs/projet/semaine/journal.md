@@ -351,3 +351,23 @@ mais absent du plan, et les portes ouvertes ; 5. cuisines et salles d'eau ; 6. l
 - Aucun recul sur les meubles (mêmes chiffres), aucune collision. Dit franchement : un petit pas, pas un changement visible
   partout.
 
+**Mardi 1/12, 7 h 30 – 8 h 15. Le carrelage à motif, recopié de la photo.**
+- *Ce qui n'allait pas* : la cuisine d'app-001 a un sol en carreaux « cubes » (des losanges blancs, gris et ocre qui dessinent
+  des cubes). Dans le film, c'était un carrelage beige uni.
+- *Ce que fait Atelya maintenant, sur n'importe quel logement* : il regarde le sol carrelé sur les photos, le remet à plat, y
+  cherche le dessin qui se répète, reconnaît la pose (carrés, rectangles, hexagones, cubes), en mesure la taille, relève la
+  couleur de chaque carreau vu, puis dessine le carrelage net et régulier, avec le même mélange de couleurs.
+- *Ce qu'il a fallu comprendre en route* : la photo remise à plat est un peu déformée (10 à 15 %, car la place de l'appareil
+  n'est connue qu'à peu près). Recopier les traits tels quels donnait un carrelage flou et tordu : je l'ai écarté. Atelya
+  reconnaît donc la pose et la redessine droite, comme un carreleur.
+- *Résultat* : les cubes d'app-001 sont retrouvés sur deux photos qui s'accordent (carreaux de 23 cm), et apparaissent dans
+  la maquette, vus depuis la place des photos. Sur les autres logements rien ne change (leurs sols carrelés n'ont pas de motif).
+- *La crédence* (le carrelage au mur, entre le plan de travail et les placards du haut) : elle a les mêmes cubes. Lire le
+  motif directement sur le mur ne marche pas encore (le mur remis à plat est trop déformé, et les appareils posés devant
+  gênent : Atelya y voyait de faux rectangles, je ne l'ai donc pas gardé). Règle retenue : quand la lecture des photos dit
+  qu'une crédence est « en cubes » et qu'Atelya a trouvé des cubes au sol de la même pièce, la crédence prend ce motif.
+  Elle apparaît maintenant dans la maquette, vue depuis la place des photos.
+- *Règle de prudence ajoutée* : sur une photo, quand les deux bouts d'un mur carrelé montrés tombent sur un autre mur que son
+  milieu (l'appareil est mal placé), Atelya ne pose rien plutôt que de carreler le mauvais mur.
+- Tests : tout est vert. À voir dans le film de ce soir : les couleurs sont un peu plus pâles que sur la photo.
+
