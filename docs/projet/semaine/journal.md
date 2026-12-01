@@ -440,3 +440,7 @@ mais absent du plan, et les portes ouvertes ; 5. cuisines et salles d'eau ; 6. l
 - *Ce qui ne marche pas encore* : les meubles hauts et étroits, ceux vus de très près ou en partie cachés. C'est un essai :
   rien de cela n'est dans Atelya par défaut.
 
+**Mardi 1/12, 16 h. Les meubles fabriqués, dans le film.** Planche envoyée. La cuisine d'app-001 a les chaises jaunes
+ajourées de la photo, et l'entrée son rangement damier bois et blanc. Réserve : dans le film les chaises sortent d'un jaune un
+peu plus olive et plus sombre que sur la photo. Le reste du tournage (app-002, app-004, logement A) continue.
+
