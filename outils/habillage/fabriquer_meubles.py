@@ -55,6 +55,11 @@ COTE_IMAGE = 768  # l'image donnée à TRELLIS.2 : carrée, le meuble au milieu
 MARGE = 0.10
 PREFIXE = "essai_trellis_"
 METALLIQUES = ()  # sortes de meubles dont l'objet fabriqué garde le métal estimé (aucune pour l'instant : la lecture le dira)
+ALLONGES = ("canape", "lit", "rangement", "commode", "meuble_tv", "table_basse", "table", "bureau", "banc", "bibliotheque")
+ALLONGE_MIN = 1.2  # un meuble allongé dont la profondeur dépasse 1,2 fois la largeur est de travers
+# hauteur / largeur vraisemblable, vu de face, des meubles BAS (vus d'en haut sur les photos)
+BAS = {"table_basse": (0.12, 0.7), "table": (0.25, 1.1), "lit": (0.15, 0.9), "canape": (0.25, 0.9), "banc": (0.15, 1.0),
+       "meuble_tv": (0.15, 0.8)}
 PROFONDEUR_MIN = 0.25  # profondeur / largeur minimale d'un meuble fabriqué (en dessous : une plaque)
 PROPORTIONS_MAX = 1.6  # écart de hauteur/largeur permis entre l'objet fabriqué (de face) et le meuble sur la photo
 RETROUVE_M = 0.6  # un meuble d'un logement refait est « le même » s'il est de la même sorte à moins de 60 cm
@@ -240,14 +245,70 @@ def fabriquer(a) -> int:
     return 0
 
 
+def _lire_json_glb(glb: Path):
+    import struct
+
+    brut = glb.read_bytes()
+    lj, _ = struct.unpack_from("<II", brut, 12)
+    return brut, lj, json.loads(brut[20:20 + lj])
+
+
+def _ecrire_json_glb(glb: Path, brut: bytes, lj: int, gltf: dict) -> None:
+    import struct
+
+    texte = json.dumps(gltf, separators=(",", ":")).encode("utf-8")
+    texte += b" " * ((4 - len(texte) % 4) % 4)
+    reste = brut[20 + lj:]
+    glb.write_bytes(struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(texte) + len(reste)) + struct.pack("<II", len(texte), 0x4E4F534A)
+                    + texte + reste)
+
+
+def _quart_de_tour(gltf: dict) -> bool:
+    return bool((gltf.get("asset", {}).get("extras") or {}).get("atelya_quart_de_tour"))
+
+
 def dimensions_de_l_objet(glb: Path) -> tuple[float, float, float]:
-    """(largeur, profondeur, hauteur) de l'objet fabriqué, d'après 98 % de ses points (une poussière isolée ne compte pas)."""
+    """(largeur, profondeur, hauteur) de l'objet fabriqué, d'après 98 % de ses points (une poussière isolée ne compte pas) ;
+    un objet qu'Atelya a tourné d'un quart de tour (`orienter`) a sa largeur et sa profondeur échangées."""
     sys.path.insert(0, str(RACINE / "pc" / "essais-meubles-photo"))
     from apercu_glb import lire_glb
 
     points, _ = lire_glb(glb)  # glTF : x largeur, y hauteur, z profondeur
     etendue = lambda v: float(np.percentile(v, 99) - np.percentile(v, 1))  # noqa: E731
-    return etendue(points[:, 0]), etendue(points[:, 2]), etendue(points[:, 1])
+    largeur, profondeur, hauteur = etendue(points[:, 0]), etendue(points[:, 2]), etendue(points[:, 1])
+    if _quart_de_tour(_lire_json_glb(glb)[2]):
+        largeur, profondeur = profondeur, largeur
+    return largeur, profondeur, hauteur
+
+
+def orienter(glb: Path, categorie: str) -> bool:
+    """Un meuble ALLONGÉ (canapé, lit, buffet, table basse…) a son avant sur son GRAND côté : s'il est fabriqué de travers
+    (profondeur nettement plus grande que la largeur : canapé d'app-002, 1/12/2026), il est tourné d'un quart de tour autour de
+    la verticale (rotation du nœud racine du GLB ; marque `atelya_quart_de_tour`). Rend vrai s'il a été tourné."""
+    if categorie not in ALLONGES:
+        return False
+    largeur, profondeur, _ = dimensions_de_l_objet(glb)
+    brut, lj, gltf = _lire_json_glb(glb)
+    if _quart_de_tour(gltf) or profondeur <= ALLONGE_MIN * largeur:
+        return False
+    # le SENS du quart de tour : le côté le plus HAUT (dossier d'un canapé, tête d'un lit) va vers l'arrière (−z du glTF, +Y de
+    # Blender : l'avant des modèles est vers −Y). Quart de tour de +90° : z' = −x (le côté +x passe à l'arrière).
+    sys.path.insert(0, str(RACINE / "pc" / "essais-meubles-photo"))
+    from apercu_glb import lire_glb
+
+    points, _ = lire_glb(glb)
+    hauts = points[points[:, 1] >= np.percentile(points[:, 1], 85)]
+    milieu = (np.percentile(points[:, 0], 99) + np.percentile(points[:, 0], 1)) / 2
+    plus = float(hauts[:, 0].mean()) >= milieu
+    s = 0.7071067811865476
+    for i in (gltf.get("scenes") or [{}])[gltf.get("scene", 0)].get("nodes", []):
+        noeud = gltf["nodes"][i]
+        if "matrix" in noeud:
+            return False  # (jamais vu sur un objet de TRELLIS.2 : on ne touche pas)
+        noeud["rotation"] = [0.0, s if plus else -s, 0.0, s]
+    gltf.setdefault("asset", {}).setdefault("extras", {})["atelya_quart_de_tour"] = True
+    _ecrire_json_glb(glb, brut, lj, gltf)
+    return True
 
 
 def proportions_de_face(glb: Path) -> float | None:
@@ -263,7 +324,7 @@ def proportions_de_la_photo(image: Path) -> float | None:
     return float(np.ptp(ys) + 1) / float(np.ptp(xs) + 1) if len(xs) else None
 
 
-def objet_fidele(glb: Path, image: Path) -> tuple[bool, str]:
+def objet_fidele(glb: Path, image: Path, categorie: str = "") -> tuple[bool, str]:
     """CONTRÔLE avant de poser (1/12/2026) : vu de face, l'objet fabriqué a-t-il à peu près les proportions du meuble sur la
     photo ? (une bibliothèque haute et étroite fabriquée en panneau carré : refusée, le modèle du catalogue reste). La photo
     est vue de trois quarts : l'écart permis est large (PROPORTIONS_MAX)."""
@@ -274,6 +335,11 @@ def objet_fidele(glb: Path, image: Path) -> tuple[bool, str]:
     largeur, profondeur, _ = dimensions_de_l_objet(glb)
     plaque = profondeur < PROFONDEUR_MIN * largeur  # une plaque mince n'est pas un meuble (bibliothèque sans étagères)
     texte = f"hauteur/largeur : photo {p:.2f}, objet {o:.2f} (rapport {rapport:.2f}) ; profondeur/largeur {profondeur / max(largeur, 1e-6):.2f}"
+    if categorie in BAS:
+        # un meuble BAS est vu d'en haut sur la photo (on voit son dessus) : ses proportions sur l'image ne disent rien de sa
+        # hauteur (table basse d'app-001 refusée à tort) ; on vérifie qu'elles sont vraisemblables pour sa sorte
+        bas, haut = BAS[categorie]
+        return bas <= o <= haut and not plaque, texte + f" ; vraisemblable pour un(e) {categorie} : {bas}-{haut}"
     return rapport <= PROPORTIONS_MAX and not plaque, texte
 
 
@@ -295,7 +361,8 @@ def poser(a) -> int:
     for c in candidats:
         if not (rangement / f"{c['ident']}.glb").is_file():
             continue
-        fidele, pourquoi = objet_fidele(rangement / f"{c['ident']}.glb", a.essai / c["image"])
+        orienter(rangement / f"{c['ident']}.glb", c["categorie"])
+        fidele, pourquoi = objet_fidele(rangement / f"{c['ident']}.glb", a.essai / c["image"], c["categorie"])
         if not fidele:
             print(f"  {c['categorie']:14s} {c['ident']} : REFUSÉ ({pourquoi}) : le modèle du catalogue reste")
             continue
