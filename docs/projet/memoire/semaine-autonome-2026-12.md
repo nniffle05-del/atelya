@@ -45,6 +45,20 @@ Il a demandé ce dont Claude a besoin AVANT, puis a donné ses accords un par un
 6. **Une branche à part pour la semaine**, créée depuis l'état du 30/11 ; la branche `etape-app-004` reste figée (comparaison
    avant / après) ; sauvegarde sur GitHub après chaque changement gardé ; rien dans `main` ; rien chez l'associé.
 
+## PERMISSION ÉLARGIE POUR LE DISQUE (NT, mardi 1/12/2026 vers 9 h 15, mot pour mot)
+
+« Ça s'arrête à cause de la limite et non pas par ta faute. Tu as l'autorisation de libérer de la place sur le disque dur si
+tu juges inutile des choses. Même tous les fichiers du début si tu as la possibilité de libérer beaucoup d'espace, je t'en
+donne la permission. » (dictée ; « libre » lu « libérer », « le début » lu « du début »). Elle ÉLARGIT l'accord 5 : plus besoin
+d'attendre 30 Go. Ce que Claude en fait : supprimer ce qui est INUTILE et se REFAIT sans perte (maquettes Blender
+intermédiaires, copies de secours `.blend1`, anciens essais, niveaux Unreal rangés) ; GARDER toujours les images de
+comparaison, les logements (.json), les lectures, les vérités, les examens (app-007/008/009), la bibliothèque, les modèles,
+`donnees\` ; ne rien toucher dans le studio Unreal pendant un tournage ; noter chaque suppression (liste complète).
+Fait le 1/12 à 9 h 15 : 289 copies de secours `.blend1` des essais (159 Go) et 40 maquettes `.blend` des essais de la semaine
+(21 Go) ; liste : `..\atelya\b2\semaine\menage-2026-12-01.txt` ; D : 35,8 → 204 Go libres. Restent (gardées pour l'instant,
+supprimables) : ~306 Go de maquettes `.blend` des étapes de novembre dans `..\atelya\b2` et `..\atelya\lectures-photos`, et
+`D:\Atelya-Unreal\Logements-ranges` (29 Go).
+
 ## Ce que Claude ne fera pas, même seul
 
 Toucher à la partie de l'associé ; envoyer une photo hors du PC ; dépenser ; créer un compte ; régler quoi que ce soit sur un

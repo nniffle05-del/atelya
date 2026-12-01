@@ -23,7 +23,10 @@ VITRAGES = {
     # photo-02 et photo-03 : le séjour (O10) et le coin repas (O11) derrière leurs voilages ; rien de plus à mesurer que sur
     # les photos 01 et 04 (on ne redit pas leur tour : une seconde mesure moins nette ferait douter de la première).
     "photo-02": [{"baie": "O10", "vue": "voilee"},
-                 {"baie": "O11", "vue": "non"}],  # vue par la tranche, derrière une bibliothèque
+                 {"baie": "O11", "vue": "non"},  # vue par la tranche, derrière une bibliothèque
+                 # LU LE 1/12/2026 : depuis le calage en deux temps, l'appareil placé fait tomber O6 (cuisine) dans la photo ;
+                 # l'image agrandie ne montre que le mur, un boîtier et la suspension : la fenêtre n'y est pas
+                 {"baie": "O6", "vue": "non"}],
     "photo-03": [{"baie": "O10", "vue": "voilee"}, {"baie": "O11", "vue": "voilee"}],
     "photo-05": [{"baie": "O5", "cadre": [[731, 160], [867, 110], [867, 351], [731, 349]],
                   "sol": [[900, 540], [1005, 570]], "plafond": [[740, 123], [975, 27]]},

@@ -408,6 +408,14 @@ DÉFAUT (`ATELYA_MOTIF_PHOTO=0` = comme avant) — `moteur/motif_photo.py` 0.1.0
 **Pendant le tournage (rien de lourd)** : préparer l'essai TRELLIS.2 de demain (meubles bien vus, découpes SAM 2), lire.
 **Après** : planches, puis TRELLIS.2 ; (6) app-006 plus tard.
 
+**9 h 20 (1/12)** : NT a ÉLARGI la permission du disque (mémoire `semaine-autonome-2026-12.md`) ; ménage fait : 204 Go libres
+(liste `..\atelya\b2\semaine\menage-2026-12-01.txt`). Tournage `jour3` : app-001 SAUTÉ (lecture de fenêtre attendue : depuis le
+calage en deux temps, la photo-02 « voit » O6 ; l'image agrandie ne montre que le mur → lue « non », `vitrages.json` récrit) ;
+À RELANCER pour app-001 seul quand le tournage aura fini : `lancer_tournage.ps1 jour3 j3 app-001`. Préparé pendant le tournage :
+`outils/habillage/fabriquer_meubles.py` (essai TRELLIS.2, accord 3) : 10 candidats sur les quatre logements, 7 bons à l'œil
+(`..\atelya\b2\semaine\trellis\candidats.jpg`) ; écartés à la main pour l'essai : lit d'app-002, table du logement A (la règle
+automatique les laisse encore passer).
+
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
 `outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..\atelya\b2\semaine\`.

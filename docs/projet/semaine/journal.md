@@ -383,3 +383,13 @@ mais absent du plan, et les portes ouvertes ; 5. cuisines et salles d'eau ; 6. l
   comparaison sont gardées) ; l'outil les efface maintenant tout seul.
 - *Le film du jour* tourne depuis 9 h 06 (fin vers 12 h 30), avec tout ce qui a été fait depuis hier soir.
 
+**Mardi 1/12, 9 h 20. Ta permission pour le disque, et le ménage.**
+- Merci pour la permission. J'ai supprimé ce qui est inutile et se refait à tout moment : les copies de secours des maquettes
+  Blender de tous les essais (159 Go) et les maquettes de mes essais de cette semaine (21 Go). Toutes les images de
+  comparaison, les logements, les lectures, les examens et la bibliothèque sont gardés. Disque D : 204 Go libres (36 avant).
+  La liste complète des fichiers supprimés est rangée à côté des essais.
+- Encore supprimables si besoin (je les garde pour l'instant, rien ne presse) : les maquettes des étapes de novembre (~300 Go)
+  et les anciens logements rangés hors du studio Unreal (29 Go).
+- Le film du jour tourne. Un logement (app-001) a été sauté : la chaîne attendait que je lise une fenêtre de plus sur une
+  photo ; je l'ai lue (en fait la photo ne la montre pas), il sera tourné juste après les trois autres.
+
