@@ -48,6 +48,7 @@ def main() -> int:
     ap.add_argument("--titres", nargs=2, default=("avec la lecture, avant", "avec la lecture, après"))
     ap.add_argument("--version", default="c")
     ap.add_argument("--fiche", type=Path, help="la fiche des appareils des photos (défaut : celle du banc pour ce logement)")
+    ap.add_argument("--garder-les-maquettes", action="store_true", help="ne pas effacer les maquettes Blender une fois les images faites")
     ap.add_argument("--fiche-avant", type=Path, help="une autre fiche pour la maquette d'avant (quand les appareils ont changé)")
     a = ap.parse_args()
     a.sortie.mkdir(parents=True, exist_ok=True)
@@ -85,6 +86,12 @@ def main() -> int:
         lancer([py, "pc/verification/planche_lecture_photos.py", a.sortie / "planches", a.sortie / f"comparaison-{cas}.jpg", demande,
                 "--suffixes", "avant", "apres", "--titres", *a.titres], journal)
         print(f"{cas} : {a.sortie / f'comparaison-{cas}.jpg'}", flush=True)
+        if not a.garder_les_maquettes:
+            # (1/12/2026) chaque maquette Blender pèse 0,5 à 1,5 Go : quatre planches avaient pris 13 Go du disque D en une matinée
+            effaces = [f for f in a.sortie.rglob("*.blend*") if f.suffix in (".blend", ".blend1")]
+            for f in effaces:
+                f.unlink()
+            print(f"{cas} : {len(effaces)} maquette(s) Blender effacée(s) (--garder-les-maquettes pour les garder)", flush=True)
     return 0
 
 
