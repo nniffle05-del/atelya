@@ -28,6 +28,7 @@ for cas in $CAS; do
     app-002) lecture=../atelya/b2/app-002/ecran-enchaine; photos=$D/app-002 ;;
     app-004) lecture=../atelya/lectures-claude/v2/app-004; photos=../atelya/photos-clients/app-004/photos ;;
     app-005) lecture=../atelya/lectures-claude/app-005; photos=../atelya/photos-clients/app-005/photos ;;
+    app-006) lecture=../atelya/lectures-claude/app-006; photos=../atelya/photos-clients/app-006/photos ;;  # le rez-de-chaussée seul
     *) echo "PLANTÉ : logement inconnu : $cas"; exit 1 ;;
   esac
   debut=$(date +%s)
