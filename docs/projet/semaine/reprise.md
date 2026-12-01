@@ -429,6 +429,16 @@ planches\` (`pc/verification/planches_etat_des_lieux.py --dossier …\jour3 --av
 **Ensuite** : planches d'app-001 (cubes au sol et en crédence, tableaux) quand son tournage finit, juge de la lumière sur les
 quatre, message du jour à NT ; puis TRELLIS.2 sur les 7 candidats (`fabriquer_meubles.py fabriquer`, ComfyUI à lancer).
 
+**État à 12 h 25 (1/12)** : app-001 filmé (fin 12 h 09, aucun plantage) ; planches `..\atelya\b2\semaine\jour3\planches\` ;
+planche du message à NT (envoyée) `…\jour3\planches\jour3-pour-nt.jpg`. app-001 : CUBES au sol ET sur la crédence dans le
+film, vue de la photo-06 débouchée. Juge de la lumière (48 vues, `…\jour3\juge-lumiere.log` ; nuit1 rejoué : `…\nuit1\
+juge-lumiere-2.log`) : image d'ensemble inchangée ; écart de couleur du sol 19,3 → 17,5 ; murs 6,9 → 7,5 et dehors 9,1 → 10,7
+(surtout app-001, dont les appareils ont bougé avec le calage en deux temps : vues pas prises au même endroit). ComfyUI lancé
+(127.0.0.1:8188) ; FABRICATION TRELLIS.2 EN COURS de 7 meubles (journal `..\atelya\b2\semaine\trellis\fabrication.log`,
+~15 min chacun) : app-001 tabourets, rangement, bibliothèque ; app-002 deux bibliothèques, buffet ; logement A table basse.
+**Ensuite** : regarder chaque objet fabriqué (`pc/essais-meubles-photo/voir_objet.py`), les poser (`fabriquer_meubles.py poser`
+sur le logement du jour3, en faisant correspondre les meubles par sorte et place), planches Blender depuis la place des photos.
+
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
 `outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..\atelya\b2\semaine\`.

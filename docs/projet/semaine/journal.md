@@ -419,3 +419,13 @@ mais absent du plan, et les portes ouvertes ; 5. cuisines et salles d'eau ; 6. l
   montre enfin le séjour au lieu d'un mur.
 - *app-001* (la cuisine aux cubes) est en train d'être filmé ; je regarderai ses images dès qu'il a fini.
 
+**Mardi 1/12, 12 h 25. Le film du jour est complet (quatre logements, aucun plantage).** Planche envoyée.
+- *Cuisine d'app-001* : les cubes blancs, gris et ocre sont au sol ET sur la crédence, comme sur la photo (hier : carrelage
+  beige uni et mur blanc). La vue de la photo-06, bouchée hier par une porte, montre la cuisine.
+- *Mesure de la lumière* (48 vues) : rien ne change pour l'image d'ensemble ; la couleur des sols se rapproche des photos ;
+  celle des murs et de la vue par les fenêtres s'en éloigne un peu, surtout sur app-001 (les appareils y ont bougé : les vues
+  ne sont plus prises tout à fait au même endroit). À suivre.
+- *En cours* : la fabrication d'après photo de 7 meubles que le catalogue rendait mal (les tabourets jaunes, un rangement et
+  une bibliothèque d'app-001, deux bibliothèques et un buffet d'app-002, la table basse du logement A). Environ 15 minutes
+  chacun ; je les regarde un par un avant de les poser.
+
