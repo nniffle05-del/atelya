@@ -54,6 +54,7 @@ CACHE_MAX = 0.25  # … et pas plus d'un quart de son rectangle n'est couvert pa
 COTE_IMAGE = 768  # l'image donnée à TRELLIS.2 : carrée, le meuble au milieu
 MARGE = 0.10
 PREFIXE = "essai_trellis_"
+RETROUVE_M = 0.6  # un meuble d'un logement refait est « le même » s'il est de la même sorte à moins de 60 cm
 COMFYUI = Path("D:/Atelya-Essais/comfyui/ComfyUI_windows_portable/ComfyUI")
 BIBLIOTHEQUE = RACINE.parent / "atelya" / "bibliotheque" / "meubles-abo"
 
@@ -207,15 +208,40 @@ def poser(a) -> int:
     logement = donnees.get("logement", donnees)
     candidats = json.loads((a.essai / "candidats.json").read_text(encoding="utf-8"))
     rangement = BIBLIOTHEQUE / "essais-trellis"
+    # les meubles du groupe, retrouvés dans CE logement : par leur identifiant, ou (logement refait depuis, les numéros ont pu
+    # changer) par leur sorte et leur place dans le logement d'où viennent les candidats (`--reference`), à moins de RETROUVE_M
+    reference = None
+    if a.reference is not None:
+        r = json.loads(a.reference.read_text(encoding="utf-8"))
+        reference = {m["id"]: m for m in r.get("logement", r)["meubles"]}
+    pris = set()
     poses = 0
     for c in candidats:
         if not (rangement / f"{c['ident']}.glb").is_file():
             continue
-        for m in logement["meubles"]:
-            if m["id"] in c["meubles"]:
-                m["modele"] = c["ident"]
-                m["source"] = f"{m.get('source', '')} ; modèle : essai TRELLIS.2 d'après {c['photo']}"
-                poses += 1
+        cibles = []
+        for ident in c["meubles"]:
+            if reference is None:
+                cibles += [m for m in logement["meubles"] if m["id"] == ident]
+                continue
+            r = reference.get(ident)
+            if r is None:
+                continue
+            proches = [m for m in logement["meubles"] if m["categorie"] == r["categorie"] and m["id"] not in pris
+                       and float(np.hypot(*(np.asarray(m["position"]) - np.asarray(r["position"])))) < RETROUVE_M]
+            if not proches:  # (meubles identiques déplacés par un autre calage : même sorte, même pièce, le plus proche)
+                proches = [m for m in logement["meubles"] if m["categorie"] == r["categorie"] and m["id"] not in pris
+                           and m.get("piece") == r.get("piece")]
+            if proches:
+                choisi = min(proches, key=lambda m: float(np.hypot(*(np.asarray(m["position"]) - np.asarray(r["position"])))))
+                cibles.append(choisi)
+                pris.add(choisi["id"])
+        for m in cibles:
+            pris.add(m["id"])
+            m["modele"] = c["ident"]
+            m["source"] = f"{m.get('source', '')} ; modèle : essai TRELLIS.2 d'après {c['photo']}"
+            poses += 1
+        print(f"  {c['categorie']:14s} {c['ident']} → {[m['id'] for m in cibles]}")
     a.sortie.parent.mkdir(parents=True, exist_ok=True)
     a.sortie.write_text(json.dumps(donnees, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"{poses} meuble(s) avec un objet fabriqué → {a.sortie}")
@@ -237,6 +263,7 @@ def main() -> int:
     p.add_argument("logement", type=Path)
     p.add_argument("essai", type=Path)
     p.add_argument("sortie", type=Path)
+    p.add_argument("--reference", type=Path, help="le logement meublé d'où viennent les candidats (si le logement a été refait)")
     a = ap.parse_args()
     return {"preparer": preparer, "fabriquer": fabriquer, "poser": poser}[a.action](a)
 
