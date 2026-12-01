@@ -472,14 +472,17 @@ def affiner_une_photo(cam0, scene: Scene, jon: dict, reperes: list[dict] | None,
 # ================================================================ toutes les photos d'un logement
 def affiner_les_appareils(logement: dict, photos: dict[str, np.ndarray], cameras: dict[str, dict], mesures: dict[str, dict],
                           owl=None, zoom_du_lot: float | None = None, lus: dict[str, list[dict]] | None = None, journal=print,
-                          jonctions_de: dict | None = None) -> dict:
+                          jonctions_de: dict | None = None, caches_de: dict | None = None) -> dict:
     """Affine l'appareil de chaque photo placée par le calage (`cameras` : la sortie de moteur.caler_photos.caler, modifiée
     sur place : champs x, y, z, cap, f, v0 de « camera », et « affine » = {"comment", "avant" : l'appareil du calage,
     "ecart" : par famille, avant → après}).
     mesures : {photo: mesure MoGe-2 (moteur.caler_photos.mesurer)} ; owl : OWLv2 (pour écarter meubles et rideaux) ;
     zoom_du_lot : le zoom commun des photos, en part de leur largeur (moteur.fuites.zoom_du_lot), ou None ;
     lus : {photo: repères lus (`reperes_lus`)} quand la lecture des fenêtres existe ;
-    jonctions_de : {photo: jonctions déjà mesurées} (essais). → {photo: comment}."""
+    jonctions_de : {photo: jonctions déjà mesurées} (essais) ;
+    caches_de : {photo: masque booléen (H × W) ou liste de rectangles [x0, y0, x1, y1]} = ce que la LECTURE de la photo dit
+    ne pas être un mur du plan (un volume bâti absent du plan : cloison-meuble, caisson ; 1/12/2026 : la cloison bleue du
+    séjour d'app-001, grande comme un mur, était posée sur les murs du plan). → {photo: comment}."""
     scene = Scene(logement)
     requetes = owl.textes(list(CACHE_MUR)) if owl is not None else None
     bilan = {}
@@ -490,7 +493,16 @@ def affiner_les_appareils(logement: dict, photos: dict[str, np.ndarray], cameras
         if jonctions_de and n in jonctions_de:
             jon = jonctions_de[n]
         else:
-            jon = jonctions(mesures[n], scene.hsp, cache_mur(owl, requetes, rgb) if owl is not None else None)
+            cache = cache_mur(owl, requetes, rgb) if owl is not None else None
+            en_plus = (caches_de or {}).get(n)
+            if en_plus is not None:
+                cache = np.zeros(rgb.shape[:2], bool) if cache is None else cache
+                if isinstance(en_plus, np.ndarray):
+                    cache = cache | en_plus.astype(bool)
+                else:
+                    for x0, y0, x1, y1 in en_plus:
+                        cache[max(0, int(y0)):int(math.ceil(y1)), max(0, int(x0)):int(math.ceil(x1))] = True
+            jon = jonctions(mesures[n], scene.hsp, cache)
         c = d["camera"]
         cam0 = np.array([float(c.get(k, 0.0)) for k in NOMS])
         piece = scene.plan["ids"].index(d["piece"]) if d.get("piece") in scene.plan["ids"] else None
