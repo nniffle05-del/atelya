@@ -444,3 +444,10 @@ mais absent du plan, et les portes ouvertes ; 5. cuisines et salles d'eau ; 6. l
 ajourées de la photo, et l'entrée son rangement damier bois et blanc. Réserve : dans le film les chaises sortent d'un jaune un
 peu plus olive et plus sombre que sur la photo. Le reste du tournage (app-002, app-004, logement A) continue.
 
+**Mardi 1/12, 18 h. Les meubles fabriqués : pourquoi ils étaient trop sombres, et un second lot.**
+- Les chaises jaunes et la bibliothèque blanche sortaient trop sombres dans le film : l'outil leur avait donné une part de
+  MÉTAL (comme si elles étaient en métal), alors qu'elles sont en plastique et en bois. Corrigé : un meuble fabriqué est mat.
+- Le marbre agrandi d'app-004 est un peu mieux, mais ses veines restent plus fines que sur la photo.
+- Un second lot de 9 meubles est en fabrication (chaises, lits, tables, un canapé, un chevet). Atelya garde seulement ceux qui
+  passent son contrôle ; je te montrerai les résultats dans le film de cette nuit.
+

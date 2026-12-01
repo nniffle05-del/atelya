@@ -455,6 +455,21 @@ objets dans `..\atelya\bibliotheque\meubles-abo\essais-trellis\` ; aperçus sur 
 **Ensuite** : planches jour4 contre jour3 ; si c'est bon, fabriquer d'autres meubles (préparer avec `--max` plus grand) ; la nuit
 TRELLIS.2 peut tourner pendant que rien d'autre n'occupe la carte.
 
+**État à 18 h (1/12)** : tournage `jour4` (essai TRELLIS.2 allumé, `ATELYA_MEUBLES_FABRIQUES=…\b2\semaine\trellis`) FINI à 17 h 45,
+aucun plantage ; planches `..\atelya\b2\semaine\jour4\planches\` (contre jour3) ; planche envoyée à NT `…\fabriques-app-001.jpg`.
+Vu : chaises jaunes et rangement damier d'app-001 DANS LE FILM (chaises un peu olive et sombres) ; bibliothèque blanche d'app-002
+neutre (grise et sombre) ; marbre d'app-004 à 2 m : veines un peu plus grandes mais encore fines (Marble019 a des veines fines :
+un marbre aux veines plus marquées serait mieux, à voir).
+- Cause des meubles sombres trouvée : TRELLIS.2 estime du MÉTAL (14 à 46 % en moyenne) → `sans_metal` (réglage métal à 0) appliqué
+  par défaut à chaque objet fabriqué et aux 7 existants (e20bde1) ; à voir au prochain film.
+- Objets nommés d'après leur photo et leur rectangle (`essai_trellis_<logement>_<photo>_n<numéro>`), stables d'un passage à
+  l'autre ; seuils de sélection en options (`--note-faible`, `--couleur-loin`).
+- **Second lot lancé à ~17 h 55** (ComfyUI relancé) : 9 meubles (chaise, lit, table basse d'app-001 ; canapé, lit, table,
+  bibliothèque d'app-002 ; chevet et table du logement A) ; journal `..\atelya\b2\semaine\trellis\fabrication-2.log`. Aucun retrait à
+  la main : le contrôle `objet_fidele` décide.
+**Ensuite** : aperçus et contrôle ; arrêter ComfyUI ; planches Blender ; puis UN tournage de nuit des quatre logements avec l'essai
+allumé (`jour5`, suffixe `j5`), série complète des tests avant ; ménage si besoin.
+
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
 `outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..\atelya\b2\semaine\`.
