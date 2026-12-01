@@ -257,6 +257,23 @@ détail et registre : `docs/projet/memoire/semaine-autonome-2026-12.md` (fin).
   `D:\Atelya-Unreal\Paquets\app001j2` ; (b) seulement si cela ne suffit pas : `D:\Atelya-Unreal\Logements-ranges` (29 Go).
   NE PAS supprimer `jour1`, `jour2`, `nuit1` (comparaisons pour NT) ni `jour0`.
 
+**État à 1 h 20 (1/12) — FIN DU JOUR 1 ; c'est CE BLOC qui fait foi** :
+- Tournage `nuit1` FINI (48 vues, niveaux Unreal `app00Xn1`) : `..\atelya\b2\semaine\nuit1\`, planches contre `jour1` dans
+  `…\nuit1\planches\` (image envoyée à NT : `nuit1-pour-nt.jpg`), juge de la lumière `…\nuit1\juge-lumiere\` (38 vues :
+  sol L −9,9 → −4,4 ; sol rouge −3,2 → −0,9 ; murs L −3,3 → −0,9 ; écart vue par vue 18,8 → 19,2).
+- Série complète des tests lancée à 1 h 10 : résultat dans `..\atelya\b2\semaine\tests-2026-12-01-01h.txt` (dernière ligne
+  « code=0 » attendue) ; À LIRE au réveil suivant ; tout échec se corrige avant le reste.
+- Rien ne tourne sur la carte graphique. Disque D : 38 Go (ménage de l'accord 5 seulement sous 30 Go ; liste dans les
+  « Notes de 23 h 30 »).
+- **MARDI (jour 2), dans l'ordre** : (a) appareils d'app-001 : écarter la cloison bleue (rectangles « caisson » de la
+  lecture) des lignes de mur dans l'étape « appareils », juger au corrigé à la main et sur planche Blender ; (b) rideaux
+  blancs du logement A = voilages ? (regarder la photo, corriger la lecture) ; (c) découpes pour les tableaux (contour du
+  tableau), les objets accrochés et les « manquants » ; (d) sols et crédences À MOTIF (cubes d'app-001) ; (e) moulures et
+  rosaces ; (f) table blanche du logement A sortie en bois (couleur dite « blanche » : pourquoi pas suivie ?) ; (g) app-006
+  si le temps le permet. Mercredi-jeudi : TRELLIS.2 avec les découpes pour les meubles bien vus (fauteuil jaune, lustres :
+  ce que le catalogue n'a pas).
+- Tournage : UN par nuit désormais (disque) ; dans la journée, les places se regardent dans Blender.
+
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
 `outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..\atelya\b2\semaine\`.

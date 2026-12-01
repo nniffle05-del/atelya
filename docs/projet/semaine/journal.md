@@ -288,3 +288,23 @@ mais absent du plan, et les portes ouvertes ; 5. cuisines et salles d'eau ; 6. l
 - *Ce qui ne va toujours pas* : le séjour d'app-001 (appareils des photos mal placés, la cloison bleue écrase la vue) :
   premier chantier de mardi ; les luminaires (catalogue pauvre) ; les crédences et carrelages à motif ; les miroirs.
 
+**Nuit du 30/11 au 1/12, 22 h 30 – 1 h 20. Fin du jour 1.**
+- *Second tournage fini vers 1 h* (48 vues, aucun plantage). Image envoyée à NT : pour quatre vues, la photo | le film
+  d'hier matin | le film de cette nuit.
+- *Ce que le film de cette nuit montre de plus que celui d'hier matin* : les parquets à leur couleur ; dans app-004, le
+  canapé bleu marine classique, les deux lustres en rotin, le radiateur plat, la corniche, les portes ouvertes sur le
+  couloir ; dans app-002, les chaises de cuir brun (grâce au découpeur), le long buffet de bois, le vrai portrait du client
+  au mur, la corniche ; dans app-001, l'îlot blanc et ses tabourets jaunes, le lit à tête capitonnée, la salle de bains
+  filmée dans le bon sens ; dans le logement A, les photos encadrées du client, le fauteuil blanc, la salle d'eau vue de
+  l'intérieur.
+- *Le juge des couleurs, sur les 38 vues où le sol se mesure* (photo → film) : clarté du sol, écart de −9,9 hier matin,
+  −4,4 cette nuit ; rouge du sol, −3,2 → −0,9 ; clarté des murs, −3,3 → −0,9. L'écart mesuré vue par vue ne bouge pas
+  (18,8 → 19,2) : il est dominé par les tapis et les reflets, pas par la teinte du parquet.
+- *Ce qui ne va pas* : le séjour d'app-001 (la cloison bleue trop près, les appareils des photos mal placés) ; le fauteuil
+  jaune d'app-001 sorti jaune très pâle (le catalogue n'a pas mieux : sa « tolérance pour les couleurs vives », ajoutée
+  cette nuit, ne change aucun modèle sur les quatre logements) ; les lustres de la cuisine d'app-001 ; les rideaux blancs
+  du logement A, encore beiges à contre-jour (ce sont plutôt des voilages) ; un miroir rond à la place d'un miroir carré ;
+  la table blanche du logement A sortie en bois ; pas de crédence à motif ; le lit d'app-002 garde un cadre noir.
+- *Disque D* : 38 Go libres (108 la veille au matin). Chaque tournage prend environ 10 Go. Le ménage n'est permis que sous
+  30 Go : il viendra au prochain tournage.
+
