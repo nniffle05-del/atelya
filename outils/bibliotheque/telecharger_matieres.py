@@ -101,7 +101,7 @@ AMBIENTCG = [
     ("marbre_motif_bleu", "Tiles015", "marbre à motif bleu et noir", "api"),
     ("damier_marbre", "Tiles016", "damier de marbre", "api"),
     # (1/12/2026, semaine en autonomie, accord 4 : CC0 relue, rangée dans ..\atelya\licences\ambientcg-2026-12-01) : pour un mur
-    ("marbre_blanc_veine", "Marble019", "marbre blanc veiné de gris (mur de salle d'eau)", (1.2,)),  # taille absente de la fiche : estimée
+    ("marbre_blanc_veine", "Marble019", "marbre blanc veiné de gris (mur de salle d'eau)", (2.0,)),  # taille absente de la fiche : estimée (grandes plaques aux veines larges sur la photo)
     ("mosaique_hexa_blanche", "Tiles071", "mosaïque hexagonale blanche", "api"),
     ("mosaique_hexa_noire", "Tiles072", "mosaïque hexagonale noire", "api"),
     ("tomettes_hexa_orange", "Tiles064", "tomettes hexagonales orange", "api"),
