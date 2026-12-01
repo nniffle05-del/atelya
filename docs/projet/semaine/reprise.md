@@ -481,6 +481,24 @@ les parties cachées et ce qui encombre les meubles) ; objets remis tels qu'avan
 **Ensuite** : série complète des tests (en cours, `tests-2026-12-01-19h.txt`), puis tournage de NUIT `jour5` (suffixe `j5`) des quatre
 logements avec `ATELYA_MEUBLES_FABRIQUES` ; demain matin : planches jour5 contre jour3, juge de la lumière, message du jour.
 
+**État à 20 h 40 (1/12)** : tournage `jour5` (suffixe `j5`, essai TRELLIS.2 allumé) LANCÉ à 19 h 29 (calcul 8488, journal
+`..\atelya\b2\semaine\jour5\tournage.log`) ; app-001 : étape « fabriques » faite (11 meubles avec un objet fabriqué, bibliothèque
+refusée, lit au catalogue, 0 collision), chaîne finie, vues en cours ; veille relancée toutes les 30 min.
+**app-006, travail sur papier pendant le tournage (7b5859f)** : lecture du plan par Claude, REZ-DE-CHAUSSÉE SEUL
+(`verites/app-006/lecture_du_plan.py` → `..\atelya\lectures-claude\app-006-fiche.json`, `niveau_lu` + trois `autres_niveaux`) ;
+traduite sans photos (`..\atelya\lectures-claude\app-006\` : échelle lue par les surfaces, ~28 px/m, 22 murs, 13 ouvertures,
+10 pièces ; doutes forts attendus : plusieurs niveaux, escalier sans porte, entrée et palier plus grands que leur surface « au
+sol » à cause des escaliers, séjour −14 %). Photos rangées : `..\atelya\photos-clients\app-006\photos\` (01-04 = salle à manger,
+séjour, salle à manger, cuisine ; `dehors\` 05-07 = jardin ; les 12 photos des autres niveaux écartées, liste dans
+`photos-du-depot.json`). Chaîne et tournage connaissent `app-006`. Vu sur les photos : séjour SURÉLEVÉ d'une marche et séparé
+de la salle à manger par une large ouverture (le plan ne dessine ni marche ni mur : laissé tel quel), sol de la cuisine en
+tomettes.
+**Prochaine action** : (1) attendre la fin du tournage (veille) ; (2) APRÈS le tournage (carte graphique libre) pour app-006 :
+`traduire_fiche.py traduire ../atelya/photos-clients/app-006/app-006.jpg --fiche ../atelya/lectures-claude/app-006-fiche.json
+--sortie ../atelya/lectures-claude --photos ../atelya/photos-clients/app-006/photos` (hauteur sous plafond), puis
+`preparer_photos.py` et lecture des photos (`verites/app-006/lecture_des_photos.py`), puis calage + `preparer_vitrages.py` et
+lecture des fenêtres, puis chaîne ; (3) demain matin : planches jour5 contre jour3, juge de la lumière, message du jour.
+
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
 `outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..\atelya\b2\semaine\`.

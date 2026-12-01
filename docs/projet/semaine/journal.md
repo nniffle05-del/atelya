@@ -462,3 +462,14 @@ peu plus olive et plus sombre que sur la photo. Le reste du tournage (app-002, a
   je ne l'ai pas gardée.
 - Le film de cette nuit montrera tout cela.
 
+**Mardi 1/12, 20 h 40. Le film de cette nuit tourne ; la maison (app-006) commence.**
+- Le tournage de nuit des quatre logements, avec les meubles fabriqués d'après les photos, a démarré à 19 h 30. Dans le premier
+  logement, les tabourets, les chaises, le rangement et la table basse fabriqués sont bien posés, sans aucun meuble qui en
+  traverse un autre.
+- Pendant ce temps, j'ai lu le plan de la maison sur quatre niveaux. Atelya ne sait construire qu'un niveau à la fois : j'ai lu
+  le rez-de-chaussée (entrée, palier, séjour, salle à manger, cuisine, WC), et Atelya dit clairement que trois autres niveaux
+  existent et ne sont pas lus. Quatre photos de la maison montrent ce niveau ; les douze autres (chambres, salles de bains,
+  sous-sol) attendront que la chaîne sache faire plusieurs niveaux.
+- Les photos montrent un séjour surélevé d'une marche, ouvert sur la salle à manger : le plan ne dessine ni la marche ni le mur.
+  Je ne les invente pas (ta règle : rien qui ne soit sur le plan) ; ce sera un point à montrer à l'écran de vérification.
+
