@@ -439,6 +439,22 @@ juge-lumiere-2.log`) : image d'ensemble inchangée ; écart de couleur du sol 19
 **Ensuite** : regarder chaque objet fabriqué (`pc/essais-meubles-photo/voir_objet.py`), les poser (`fabriquer_meubles.py poser`
 sur le logement du jour3, en faisant correspondre les meubles par sorte et place), planches Blender depuis la place des photos.
 
+**État à 15 h 05 (1/12) — ESSAI TRELLIS.2 (accord 3), fait** (`outils/habillage/fabriquer_meubles.py` preparer / fabriquer / poser ;
+objets dans `..\atelya\bibliotheque\meubles-abo\essais-trellis\` ; aperçus sur le processeur `pc/essais-meubles-photo/apercu_glb.py`) :
+- deux lots RATÉS par ma préparation : la transparence de l'image n'est PAS suivie par l'enchaînement (mur et sol fabriqués avec le
+  meuble ; puis le fond blanc fabriqué en plateau) → **détourage par BiRefNet dans l'enchaînement** (`--detourage birefnet`) : bon ;
+- 7 fabriqués (5 à 24 min chacun) ; CONTRÔLE automatique avant de poser (`objet_fidele` : proportions de face à 1,6 près de celles
+  du meuble sur la photo, profondeur ≥ 0,25 de la largeur) : ACCEPTÉS 3 = tabourets jaunes d'app-001 (posés sur les 5), rangement
+  damier d'app-001, bibliothèque blanche d'app-002 ; REFUSÉS 4 = bibliothèque étroite d'app-001 (panneau carré), bibliothèque bois
+  d'app-002 (plaque sans étagères), buffet d'app-002 (plateau noir), table basse du logement A (grande plaque de côté) ;
+- planches Blender `..\atelya\b2\semaine\trellis\blender\planches-001|002\` : tabourets et rangement nettement « les mêmes » que
+  sur la photo (un peu plus bas et ternes) ; bibliothèque blanche d'app-002 présente ;
+- branché dans la chaîne, ÉTEINT par défaut : `ATELYA_MEUBLES_FABRIQUES=<…\trellis>` (sous-dossier par logement) ;
+- **tournage `jour4` LANCÉ à 15 h 00 AVEC l'essai allumé** (copie 3bee978, suffixe `j4`) : juger les meubles fabriqués dans le film
+  (et le marbre agrandi à 2 m). Vérifier dans `jour4\app-001-chaine.log` que l'étape « fabriques » a tourné.
+**Ensuite** : planches jour4 contre jour3 ; si c'est bon, fabriquer d'autres meubles (préparer avec `--max` plus grand) ; la nuit
+TRELLIS.2 peut tourner pendant que rien d'autre n'occupe la carte.
+
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
 `outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..\atelya\b2\semaine\`.

@@ -429,3 +429,14 @@ mais absent du plan, et les portes ouvertes ; 5. cuisines et salles d'eau ; 6. l
   une bibliothèque d'app-001, deux bibliothèques et un buffet d'app-002, la table basse du logement A). Environ 15 minutes
   chacun ; je les regarde un par un avant de les poser.
 
+**Mardi 1/12, 12 h 30 – 15 h 05. Fabriquer les meubles d'après la photo : l'essai.**
+- *Deux premiers lots ratés, par ma faute* : l'outil fabriquait aussi le fond (le mur et le sol, puis un grand plateau blanc).
+  Corrigé en laissant son propre détoureur (BiRefNet, libre) découper le meuble.
+- *Sept meubles fabriqués*, de 5 à 24 minutes chacun. Atelya les CONTRÔLE avant de les poser (vu de face, mêmes proportions
+  que sur la photo ; un vrai volume, pas une plaque) : 3 acceptés, 4 refusés (ils gardent le meuble du catalogue).
+- *Les réussites* : les cinq tabourets jaunes de la cuisine d'app-001 sont maintenant les chaises ajourées de la photo, et le
+  rangement de l'entrée a son damier bois et blanc ; la bibliothèque blanche étroite d'app-002 est là. Vu dans Blender depuis
+  la place des photos ; le film qui le montre tourne depuis 15 h (fin vers 18 h 20).
+- *Ce qui ne marche pas encore* : les meubles hauts et étroits, ceux vus de très près ou en partie cachés. C'est un essai :
+  rien de cela n'est dans Atelya par défaut.
+
