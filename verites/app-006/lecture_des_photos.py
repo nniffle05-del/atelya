@@ -56,7 +56,7 @@ NOTES = {
                            "11 fenetre ; 12 fenetre ; 13 meuble_cuisine_haut blanc ; 14 meuble_cuisine_haut blanc, vitré ; 15 = 14 ; 16 = 4 ; "
                            "17 lave_vaisselle inox ; 18 micro_ondes",
                  "sol": "carreaux",
-                 "manquants": "evier 430,362,490,402 ; meuble_cuisine_bas 300,405,620,720 blanc, péninsule ; fenetre 660,155,745,430",
+                 "manquants": "evier 430,362,490,402 ; muret 300,405,620,720 blanc, tablette bois ; fenetre 660,155,745,430",
                  "murs": [{"point": [470, 355], "sorte": "faience", "couleur": "blanche", "etendue": "credence"}],
                  "blanc": [900, 250]},
 }

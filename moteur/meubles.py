@@ -57,6 +57,9 @@ CATEGORIES: dict[str, tuple[str, tuple[str, ...] | None, tuple[str, ...], tuple[
     "colonne_cuisine": ("Colonne de cuisine (four, frigo)", None, (), ()),
     "ilot": ("Îlot de cuisine", None, (), ()),
     "caisson": ("Caisson, cloison meuble", None, (), ()),
+    # (2/12/2026) un MURET, une demi-cloison, souvent avec une tablette dessus (comptoir d'une cuisine ouverte) : fin, bas, absent
+    # du plan ; avant il était lu « meuble bas de cuisine » et construit en bloc de 60 cm (cuisine d'app-006, remarque de NT)
+    "muret": ("Muret, demi-cloison (tablette dessus)", None, (), ()),
     "placard": ("Placard, dressing", None, (), ()),
     "television": ("Télévision", None, (), ()),
     # ÉQUIPEMENTS du logement (16/11/2026) : ni meubles de catalogue ni murs ; compris par la lecture des photos

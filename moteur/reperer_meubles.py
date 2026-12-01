@@ -33,7 +33,7 @@ GROUPES = {
     "table": ("table", "table_basse", "table_d_appoint", "bureau"),
     "lit": ("lit", "lit_superpose"),
     "rangement": ("commode", "rangement", "etagere_cubes", "bibliotheque", "meuble_tv", "table_de_chevet", "banc", "placard",
-                  "meuble_cuisine_bas", "colonne_cuisine", "ilot", "caisson"),
+                  "meuble_cuisine_bas", "colonne_cuisine", "ilot", "caisson", "muret"),
     "tapis": ("tapis",), "lampe": ("lampadaire", "lampe"), "plante": ("plante",),
 }
 CLASSES_MEUBLES = (RIEN, *GROUPES)
@@ -251,7 +251,8 @@ def orienter(meuble: dict, piece: dict) -> float:
 
 LITERIE_PAR_DEFAUT = {"couette": [242, 241, 236], "oreillers": 2}
 DROITS_DANS_LA_PIECE = ("table", "tapis", "canape", "lit")  # groupes posés le long des murs quand ils ne sont pas contre un mur
-DROITS_AUSSI = ("ilot",)  # … et un îlot de cuisine (17/11/2026 : il sortait tourné de 16°, ses tabourets avec lui)
+DECRITS = ("muret",)  # meubles sur mesure dont le dessin suit les mots de la lecture
+DROITS_AUSSI = ("ilot", "muret")  # … et un îlot de cuisine (17/11/2026 : il sortait tourné de 16°, ses tabourets avec lui)
 
 
 def vers_meubles_du_logement(trouves: list[dict], logement: dict) -> list[dict]:
@@ -275,7 +276,7 @@ def vers_meubles_du_logement(trouves: list[dict], logement: dict) -> list[dict]:
             if mesuree is not None:  # meuble libre mesuré dans le relief des photos (17/11/2026, étape 3) : sa vraie taille
                 dims, face = selon_la_mesure(categorie, dims, face, mesuree)
                 if categorie in meubles_photos.VOLUMES:
-                    dims, face = volume_bati(dims, face, mesuree, float(logement.get("hauteur_sous_plafond", 2.5)))
+                    dims, face = volume_bati(dims, face, mesuree, float(logement.get("hauteur_sous_plafond", 2.5)), categorie)
             if m.get("largeur_mur"):  # meuble adossé mesuré sur son mur (17/11/2026) : sa vraie largeur, dos à ce mur
                 dims = (round(float(m["largeur_mur"]), 2), dims[1], dims[2])
                 face = round(math.degrees(math.atan2(m["normale"][1], m["normale"][0])), 1)
@@ -288,20 +289,27 @@ def vers_meubles_du_logement(trouves: list[dict], logement: dict) -> list[dict]:
                   "source": f"repérage photos ({m['vues']} photo(s))", "confiance": min(1.0, m["confiance"])}
         if teinte is not None and categorie != "lit":
             meuble["couleur"] = teinte
+        if categorie in DECRITS:  # (2/12/2026) ce que la lecture a dit (« blanc, tablette bois ») guide le dessin sur mesure
+            dits = [d for d in m.get("phrases", []) if d and d != categorie]
+            if dits:
+                meuble["description"] = dits[0]
         if categorie == "lit":  # linge par défaut (le plus courant sur les photos d'annonce), modifiable à l'écran de vérification
             meuble["literie"] = dict(LITERIE_PAR_DEFAUT)
         sortie.append(meuble)
     return sortie
 
 
-def volume_bati(dims, face: float, mesuree: dict, hsp: float) -> tuple[tuple, float]:
+def volume_bati(dims, face: float, mesuree: dict, hsp: float, categorie: str = "caisson") -> tuple[tuple, float]:
     """Un VOLUME BÂTI (caisson, cloison-meuble) mesuré sur ses faces (30/11/2026) : sa hauteur est celle du haut de ses faces,
     et il monte jusqu'au plafond dès qu'elle en est à moins de TOUTE_HAUTEUR_M ; il est posé le long de son grand côté mesuré
     (sa face tournée du côté le plus proche de l'orientation déjà choisie)."""
     from moteur import meubles_photos
 
     l, p, h = dims
-    if mesuree.get("haut"):
+    if mesuree.get("haut") and categorie == "muret":
+        # un MURET (2/12/2026) : sa hauteur mesurée, jamais jusqu'au plafond
+        h = min(max(mesuree["haut"], 0.6), meubles_photos.MURET_HAUT_MAX_M)
+    elif mesuree.get("haut"):
         h = hsp if mesuree["haut"] >= hsp - meubles_photos.TOUTE_HAUTEUR_M else min(max(mesuree["haut"], 0.8), hsp)
     if mesuree.get("sens") is not None:
         choix = [mesuree["sens"] + 90.0, mesuree["sens"] - 90.0]

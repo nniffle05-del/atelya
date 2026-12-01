@@ -164,6 +164,26 @@ def placard(m, racine, collection):
               metal, racine, collection, biseau=0.0)
 
 
+TABLETTE_DEBORD = 0.10  # m : la tablette d'un muret déborde de chaque côté (comptoir où l'on s'accoude)
+TABLETTE_EPAISSEUR = 0.035
+BOIS_TABLETTE = (176, 132, 88)
+
+
+def muret(m, racine, collection):
+    """Un MURET (2/12/2026) : un mur bas et fin, enduit comme les murs, et sa tablette posée dessus qui déborde des deux côtés
+    (le comptoir d'une cuisine ouverte d'app-006). « sans tablette » dans la description : le muret seul ; « bois » : tablette
+    en bois, sinon de la couleur du muret."""
+    largeur, profondeur, hauteur = m["dimensions"]
+    rgb = tuple(m.get("couleur") or (238, 236, 232))
+    corps(m, racine, collection, materiau(f"Muret_{m['id']}", rgb, 0.85))
+    dit = (m.get("description") or "").lower()
+    if "sans tablette" in dit:
+        return
+    teinte = BOIS_TABLETTE if "bois" in dit else rgb
+    boite(f"Tablette_{m['id']}", (0, 0, hauteur), (largeur + 0.02, profondeur + 2 * TABLETTE_DEBORD, TABLETTE_EPAISSEUR),
+          materiau(f"Tablette_{m['id']}", teinte, 0.4), racine, collection)
+
+
 def television(m, racine, collection):
     largeur, profondeur, hauteur = m["dimensions"]
     corps(m, racine, collection, materiau("Television", (18, 18, 20), 0.4))
@@ -172,7 +192,7 @@ def television(m, racine, collection):
 
 
 DESSINS = {"meuble_cuisine_bas": cuisine_basse, "meuble_cuisine_haut": cuisine_haute, "colonne_cuisine": colonnes,
-           "ilot": ilot, "placard": placard, "television": television}
+           "ilot": ilot, "placard": placard, "television": television, "muret": muret}
 
 
 def _avec_les_equipements():

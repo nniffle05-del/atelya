@@ -674,7 +674,7 @@
     banc: "Banc", tapis: "Tapis", lampadaire: "Lampadaire", lampe: "Lampe à poser", suspension: "Suspension",
     tableau: "Tableau", miroir: "Miroir", horloge: "Horloge murale", plante: "Plante", coussin: "Coussin", vase: "Vase",
     meuble_cuisine_bas: "Meubles bas de cuisine", meuble_cuisine_haut: "Meubles hauts de cuisine",
-    colonne_cuisine: "Colonne de cuisine (four, frigo)", ilot: "Îlot de cuisine", caisson: "Caisson, cloison meuble",
+    colonne_cuisine: "Colonne de cuisine (four, frigo)", ilot: "Îlot de cuisine", caisson: "Caisson, cloison meuble", muret: "Muret, demi-cloison (tablette dessus)",
     placard: "Placard, dressing", television: "Télévision",
     cheminee: "Cheminée", radiateur: "Radiateur, sèche-serviettes", refrigerateur: "Réfrigérateur",
     four: "Four ou micro-ondes encastré", plaque: "Plaque de cuisson", hotte: "Hotte", evier: "Évier",

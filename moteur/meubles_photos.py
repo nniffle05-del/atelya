@@ -68,6 +68,7 @@ TAILLES = {
     "meuble_cuisine_haut": ((1.8, 0.35, 0.7), (0.6, 4.0), (0.6, 0.9)),
     "ilot": ((2.0, 0.9, 0.9), (1.0, 3.0), (0.85, 1.1)),
     "caisson": ((1.2, 0.3, 1.2), (0.5, 3.0), (0.8, 2.6)),
+    "muret": ((1.2, 0.12, 1.05), (0.4, 4.0), (0.6, 1.3)),
 }
 BORD_PX = 4  # un rectangle à moins de 4 px du bord de la photo est coupé par le cadre : il ne mesure rien de ce côté
 FUSION_M = {"chaise": 0.45, "fauteuil": 0.6}  # distance en dessous de laquelle deux vues sont le même meuble (comme avant)
@@ -252,6 +253,7 @@ def _resume(paquet: list[dict]) -> dict:
          "confiance": round(float(np.mean([m["confiance"] for m in paquet])), 3),
          "largeur_vue": round(float(max(m["largeur_vue"] for m in paquet)), 2),
          "mesures": [m["mesure"] for m in paquet if m.get("mesure")],
+         "phrases": [m["phrase"] for m in paquet if m.get("phrase")],  # ce que la lecture a dit de lui (2/12/2026)
          "distance_min": round(min(eloignement(m) for m in paquet), 2), "photos": sorted({m.get("photo") for m in paquet}),
          "membres": [{"photo": m.get("photo"), "numero": m.get("numero"), "position": m["position"], "distance": m.get("distance"),
                       "categorie": m.get("categorie"), "approche": m.get("approche", False), "largeur_mur": m.get("largeur_mur"),
@@ -396,8 +398,12 @@ def selon_la_forme(categorie: str, dims, forme: str | None) -> tuple[float, floa
 # les photos. Leur emprise et leur hauteur se mesurent sur leurs FACES (ce qui est debout, au-dessus des meubles posés devant),
 # pas sur un dessus : moteur.photos_lues.points_du_dessus. Avant : un bloc de 1,20 × 0,30 × 1,20 m quel que soit le volume (la
 # cloison bleue toute hauteur d'app-001 sortait en muret bas, et ce qui y est accroché flottait en l'air).
-VOLUMES = ("caisson",)
+VOLUMES = ("caisson", "muret")
 VOLUME_EPAIS_MIN_M = 0.12  # un volume vu d'un seul côté n'a pas d'épaisseur mesurée : au moins celle d'une cloison
+# (2/12/2026) un MURET a l'épaisseur d'un muret (10 à 15 cm) : elle n'est PAS mesurée sur la photo (le relief est juste à 5-10 cm
+# près : du bruit à cette échelle) ; la lecture dit ce que c'est, Atelya prend l'épaisseur habituelle
+MURET_EPAISSEUR_M = 0.12
+MURET_HAUT_MAX_M = 1.3  # un muret ne monte jamais jusqu'au plafond (sinon c'est une cloison)
 TOUTE_HAUTEUR_M = 0.30  # un volume dont le haut est mesuré à moins de 30 cm du plafond monte jusqu'au plafond
 EMPRISE_LOIN_M = 4.5  # au-delà, le relief d'une photo ne mesure plus une taille (un canapé de 2,10 m vu à 6,4 m : 2,89 m)
 COUPE_NETTE = 1.15  # une vue coupée par le cadre ne corrige les vues entières que si elle montre 15 % de plus qu'elles
@@ -433,6 +439,9 @@ def taille_mesuree(categorie: str, emprises: list[dict], forme: str | None = Non
     if categorie == "lit":  # un lit fait toujours 2 m de long ; c'est sa LARGEUR qui change, par tailles courantes
         large = min(LARGEURS_DE_LIT, key=lambda v: abs(v - petit))
         grand, petit = min(max(grand, 1.9), 2.15), large
+    elif categorie == "muret":  # sa longueur est mesurée, son épaisseur est celle d'un muret
+        grand = min(max(grand, mini), maxi)
+        petit = MURET_EPAISSEUR_M
     elif categorie in VOLUMES:  # un volume bâti : son épaisseur est celle que l'on voit (au moins une cloison)
         grand = min(max(grand, mini), maxi)
         petit = min(max(petit, VOLUME_EPAIS_MIN_M), grand)
