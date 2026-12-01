@@ -339,6 +339,14 @@ def main() -> int:
         if a.lecture_photos and os.environ.get("ATELYA_MEUBLES_RESSEMBLANTS", "1") != "0":
             note("ressemblants", lancer("ressemblants", [py, "outils/habillage/meubles_ressemblants.py", meuble, fiche, a.lecture_photos,
                                                          "--planche", sortie / "meubles-ressemblants.jpg"], journaux))
+        # ESSAI (accord 3 de la semaine en autonomie, 1/12/2026) : les MEUBLES FABRIQUÉS D'APRÈS LA PHOTO par TRELLIS.2
+        # (outils/habillage/fabriquer_meubles.py) remplacent le modèle du catalogue des meubles de leur groupe, après le
+        # contrôle des proportions. ÉTEINT par défaut : ATELYA_MEUBLES_FABRIQUES=<dossier des essais> (un sous-dossier par
+        # logement, du nom du dossier de sortie de la chaîne, avec candidats.json) l'allume.
+        fabriques = os.environ.get("ATELYA_MEUBLES_FABRIQUES")
+        if fabriques and (Path(fabriques) / sortie.name / "candidats.json").is_file():
+            note("fabriques", lancer("fabriques", [py, "outils/habillage/fabriquer_meubles.py", "poser", meuble,
+                                                   Path(fabriques) / sortie.name, meuble], journaux))
         # LE CONTRÔLE « ZÉRO COLLISION » (NT, 16/11/2026) : mesuré sur le logement meublé, écrit dans le bilan. Les deux outils
         # ci-dessus réparent eux-mêmes ; il ne peut rester que des objets placés par quelqu'un (jamais déplacés par Atelya).
         from moteur import collisions

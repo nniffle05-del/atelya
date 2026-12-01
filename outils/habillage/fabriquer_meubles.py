@@ -54,6 +54,7 @@ CACHE_MAX = 0.25  # … et pas plus d'un quart de son rectangle n'est couvert pa
 COTE_IMAGE = 768  # l'image donnée à TRELLIS.2 : carrée, le meuble au milieu
 MARGE = 0.10
 PREFIXE = "essai_trellis_"
+PROFONDEUR_MIN = 0.25  # profondeur / largeur minimale d'un meuble fabriqué (en dessous : une plaque)
 PROPORTIONS_MAX = 1.6  # écart de hauteur/largeur permis entre l'objet fabriqué (de face) et le meuble sur la photo
 RETROUVE_M = 0.6  # un meuble d'un logement refait est « le même » s'il est de la même sorte à moins de 60 cm
 COMFYUI = Path("D:/Atelya-Essais/comfyui/ComfyUI_windows_portable/ComfyUI")
@@ -141,6 +142,9 @@ def preparer(a) -> int:
     choix = json.loads((chaine / "logement-meuble.modeles.json").read_text(encoding="utf-8"))
     dossier_photos, modele = RACINE / fiche["photos"], fiche.get("fichier", "{nom}.png")
     essai.mkdir(parents=True, exist_ok=True)
+    meubles_du_logement = {m["id"]: m for m in json.loads((chaine / "logement-meuble.json").read_text(encoding="utf-8"))
+                           .get("logement", {}).get("meubles", [])} or {
+        m["id"]: m for m in json.loads((chaine / "logement-meuble.json").read_text(encoding="utf-8")).get("meubles", [])}
     candidats, photos, decoupes = [], {}, {}
     boites = {f.stem: {int(o["numero"]): o["boite"] for o in json.loads(f.read_text(encoding="utf-8"))}
               for f in (lecture / "envoi").glob("*.json")}
@@ -166,7 +170,9 @@ def preparer(a) -> int:
         ident = f"{PREFIXE}{a.nom}_{c['meubles'][0]}"
         image = detoure(photos[v["photo"]], decoupes[v["photo"]][v["numero"]]["masque"])
         ecrire_image(essai / f"{ident}.png", image)
-        candidats.append({"ident": ident, "meubles": c["meubles"], "categorie": c["categorie"], "photo": v["photo"],
+        places = [{"id": i, "categorie": meubles_du_logement[i]["categorie"], "position": meubles_du_logement[i]["position"],
+                   "piece": meubles_du_logement[i].get("piece")} for i in c["meubles"] if i in meubles_du_logement]
+        candidats.append({"ident": ident, "meubles": c["meubles"], "places": places, "categorie": c["categorie"], "photo": v["photo"],
                           "numero": v["numero"], "points": int(meilleure[0]), "raison": raison, "image": f"{ident}.png"})
         print(f"  {c['categorie']:16s} ×{len(c['meubles'])} : candidat ({raison}) ; vue {v['photo']} n°{v['numero']}")
     candidats.sort(key=lambda c: -c["points"] * len(c["meubles"]))
@@ -204,13 +210,19 @@ def fabriquer(a) -> int:
     return 0
 
 
-def proportions_de_face(glb: Path) -> float | None:
-    """Hauteur / largeur de l'objet fabriqué vu de face (repère de Blender : avant vers −Y, z en haut), d'après ses points."""
+def dimensions_de_l_objet(glb: Path) -> tuple[float, float, float]:
+    """(largeur, profondeur, hauteur) de l'objet fabriqué, d'après 98 % de ses points (une poussière isolée ne compte pas)."""
     sys.path.insert(0, str(RACINE / "pc" / "essais-meubles-photo"))
     from apercu_glb import lire_glb
 
-    points, _ = lire_glb(glb)
-    largeur, hauteur = float(np.ptp(points[:, 0])), float(np.ptp(points[:, 1]))
+    points, _ = lire_glb(glb)  # glTF : x largeur, y hauteur, z profondeur
+    etendue = lambda v: float(np.percentile(v, 99) - np.percentile(v, 1))  # noqa: E731
+    return etendue(points[:, 0]), etendue(points[:, 2]), etendue(points[:, 1])
+
+
+def proportions_de_face(glb: Path) -> float | None:
+    """Hauteur / largeur de l'objet fabriqué vu de face (repère de Blender : avant vers −Y, z en haut)."""
+    largeur, _, hauteur = dimensions_de_l_objet(glb)
     return hauteur / largeur if largeur > 1e-6 else None
 
 
@@ -229,7 +241,10 @@ def objet_fidele(glb: Path, image: Path) -> tuple[bool, str]:
     if o is None or p is None:
         return False, "proportions illisibles"
     rapport = max(o, p) / min(o, p)
-    return rapport <= PROPORTIONS_MAX, f"hauteur/largeur : photo {p:.2f}, objet {o:.2f} (rapport {rapport:.2f})"
+    largeur, profondeur, _ = dimensions_de_l_objet(glb)
+    plaque = profondeur < PROFONDEUR_MIN * largeur  # une plaque mince n'est pas un meuble (bibliothèque sans étagères)
+    texte = f"hauteur/largeur : photo {p:.2f}, objet {o:.2f} (rapport {rapport:.2f}) ; profondeur/largeur {profondeur / max(largeur, 1e-6):.2f}"
+    return rapport <= PROPORTIONS_MAX and not plaque, texte
 
 
 def poser(a) -> int:
@@ -243,6 +258,8 @@ def poser(a) -> int:
     if a.reference is not None:
         r = json.loads(a.reference.read_text(encoding="utf-8"))
         reference = {m["id"]: m for m in r.get("logement", r)["meubles"]}
+    elif all(c.get("places") for c in candidats):
+        reference = {p["id"]: p for c in candidats for p in c["places"]}
     pris = set()
     poses = 0
     for c in candidats:
