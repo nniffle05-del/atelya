@@ -125,6 +125,10 @@ def detoure(bgr: np.ndarray, masque: np.ndarray) -> np.ndarray:
     alpha = (masque[sy:ey, sx:ex] * 255).astype(np.uint8)
     alpha = cv2.GaussianBlur(alpha, (3, 3), 0.8)  # un bord à peine adouci
     toile[ty0:ty0 + ey - sy, tx0:tx0 + ex - sx, 3] = alpha
+    # SOUS la transparence, un fond BLANC UNI : l'enchaînement de TRELLIS.2 se sert des couleurs, pas seulement de la
+    # transparence ; avec le fond de la photo dessous, il fabriquait aussi le mur et le sol autour du meuble (1/12/2026)
+    a = toile[..., 3:4].astype(np.float32) / 255.0
+    toile[..., :3] = (toile[..., :3].astype(np.float32) * a + 255.0 * (1.0 - a)).astype(np.uint8)
     return cv2.resize(toile, (COTE_IMAGE, COTE_IMAGE), interpolation=cv2.INTER_AREA if cote > COTE_IMAGE else cv2.INTER_CUBIC)
 
 
