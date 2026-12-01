@@ -150,7 +150,7 @@ def preparer(a) -> int:
     boites = {f.stem: {int(o["numero"]): o["boite"] for o in json.loads(f.read_text(encoding="utf-8"))}
               for f in (lecture / "envoi").glob("*.json")}
     for c in choix:
-        faible = (c.get("note") is not None and c["note"] < NOTE_FAIBLE) or (c.get("couleur") is not None and c["couleur"] > COULEUR_LOIN)
+        faible = (c.get("note") is not None and c["note"] < a.note_faible) or (c.get("couleur") is not None and c["couleur"] > a.couleur_loin)
         if c["categorie"] not in FABRICABLES or not faible:
             continue
         meilleure = None
@@ -168,7 +168,9 @@ def preparer(a) -> int:
             print(f"  {c['categorie']:16s} ×{len(c['meubles'])} : faible ({raison}) mais AUCUNE vue nette : pas fabriqué")
             continue
         v = meilleure[1]
-        ident = f"{PREFIXE}{a.nom}_{c['meubles'][0]}"
+        # nommé d'après la photo et le rectangle d'où il vient : stable d'un passage de la chaîne à l'autre (les numéros des
+        # meubles changent) ; un objet déjà fabriqué pour cette vue n'est jamais refait
+        ident = f"{PREFIXE}{a.nom}_{v['photo']}_n{v['numero']}".replace("-", "")
         image = detoure(photos[v["photo"]], decoupes[v["photo"]][v["numero"]]["masque"])
         ecrire_image(essai / f"{ident}.png", image)
         places = [{"id": i, "categorie": meubles_du_logement[i]["categorie"], "position": meubles_du_logement[i]["position"],
@@ -334,6 +336,8 @@ def main() -> int:
     p.add_argument("lecture", type=Path)
     p.add_argument("essai", type=Path)
     p.add_argument("--max", type=int, default=6)
+    p.add_argument("--note-faible", type=float, default=NOTE_FAIBLE)
+    p.add_argument("--couleur-loin", type=float, default=COULEUR_LOIN)
     p.add_argument("--nom", default="", help="préfixe du logement dans le nom des objets (ex. app001)")
     p = sous.add_parser("fabriquer")
     p.add_argument("essai", type=Path)
