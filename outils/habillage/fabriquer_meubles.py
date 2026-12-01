@@ -44,8 +44,10 @@ from moteur.images import ecrire_image, lire_image  # noqa: E402
 
 NOTE_FAIBLE = 0.50  # note de ressemblance (DINOv2) du modèle choisi en dessous de laquelle le catalogue « ne l'a pas »
 COULEUR_LOIN = 20.0  # écart de couleur du modèle choisi au-delà duquel il n'a « pas la bonne couleur »
+# (1/12/2026) PAS les lits : toujours cachés en partie par la couette sur les photos (lit d'app-001 fabriqué flottant, dessous
+# bizarre), et Atelya dessine déjà lui-même la literie (couette, oreillers, plaid) aux couleurs de la photo
 FABRICABLES = ("canape", "fauteuil", "chaise", "tabouret_haut", "table", "table_basse", "table_de_chevet", "commode", "rangement",
-               "meuble_tv", "bureau", "lit", "lampadaire", "lampe", "suspension", "banc", "etagere_cubes", "bibliotheque")
+               "meuble_tv", "bureau", "lampadaire", "lampe", "suspension", "banc", "etagere_cubes", "bibliotheque")
 BORD_PX = 6  # une découpe à moins de 6 points d'un bord de la photo : meuble coupé, pas une vue nette
 POINTS_MIN = 12000  # une découpe nette a au moins 12 000 points…
 HAUTEUR_MIN_PX = 120  # … et au moins 120 points de haut
@@ -54,6 +56,7 @@ CACHE_MAX = 0.25  # … et pas plus d'un quart de son rectangle n'est couvert pa
 COTE_IMAGE = 768  # l'image donnée à TRELLIS.2 : carrée, le meuble au milieu
 MARGE = 0.10
 PREFIXE = "essai_trellis_"
+GAIN_CLARTE = (0.6, 2.5)  # bornes du gain de clarté d'un objet fabriqué ramené à la photo
 METALLIQUES = ()  # sortes de meubles dont l'objet fabriqué garde le métal estimé (aucune pour l'instant : la lecture le dira)
 ALLONGES = ("canape", "lit", "rangement", "commode", "meuble_tv", "table_basse", "table", "bureau", "banc", "bibliotheque")
 ALLONGE_MIN = 1.2  # un meuble allongé dont la profondeur dépasse 1,2 fois la largeur est de travers
@@ -217,6 +220,79 @@ def sans_metal(glb: Path) -> int:
     return n
 
 
+def _lineaire(c) -> np.ndarray:
+    c = np.asarray(c, np.float32) / 255.0
+    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+
+def _srgb(lin) -> np.ndarray:
+    c = np.clip(np.asarray(lin, np.float32), 0.0, 1.0)
+    return (np.where(c <= 0.0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - 0.055) * 255 + 0.5).astype(np.uint8)
+
+
+def a_la_clarte_de_la_photo(glb: Path, image: Path) -> float:
+    """La CLARTÉ de l'objet fabriqué ramenée à celle du meuble sur la photo (1/12/2026) : TRELLIS.2 rend souvent l'objet plus
+    sombre que sur la photo (chaises gris clair d'app-001 fabriquées gris foncé). Un seul gain de clarté (en lumière linéaire,
+    borné à GAIN_CLARTE), mesuré entre la médiane des points du meuble détouré et la médiane de la texture vue par les points
+    de l'objet, appliqué à l'image de couleur du GLB (le bloc binaire est reconstruit). Rend le gain appliqué (1 = rien)."""
+    import struct
+
+    sys.path.insert(0, str(RACINE / "pc" / "essais-meubles-photo"))
+    from apercu_glb import lire_glb
+
+    photo = lire_image(image, cv2.IMREAD_UNCHANGED)
+    dedans = photo[..., 3] > 200
+    if dedans.sum() < 500:
+        return 1.0
+    clarte = lambda rgb: float(np.median(_lineaire(rgb).mean(-1)))  # noqa: E731
+    vise = clarte(photo[..., :3][dedans][:, ::-1])
+    _, couleurs = lire_glb(glb)  # (BGR, comme OpenCV)
+    actuel = clarte(couleurs[:, ::-1])
+    if actuel <= 1e-4:
+        return 1.0
+    gain = float(np.clip(vise / actuel, *GAIN_CLARTE))
+    if abs(gain - 1.0) < 0.05:
+        return 1.0
+    brut, lj, gltf = _lire_json_glb(glb)
+    debut_bin = 20 + lj
+    lb, _ = struct.unpack_from("<II", brut, debut_bin)
+    binaire = bytearray(brut[debut_bin + 8:debut_bin + 8 + lb])
+    sources = set()
+    for m in gltf.get("materials", []):
+        tex = (m.get("pbrMetallicRoughness") or {}).get("baseColorTexture")
+        if tex is not None:
+            sources.add(gltf["textures"][tex["index"]]["source"])
+    remplaces = {}
+    for s in sources:
+        im = gltf["images"][s]
+        v = gltf["bufferViews"][im["bufferView"]]
+        o = v.get("byteOffset", 0)
+        bgr = cv2.imdecode(np.frombuffer(bytes(binaire[o:o + v["byteLength"]]), np.uint8), cv2.IMREAD_UNCHANGED)
+        couleur = bgr[..., :3]
+        couleur = _srgb(_lineaire(couleur) * gain)
+        if bgr.shape[-1] == 4:
+            couleur = np.concatenate([couleur, bgr[..., 3:]], -1)
+        format_ = ".png" if im.get("mimeType", "image/png") == "image/png" else ".jpg"
+        remplaces[im["bufferView"]] = cv2.imencode(format_, couleur)[1].tobytes()
+    # le bloc binaire refait : chaque vue à la suite, alignée sur 4 octets
+    nouveau = bytearray()
+    for i, v in sorted(enumerate(gltf["bufferViews"]), key=lambda iv: iv[1].get("byteOffset", 0)):
+        o = v.get("byteOffset", 0)
+        octets = remplaces.get(i, bytes(binaire[o:o + v["byteLength"]]))
+        nouveau += b"\0" * ((4 - len(nouveau) % 4) % 4)
+        v["byteOffset"], v["byteLength"] = len(nouveau), len(octets)
+        nouveau += octets
+    nouveau += b"\0" * ((4 - len(nouveau) % 4) % 4)
+    gltf["buffers"][0]["byteLength"] = len(nouveau)
+    gltf.setdefault("asset", {}).setdefault("extras", {})["atelya_gain_clarte"] = round(gain, 3)
+    texte = json.dumps(gltf, separators=(",", ":")).encode("utf-8")
+    texte += b" " * ((4 - len(texte) % 4) % 4)
+    total = 12 + 8 + len(texte) + 8 + len(nouveau)
+    glb.write_bytes(struct.pack("<III", 0x46546C67, 2, total) + struct.pack("<II", len(texte), 0x4E4F534A) + texte
+                    + struct.pack("<II", len(nouveau), 0x004E4942) + bytes(nouveau))
+    return gain
+
+
 def fabriquer(a) -> int:
     essai = a.essai
     candidats = json.loads((essai / "candidats.json").read_text(encoding="utf-8"))
@@ -243,6 +319,8 @@ def fabriquer(a) -> int:
         shutil.copyfile(nouveaux[-1], cible)
         if c["categorie"] not in METALLIQUES:
             sans_metal(cible)
+        # (a_la_clarte_de_la_photo : EN RÉSERVE, 1/12/2026 : gains mesurés de 0,6 à 2,5, faussés par les parties cachées de
+        # l'objet et ce qui encombre le meuble sur la photo ; à juger d'abord dans le film avec les objets mats)
         print(f"  {c['ident']} : fabriqué en {time.time() - debut:.0f} s → {cible}", flush=True)
     return 0
 
@@ -389,6 +467,9 @@ def poser(a) -> int:
     poses = 0
     for c in candidats:
         if not (rangement / f"{c['ident']}.glb").is_file():
+            continue
+        if c["categorie"] not in FABRICABLES:  # (une sorte retirée depuis la préparation : les lits, 1/12/2026)
+            print(f"  {c['categorie']:14s} {c['ident']} : sorte qui n'est plus fabriquée : le modèle du catalogue reste")
             continue
         orienter(rangement / f"{c['ident']}.glb", c["categorie"])
         fidele, pourquoi = objet_fidele(rangement / f"{c['ident']}.glb", a.essai / c["image"], c["categorie"])
