@@ -34,6 +34,9 @@ BIBLIOTHEQUE = RACINE.parent / "atelya" / "bibliotheque" / "meubles-abo"
 # un MIROIR reflète la pièce : son rectangle montre autre chose que lui (app-002 : miroir sans cadre -> miroir à cadre de bois)
 SANS_RESSEMBLANCE = ("miroir",)
 LUMINAIRES = ("suspension", "lampe", "lampadaire")  # (lustres en rotin d'app-004 : choisis blancs quand la couleur comptait)
+DESSINABLES = ("table", "bureau", "table_basse", "table_d_appoint")  # meubles simples qu'Atelya sait dessiner lui-même
+SANS_MODELE_DE_CETTE_COULEUR = 30.0  # écart de couleur du meilleur modèle au-delà duquel « le catalogue n'a pas cette couleur »
+DESSIN = "atelya-dessin"  # « modèle » d'un meuble dessiné : aucun fichier ne porte ce nom, la maquette le dessine
 CANDIDATS_MIN = 3  # en dessous, « le plus ressemblant » ne veut rien dire (logement A : une seule table possible, note 0,22)
 MINCES = ("chaise", "tabouret_haut", "chaise_de_bureau", "table", "table_basse", "table_d_appoint", "bureau", "lampe", "lampadaire")
 
@@ -149,6 +152,21 @@ def main() -> int:
         if categorie in LUMINAIRES:  # allumé, ou à contre-jour devant le plafond : sa couleur se mesure mal, la forme décide seule
             vue = None
         choix = mr.choisir(categorie, dimensions, np.stack(vecteurs), liste, catalogue, couleur=vue, forme=forme_dite(vues))
+        # AUCUN MODÈLE DE LA BONNE COULEUR (1/12/2026) : pour un meuble SIMPLE (table, bureau, table basse), Atelya le dessine
+        # lui-même à la couleur et à la taille vues (moteur/blender/equipements.table) plutôt que de poser un modèle d'une
+        # autre couleur (table blanche du logement A sortie en bois brut : le modèle le plus proche était à 45 d'écart).
+        if (categorie in DESSINABLES and vue is not None
+                and (choix is None or choix.get("couleur") is None or choix["couleur"] > SANS_MODELE_DE_CETTE_COULEUR)):
+            forme = forme_dite(vues)
+            for m in meubles:
+                m["modele"] = DESSIN
+                m["couleur"] = [int(v) for v in vue]
+                m["description"] = "dessiné par Atelya" + (f" ({forme})" if forme else "")
+            choisis.append({"meubles": [m["id"] for m in meubles], "categorie": categorie, "vues": len(vues), "id": DESSIN,
+                            "note": None, "couleur": None if choix is None else choix.get("couleur"), "nom": "dessiné par Atelya"})
+            print(f"  {categorie:18s} ×{len(meubles)} : DESSINÉ par Atelya, couleur {list(vue)} (aucun modèle de cette couleur ; le plus proche : "
+                  f"{'aucun' if choix is None else choix.get('couleur')})")
+            continue
         if choix is None or choix["candidats"] < CANDIDATS_MIN:  # trop peu de modèles à comparer : le choix d'avant reste
             continue
         ancien = choisir(categorie, dimensions, list(couleur) or None, liste, exclure=pris.get(categorie, set()))

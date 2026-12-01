@@ -341,6 +341,31 @@ def wc(m, racine, collection):
     prisme(f"Bouton_{m['id']}", (0, P / 2 - reservoir_p / 2), (0.03, 0.03), (H, H + 0.006), _chrome(), racine, collection, cotes=16)
 
 
-DESSINS = {"cheminee": cheminee, "radiateur": radiateur, "applique": applique, "plafonnier": plafonnier, "etagere_murale": etagere_murale,
+def table(m, racine, collection):
+    """UNE TABLE DESSINÉE PAR ATELYA (1/12/2026) : un plateau à la taille et à la couleur vues sur les photos, sur quatre pieds
+    (ou un pied central si elle est ronde : `description` contient « rond »). Sert quand le catalogue n'a aucun modèle de la
+    bonne couleur (la table blanche du logement A recevait une table de bois brut), et à la place du bloc gris quand le
+    fichier d'un modèle manque. Vaut pour une table, un bureau, une table basse, une table d'appoint : seule la taille change."""
+    L, P, H = m["dimensions"]
+    plateau = materiau("Plateau_" + m["id"], _teinte(m, (236, 234, 228)), 0.35)
+    pieds = materiau("Pieds_" + m["id"], _teinte(m, (236, 234, 228)), 0.45)
+    ep = min(0.04, H * 0.12)
+    if "rond" in str(m.get("description") or "").lower():
+        prisme("Bloc_" + m["id"], (0, 0), (L / 2, P / 2), (H - ep, H), plateau, racine, collection, cotes=40)
+        prisme(f"Pied_{m['id']}", (0, 0), (0.05, 0.05), (0.02, H - ep), pieds, racine, collection, cotes=16)
+        prisme(f"Socle_{m['id']}", (0, 0), (min(L, P) * 0.28, min(L, P) * 0.28), (0, 0.025), pieds, racine, collection, cotes=32)
+        return
+    boite("Bloc_" + m["id"], (0, 0, H - ep), (L, P, ep), plateau, racine, collection, biseau=0.004)
+    cote = min(0.05, L * 0.08, P * 0.12)
+    retrait = cote / 2 + 0.03
+    for k, (sx, sy) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1)), start=1):
+        boite(f"Pied_{m['id']}_{k}", (sx * (L / 2 - retrait), sy * (P / 2 - retrait), 0), (cote, cote, H - ep), pieds, racine, collection, biseau=0.003)
+    if H > 0.6:  # une ceinture sous le plateau (les quatre traverses d'une table ou d'un bureau)
+        boite(f"Ceinture_{m['id']}_av", (0, -(P / 2 - retrait), H - ep - 0.07), (L - 2 * retrait, 0.02, 0.07), pieds, racine, collection, biseau=0.0)
+        boite(f"Ceinture_{m['id']}_ar", (0, P / 2 - retrait, H - ep - 0.07), (L - 2 * retrait, 0.02, 0.07), pieds, racine, collection, biseau=0.0)
+
+
+DESSINS = {"table": table, "bureau": table, "table_basse": table, "table_d_appoint": table,
+           "cheminee": cheminee, "radiateur": radiateur, "applique": applique, "plafonnier": plafonnier, "etagere_murale": etagere_murale,
            "refrigerateur": refrigerateur, "four": four, "plaque": plaque, "hotte": hotte, "evier": evier, "electromenager": electromenager,
            "lavabo": lavabo, "baignoire": baignoire, "douche": douche, "wc": wc}
