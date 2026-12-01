@@ -40,6 +40,11 @@ DESSIN = "atelya-dessin"  # « modèle » d'un meuble dessiné : aucun fichier n
 BORD_PHOTO_PX = 4  # un rectangle ajouté par la lecture qui touche le bord de la photo est un meuble coupé : sa vue ne compte pas
 CANDIDATS_MIN = 3  # en dessous, « le plus ressemblant » ne veut rien dire (logement A : une seule table possible, note 0,22)
 MINCES = ("chaise", "tabouret_haut", "chaise_de_bureau", "table", "table_basse", "table_d_appoint", "bureau", "lampe", "lampadaire")
+# (2/12/2026) les mots de la lecture (matière, style) choisissent parmi les modèles (moteur.meubles_ressemblants.MOTS_DITS) ;
+# ATELYA_MOTS_DITS=0 = comme avant, pour comparer
+import os  # noqa: E402
+
+MOTS_DITS = os.environ.get("ATELYA_MOTS_DITS", "1") != "0"
 
 
 def main() -> int:
@@ -116,6 +121,19 @@ def main() -> int:
                 voix[mot] = voix.get(mot, 0) + 1
         return max(sorted(voix), key=voix.get) if voix else None
 
+    def phrases_dites(vues: list) -> list[str]:
+        """Ce que la lecture a dit de ce meuble sur chacune de ses vues (« rouge, médaillon, assise rayée ») (2/12/2026)."""
+        dits = []
+        for nom, _, numero in vues:
+            if numero < 0:
+                ajoutes = lus.get(nom, {}).get("manquants") or []
+                o = ajoutes[-numero - 1] if -numero <= len(ajoutes) else {}
+            else:
+                o = (lus.get(nom, {}).get("objets") or {}).get(str(numero)) or {}
+            if o.get("note"):
+                dits.append(o["note"])
+        return dits
+
     def vues_de(ident: str) -> list[tuple[str, list, int]]:
         t = trace.get(ident) or trace.get(ident.rstrip("b"))
         sortie = []
@@ -169,7 +187,8 @@ def main() -> int:
         # 30/11/2026 : le second lustre en rotin d'app-004, privé du modèle en rotin déjà pris, recevait un lustre noir)
         if categorie in LUMINAIRES:  # allumé, ou à contre-jour devant le plafond : sa couleur se mesure mal, la forme décide seule
             vue = None
-        choix = mr.choisir(categorie, dimensions, np.stack(vecteurs), liste, catalogue, couleur=vue, forme=forme_dite(vues))
+        mots = mr.mots_anglais(phrases_dites(vues)) if MOTS_DITS else []
+        choix = mr.choisir(categorie, dimensions, np.stack(vecteurs), liste, catalogue, couleur=vue, forme=forme_dite(vues), mots=mots)
         # AUCUN MODÈLE DE LA BONNE COULEUR (1/12/2026) : pour un meuble SIMPLE (table, bureau, table basse), Atelya le dessine
         # lui-même à la couleur et à la taille vues (moteur/blender/equipements.table) plutôt que de poser un modèle d'une
         # autre couleur (table blanche du logement A sortie en bois brut : le modèle le plus proche était à 45 d'écart).
@@ -185,7 +204,7 @@ def main() -> int:
             print(f"  {categorie:18s} ×{len(meubles)} : DESSINÉ par Atelya, couleur {list(vue)} (aucun modèle de cette couleur ; le plus proche : "
                   f"{'aucun' if choix is None else choix.get('couleur')})")
             continue
-        if choix is None or choix["candidats"] < CANDIDATS_MIN:  # trop peu de modèles à comparer : le choix d'avant reste
+        if choix is None or (choix["candidats"] < CANDIDATS_MIN and not choix.get("par_les_mots")):  # trop peu de modèles à comparer : le choix d'avant reste
             continue
         ancien = choisir(categorie, dimensions, list(couleur) or None, liste, exclure=pris.get(categorie, set()))
         pris.setdefault(categorie, set()).add(choix["id"])

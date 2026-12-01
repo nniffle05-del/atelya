@@ -172,8 +172,52 @@ NOMS_CONTRAIRES = {"rond": ("rectang", "square"), "anguleux": ("round", "oval", 
 FORMES_DITES = {"ronde": "rond", "rond": "rond", "ovale": "rond", "rectangulaire": "anguleux", "carrée": "anguleux", "carré": "anguleux"}
 
 
+# (2/12/2026) LES MOTS DE LA LECTURE choisissent parmi les modèles : ce que la lecture des photos dit de la MATIÈRE ou du STYLE
+# d'un meuble (« capitonné », « cuir », « plateau de verre ») et les mots anglais du titre des modèles du catalogue (ABO) qui le
+# disent. Avant, la lecture disait « chaise rouge, médaillon » et Atelya choisissait sur la seule ressemblance de l'image (NT,
+# 1/12 : « les meubles ne sont pas les mêmes »). Un mot sans aucun modèle de la sorte (« médaillon ») ne change rien.
+MOTS_DITS = {
+    "capitonn": ("tufted", "chesterfield", "button"),
+    "cuir": ("leather",),
+    "velours": ("velvet",),
+    "rotin": ("rattan", "wicker", "cane"),
+    "osier": ("wicker", "rattan"),
+    "cann": ("cane", "rattan"),
+    "verre": ("glass",),
+    "laiton": ("brass",),
+    "marbre": ("marble",),
+    "filaire": ("wire",),
+    r"club\b": ("club",),
+    "chesterfield": ("chesterfield",),
+    "scandinave": ("mid-century", "scandinavian", "danish"),
+    "industriel": ("industrial",),
+    "laqu": ("lacquer", "glossy", "gloss"),
+    r"lin\b": ("linen",),  # le mot exact : pas « linge »
+    "bouclette": ("boucle", "sherpa", "teddy"),
+    "fer forgé": ("wrought iron",),
+}
+MOTS_MIN = 1  # il suffit d'un modèle de la sorte qui porte le mot pour que le mot décide
+
+
+def mots_anglais(phrases) -> list[tuple[str, ...]]:
+    """Les mots anglais à chercher dans les titres du catalogue, d'après les phrases de la lecture ([] si rien d'utile)."""
+    import re
+
+    texte = " ".join(str(p or "").lower() for p in phrases)
+    return [anglais for fr, anglais in MOTS_DITS.items() if re.search(r"\b" + fr, texte)]  # (les clés sont des motifs)
+
+
+def avec_les_mots(modeles: list[dict], groupes_de_mots: list[tuple[str, ...]]) -> list[dict]:
+    """Les modèles dont le titre porte chacun des mots dits (un mot que AUCUN modèle ne porte est ignoré)."""
+    for anglais in groupes_de_mots:
+        portent = [e for e in modeles if any(a in (e.get("name") or "").lower() for a in anglais)]
+        if len(portent) >= MOTS_MIN:
+            modeles = portent
+    return modeles
+
+
 def choisir(categorie: str, dimensions, vues: np.ndarray, liste: list[dict], catalogue: dict, exclure=(), couleur=None,
-            forme: str | None = None) -> dict | None:
+            forme: str | None = None, mots=()) -> dict | None:
     """Le modèle de la sorte `categorie` qui ressemble le plus aux `vues` du meuble (k, D : une empreinte par vue entière),
     parmi ceux dont les proportions vont avec `dimensions` et, si la `couleur` du meuble est donnée ([r, g, b] vue sur la
     photo), dont la couleur en est proche (COULEUR_MAX ; s'il n'y en a aucun, les COULEUR_MIN_CANDIDATS plus proches). Rend {"id", "note"
@@ -200,6 +244,14 @@ def choisir(categorie: str, dimensions, vues: np.ndarray, liste: list[dict], cat
     retenus = [e for e in c if ecart(e, dimensions) <= TAILLE_MAX]
     if len(retenus) < RETENUS_MIN:
         retenus = c[:RETENUS_MIN]
+    par_les_mots = False
+    if mots:  # la matière ou le style dits par la lecture : d'abord parmi les modèles de la bonne taille, sinon de la sorte
+        dits = avec_les_mots(retenus, list(mots))
+        if dits is retenus:
+            plus_large = avec_les_mots(c, list(mots))
+            dits = plus_large if plus_large is not c else retenus
+        par_les_mots = dits is not retenus  # les mots ont décidé : même un ou deux modèles valent un choix
+        retenus = dits
     ecarts = {}
     connues = catalogue.get("couleurs") or {}
     if couleur is not None and connues:
@@ -221,6 +273,6 @@ def choisir(categorie: str, dimensions, vues: np.ndarray, liste: list[dict], cat
     ordre = np.argsort(-classement)
     meilleur = retenus[int(ordre[0])]
     return {"id": meilleur["id"], "note": round(float(notes[ordre[0]]), 4), "taille": round(float(ecart(meilleur, dimensions)), 3),
-            "candidats": len(retenus), "second": round(float(notes[ordre[1]]), 4) if len(ordre) > 1 else None,
+            "candidats": len(retenus), "par_les_mots": bool(mots) and par_les_mots, "second": round(float(notes[ordre[1]]), 4) if len(ordre) > 1 else None,
             "couleur": round(ecarts[meilleur["id"]], 1) if meilleur["id"] in ecarts else None,
             "nom": (meilleur.get("name") or "")[:80]}
