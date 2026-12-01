@@ -393,3 +393,20 @@ mais absent du plan, et les portes ouvertes ; 5. cuisines et salles d'eau ; 6. l
 - Le film du jour tourne. Un logement (app-001) a été sauté : la chaîne attendait que je lise une fenêtre de plus sur une
   photo ; je l'ai lue (en fait la photo ne la montre pas), il sera tourné juste après les trois autres.
 
+**Mardi 1/12, vers 10 h. Tes questions : qu'est-ce qui ralentit Atelya ?** (réponse donnée dans la conversation, résumée ici)
+- *Ce qui pèse le plus* : la machine (une seule chose lourde à la fois : un tournage de 3 h bloque tout), la lecture des photos
+  faite par moi à la main (et qui s'arrête quand la conversation atteint sa limite), la difficulté du problème lui-même, et
+  une part de ma façon de travailler (trop de détails traités un par un, quelques erreurs qui ont coûté des heures).
+- *Tes contraintes* : « gratuit, rien hors du PC » coûte surtout par la MACHINE (8 Go de carte graphique) ; « licences
+  commerciales » prive des meilleurs modèles gratuits, mais elle est indispensable pour vendre : à garder.
+- *Décisions pour ton retour (je n'attends pas : la semaine continue dans les règles actuelles)* :
+  1. une JOURNÉE D'ESSAI SUR UNE MACHINE LOUÉE puissante, en Europe, avec seulement des photos dont tu as les droits : comparer
+     SAM 3D Objects (seul fait pour les meubles à moitié cachés, il lui faut 32 Go de carte), TRELLIS.2 rapide et le catalogue
+     sur une dizaine de meubles, et mesurer les tournages (dépense de quelques euros de l'heure, un compte, un formulaire Meta
+     pour SAM 3D : ta décision) ;
+  2. la lecture des photos par l'API de Claude plutôt qu'à la main (déjà décidé pour le lancement ; coût à mesurer) ;
+  3. les services payants à l'objet (Meshy, Tripo, Rodin) : seulement en comparaison, jamais dans le produit (prix à
+     l'objet, et certains gardent les photos pour s'entraîner).
+- *Ce que je change dès maintenant* : le reste de la semaine se concentre sur le défaut le plus visible, les meubles qui ne
+  sont pas « les mêmes » que sur les photos (fabrication d'après photo par TRELLIS.2 dès que la carte graphique est libre).
+
