@@ -326,6 +326,14 @@ ce même tableau + `pc\essais-place-appareils\juger.py` sur app-001, app-002, ap
   logement A) ; (3) découpes pour tableaux, accrochés, « manquants » ; (4) sols et crédences à motif ; moulures et rosaces ;
   (5) ce soir UN tournage `lancer_tournage.ps1 jour3 j3` ; ménage du disque s'il passe sous 30 Go (37,9 Go à 2 h 20).
 
+**État à 2 h 55 (1/12)** : action 2 FAITE — meubles simples DESSINÉS par Atelya (`moteur/blender/equipements.table` pour table,
+bureau, table basse, table d'appoint ; règle dans `outils/habillage/meubles_ressemblants.py` : `DESSINABLES`,
+`SANS_MODELE_DE_CETTE_COULEUR` = 30, modèle `atelya-dessin`). Sur les quatre logements : seule la table blanche du logement A
+est dessinée ; vue dans Blender (`..\atelya\b2\semaine\tmp-blender\planches\app-005-table.jpg`). À voir dans le film `jour3`.
+Idée abandonnée : amincir la cloison bleue (c'est bien un volume fermé vu de l'extérieur : le bloc plein est juste).
+**Suite** : (3) découpes pour les tableaux (contour au lieu du rectangle), les objets accrochés et les « manquants » de la
+lecture ; (4) sols et crédences à motif ; (5) moulures et rosaces ; (6) app-006 ; ce soir UN tournage `jour3` (suffixe `j3`).
+
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
 `outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..\atelya\b2\semaine\`.

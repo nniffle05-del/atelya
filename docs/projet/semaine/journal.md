@@ -335,3 +335,9 @@ mais absent du plan, et les portes ouvertes ; 5. cuisines et salles d'eau ; 6. l
 - *Décision prise seul* : ce second calage est par défaut (interrupteur pour revenir en arrière). Il se déclenchera aussi
   sur le logement A, où je n'ai pas de relevé : je le jugerai dans le film de ce soir.
 
+**Mardi 1/12, 2 h 50. Une table que le catalogue n'a pas.**
+- La table blanche du logement A sortait en bois brut : le catalogue (53 tables) n'en a aucune de cette couleur et de cette
+  forme. Quand c'est le cas pour un meuble simple (table, bureau, table basse), Atelya le dessine maintenant lui-même :
+  un plateau à la taille et à la couleur vues, sur ses pieds. Vu dans Blender : la table est blanche, comme sur la photo.
+  Aucun autre meuble ne change sur les quatre logements.
+
