@@ -518,6 +518,24 @@ aplat (toile, distance, photos voilées ?) ; la photo 02 (pièce donnée « séj
 « salle à manger » ? le côté ouvert devrait le permettre — mesurer) ; tomettes (sol « carreaux » lu, rendu ?) ; (3) couleur des
 meubles fabriqués (canapé crème sorti gris) ; puis cuisines et salles d'eau, petits objets.
 
+**État à 23 h 45 (1/12)** : app-006 refait trois fois ce soir (maquette et niveau `app006` à jour :
+`..\atelya\b2\semaine\app-006\chaine2\`, vues `…\chaine2\vues\film-contre-photos.jpg` ; versions d'avant `vues-1`, `vues-2`).
+(a) VUE PAR LES BAIES en aplat gris-vert : cause = la baie de la salle à manger n'était peinte que d'après la photo 03 (petite) ;
+la photo 01, où le jardin se voit en grand, était lue « non » par moi → lue (cc292ea). (b) PLAN RELU après avoir vu les photos :
+les petits traits du plan à y ≈ 413 et 447 séparent DEUX portes-fenêtres par un pan de mur de ~1,2 m (le mur au tableau des
+photos) ; avant : une seule baie de 4,8 m (cc292ea ; correction dite dans la lecture). Résultat dans le film : deux baies, pan
+de mur avec son tableau, rideaux beiges, jardin par la baie de la photo 01 : nettement plus proche. (c) SOL DE LA CUISINE :
+granit choisi, teinte bloquée [4, 4, 4] (gris pâle) → règle générale `reconnaitre_sols._atteignable` (040d470) : une matière qui
+ne peut pas prendre la couleur de la photo n'est plus choisie ; vérifié qu'aucun autre logement n'avait de teinte bloquée (rien
+ne change ailleurs) ; app-006 : carrelage clair et chaud, MAIS pas les tomettes (la couleur mesurée sur cette photo très claire
+est elle-même pâle [0,59 ; 0,50 ; 0,49]). Restent sur app-006 : photo 02 (appareil faux : pièce donnée « séjour » alors que le
+photographe est dans la salle à manger), chaises médaillon, table foncée, bibliothèque murale et vaisselier absents, table de
+verre de la cuisine, marche du séjour.
+**Prochaine action** : demain matin (2/12) : série complète des tests ; message du jour à NT (planches `jour5\planches\
+app-001-photo-05.jpg`, `app-002-photo-07.jpg`, `app-006\chaine2\vues\film-contre-photos.jpg`) ; puis couleur des meubles
+fabriqués (canapé crème sorti gris), cuisines et salles d'eau, petits objets ; tournage de midi `jour6` avec app-006 en plus
+(`lancer_tournage.ps1 jour6 j6 app-001 app-002 app-004 app-005 app-006`).
+
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
 `outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..\atelya\b2\semaine\`.

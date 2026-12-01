@@ -485,3 +485,14 @@ peu plus olive et plus sombre que sur la photo. Le reste du tournage (app-002, a
   médaillon, table claire au lieu de foncée, bibliothèque murale et vaisselier absents), et une photo du séjour est vue depuis
   un mauvais endroit. Je regarde ces défauts demain.
 
+**Mardi 1/12, 23 h 45. La maison, deuxième passage.**
+- La vue par les grandes baies de la salle à manger était un aplat gris-vert : je n'avais fait lire à Atelya qu'une petite
+  vue du jardin. Avec la photo où le jardin se voit en grand, la vue est là.
+- En comparant avec les photos, j'ai vu que j'avais mal lu le plan : la salle à manger n'a pas une baie de 4,8 m mais deux
+  portes-fenêtres séparées par un pan de mur (celui du tableau). Le plan le montrait par de petits traits. Corrigé : dans le
+  film, les deux baies, le tableau entre elles et les rideaux beiges sont maintenant comme sur les photos.
+- Le sol de la cuisine sortait gris pâle : Atelya avait choisi un granit trop sombre pour prendre la couleur de la photo.
+  Nouvelle règle, valable partout : une matière qui ne peut pas prendre la couleur de la photo n'est plus choisie. Le sol est
+  maintenant un carrelage clair et chaud ; ce ne sont pas encore les tomettes rouges de la photo (la photo est très claire et
+  sa couleur mesurée est pâle).
+
