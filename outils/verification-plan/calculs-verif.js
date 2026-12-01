@@ -679,7 +679,8 @@
     cheminee: "Cheminée", radiateur: "Radiateur, sèche-serviettes", refrigerateur: "Réfrigérateur",
     four: "Four ou micro-ondes encastré", plaque: "Plaque de cuisson", hotte: "Hotte", evier: "Évier",
     electromenager: "Lave-linge, lave-vaisselle", lavabo: "Lavabo, vasque", baignoire: "Baignoire", douche: "Douche", wc: "WC",
-    applique: "Applique murale", plafonnier: "Plafonnier, spots", etagere_murale: "Étagères murales, niche",
+    applique: "Applique murale", plafonnier: "Plafonnier, spots", rosace: "Rosace de plâtre au plafond",
+    etagere_murale: "Étagères murales, niche",
   };
   // Taille d'un meuble courant (largeur, profondeur, hauteur en m) et hauteur du bas pour ceux qui sont au mur ou au plafond.
   const TAILLES_MEUBLES = {
@@ -692,10 +693,10 @@
     cheminee: [1.3, 0.35, 1.15], radiateur: [0.9, 0.1, 0.6], refrigerateur: [0.6, 0.65, 1.8], four: [0.6, 0.03, 0.6],
     plaque: [0.6, 0.52, 0.01], hotte: [0.7, 0.45, 0.5], evier: [0.8, 0.5, 0.02], electromenager: [0.6, 0.6, 0.85],
     lavabo: [0.7, 0.48, 0.88], baignoire: [1.7, 0.75, 0.58], douche: [0.9, 0.9, 2.0], wc: [0.38, 0.66, 0.8],
-    applique: [0.2, 0.12, 0.25], plafonnier: [0.4, 0.4, 0.1], etagere_murale: [0.9, 0.25, 1.2],
+    applique: [0.2, 0.12, 0.25], plafonnier: [0.4, 0.4, 0.1], rosace: [0.5, 0.5, 0.035], etagere_murale: [0.9, 0.25, 1.2],
   };
   const ALTITUDES_MEUBLES = { tableau: 1.3, miroir: 1.1, horloge: 1.6, meuble_cuisine_haut: 1.45, television: 0.6,
-    radiateur: 0.12, four: 0.85, plaque: 0.9, hotte: 1.6, evier: 0.9, applique: 1.7, plafonnier: 2.4, etagere_murale: 1.0 };
+    radiateur: 0.12, four: 0.85, plaque: 0.9, hotte: 1.6, evier: 0.9, applique: 1.7, plafonnier: 2.4, rosace: 2.465, etagere_murale: 1.0 };
 
   /** L'emprise au sol d'un meuble : rectangle tourné ; « face » = la direction de son avant (0° = +x, 90° = +y). */
   function empreinteMeuble(m) {
