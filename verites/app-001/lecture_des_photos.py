@@ -88,7 +88,7 @@ NOTES = {
                            "18 tableau ; 19 faux reflet ; 20 = 10 ; 21 faux reflet ; 22 faux reflet ; 23 autre livres ; 24 autre livres ; "
                            "25 autre coussin",
                  "sol": "lames", "manquants": "lit_superpose 730,300,1206,640 bois", "corniche": "simple"},
-    "photo-12": {"objets": "1 rangement meuble vasque blanc, à tiroirs ; 2 baignoire ; 3 miroir forme galet, cadre blanc ; "
+    "photo-12": {"objets": "1 rangement meuble vasque blanc, à tiroirs ; 2 baignoire pare-baignoire vitré ; 3 miroir forme galet, cadre blanc ; "
                            "4 autre pommeau de douche sur la baignoire ; 5 faux filigrane ; 6 miroir ; 7 autre niche murale ; "
                            "8 faux filigrane ; 9 lavabo ; 10 lavabo ; 11 faux reflet",
                  "sol": "carreaux", "manquants": "suspension 808,55,848,125 ampoule nue ; fenetre 0,0,150,300",

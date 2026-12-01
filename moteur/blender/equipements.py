@@ -329,6 +329,29 @@ def baignoire(m, racine, collection):
               racine, collection, biseau=0.012)
     prisme(f"Bonde_{m['id']}", (L / 2 - 0.3, 0), (0.025, 0.025), (fond, fond + 0.002), _chrome(), racine, collection, cotes=14)
     _robinet(m["id"], L / 2 - 0.045, 0.0, H, racine, collection, hauteur=0.16, portee=0.12)
+    dit = str(m.get("description") or "").lower()
+    if any(mot in dit for mot in ("pare-baignoire", "pare baignoire", "paroi", "vitr")):
+        # (2/12/2026) un PARE-BAIGNOIRE vitré, dit par la lecture (salle de bains d'app-001) : une vitre de 80 cm × 1,40 m posée
+        # sur le bord avant, au bout du robinet, avec son profilé chromé contre le mur
+        verre = bpy.data.materials.get("verre") or materiau("Verre_douche", (225, 235, 235), 0.02)
+        large = min(0.8, L * 0.5)
+        boite(f"PareBaignoire_{m['id']}", (L / 2 - large / 2, -(P - bord) / 2, H), (large, 0.008, 1.4), verre, racine, collection, biseau=0.0)
+        _cadre_de_paroi(m["id"], large, -(P - bord) / 2, H, H + 1.4, racine, collection, x0=L / 2 - large)
+        # la colonne de douche au mur, au-dessus du robinet
+        prisme(f"Colonne_{m['id']}", (L / 2 - 0.045, P / 2 - 0.04), (0.012, 0.012), (H + 0.3, H + 1.35), _chrome(), racine, collection, cotes=12)
+        prisme(f"Pomme_{m['id']}", (L / 2 - 0.2, P / 2 - 0.2), (0.1, 0.1), (H + 1.33, H + 1.345), _chrome(), racine, collection, cotes=20)
+
+
+def _cadre_de_paroi(ident, L, y, z0, z1, racine, collection, x0=None):
+    """Le CADRE CHROMÉ d'une paroi de verre (2/12/2026) : seule, une vitre est invisible dans le film (douches d'app-002 et
+    d'app-005 : on ne voyait que la colonne) ; sur les photos on la voit par ses profilés et sa poignée. Deux montants, une
+    barre en haut, une poignée verticale."""
+    chrome = _chrome()
+    gauche = -L / 2 if x0 is None else x0
+    for k, x in enumerate((gauche + 0.01, gauche + L - 0.01)):
+        boite(f"Montant_{ident}_{k + 1}", (x, y, z0), (0.02, 0.022, z1 - z0), chrome, racine, collection, biseau=0.0)
+    boite(f"Barre_{ident}", (gauche + L / 2, y, z1 - 0.02), (L, 0.022, 0.02), chrome, racine, collection, biseau=0.0)
+    boite(f"PoigneeParoi_{ident}", (gauche + L * 0.8, y - 0.03, z0 + 0.85), (0.018, 0.018, 0.4), chrome, racine, collection, biseau=0.0)
 
 
 def douche(m, racine, collection):
@@ -338,6 +361,7 @@ def douche(m, racine, collection):
     verre = bpy.data.materials.get("verre") or materiau("Verre_douche", (225, 235, 235), 0.02)
     boite(f"Paroi_{m['id']}", (0, -P / 2 + 0.01, 0.05), (L, 0.008, H - 0.05), verre, racine, collection, biseau=0.0)
     chrome = _chrome()
+    _cadre_de_paroi(m["id"], L, -P / 2 + 0.01, 0.05, H, racine, collection)
     prisme(f"Colonne_{m['id']}", (L * 0.25, P / 2 - 0.04), (0.012, 0.012), (0.9, H - 0.05), chrome, racine, collection, cotes=12)
     prisme(f"Pomme_{m['id']}", (L * 0.25, P / 2 - 0.2), (0.11, 0.11), (H - 0.07, H - 0.055), chrome, racine, collection, cotes=20)
     boite(f"Bras_{m['id']}", (L * 0.25, P / 2 - 0.12, H - 0.06), (0.02, 0.18, 0.02), chrome, racine, collection, biseau=0.004)
