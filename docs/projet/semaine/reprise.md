@@ -470,6 +470,17 @@ un marbre aux veines plus marquées serait mieux, à voir).
 **Ensuite** : aperçus et contrôle ; arrêter ComfyUI ; planches Blender ; puis UN tournage de nuit des quatre logements avec l'essai
 allumé (`jour5`, suffixe `j5`), série complète des tests avant ; ménage si besoin.
 
+**État à 19 h 10 (1/12)** : second lot TRELLIS.2 fini (18 h 50, `trellis\fabrication-2.log`) ; 16 objets en tout. CONTRÔLE affiné
+(`fabriquer_meubles.py`) : orientation des meubles allongés sur leur grand côté, dossier ou tête vers l'arrière (`orienter`,
+canapé d'app-002) ; meubles BAS jugés sur des proportions vraisemblables pour leur sorte (`BAS`) ; « un seul morceau »
+(`part_du_morceau_principal`, silhouettes de face et de côté, ≥ 0,92) ; plus de LITS fabriqués (`FABRICABLES`). Acceptés : app-001
+tabourets, chaises grises, rangement damier, table basse ovale ; app-002 canapé, bibliothèque blanche ; tout le reste refusé.
+Planches Blender `trellis\blender2\` : canapé d'app-002 nettement mieux, table basse mieux, chaises bonnes de forme mais gris FONCÉ
+(photo gris clair). Clarté ramenée à la photo : écrite (`a_la_clarte_de_la_photo`) mais EN RÉSERVE (gains de 0,6 à 2,5, faussés par
+les parties cachées et ce qui encombre les meubles) ; objets remis tels qu'avant.
+**Ensuite** : série complète des tests (en cours, `tests-2026-12-01-19h.txt`), puis tournage de NUIT `jour5` (suffixe `j5`) des quatre
+logements avec `ATELYA_MEUBLES_FABRIQUES` ; demain matin : planches jour5 contre jour3, juge de la lumière, message du jour.
+
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
 `outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..\atelya\b2\semaine\`.

@@ -451,3 +451,14 @@ peu plus olive et plus sombre que sur la photo. Le reste du tournage (app-002, a
 - Un second lot de 9 meubles est en fabrication (chaises, lits, tables, un canapé, un chevet). Atelya garde seulement ceux qui
   passent son contrôle ; je te montrerai les résultats dans le film de cette nuit.
 
+**Mardi 1/12, 19 h. Les meubles fabriqués : le tri, et ce que je garde.**
+- 16 meubles fabriqués en tout. Atelya en garde 6 : les tabourets jaunes, les chaises grises, le rangement damier et la table
+  basse ovale d'app-001, le canapé et la bibliothèque blanche d'app-002. Les 10 autres gardent le meuble du catalogue.
+- Pour trier, Atelya vérifie maintenant aussi que l'objet tient en un seul morceau et qu'il est tourné face à la pièce (un
+  canapé avait été fabriqué de travers). Il ne fabrique plus les lits : ils sont toujours en partie cachés par la couette, et
+  Atelya dessine déjà la literie lui-même.
+- Vu dans Blender : le canapé d'app-002 est nettement plus proche de la photo, la table basse aussi. Les chaises grises ont la
+  bonne forme mais sortent trop foncées : j'ai essayé de corriger leur clarté d'après la photo, la mesure n'était pas fiable,
+  je ne l'ai pas gardée.
+- Le film de cette nuit montrera tout cela.
+
