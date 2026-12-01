@@ -54,6 +54,7 @@ CACHE_MAX = 0.25  # … et pas plus d'un quart de son rectangle n'est couvert pa
 COTE_IMAGE = 768  # l'image donnée à TRELLIS.2 : carrée, le meuble au milieu
 MARGE = 0.10
 PREFIXE = "essai_trellis_"
+PROPORTIONS_MAX = 1.6  # écart de hauteur/largeur permis entre l'objet fabriqué (de face) et le meuble sur la photo
 RETROUVE_M = 0.6  # un meuble d'un logement refait est « le même » s'il est de la même sorte à moins de 60 cm
 COMFYUI = Path("D:/Atelya-Essais/comfyui/ComfyUI_windows_portable/ComfyUI")
 BIBLIOTHEQUE = RACINE.parent / "atelya" / "bibliotheque" / "meubles-abo"
@@ -203,6 +204,34 @@ def fabriquer(a) -> int:
     return 0
 
 
+def proportions_de_face(glb: Path) -> float | None:
+    """Hauteur / largeur de l'objet fabriqué vu de face (repère de Blender : avant vers −Y, z en haut), d'après ses points."""
+    sys.path.insert(0, str(RACINE / "pc" / "essais-meubles-photo"))
+    from apercu_glb import lire_glb
+
+    points, _ = lire_glb(glb)
+    largeur, hauteur = float(np.ptp(points[:, 0])), float(np.ptp(points[:, 1]))
+    return hauteur / largeur if largeur > 1e-6 else None
+
+
+def proportions_de_la_photo(image: Path) -> float | None:
+    """Hauteur / largeur du meuble détouré (la partie opaque de l'image donnée à TRELLIS.2)."""
+    im = lire_image(image, cv2.IMREAD_UNCHANGED)
+    ys, xs = np.nonzero(im[..., 3] > 127)
+    return float(np.ptp(ys) + 1) / float(np.ptp(xs) + 1) if len(xs) else None
+
+
+def objet_fidele(glb: Path, image: Path) -> tuple[bool, str]:
+    """CONTRÔLE avant de poser (1/12/2026) : vu de face, l'objet fabriqué a-t-il à peu près les proportions du meuble sur la
+    photo ? (une bibliothèque haute et étroite fabriquée en panneau carré : refusée, le modèle du catalogue reste). La photo
+    est vue de trois quarts : l'écart permis est large (PROPORTIONS_MAX)."""
+    o, p = proportions_de_face(glb), proportions_de_la_photo(image)
+    if o is None or p is None:
+        return False, "proportions illisibles"
+    rapport = max(o, p) / min(o, p)
+    return rapport <= PROPORTIONS_MAX, f"hauteur/largeur : photo {p:.2f}, objet {o:.2f} (rapport {rapport:.2f})"
+
+
 def poser(a) -> int:
     donnees = json.loads(a.logement.read_text(encoding="utf-8"))
     logement = donnees.get("logement", donnees)
@@ -218,6 +247,10 @@ def poser(a) -> int:
     poses = 0
     for c in candidats:
         if not (rangement / f"{c['ident']}.glb").is_file():
+            continue
+        fidele, pourquoi = objet_fidele(rangement / f"{c['ident']}.glb", a.essai / c["image"])
+        if not fidele:
+            print(f"  {c['categorie']:14s} {c['ident']} : REFUSÉ ({pourquoi}) : le modèle du catalogue reste")
             continue
         cibles = []
         for ident in c["meubles"]:
