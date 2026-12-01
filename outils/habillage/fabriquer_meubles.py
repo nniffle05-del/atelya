@@ -58,7 +58,9 @@ METALLIQUES = ()  # sortes de meubles dont l'objet fabriqué garde le métal est
 ALLONGES = ("canape", "lit", "rangement", "commode", "meuble_tv", "table_basse", "table", "bureau", "banc", "bibliotheque")
 ALLONGE_MIN = 1.2  # un meuble allongé dont la profondeur dépasse 1,2 fois la largeur est de travers
 # hauteur / largeur vraisemblable, vu de face, des meubles BAS (vus d'en haut sur les photos)
-BAS = {"table_basse": (0.12, 0.7), "table": (0.25, 1.1), "lit": (0.15, 0.9), "canape": (0.25, 0.9), "banc": (0.15, 1.0),
+MORCEAU_OBJET = 0.92  # part de la silhouette d'un objet fabriqué qui doit tenir en un seul morceau
+# (un lit : matelas sur cadre, 45 à 60 cm de haut pour 1,4 à 2 m de large → au moins 0,25 ; une couette seule n'y arrive pas)
+BAS = {"table_basse": (0.12, 0.7), "table": (0.25, 1.1), "lit": (0.25, 0.9), "canape": (0.25, 0.9), "banc": (0.15, 1.0),
        "meuble_tv": (0.15, 0.8)}
 PROFONDEUR_MIN = 0.25  # profondeur / largeur minimale d'un meuble fabriqué (en dessous : une plaque)
 PROPORTIONS_MAX = 1.6  # écart de hauteur/largeur permis entre l'objet fabriqué (de face) et le meuble sur la photo
@@ -311,6 +313,30 @@ def orienter(glb: Path, categorie: str) -> bool:
     return True
 
 
+def part_du_morceau_principal(glb: Path) -> float:
+    """La part de la silhouette de l'objet (vue de face ET de côté, la plus faible des deux) qui tient en UN morceau. Des pieds
+    éparpillés sous une table, un objet en miettes : un meuble vu à travers d'autres meubles, recollé de travers (table du
+    logement A, 1/12/2026)."""
+    sys.path.insert(0, str(RACINE / "pc" / "essais-meubles-photo"))
+    from apercu_glb import lire_glb
+
+    points, _ = lire_glb(glb)
+    parts = []
+    for horizontal in (0, 2):  # de face (x, y), de côté (z, y)
+        u, v = points[:, horizontal], points[:, 1]
+        etendue = max(float(np.ptp(u)), float(np.ptp(v)), 1e-6)
+        cote = 300
+        iu = np.clip(((u - u.min()) / etendue * (cote - 1)).astype(int), 0, cote - 1)
+        iv = np.clip(((v.max() - v) / etendue * (cote - 1)).astype(int), 0, cote - 1)
+        image = np.zeros((cote, cote), np.uint8)
+        image[iv, iu] = 1
+        image = cv2.dilate(image, np.ones((3, 3), np.uint8))
+        nb, _, stats, _ = cv2.connectedComponentsWithStats(image, 8)
+        aires = stats[1:, cv2.CC_STAT_AREA]
+        parts.append(float(aires.max()) / float(aires.sum()) if len(aires) else 0.0)
+    return min(parts)
+
+
 def proportions_de_face(glb: Path) -> float | None:
     """Hauteur / largeur de l'objet fabriqué vu de face (repère de Blender : avant vers −Y, z en haut)."""
     largeur, _, hauteur = dimensions_de_l_objet(glb)
@@ -334,6 +360,9 @@ def objet_fidele(glb: Path, image: Path, categorie: str = "") -> tuple[bool, str
     rapport = max(o, p) / min(o, p)
     largeur, profondeur, _ = dimensions_de_l_objet(glb)
     plaque = profondeur < PROFONDEUR_MIN * largeur  # une plaque mince n'est pas un meuble (bibliothèque sans étagères)
+    entier = part_du_morceau_principal(glb)
+    if entier < MORCEAU_OBJET:
+        return False, f"objet en morceaux : {entier:.0%} seulement tient en un morceau"
     texte = f"hauteur/largeur : photo {p:.2f}, objet {o:.2f} (rapport {rapport:.2f}) ; profondeur/largeur {profondeur / max(largeur, 1e-6):.2f}"
     if categorie in BAS:
         # un meuble BAS est vu d'en haut sur la photo (on voit son dessus) : ses proportions sur l'image ne disent rien de sa
