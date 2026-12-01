@@ -1,0 +1,238 @@
+r"""ESSAI (accord 3 de la semaine en autonomie, NT 30/11/2026) : FABRIQUER D'APRÈS LA PHOTO les meubles que le catalogue rend mal.
+
+    ..\atelya\.venv\Scripts\python.exe outils\habillage\fabriquer_meubles.py preparer <dossier de la chaîne> <dossier de lecture> <essai>
+        [--max 6]
+    ..\atelya\.venv\Scripts\python.exe outils\habillage\fabriquer_meubles.py fabriquer <essai>       (ComfyUI doit tourner : 127.0.0.1:8188)
+    ..\atelya\.venv\Scripts\python.exe outils\habillage\fabriquer_meubles.py poser <logement-meuble.json> <essai> <sortie .json>
+
+Pourquoi : le meuble « qui ressemble » est pris dans un catalogue (ABO, ~6 400 modèles) ; quand aucun ne ressemble (cinq
+tabourets jaunes d'app-001 : le plus proche est à 33 d'écart de couleur ; une commode ornée d'app-002 ; un lit…), le film
+montre un autre meuble. TRELLIS.2 (Microsoft, MIT, outil d'essai installé sur le PC le 16/11/2026, rien ne sort du PC)
+fabrique un objet 3D d'après UNE image détourée. Ce qu'il invente (le dos, ce qui est caché) reste une supposition.
+
+- preparer : les groupes de meubles dont le choix du catalogue est FAIBLE (note de ressemblance < NOTE_FAIBLE, ou écart de
+  couleur > COULEUR_LOIN), d'une sorte qu'il vaut la peine de fabriquer, qui ont une vue NETTE : une découpe SAM 2 sûre
+  (moteur/masques.py), entière (loin des bords de la photo), assez grande. Écrit <essai>\<ident>.png (le meuble seul sur fond
+  transparent, carré) et <essai>\candidats.json. Rien n'est fabriqué.
+- fabriquer : pour chaque candidat sans objet, fait fabriquer l'objet par TRELLIS.2 dans ComfyUI (~15 min chacun sur la RTX
+  2070, 5,2 Go de mémoire de carte), puis le range comme un modèle de la bibliothèque des meubles, sous un nom marqué
+  « essai_trellis_… » (<bibliothèque>\essais-trellis\<ident>.glb).
+- poser : le logement meublé, où chaque meuble du groupe prend l'objet fabriqué comme modèle (la maquette l'importe comme un
+  modèle du catalogue, à la taille de sa boîte ; avant = −Y). Source marquée « essai TRELLIS.2 ». Interrupteur : rien de tout
+  cela n'est fait par la chaîne ; on le fait à la main, pour juger.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+RACINE = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(RACINE))
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+from moteur import masques  # noqa: E402
+from moteur.images import ecrire_image, lire_image  # noqa: E402
+
+NOTE_FAIBLE = 0.50  # note de ressemblance (DINOv2) du modèle choisi en dessous de laquelle le catalogue « ne l'a pas »
+COULEUR_LOIN = 20.0  # écart de couleur du modèle choisi au-delà duquel il n'a « pas la bonne couleur »
+FABRICABLES = ("canape", "fauteuil", "chaise", "tabouret_haut", "table", "table_basse", "table_de_chevet", "commode", "rangement",
+               "meuble_tv", "bureau", "lit", "lampadaire", "lampe", "suspension", "banc", "etagere_cubes", "bibliotheque")
+BORD_PX = 6  # une découpe à moins de 6 points d'un bord de la photo : meuble coupé, pas une vue nette
+POINTS_MIN = 12000  # une découpe nette a au moins 12 000 points…
+HAUTEUR_MIN_PX = 120  # … et au moins 120 points de haut
+MORCEAU_PRINCIPAL = 0.85  # … et tient presque toute en un seul morceau
+CACHE_MAX = 0.25  # … et pas plus d'un quart de son rectangle n'est couvert par des objets plus près de l'appareil
+COTE_IMAGE = 768  # l'image donnée à TRELLIS.2 : carrée, le meuble au milieu
+MARGE = 0.10
+PREFIXE = "essai_trellis_"
+COMFYUI = Path("D:/Atelya-Essais/comfyui/ComfyUI_windows_portable/ComfyUI")
+BIBLIOTHEQUE = RACINE.parent / "atelya" / "bibliotheque" / "meubles-abo"
+
+
+def vues_du_groupe(trace: dict, ident: str, boites: dict) -> list[dict]:
+    """Les vues (photo, numéro du rectangle, rectangle) du meuble `ident`, d'après la trace de la pose ; le rectangle vient de la
+    liste envoyée de la photo (`boites` : {photo: {numéro: rectangle}})."""
+    t = trace.get(ident) or trace.get(ident.rstrip("b")) or {}
+    sortie = []
+    for m in t.get("membres", []):
+        photo, numero = m.get("photo"), m.get("numero")
+        if not isinstance(photo, str) or not isinstance(numero, int) or m.get("approche") or m.get("coupe"):
+            continue
+        boite = (boites.get(photo) or {}).get(numero)
+        if boite:
+            sortie.append({"photo": photo, "numero": numero, "boite": boite})
+    return sortie
+
+
+def cache_devant(vue: dict, autres: list) -> float:
+    """La part du rectangle d'une vue couverte par les rectangles des AUTRES objets de la même photo qui sont plus près de
+    l'appareil (leur bas est plus bas dans l'image) : des chaises devant un buffet, un chevet devant un lit."""
+    x0, y0, x1, y1 = vue["boite"]
+    aire = max((x1 - x0) * (y1 - y0), 1.0)
+    couvert = np.zeros((int(y1 - y0) + 1, int(x1 - x0) + 1), bool)
+    for b in autres:
+        if b is vue["boite"] or list(b) == list(vue["boite"]) or b[3] <= y1:
+            continue
+        a0, a1 = int(max(b[0], x0) - x0), int(min(b[2], x1) - x0)
+        c0, c1 = int(max(b[1], y0) - y0), int(min(b[3], y1) - y0)
+        if a1 > a0 and c1 > c0:
+            couvert[c0:c1, a0:a1] = True
+    return float(couvert.sum()) / aire
+
+
+def vue_nette(vue: dict, decoupe: dict | None, forme: tuple[int, int], autres: list = ()) -> float | None:
+    """La valeur d'une vue pour fabriquer le meuble (le nombre de points de sa découpe), ou None si elle n'est pas nette."""
+    if decoupe is None or not masques.sur(decoupe, vue["boite"]):
+        return None
+    if cache_devant(vue, list(autres)) > CACHE_MAX:
+        return None
+    m = decoupe["masque"]
+    ys, xs = np.nonzero(m)
+    if len(ys) < POINTS_MIN or ys.max() - ys.min() < HAUTEUR_MIN_PX:
+        return None
+    h, w = forme
+    if xs.min() < BORD_PX or ys.min() < BORD_PX or xs.max() > w - 1 - BORD_PX or ys.max() > h - 1 - BORD_PX:
+        return None
+    # une découpe ÉCLATÉE en morceaux : le meuble est vu à travers autre chose (un buffet derrière des chaises), ce que TRELLIS.2
+    # recollerait en inventant le reste
+    nb, _, stats, _ = cv2.connectedComponentsWithStats(m.astype(np.uint8), 8)
+    if nb > 1 and stats[1:, cv2.CC_STAT_AREA].max() < MORCEAU_PRINCIPAL * len(ys):
+        return None
+    return float(len(ys)) * float(decoupe.get("note", 1.0))
+
+
+def detoure(bgr: np.ndarray, masque: np.ndarray) -> np.ndarray:
+    """Le meuble seul, sur fond transparent, dans une image carrée (BGRA), avec une marge."""
+    ys, xs = np.nonzero(masque)
+    y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+    cote = int(max(y1 - y0, x1 - x0) * (1 + 2 * MARGE))
+    cy, cx = (y0 + y1) // 2, (x0 + x1) // 2
+    toile = np.zeros((cote, cote, 4), np.uint8)
+    sy0, sx0 = cy - cote // 2, cx - cote // 2
+    ty0, tx0 = max(0, -sy0), max(0, -sx0)
+    sy, sx = max(0, sy0), max(0, sx0)
+    ey, ex = min(bgr.shape[0], sy0 + cote), min(bgr.shape[1], sx0 + cote)
+    toile[ty0:ty0 + ey - sy, tx0:tx0 + ex - sx, :3] = bgr[sy:ey, sx:ex]
+    alpha = (masque[sy:ey, sx:ex] * 255).astype(np.uint8)
+    alpha = cv2.GaussianBlur(alpha, (3, 3), 0.8)  # un bord à peine adouci
+    toile[ty0:ty0 + ey - sy, tx0:tx0 + ex - sx, 3] = alpha
+    return cv2.resize(toile, (COTE_IMAGE, COTE_IMAGE), interpolation=cv2.INTER_AREA if cote > COTE_IMAGE else cv2.INTER_CUBIC)
+
+
+def preparer(a) -> int:
+    chaine, lecture, essai = a.chaine, a.lecture, a.essai
+    fiche = json.loads((chaine / "cameras-photos-affinees.json").read_text(encoding="utf-8"))
+    trace = {t["id"]: t for t in json.loads((chaine / "logement-meuble.trace.json").read_text(encoding="utf-8"))}
+    choix = json.loads((chaine / "logement-meuble.modeles.json").read_text(encoding="utf-8"))
+    dossier_photos, modele = RACINE / fiche["photos"], fiche.get("fichier", "{nom}.png")
+    essai.mkdir(parents=True, exist_ok=True)
+    candidats, photos, decoupes = [], {}, {}
+    boites = {f.stem: {int(o["numero"]): o["boite"] for o in json.loads(f.read_text(encoding="utf-8"))}
+              for f in (lecture / "envoi").glob("*.json")}
+    for c in choix:
+        faible = (c.get("note") is not None and c["note"] < NOTE_FAIBLE) or (c.get("couleur") is not None and c["couleur"] > COULEUR_LOIN)
+        if c["categorie"] not in FABRICABLES or not faible:
+            continue
+        meilleure = None
+        for ident in c["meubles"]:
+            for v in vues_du_groupe(trace, ident, boites):
+                if v["photo"] not in photos:
+                    photos[v["photo"]] = lire_image(dossier_photos / modele.format(nom=v["photo"]))
+                    decoupes[v["photo"]] = masques.lire(lecture / "masques", v["photo"])
+                bgr = photos[v["photo"]]
+                valeur = vue_nette(v, decoupes[v["photo"]].get(v["numero"]), bgr.shape[:2], boites.get(v["photo"], {}).values())
+                if valeur is not None and (meilleure is None or valeur > meilleure[0]):
+                    meilleure = (valeur, v)
+        raison = f"note {c.get('note')}, écart de couleur {c.get('couleur')} ({c.get('nom', '')[:50]})"
+        if meilleure is None:
+            print(f"  {c['categorie']:16s} ×{len(c['meubles'])} : faible ({raison}) mais AUCUNE vue nette : pas fabriqué")
+            continue
+        v = meilleure[1]
+        ident = f"{PREFIXE}{a.nom}_{c['meubles'][0]}"
+        image = detoure(photos[v["photo"]], decoupes[v["photo"]][v["numero"]]["masque"])
+        ecrire_image(essai / f"{ident}.png", image)
+        candidats.append({"ident": ident, "meubles": c["meubles"], "categorie": c["categorie"], "photo": v["photo"],
+                          "numero": v["numero"], "points": int(meilleure[0]), "raison": raison, "image": f"{ident}.png"})
+        print(f"  {c['categorie']:16s} ×{len(c['meubles'])} : candidat ({raison}) ; vue {v['photo']} n°{v['numero']}")
+    candidats.sort(key=lambda c: -c["points"] * len(c["meubles"]))
+    candidats = candidats[:a.max]
+    (essai / "candidats.json").write_text(json.dumps(candidats, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"{len(candidats)} candidat(s) → {essai / 'candidats.json'}")
+    return 0
+
+
+def fabriquer(a) -> int:
+    essai = a.essai
+    candidats = json.loads((essai / "candidats.json").read_text(encoding="utf-8"))
+    rangement = BIBLIOTHEQUE / "essais-trellis"
+    rangement.mkdir(parents=True, exist_ok=True)
+    for c in candidats:
+        cible = rangement / f"{c['ident']}.glb"
+        if cible.is_file():
+            print(f"  {c['ident']} : déjà fabriqué")
+            continue
+        shutil.copyfile(essai / c["image"], COMFYUI / "input" / c["image"])
+        avant = set((COMFYUI / "output").rglob("*.glb"))
+        debut = time.time()
+        r = subprocess.run([sys.executable, str(RACINE / "pc" / "essais-meubles-photo" / "comfyui_trellis2.py"), c["image"], c["ident"]],
+                           cwd=RACINE, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        (essai / f"{c['ident']}.log").write_text(r.stdout + r.stderr + f"\ncode={r.returncode}\n", encoding="utf-8")
+        nouveaux = sorted(set((COMFYUI / "output").rglob("*.glb")) - avant, key=lambda f: f.stat().st_mtime)
+        if r.returncode != 0 or not nouveaux:
+            print(f"PLANTÉ : {c['ident']} : voir {essai / (c['ident'] + '.log')}", flush=True)
+            return 1
+        shutil.copyfile(nouveaux[-1], cible)
+        print(f"  {c['ident']} : fabriqué en {time.time() - debut:.0f} s → {cible}", flush=True)
+    return 0
+
+
+def poser(a) -> int:
+    donnees = json.loads(a.logement.read_text(encoding="utf-8"))
+    logement = donnees.get("logement", donnees)
+    candidats = json.loads((a.essai / "candidats.json").read_text(encoding="utf-8"))
+    rangement = BIBLIOTHEQUE / "essais-trellis"
+    poses = 0
+    for c in candidats:
+        if not (rangement / f"{c['ident']}.glb").is_file():
+            continue
+        for m in logement["meubles"]:
+            if m["id"] in c["meubles"]:
+                m["modele"] = c["ident"]
+                m["source"] = f"{m.get('source', '')} ; modèle : essai TRELLIS.2 d'après {c['photo']}"
+                poses += 1
+    a.sortie.parent.mkdir(parents=True, exist_ok=True)
+    a.sortie.write_text(json.dumps(donnees, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"{poses} meuble(s) avec un objet fabriqué → {a.sortie}")
+    return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    sous = ap.add_subparsers(dest="action", required=True)
+    p = sous.add_parser("preparer")
+    p.add_argument("chaine", type=Path)
+    p.add_argument("lecture", type=Path)
+    p.add_argument("essai", type=Path)
+    p.add_argument("--max", type=int, default=6)
+    p.add_argument("--nom", default="", help="préfixe du logement dans le nom des objets (ex. app001)")
+    p = sous.add_parser("fabriquer")
+    p.add_argument("essai", type=Path)
+    p = sous.add_parser("poser")
+    p.add_argument("logement", type=Path)
+    p.add_argument("essai", type=Path)
+    p.add_argument("sortie", type=Path)
+    a = ap.parse_args()
+    return {"preparer": preparer, "fabriquer": fabriquer, "poser": poser}[a.action](a)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
