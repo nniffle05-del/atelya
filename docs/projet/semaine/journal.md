@@ -319,3 +319,19 @@ mais absent du plan, et les portes ouvertes ; 5. cuisines et salles d'eau ; 6. l
   modèles possibles, tous loin). Piste : pour les meubles simples (table, bureau, console), un dessin d'Atelya à la couleur
   et à la taille vues, quand le catalogue n'a rien d'approchant.
 
+**Mardi 1/12, 2 h 20 – 2 h 50. Les appareils des photos d'app-001 : la cause trouvée et corrigée.**
+- *Mesure* (`zoom` = le grossissement de l'appareil, qu'Atelya doit deviner pour chaque photo) : sur app-001, Atelya devine
+  un zoom différent pour chaque photo (de 0,37 à 0,52), alors qu'un photographe d'annonce garde le même réglage. Chaque zoom
+  est faux de 9 % ; leur valeur du milieu n'est fausse que de 4 %. Sur app-002, app-003, app-004 les zooms devinés
+  s'accordent déjà à 1 % près.
+- *Règle* : quand les zooms devinés d'un logement se contredisent, Atelya recale toutes ses photos une seconde fois avec le
+  zoom du milieu. Quand ils s'accordent, rien ne change (essayé : un second calage n'y apporte que du bruit).
+- *Résultat sur app-001, contre le relevé fait à la main* : la place des appareils passe de 0,79 à 0,57 m (médiane), le pire
+  cas de 2,93 à 1,66 m ; 8 photos sur 11 sont mieux placées, une moins bien. Sur trois vues du séjour regardées dans Blender,
+  le cadrage se rapproche des photos (champ plus large, coin repas mieux composé).
+- *Ce que cela ne change pas (dit franchement)* : les meubles posés depuis ces appareils ne sont pas mieux retrouvés (32 sur
+  44 avant comme après ; un meuble de la bonne sorte et un objet accroché en moins, dans le bruit de la mesure). Et la
+  cloison bleue reste trop massive dans le séjour : Atelya la pose en bloc plein, alors que c'est un « U » de cloisons minces.
+- *Décision prise seul* : ce second calage est par défaut (interrupteur pour revenir en arrière). Il se déclenchera aussi
+  sur le logement A, où je n'ai pas de relevé : je le jugerai dans le film de ce soir.
+

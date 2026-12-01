@@ -308,6 +308,24 @@ accord, puis imposé aux autres avant de recaler leur place ; (2) recaler la pla
 existe « en réserve » : relire pourquoi il n'a pas été gardé le 15/11 — chambres jumelles — avant de retenter) ; juge :
 ce même tableau + `pc\essais-place-appareils\juger.py` sur app-001, app-002, app-003, et le banc des jumelles.
 
+**État à 2 h 50 (1/12) — action 1 du jour 2 FAITE (à confirmer dans le film de ce soir)** :
+- **Calage EN DEUX TEMPS, par défaut** (`caler_photos.caler` → `_caler` ; `zoom_commun`, `ZOOMS_EN_DESACCORD` = 3 %,
+  `ATELYA_ZOOM_COMMUN=0` = un seul calage) : quand les zooms affinés des photos d'un logement se contredisent, second calage
+  au zoom commun (leur médiane). Dispersion mesurée : app-001 10,3 %, logement A 4,6 %, app-002 / 003 / 004 < 1 % (non
+  déclenché). Outils : `pc\semaine\mesurer_zooms.py`, `essai_zoom_commun.py`, `meubles_selon_les_appareils.py`.
+  app-001 contre le relevé à la main : place médiane 0,79 → 0,57 m, au pire 2,93 → 1,66 m, 8 photos sur 11 mieux, 1 moins bien
+  (photo-06) ; meubles posés depuis ces appareils : NEUTRE (32 retrouvés sur 44 dans les deux cas ; bonne sorte 31 → 30,
+  accrochés 9 → 8, écart 0,40 → 0,38 m) ; planche Blender `..\atelya\b2\semaine\tmp-blender\comparaison-app-001.jpg`
+  (photos 01, 02, 04) : cadrages plus proches des photos (champ plus large, coin repas mieux composé).
+  NON couvert par le banc des pièces jumelles (il tourne sans affinage : le second calage ne s'y déclenche pas).
+  À VOIR dans le film `jour3` : séjour d'app-001, et le logement A (seul autre logement où il se déclenche, sans relevé).
+- La cloison bleue reste trop massive dans les vues du séjour (bloc plein de 2,22 × 1,27 m) : son épaisseur vient des faces
+  vues de côté ; en vrai c'est un « U » de cloisons minces. Piste : pour un volume bâti, ne garder comme épaisseur que ce que
+  DEUX photos confirment, sinon l'épaisseur d'une cloison (12 cm) posée sur sa face la mieux vue.
+- **Suite, dans l'ordre** : (2) meubles simples dessinés par Atelya quand le catalogue n'a pas la couleur (table blanche du
+  logement A) ; (3) découpes pour tableaux, accrochés, « manquants » ; (4) sols et crédences à motif ; moulures et rosaces ;
+  (5) ce soir UN tournage `lancer_tournage.ps1 jour3 j3` ; ménage du disque s'il passe sous 30 Go (37,9 Go à 2 h 20).
+
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
 `outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..\atelya\b2\semaine\`.
