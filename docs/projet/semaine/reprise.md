@@ -334,6 +334,23 @@ Idée abandonnée : amincir la cloison bleue (c'est bien un volume fermé vu de 
 **Suite** : (3) découpes pour les tableaux (contour au lieu du rectangle), les objets accrochés et les « manquants » de la
 lecture ; (4) sols et crédences à motif ; (5) moulures et rosaces ; (6) app-006 ; ce soir UN tournage `jour3` (suffixe `j3`).
 
+**État à 3 h 40 (1/12)** : action 3 FAITE (commit 2e23b65) — les découpes servent à trois choses de plus :
+- **coins des tableaux** lus sur leur découpe (`photos_lues.coins_du_masque`, `QUADRILATERE_MIN` = 0,92 ; `redresser(...,
+  tels_quels=True)`) : 16 tableaux sur 18 (app-001, app-002, logement A) ; cadres mieux entiers, gain PETIT à l'image
+  (`..\atelya\b2\semaine\point8\tableaux-coins.jpg` : ligne du haut avant, ligne du bas après) ;
+- **objets ajoutés par la lecture** (« manquants », numéros négatifs) découpés aussi (`masques.rectangles_a_decouper`,
+  `meme_boite` ; la boîte est rangée avec la découpe ; `decouper_photos.py` refait une photo dès qu'un rectangle voulu n'a pas
+  SA découpe) : 80 faites, 64 utilisables (`..\atelya\b2\semaine\point10\manquants.jpg`) ; les découpes des quatre logements
+  sont REFAITES dans `..\atelya\lectures-photos\<logement>\masques\` ;
+- **couleur des accrochés et des éléments de cuisine** sur la découpe (`photos_lues._couleur(rgb, boite, masque)`).
+- Choix par ressemblance : une vue ajoutée par la lecture compte si elle a sa découpe ET n'est pas coupée par le bord de la
+  photo (`BORD_PHOTO_PX`) : un seul meuble change sur quatre logements (lampadaire à trois pieds du logement A) ; les autres
+  objets ajoutés sont coupés par le bord (fauteuil jaune d'app-001 compris : pas de gain là).
+- Banc court identique (62 / 60 / 11 sur 74, accrochés 17/18, 0 collision). Effet honnête : PETIT.
+- Vu en route, PAS traité : filigrane de l'agence (arcs blancs) recopié sur des tableaux du logement A ; télévision un peu
+  moins noire quand sa couleur est lue sur la découpe (reflets), sans effet connu sur son dessin.
+**Suite** : (4) sols et crédences à motif ; (5) moulures et rosaces ; (6) app-006 ; ce soir UN tournage `jour3` (suffixe `j3`).
+
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
 `outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..\atelya\b2\semaine\`.

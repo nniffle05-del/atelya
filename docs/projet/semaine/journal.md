@@ -341,3 +341,13 @@ mais absent du plan, et les portes ouvertes ; 5. cuisines et salles d'eau ; 6. l
   un plateau à la taille et à la couleur vues, sur ses pieds. Vu dans Blender : la table est blanche, comme sur la photo.
   Aucun autre meuble ne change sur les quatre logements.
 
+**Mardi 1/12, 3 h 40. Le découpage des photos sert à trois choses de plus.**
+- *Tableaux* : l'image d'un tableau recopiée de la photo est maintenant remise droite d'après ses quatre vrais coins, lus
+  sur son contour (16 tableaux sur 18). Les cadres sortent plus entiers. Le gain se voit peu : c'est une finition.
+- *Objets qu'Atelya n'avait pas repérés seul* (la lecture des photos les ajoute : fauteuils, radiateurs, cloison bleue…) :
+  ils ont maintenant leur contour eux aussi (64 utilisables sur 80), donc leur couleur est lue sur eux seuls.
+- *Meubles « qui ressemblent »* : un seul choix change, le lampadaire du logement A, qui devient un lampadaire à trois pieds
+  comme sur la photo. Les autres objets ajoutés sont coupés par le bord de la photo : Atelya ne s'en sert pas pour choisir.
+- Aucun recul sur les meubles (mêmes chiffres), aucune collision. Dit franchement : un petit pas, pas un changement visible
+  partout.
+
