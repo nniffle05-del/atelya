@@ -1402,6 +1402,9 @@
         // le parquet dessiné sur mesure d'après les photos (moteur/parquet_sur_mesure.py) : montré tel quel, remplaçable
         ...(e.sol && e.sol.matiere === "parquet_sur_mesure" ? [el("option", { value: "parquet_sur_mesure",
           texte: `Parquet sur mesure, d'après vos photos${e.sol.parquet ? ` (lames de ${Math.round(e.sol.parquet.largeur * 100)} cm)` : ""}` })] : []),
+        // le carrelage dont le motif est recopié des photos (moteur/motif_photo.py) : montré tel quel, remplaçable
+        ...(e.sol && e.sol.matiere === "carrelage_photo" ? [el("option", { value: "carrelage_photo",
+          texte: "Carrelage recopié de vos photos" })] : []),
         ...Object.entries(C.SOLS).map(([k, n]) => el("option", { value: k, texte: n })));
       sol.value = e.sol ? e.sol.matiere : "";
       sol.addEventListener("change", () => {

@@ -102,6 +102,7 @@ NOMS_SOLS = tuple(SOLS)
 # lames, nuances, joints : champ « parquet » du sol, moteur/parquet_photo.py et moteur/parquet_sur_mesure.py). Dans la
 # maquette, sa matière s'appelle « psm_ » + la clé de sa fiche : deux pièces au même parquet partagent la même image.
 SUR_MESURE = "parquet_sur_mesure"
+CARRELAGE_PHOTO = "carrelage_photo"  # un sol carrelé dont le motif est recopié de la photo (moteur/motif_photo.py, 1/12/2026)
 LIBELLE_SUR_MESURE = "Parquet sur mesure (d'après les photos)"
 
 # Dessinées par un calcul dans Blender (moteur/blender/materiaux.py), à partir d'une photo de la bibliothèque ou de rien.
@@ -175,6 +176,6 @@ def sorte(matiere: str) -> str:
     matiere = matiere_et_teinte(matiere)[0]
     if matiere in SOLS:
         return SOLS[matiere][1]
-    if matiere.startswith("csm_"):  # un carrelage mural dessiné sur mesure (moteur/carrelage_sur_mesure.py)
+    if matiere.startswith(("csm_", "cph_")):  # carrelage mural sur mesure, ou sol carrelé recopié de la photo (motif_photo.py)
         return "carrelage"
     return "carrelage" if "carrel" in matiere else "bois"

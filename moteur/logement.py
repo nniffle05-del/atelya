@@ -23,7 +23,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from moteur.matieres import NOMS_SOLS, SUR_MESURE
+from moteur.matieres import CARRELAGE_PHOTO, NOMS_SOLS, SUR_MESURE
 from moteur.meubles import NOMS_MEUBLES
 
 VERSION_SCHEMA = "logement/0.1"
@@ -315,9 +315,12 @@ class Sol(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    matiere: Literal[*NOMS_SOLS, SUR_MESURE]
+    matiere: Literal[*NOMS_SOLS, SUR_MESURE, CARRELAGE_PHOTO]
     parquet: Parquet | None = Field(default=None, description="Le parquet sur mesure (obligatoire si la matière est "
                                     "« parquet_sur_mesure », ignoré sinon)")
+    motif: dict | None = Field(default=None, description="Le carrelage recopié de la photo (obligatoire si la matière est "
+                               "« carrelage_photo ») : la pose, ses pas, la palette de chaque forme de carreau, les joints "
+                               "(moteur/motif_photo.fiche)")
     teinte: tuple[Annotated[float, Field(ge=0.02, le=4.0)], Annotated[float, Field(ge=0.02, le=4.0)],
                   Annotated[float, Field(ge=0.02, le=4.0)]] | None = Field(
         default=None, description="Correction de couleur (rouge, vert, bleu) qui rapproche la matière de la photo du client")
@@ -338,6 +341,8 @@ class Sol(BaseModel):
     def _sur_mesure_decrit(self) -> "Sol":
         if self.matiere == SUR_MESURE and self.parquet is None:
             raise ValueError("un sol « parquet_sur_mesure » doit décrire son parquet (champ « parquet »)")
+        if self.matiere == CARRELAGE_PHOTO and not self.motif:
+            raise ValueError("un sol « carrelage_photo » doit décrire son motif (champ « motif »)")
         return self
 
 
@@ -376,6 +381,9 @@ class RevetementMur(BaseModel):
     carrelage: dict | None = Field(
         default=None, description="Matière « carrelage_sur_mesure » : la fiche du carrelage dessiné par Atelya (format du carreau, "
                                   "pose, couleur, joint : moteur/carrelage_sur_mesure.py)")
+    motif: dict | None = Field(
+        default=None, description="Matière « carrelage_photo » : le motif recopié de la photo (pose, pas, palettes, joints : "
+                                  "moteur/motif_photo.fiche)")
     statut: Statut
     source: str = Field(min_length=1)
     confiance: float = Field(default=1.0, ge=0, le=1)
@@ -384,6 +392,8 @@ class RevetementMur(BaseModel):
     def _coherent(self) -> RevetementMur:
         if self.matiere == "carrelage_sur_mesure" and not self.carrelage:
             raise ValueError("un carrelage sur mesure doit porter sa fiche (champ carrelage)")
+        if self.matiere == "carrelage_photo" and not self.motif:
+            raise ValueError("un carrelage recopié de la photo doit porter son motif (champ motif)")
         if math.dist(self.de, self.a) < 0.02:
             raise ValueError("un revêtement de mur a ses deux bouts au même endroit")
         if self.haut is not None and self.haut <= self.bas:

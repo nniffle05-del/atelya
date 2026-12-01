@@ -68,6 +68,35 @@ def carrelage_dit(sorte: str, mots: str, couleur) -> dict | None:
     return csm.fiche(carreau=carreau, pose=pose, couleur=couleur, fini=fini, nuance=0.03 if "marbre" in m or carreau[0] >= 0.5 else 0.015)
 
 
+# LE MOTIF D'UNE FAÏENCE RECOPIÉ DU MUR MIS À PLAT : EN RÉSERVE (1/12/2026). Mesuré sur la seule crédence à motif des quatre
+# logements (cubes d'app-001, photo-05) : la mise à plat d'un mur est bien plus déformée que celle d'un sol (cubes étirés ~1,7
+# fois en hauteur : distance et inclinaison de l'appareil approchées) et les appareils posés devant brouillent les joints → un
+# FAUX motif (« rectangles de 5 × 53 cm »). À la place, par défaut : une faïence dite du même dessin que le sol recopié de la
+# pièce prend ce motif (moteur/reconnaitre_sols.motifs_aux_faiences). ATELYA_MOTIF_MUR=1 = l'essai.
+MOTIF_MUR = __import__("os").environ.get("ATELYA_MOTIF_MUR", "0") == "1"
+
+
+def _motif_du_mur(mesure: dict, rgb, cam, blanc, hsp: float, journal, etiquette: str) -> None:
+    """Le MOTIF d'une faïence ou d'une crédence, recopié de la photo (moteur/motif_photo.py ; 1/12/2026) : le pan mis à plat,
+    puis le même travail que pour un sol carrelé. Pose mesure["motif"] (la mesure) et mesure["albedo_moyen"] (ce que le pan
+    renvoie en moyenne, contre le blanc de la même photo) ; rien si aucun motif net."""
+    from moteur import motif_photo as mp
+
+    haut = mesure["haut"] if mesure.get("haut") is not None else hsp
+    image, vu = mp.mur_a_plat(np.ascontiguousarray(rgb), cam, mesure["de"], mesure["a"], mesure["bas"], haut)
+    if vu.sum() * mp.RESOLUTION_M ** 2 < mp.SOL_MIN_M2 * 0.5:
+        return
+    trouve = mp.motif([(image, vu, mesure["photo"])])
+    if not trouve["retenu"]:
+        return
+    b = _carre(rgb, blanc) if blanc else None
+    if b is not None and float(np.median(b, axis=0).max()) < BLANC_BRULE:
+        moyen = lineaire(image[vu]).mean(0)
+        mesure["albedo_moyen"] = [float(v) for v in moyen / np.maximum(lineaire(np.median(b, axis=0)), 1e-4) * BLANC]
+    mesure["motif"] = trouve
+    journal(f"  {etiquette} : motif « {trouve['famille']} » recopié (pas {trouve['pas_m']}, note {trouve['note']})")
+
+
 def _couleur_mesuree(mesure: dict, rgb, point, blanc) -> None:
     """Remplit mesure["couleur"] (et, pour une faïence ou un carrelage, mesure["carrelage"]) ou mesure["raison"]."""
     a = albedo(rgb, point, blanc) if blanc else None
@@ -237,6 +266,13 @@ def lire(logement: dict, releve: dict, lecture: dict, racine, journal=lambda *_:
             mesure.update(piece=pan["piece"], cote=pan["cote"], de=pan["de"], a=pan["a"], distance=pan["distance"])
             # la couleur ne tient qu'une partie du mur : ses deux bouts montrés sur la photo, reportés sur le même côté
             bouts = [pan_touche(logement, plan, cam, *m[c]) for c in ("de", "a") if m.get(c)]
+            if len(bouts) == 2 and any(b is not None and (b["piece"], b["cote"]) != (pan["piece"], pan["cote"]) for b in bouts):
+                # les bouts montrés du pan tombent sur un AUTRE mur que son milieu : l'appareil est mal placé (trop près d'un
+                # mur, tourné) ; poser la couleur sur le mur du milieu serait habiller le mauvais mur (1/12/2026)
+                mesure["raison"] = "les deux bouts montrés et le milieu du pan ne tombent pas sur le même mur : appareil mal placé, rien n'est posé"
+                mesures.append(mesure)
+                journal(f"  {nom} mur {k + 1} ({mesure['dit']}) : {mesure['raison']}")
+                continue
             if len(bouts) == 2 and all(b is not None and b["piece"] == pan["piece"] and b["cote"] == pan["cote"] for b in bouts):
                 A, B = np.asarray(pan["de"], float), np.asarray(pan["a"], float)
                 t = (B - A) / max(float(np.linalg.norm(B - A)), 1e-9)
@@ -244,6 +280,8 @@ def lire(logement: dict, releve: dict, lecture: dict, racine, journal=lambda *_:
                 if s1 - s0 >= 0.10:
                     mesure.update(de=[round(float(v), 3) for v in A + s0 * t], a=[round(float(v), 3) for v in A + s1 * t])
             _couleur_mesuree(mesure, rgb, m["point"], fiche.get("blanc"))
+            if mesure["sorte"] in CARRELEES and MOTIF_MUR:
+                _motif_du_mur(mesure, rgb, cam, fiche.get("blanc"), hsp, journal, f"{nom} mur {k + 1}")
             mesures.append(mesure)
             journal(f"  {nom} mur {k + 1} ({mesure['dit']}) : {pan['piece']}, côté {pan['cote']}, "
                     + (f"couleur mesurée {mesure['couleur']}" if mesure["couleur"] else mesure["raison"]))
@@ -270,9 +308,9 @@ def appliquer(logement: dict, mesures: list[dict], journal=lambda *_: None) -> t
     par plusieurs photos sont réunies : couleur = la médiane, canal par canal. Rend (logement, changements, doutes)."""
     logement = copy.deepcopy(logement)
     pieces = {p["id"]: p for p in logement["pieces"]}
-    doutes = [m for m in mesures if m.get("couleur") is None]
+    doutes = [m for m in mesures if m.get("couleur") is None and not m.get("motif")]
     groupes: list[list[dict]] = []
-    for m in (m for m in mesures if m.get("couleur") is not None):
+    for m in (m for m in mesures if m.get("couleur") is not None or m.get("motif")):
         for g in groupes:
             t = g[0]
             if (t["piece"], t["cote"], t["sorte"], t["bas"], t["haut"]) == (m["piece"], m["cote"], m["sorte"], m["bas"], m["haut"]) \
@@ -284,12 +322,20 @@ def appliquer(logement: dict, mesures: list[dict], journal=lambda *_: None) -> t
     changements = []
     for g in groupes:
         tete = max(g, key=lambda m: math.dist(m["de"], m["a"]))  # le pan le plus long vu
-        couleur = [int(round(float(v))) for v in np.median(np.array([m["couleur"] for m in g], float), axis=0)]
+        colores = [m["couleur"] for m in g if m.get("couleur") is not None] or [list(BLANC_DIT)]  # un motif sans couleur mesurée
+        couleur = [int(round(float(v))) for v in np.median(np.array(colores, float), axis=0)]
         photos = sorted({m["photo"] for m in g})
         r = {"de": tete["de"], "a": tete["a"], "bas": tete["bas"], "matiere": "peinture", "couleur": couleur, "statut": "estime",
              "source": f"photos (couleur mesurée sur {', '.join(photos)} ; dite « {tete['dit']} »)",
              "confiance": round(min(0.9, 0.6 + 0.1 * len(photos)), 2)}
-        if tete["sorte"] in CARRELEES:  # un carrelage dessiné sur mesure : le format dit par la lecture, la couleur mesurée
+        avec_motif = [m for m in g if m.get("motif")]
+        if tete["sorte"] in CARRELEES and avec_motif:  # un motif recopié de la photo : celui de la vue la plus nette
+            from moteur import motif_photo as mp
+
+            net = max(avec_motif, key=lambda m: m["motif"]["note"])
+            r.update(matiere="carrelage_photo", motif=mp.fiche(net["motif"], net.get("albedo_moyen")))
+            r["source"] = f"photos ({tete['sorte']} dite « {tete['dit']} », motif « {net['motif']['famille']} » recopié de {net['photo']})"
+        elif tete["sorte"] in CARRELEES:  # un carrelage dessiné sur mesure : le format dit par la lecture, la couleur mesurée
             r.update(matiere="carrelage_sur_mesure", carrelage={**tete["carrelage"], "couleur": couleur})
             r["source"] = f"photos ({tete['sorte']} dite « {tete['dit']} » sur {', '.join(photos)})"
         if tete["haut"] is not None:

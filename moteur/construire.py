@@ -172,6 +172,14 @@ def construire(chemin_logement: str | Path, dossier_sortie: str | Path) -> Path:
 
         contenu["matieres_sur_mesure"].update({nom: csm.ecrire(fiche, dossier / "matieres-sur-mesure")
                                                for nom, fiche in contenu["carrelages_sur_mesure"].items()})
+    # les sols carrelés recopiés des photos (moteur/motif_photo.py, 1/12/2026) : dessinés par calcul, rangés de même
+    if contenu.get("motifs_sur_mesure"):
+        from moteur import motif_photo
+
+        for nom_, fiche_ in contenu["motifs_sur_mesure"].items():
+            ecrite = motif_photo.ecrire(fiche_, dossier / "matieres-sur-mesure")
+            if ecrite:
+                contenu["matieres_sur_mesure"][nom_] = ecrite
     ecrire_les_images(contenu, dossier)
     plan.write_text(json.dumps(contenu, indent=2, ensure_ascii=False), encoding="utf-8")
 

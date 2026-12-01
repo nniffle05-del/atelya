@@ -159,7 +159,10 @@ def plan_habille(logement: Logement) -> dict:
         "meubles": meubles_du_plan(logement),
         # la sorte (bois ou carrelage) de chaque matière du catalogue : Blender en a besoin pour la brillance et le relief,
         # sans pouvoir lire moteur/matieres.py (catalogue passé à 61 matières le 09/11/2026)
-        "sortes_sols": {**{nom: sorte(nom) for nom in NOMS_SOLS}, **{nom: "carrelage" for nom in carrelages_sur_mesure(logement)}},
+        "sortes_sols": {**{nom: sorte(nom) for nom in NOMS_SOLS}, **{nom: "carrelage" for nom in carrelages_sur_mesure(logement)},
+                        **{nom: "carrelage" for nom in motifs_sur_mesure(logement)}},
+        # les sols carrelés recopiés des photos : {nom de la matière : fiche du motif} ; moteur.construire les dessine
+        "motifs_sur_mesure": motifs_sur_mesure(logement),
         # les carrelages muraux dessinés sur mesure d'après les photos : {nom de la matière : sa fiche} ; moteur.construire les dessine
         "carrelages_sur_mesure": carrelages_sur_mesure(logement),
         # les parquets faits sur mesure d'après les photos : {nom de la matière : sa fiche} ; moteur.construire les dessine
@@ -398,7 +401,25 @@ def matiere_d_un_sol(sol) -> str:
     if sol.matiere == SUR_MESURE and sol.parquet is not None:
         from moteur.parquet_sur_mesure import nom
         return nom(sol.parquet.model_dump())
+    if sol.matiere == "carrelage_photo" and sol.motif:
+        from moteur.motif_photo import nom
+        return nom(sol.motif)
     return sol.matiere
+
+
+def motifs_sur_mesure(logement: Logement) -> dict:
+    """Les sols carrelés recopiés des photos (moteur/motif_photo.py) : {nom de la matière (« cph_… ») : fiche du motif}."""
+    from moteur.motif_photo import nom as nom_motif
+
+    sortie = {}
+    for p in logement.pieces:
+        for sol in ([p.sol] if p.sol is not None else []) + [z.sol for z in p.zones_sol]:
+            if sol.matiere == "carrelage_photo" and sol.motif:
+                sortie[matiere_d_un_sol(sol)] = sol.motif
+        for r in p.revetements:  # une crédence, une faïence recopiées de la photo
+            if r.matiere == "carrelage_photo" and r.motif:
+                sortie[nom_motif(r.motif)] = r.motif
+    return sortie
 
 
 def parquets_sur_mesure(logement: Logement) -> dict:
@@ -1148,6 +1169,10 @@ def materiau_du_revetement(r, angle: float | None = None) -> str:
         from moteur.carrelage_sur_mesure import nom
 
         matiere = nom(r.carrelage)
+    elif r.matiere == "carrelage_photo" and r.motif:
+        from moteur.motif_photo import nom as nom_motif
+
+        matiere = nom_motif(r.motif)
     # une matière en image se pose DANS LE SENS DU MUR (ses carreaux d'aplomb, ses rangs de niveau), pas dans celui des sols
     return matiere if angle is None else nom_materiau(matiere, sens=angle)
 

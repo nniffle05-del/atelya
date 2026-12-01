@@ -49,14 +49,22 @@ NOTES = {
                  "sol": "lames + carreaux", "manquants": "fenetre 735,95,860,345",
                  # mur du fond : une colonne dans le coin de gauche, puis le meuble bas jusqu'au mur de la fenêtre (on voit le plan de
                  # travail le toucher) ; mur de gauche : deux colonnes visibles (dont celle du four), le reste sort de la photo
-                 "rangees": "vers12 : coin colonne(4) bas*(24) coin ; gauche12 : cadre colonne(3) colonne angle", "corniche": "simple"},
+                 "rangees": "vers12 : coin colonne(4) bas*(24) coin ; gauche12 : cadre colonne(3) colonne angle", "corniche": "simple",
+                 # LU LE 1/12/2026 (semaine en autonomie : les carrelages à motif) : la crédence du mur du fond, en cubes
+                 "murs": [{"point": [420, 320], "de": [330, 320], "a": [700, 320], "sorte": "faience",
+                           "couleur": "cubes blancs, gris et ocre", "etendue": "credence"}],
+                 "blanc": [722, 245]},
     "photo-06": {"objets": "1 colonne_cuisine grise ; 2 ilot bar gris, plan blanc ; 3 tabouret_haut jaune ; 4 tabouret_haut jaune ; 5 = 1 ; "
                            "6 etagere_cubes blanc ; 7 tabouret_haut jaune ; 8 meuble_cuisine_bas gris {d=coin} ; 9 meuble_cuisine_haut gris ; 10 = 9 ; "
                            "11 = 9 ; 12 = 8 ; 13 = 2 ; 14 = 9 ; 15 = 9 ; 16 suspension cage noire ; 17 suspension cage noire ; 18 = 9 ; "
                            "19 fenetre ; 20 = 19 ; 21 = 9 ; 22 = 8 ; 23 = 9 ; 24 autre petit électroménager posé ; 25 = 9 ; 26 = 2 ; "
                            "27 electromenager plaque de cuisson",
                  "sol": "carreaux + lames", "manquants": "fenetre 640,150,790,360 ; tabouret_haut 850,400,940,600 jaune",
-                 "rangees": "vers9 : cadre colonne(1) bas*(8) coin", "corniche": "simple"},
+                 "rangees": "vers9 : cadre colonne(1) bas*(8) coin", "corniche": "simple",
+                 # LU LE 1/12/2026 (les carrelages à motif) : la crédence, en cubes, du cadre jusqu'au coin de la fenêtre
+                 "murs": [{"point": [300, 330], "de": [215, 330], "a": [590, 330], "sorte": "faience",
+                           "couleur": "cubes blancs, gris et ocre", "etendue": "credence"}],
+                 "blanc": [625, 280]},
     "photo-07": {"objets": "1 etagere_cubes blanc ; 2 porte blanche ; 3 rangement buffet bois et blanc ; 4 banc noir, à chaussures ; "
                            "5 colonne_cuisine grise, vue par l'ouverture ; 6 fenetre ; 7 fenetre",
                  "sol": "lames",

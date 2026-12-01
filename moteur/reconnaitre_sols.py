@@ -499,6 +499,7 @@ def reconnaitre(releve: dict, logement: dict, racine, oeil, clf: Classifieur, jo
     zones_d_un_meme_sol(pieces)
     sens_des_sols(pieces, vues, logement, pas_du_sol)
     parquets_des_sols(pieces, vues, logement, pas_du_sol)
+    motifs_des_sols(pieces, vues, logement, pas_du_sol, journal)
     return {"pieces": pieces, "carte": carte, "image": image, "finesse": finesse, "origine": v0.origine,
             "resolution": v0.resolution}
 
@@ -812,6 +813,66 @@ def memes_parquets(pieces: dict) -> None:
         sol["parquet"] = fiche
 
 
+MOTIF_PHOTO = __import__("os").environ.get("ATELYA_MOTIF_PHOTO", "1") != "0"  # sols carrelés recopiés des photos (1/12/2026)
+
+
+def sens_des_murs(contour) -> float:
+    """Le sens des murs d'une pièce (degrés, de 0 à 90) : l'angle de ses côtés, pondéré par leur longueur, ramené à 90°."""
+    c = np.asarray(contour, float)
+    d = np.roll(c, -1, 0) - c
+    longueurs = np.hypot(d[:, 0], d[:, 1])
+    angles = np.radians(4.0 * np.degrees(np.arctan2(d[:, 1], d[:, 0])))  # quatre fois l'angle : 0 et 90° se confondent
+    moyen = math.degrees(math.atan2((longueurs * np.sin(angles)).sum(), (longueurs * np.cos(angles)).sum())) / 4.0
+    return float(moyen % 90.0)
+
+
+def motifs_des_sols(pieces: dict, vues, logement: dict, pas_du_sol=None, journal=lambda *_: None) -> None:
+    """Le MOTIF de chaque sol carrelé (pièce, ou zones carrelées d'une pièce), recopié des photos prises dans la pièce
+    (moteur/motif_photo.py ; 1/12/2026). Clés « motif_mesure » et « sens_motif » du sol ; absentes si aucune photo ne montre
+    un motif net (carrelage uni, trop peu vu) : le carrelage du catalogue, comme avant."""
+    if not MOTIF_PHOTO:
+        return
+    from moteur import motif_photo as mp
+    from moteur import parquet_photo as pp
+    from moteur.sol_a_plat import dans_polygone
+
+    contours = {p["id"]: p["contour"] for p in logement["pieces"]}
+    for pid, s in pieces.items():
+        groupes: dict[str, list] = {"": [s]}
+        for z in s["zones"]:
+            groupes.setdefault(z["famille"], []).append(z)
+        for cle, sols in groupes.items():
+            if sols[0]["famille"] != "carreaux":
+                continue
+            zones = [z["contour"] for z in s["zones"]] if cle == "" else [z["contour"] for z in sols]
+
+            def garder(X, Y, zones=zones, dedans=(cle != "")):
+                dans = np.zeros(np.shape(X), bool)
+                for c in zones:
+                    dans |= dans_polygone(X, Y, c)
+                return dans if dedans else ~dans
+
+            sens = sens_des_murs(contours[pid])
+            images = []
+            for nom, piece_vue, vue in vues:
+                if piece_vue != pid or vue.photo is None:
+                    continue
+                masque = pas_du_sol(nom, vue.photo) if pas_du_sol is not None else None
+                image, vu = pp.sol_dans_le_sens(vue.photo, vue.camera, contours[pid], sens, masque, vue.point_de_vue,
+                                                garder=garder if zones else None)
+                if vu.sum() * mp.RESOLUTION_M ** 2 >= mp.SOL_MIN_M2:
+                    images.append((image, vu, nom))
+            if not images:
+                continue
+            mesure = mp.motif(images)
+            journal(f"  motif du carrelage, {pid}{(' (zones ' + cle + ')') if cle else ''} : "
+                    + "; ".join(f"{v['photo']} {v.get('famille') or '-'} note {v.get('note')}" for v in mesure["vues"])
+                    + f" → {mesure.get('famille') if mesure['retenu'] else 'aucun motif net : carrelage du catalogue'}")
+            if mesure["retenu"]:
+                for sol in sols:
+                    sol["motif_mesure"], sol["sens_motif"] = mesure, sens
+
+
 def sols_vers_logement(resultat: dict, logement: dict, bibliotheque, prototypes: dict | None = None) -> dict:
     """Le logement avec les sols reconnus sur les photos : matière, zones (convexes), teinte et couleur visée au rendu ;
     statut « estime » (vu sur photo), source « brique photos », confiance = part des avis. Les pièces non vues gardent leur sol.
@@ -821,7 +882,19 @@ def sols_vers_logement(resultat: dict, logement: dict, bibliotheque, prototypes:
     from moteur.teinte_photo import albedo_de_la_matiere, teinte_pour
 
     def sol(s, part):
-        from moteur.matieres import LAMES_DROITES, SUR_MESURE
+        from moteur.matieres import CARRELAGE_PHOTO, LAMES_DROITES, SUR_MESURE
+
+        if s.get("motif_mesure") and MOTIF_PHOTO:
+            from moteur import motif_photo as mp
+
+            mesure = s["motif_mesure"]
+            d = {"matiere": CARRELAGE_PHOTO, "motif": mp.fiche(mesure, s.get("couleur_photo")), "statut": "estime",
+                 "confiance": round(float(min(max(part, 0.05), 1.0)), 2), "sens": round(float(s["sens_motif"]) % 180.0, 1),
+                 "source": f"brique photos (motif « {mesure['famille']} » recopié de {mesure['retenu']}, "
+                           f"{mesure['repetitions']} répétitions vues)"}
+            if s.get("couleur_photo"):
+                d["couleur_photo"] = s["couleur_photo"]
+            return d
 
         if s.get("parquet") and PARQUET_SUR_MESURE:
             from moteur import parquet_sur_mesure as psm
@@ -860,7 +933,35 @@ def sols_vers_logement(resultat: dict, logement: dict, bibliotheque, prototypes:
             continue
         p["sol"] = sol(s, s.get("part", 1.0))
         p["zones_sol"] = [{"contour": z["contour"], "sol": sol(z, s.get("part", 1.0))} for z in s["zones"]]
+    motifs_aux_faiences(sortie)
     return sols_des_espaces_ouverts(sortie)
+
+
+# les mots d'une lecture qui désignent le dessin d'une pose de carrelage (moteur/motif_photo.poser)
+MOTS_DES_POSES = {"cubes": ("cube",), "cubes_inverses": ("cube",), "hexagones": ("hexagon", "tomette"),
+                  "carres": ("damier",), "rectangles": ()}
+
+
+def motifs_aux_faiences(logement: dict) -> int:
+    """Une FAÏENCE ou une crédence que la lecture des photos dit du même dessin que le sol carrelé recopié de la même pièce
+    (« cubes blancs, gris et ocre » au mur, des cubes recopiés au sol) prend le motif du sol (1/12/2026). Deux clés : les mots
+    de la lecture ET le motif mesuré au sol ; le motif d'un mur n'est pas mesuré directement (mise à plat trop déformée,
+    moteur/murs_photos.MOTIF_MUR). Rend le nombre de faïences changées."""
+    n = 0
+    for p in logement.get("pieces") or []:
+        motifs = [s["motif"] for s in [p.get("sol")] + [z["sol"] for z in p.get("zones_sol") or []]
+                  if s and s.get("matiere") == "carrelage_photo" and s.get("motif")]
+        for r in p.get("revetements") or []:
+            if r.get("matiere") != "carrelage_sur_mesure" or r.get("statut") == "mesure":
+                continue
+            dit = str(r.get("source") or "").lower()
+            for m in motifs:
+                if any(mot in dit for mot in MOTS_DES_POSES.get(m["famille"], ())):
+                    r.update(matiere="carrelage_photo", motif=m, source=r["source"].rstrip(")") + f" ; motif « {m['famille']} » du sol de la pièce)")
+                    r.pop("carrelage", None)
+                    n += 1
+                    break
+    return n
 
 
 PHOTOS_COULEUR_SURES = 2  # une couleur mesurée sur au moins 2 photos est gardée telle quelle
