@@ -383,7 +383,45 @@ def table(m, racine, collection):
         boite(f"Ceinture_{m['id']}_ar", (0, P / 2 - retrait, H - ep - 0.07), (L - 2 * retrait, 0.02, 0.07), pieds, racine, collection, biseau=0.0)
 
 
+def meuble_bas(m, racine, collection):
+    """UN MEUBLE BAS DESSINÉ PAR ATELYA (2/12/2026) : commode, buffet, meuble télé, à la taille et à la couleur vues sur les
+    photos, quand le catalogue n'a aucun modèle de cette couleur (la commode rouge laquée d'app-006 sortait en bloc brun). Un
+    corps, des façades séparées par des joints (tiroirs pour une commode, portes sinon), une poignée par façade, un socle en
+    retrait ; « laqué » dans la description : façades brillantes."""
+    L, P, H = m["dimensions"]
+    rgb = _teinte(m, (226, 220, 208))
+    dit = str(m.get("description") or "").lower()
+    brillant = 0.12 if "laqu" in dit else 0.45
+    corps_ = materiau("Corps_" + m["id"], tuple(int(v * 0.92) for v in rgb), 0.5)
+    facade = materiau("Facade_" + m["id"], rgb, brillant)
+    socle = min(0.08, H * 0.12)
+    boite("Bloc_" + m["id"], (0, 0, socle), (L, P, H - socle), corps_, racine, collection, biseau=0.003)
+    boite(f"Socle_{m['id']}", (0, 0.02, 0), (L - 0.04, P - 0.06, socle), materiau("Socle_meuble", (50, 48, 46), 0.6), racine, collection,
+          biseau=0.0)
+    poignee = materiau("Poignee_meuble", (60, 58, 56), 0.3)
+    y = -(P / 2 + 0.009)
+    joint = 0.004
+    if m["categorie"] == "commode":  # des tiroirs sur toute la largeur, un tous les ~20 cm
+        n = max(2, round((H - socle) / 0.2))
+        pas = (H - socle) / n
+        for k in range(n):
+            z0 = socle + k * pas
+            boite(f"Tiroir_{m['id']}_{k + 1}", (0, y, z0 + joint / 2), (L - 0.01, 0.018, pas - joint), facade, racine, collection)
+            boite(f"Poignee_{m['id']}_{k + 1}", (0, y - 0.016, z0 + pas * 0.55), (min(0.16, L * 0.3), 0.015, 0.015), poignee,
+                  racine, collection, biseau=0.0)
+        return
+    n = max(1, round(L / 0.5))  # des portes de ~50 cm
+    pas = L / n
+    for k in range(n):
+        cx = -L / 2 + (k + 0.5) * pas
+        boite(f"Porte_{m['id']}_{k + 1}", (cx, y, socle + joint / 2), (pas - joint, 0.018, H - socle - joint), facade, racine, collection)
+        bord = cx + (pas / 2 - 0.04) * (1 if k % 2 == 0 else -1)
+        boite(f"Poignee_{m['id']}_{k + 1}", (bord, y - 0.016, socle + (H - socle) * 0.6), (0.015, 0.015, min(0.12, H * 0.25)), poignee,
+              racine, collection, biseau=0.0)
+
+
 DESSINS = {"table": table, "bureau": table, "table_basse": table, "table_d_appoint": table,
+           "commode": meuble_bas, "rangement": meuble_bas, "meuble_tv": meuble_bas,
            "cheminee": cheminee, "radiateur": radiateur, "applique": applique, "plafonnier": plafonnier, "etagere_murale": etagere_murale, "rosace": rosace,
            "refrigerateur": refrigerateur, "four": four, "plaque": plaque, "hotte": hotte, "evier": evier, "electromenager": electromenager,
            "lavabo": lavabo, "baignoire": baignoire, "douche": douche, "wc": wc}
