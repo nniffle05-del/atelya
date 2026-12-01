@@ -716,7 +716,22 @@ LAMES_COURANTES = ("lames_chene_anglaise", "vieux_parquet")  # le choix d'Atelya
 ECHELLE_LAMES = (0.6, 1.6)  # de combien une matière peut être agrandie ou réduite pour avoir des lames de la largeur mesurée
 
 
-def choisir_matiere(famille_: str, empreinte, prototypes: dict | None, largeur_lames: float | None = None) -> str:
+def _atteignable(bibliotheque, matiere: str, couleur) -> bool:
+    """La matière peut-elle prendre la couleur mesurée sur la photo sans qu'aucun de ses trois multiplicateurs ne bute sur sa
+    borne (moteur/teinte_photo.GAIN_MIN, GAIN_MAX) ? Une matière illisible compte comme atteignable (rien ne change)."""
+    from pathlib import Path
+
+    from moteur.teinte_photo import GAIN_MAX, GAIN_MIN, albedo_de_la_matiere
+    try:
+        a = np.maximum(np.asarray(albedo_de_la_matiere(Path(bibliotheque), matiere), float), 1e-4)
+    except (OSError, ValueError):
+        return True
+    gains = np.asarray(couleur, float)[:3] / a
+    return bool(np.all(gains <= GAIN_MAX) and np.all(gains >= GAIN_MIN))
+
+
+def choisir_matiere(famille_: str, empreinte, prototypes: dict | None, largeur_lames: float | None = None,
+                    couleur=None, bibliotheque=None) -> str:
     """La matière du catalogue de cette famille dont l'aspect (empreinte moyenne de l'œil sur la bibliothèque) est le plus
     proche de ce que montrent les photos. Le point de Hongrie garde la matière dessinée par Atelya (la plus réaliste au rendu).
     Lames droites (17/11/2026) : seulement parmi les vrais parquets à lames droites du catalogue (moteur.matieres.LAMES_DROITES ;
@@ -738,6 +753,10 @@ def choisir_matiere(famille_: str, empreinte, prototypes: dict | None, largeur_l
             candidates = [m for m in LAMES_COURANTES if m in candidates] or candidates
     if not candidates:
         return MATIERE_PAR_DEFAUT[famille_]
+    if couleur is not None and bibliotheque is not None:
+        # (1/12/2026, app-006) une matière qui ne PEUT PAS prendre la couleur de la photo n'est pas choisie : le granit, très
+        # sombre, demandait plus de 4 fois sa clarté sur les trois canaux à la fois → teinte bloquée [4, 4, 4], sol gris pâle
+        candidates = [m for m in candidates if _atteignable(bibliotheque, m, couleur)] or candidates
     e = np.asarray(empreinte, float)
     e = e / max(np.linalg.norm(e), 1e-9)
     return max(candidates, key=lambda m: float(np.asarray(prototypes[m]) @ e))
@@ -909,7 +928,8 @@ def sols_vers_logement(resultat: dict, logement: dict, bibliotheque, prototypes:
                 d["couleur_photo"] = s["couleur_photo"]
                 d["teinte"] = list(teinte_pour(psm.albedo(s["parquet"], Path(bibliotheque)), s["couleur_photo"]))
             return d
-        matiere = choisir_matiere(s["famille"], s.get("empreinte"), prototypes, s.get("largeur_lames"))
+        matiere = choisir_matiere(s["famille"], s.get("empreinte"), prototypes, s.get("largeur_lames"),
+                                  couleur=s.get("couleur_photo"), bibliotheque=bibliotheque)
         d = {"matiere": matiere, "statut": "estime", "confiance": round(float(min(max(part, 0.05), 1.0)), 2),
              "source": f"brique photos ({s.get('photos_couleur', 0)} photos pour la couleur)"}
         if s.get("sens") is not None:  # le sens des lames lu sur les photos
