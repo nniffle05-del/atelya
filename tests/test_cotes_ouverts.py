@@ -93,3 +93,20 @@ def test_le_seuil_suppose_d_une_petite_piece_d_eau():
     x, y, cap = e["a"]
     assert abs(x - (5.1 + cp.SEUIL_DEDANS_M)) < 0.02 and abs(y - 1.0) < 0.01  # juste passé le seuil, au milieu de la porte
     assert abs((cap + 180) % 360 - 180) < 10  # tourné vers l'intérieur de la salle d'eau
+
+
+def test_le_zoom_commun_d_un_logement_et_sa_dispersion():
+    """Quand les zooms des photos se contredisent, leur médiane sert de zoom commun pour un second calage (1/12/2026)."""
+    from moteur import caler_photos as cp
+
+    def photo(f, comment="lignes"):
+        return {"camera": {"f": f}, "largeur": 1000, "affine": {"comment": comment}}
+
+    d_accord = {f"p{k}": photo(f) for k, f in enumerate((450, 452, 449, 455, 451))}
+    zoom, dispersion = cp.zoom_commun(d_accord)
+    assert abs(zoom - 0.451) < 1e-6 and dispersion < cp.ZOOMS_EN_DESACCORD  # ils s'accordent : un seul calage
+    pas_d_accord = {f"p{k}": photo(f) for k, f in enumerate((368, 419, 449, 487, 512))}
+    zoom, dispersion = cp.zoom_commun(pas_d_accord)
+    assert abs(zoom - 0.449) < 1e-6 and dispersion > cp.ZOOMS_EN_DESACCORD  # ils se contredisent : second calage à 0,449
+    # une photo dont l'affinage a échoué ne compte pas ; avec moins de trois photos affinées on ne dit rien
+    assert cp.zoom_commun({"a": photo(450), "b": photo(520), "c": photo(600, "depart"), "d": photo(300, "depart")}) == (None, 0.0)

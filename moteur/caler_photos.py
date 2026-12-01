@@ -1021,9 +1021,53 @@ class Outils:
         self.fenetres = Fenetres()
 
 
-def caler(logement: dict, photos: dict[str, np.ndarray], outils: Outils | None = None, journal=print, fenetres_de: dict | None = None,
+# LE ZOOM COMMUN D'UN LOGEMENT (1/12/2026). Les photos d'une annonce sortent presque toujours du même appareil au même zoom.
+# Quand, après le calage et l'affinage, les zooms trouvés photo par photo se CONTREDISENT (app-001 : de 0,37 à 0,52 fois la
+# largeur, 10 % de dispersion ; app-002, app-003, app-004 : moins de 1 %), le zoom de chaque photo est faux (app-001 : 9 % en
+# médiane contre le relevé à la main) alors que leur MÉDIANE est bien plus juste (4 %). Un zoom trop serré recule l'appareil et
+# resserre le champ. Le calage est alors refait une seconde fois, toutes les photos mesurées à ce zoom commun.
+# Mesuré contre les relevés à la main (pc/semaine/essai_zoom_commun.py) : app-001 place médiane 0,79 → 0,57 m, au pire 2,93 →
+# 1,66 m, 8 photos sur 11 mieux, 1 moins bien. Imposé aussi aux logements dont les zooms s'accordent déjà, il n'apporte que du
+# bruit (app-002 0,34 → 0,33 m ; app-003 0,27 → 0,38 m) : d'où le seuil. ATELYA_ZOOM_COMMUN=0 = un seul calage, comme avant.
+ZOOM_COMMUN = os.environ.get("ATELYA_ZOOM_COMMUN", "1") != "0"
+ZOOMS_EN_DESACCORD = 0.03  # dispersion (écart médian à la médiane, rapporté à la médiane) au-delà de laquelle on recale
+ZOOM_TEMOINS = 3  # il faut au moins ce nombre de photos affinées pour parler de leur zoom commun
+
+
+def zoom_commun(cameras: dict) -> tuple[float | None, float]:
+    """(le zoom commun des photos, en part de leur largeur ; leur dispersion) d'après les photos dont l'affinage a réussi.
+    (None, 0) s'il y en a moins de ZOOM_TEMOINS."""
+    z = np.array([float(d["camera"]["f"]) / float(d["largeur"]) for d in cameras.values()
+                  if (d.get("affine") or {}).get("comment", "depart") != "depart"])
+    if len(z) < ZOOM_TEMOINS:
+        return None, 0.0
+    mediane = float(np.median(z))
+    return mediane, float(np.median(np.abs(z - mediane)) / mediane)
+
+
+def caler(logement: dict, photos: dict[str, np.ndarray], *args, **options) -> dict:
+    """Le calage des photos d'un logement (voir `_caler` pour tout le détail), EN DEUX TEMPS quand les zooms trouvés photo par
+    photo se contredisent : un second calage, toutes les photos mesurées au zoom commun du logement (`zoom_commun`)."""
+    journal = options.get("journal", print)
+    if options.get("outils") is None and not args:
+        options["outils"] = Outils()  # les réseaux chargés une fois pour les deux temps
+    resultat = _caler(logement, photos, *args, **options)
+    if not ZOOM_COMMUN or options.get("zoom_impose") or options.get("zoom_par_fuites"):
+        return resultat
+    zoom, dispersion = zoom_commun(resultat["cameras"])
+    if zoom is None or dispersion <= ZOOMS_EN_DESACCORD:
+        return resultat
+    journal(f"  les zooms des photos se contredisent (dispersion {100 * dispersion:.0f} %) : second calage au zoom commun du logement, "
+            f"{zoom:.3f} × la largeur")
+    second = _caler(logement, photos, *args, **{**options, "zoom_impose": zoom})
+    for d in second["cameras"].values():
+        d["zoom_commun"] = round(zoom, 4)
+    return second
+
+
+def _caler(logement: dict, photos: dict[str, np.ndarray], outils: Outils | None = None, journal=print, fenetres_de: dict | None = None,
           zoom_par_fuites: bool | str = False, detail: dict | None = None, pieces_donnees: dict | None = None,
-          confirmees=(), endroits_donnes: dict | None = None, affiner: bool | None = None) -> dict:
+          confirmees=(), endroits_donnes: dict | None = None, affiner: bool | None = None, zoom_impose: float | None = None) -> dict:
     """logement : le logement lu (pièces, murs, ouvertures) ; photos : {nom: photo RGB}.
     → {"cameras": {nom: {"camera": {x, y, z, cap, tangage, f, u0, v0}, "largeur", "hauteur", "piece", "sure", "marge", "bloc",
                          "hesite_avec"}},
@@ -1073,6 +1117,11 @@ def caler(logement: dict, photos: dict[str, np.ndarray], outils: Outils | None =
     fu = {nom: {**fuites.mesurer(rgb), "largeur": rgb.shape[1]} for nom, rgb in photos.items()} if zoom_par_fuites else {}
     zoom_fin = fuites.zoom_du_lot(fu) if fu else None
     zoom = None if zoom_par_fuites == "fin" else zoom_fin  # « fin » : pièces choisies comme avant, zoom juste pour la place seulement
+    if zoom_impose:
+        # ZOOM COMMUN DONNÉ DE L'EXTÉRIEUR (essai du 1/12/2026, `caler_en_deux_temps`) : en part de la largeur de la photo. Les
+        # photos d'une annonce sortent presque toujours du même appareil au même zoom ; MoGe-2, photo par photo, le voit 10 à
+        # 25 % trop serré (ce qui recule l'appareil et resserre le champ). Chaque photo est alors mesurée à ce zoom.
+        zoom = float(zoom_impose)
     if zoom_fin:  # l'orientation de chaque photo refaite au zoom du lot (celle de `mesurer` est liée à son propre zoom, parfois faux)
         for nom, rgb in photos.items():
             fu[nom].update(fuites.orienter_au_zoom(fu[nom], zoom_fin * rgb.shape[1], rgb.shape[1], rgb.shape[0]))
@@ -1309,7 +1358,7 @@ def caler(logement: dict, photos: dict[str, np.ndarray], outils: Outils | None =
         lignes = {n: {**(fu[n] if n in fu else fuites.mesurer(photos[n])), "largeur": photos[n].shape[1]} for n in cameras}
         journal("  appareils affinés dans l'image (murs du plan posés sur les lignes du plafond et du sol de chaque photo) :")
         affiner_appareils.affiner_les_appareils(logement, photos, cameras, mes, owl=getattr(o.pds, "owl", None),
-                                                zoom_du_lot=fuites.zoom_du_lot(lignes), journal=journal)
+                                                zoom_du_lot=zoom_impose or fuites.zoom_du_lot(lignes), journal=journal)
 
     muet = lambda *a: None
     seul, non_seul, det = choisir(R, T, {}, muet if PM else journal)  # l'avis d'Atelya seul
