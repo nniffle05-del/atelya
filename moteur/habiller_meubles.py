@@ -24,7 +24,7 @@ from pathlib import Path
 
 import numpy as np
 
-VERSION = "0.1.2"
+VERSION = "0.1.3"
 ECART_MIN = 10.0  # écart de couleur (Lab) sous lequel le modèle est déjà de la bonne couleur : on n'y touche pas
 FAMILLES = 4  # familles de couleurs cherchées dans l'image du modèle
 MEME_MATIERE = 24.0  # deux familles à moins de cet écart (Lab) sont deux nuances d'une même matière
@@ -34,7 +34,22 @@ ALBEDO_MAX = 0.88  # aucun tissu ne renvoie plus de 88 % de la lumière
 DOSSIER = "meubles-habilles"
 # les luminaires : leur couleur sur la photo est surtout celle de leur lumière (ou du plafond à contre-jour) ; on ne les repeint pas
 # (même règle que le choix des modèles ressemblants, outils/habillage/meubles_ressemblants.LUMINAIRES)
-NON_REPEINTS = ("suspension", "lampe", "lampadaire", "applique", "plafonnier", "lustre", "spots")
+NON_REPEINTS = ("suspension", "lampe", "lampadaire", "applique", "plafonnier", "lustre", "spots",
+                "tableau", "miroir", "horloge")  # (une image, un reflet, un cadran : pas une couleur de matière)
+# UNE COULEUR SÛRE SEULEMENT (2/12/2026, vu dans Blender sur app-001) : la couleur « vue » d'un meuble de deux matières (bureau en
+# bois clair et blanc) est la moyenne des deux, un gris-beige que le meuble n'a nulle part ; repeint de cette moyenne, le bureau
+# sortait grisâtre. On ne repeint donc que d'une couleur SÛRE : dite par la lecture (« blanc », « jaune », « bois foncé » :
+# moteur.equipements.COULEURS), ou nettement colorée (vivacité ≥ VIVE_SURE, chroma Lab : un jaune moutarde, un rouge).
+VIVE_SURE = 35.0
+
+
+def couleur_sure(rvb) -> bool:
+    from moteur.equipements import COULEURS
+
+    if tuple(int(c) for c in rvb) in {tuple(v) for v in COULEURS.values()}:
+        return True
+    lab = _lab(rvb)[0]
+    return float(np.hypot(lab[1], lab[2])) >= VIVE_SURE
 
 
 def _lin(srgb01):
@@ -245,7 +260,7 @@ def habiller(plan: dict, dossier: Path, memoire: dict | None = None, journal=lam
             continue
         if "trellis" in str(m.get("modele") or ""):  # fabriqué d'après la photo : il en a déjà les couleurs
             continue
-        if m.get("categorie") in NON_REPEINTS:
+        if m.get("categorie") in NON_REPEINTS or not couleur_sure(couleur):
             continue
         actuelle = memoire.get(m.get("modele"))
         if actuelle is None:
