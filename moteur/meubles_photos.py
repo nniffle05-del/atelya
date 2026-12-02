@@ -339,7 +339,45 @@ def associer(vus: list[dict], par_sorte: bool = True) -> list[dict]:
         else:
             paquets.append([v])
             places.append(np.asarray(v["position"], float))
-    return [_resume(p) for p in paquets]
+    return reunir_les_uniques([_resume(p) for p in paquets])
+
+
+# (2/12/2026) LES MEUBLES PRESQUE TOUJOURS SEULS DANS LEUR PIÈCE : deux meubles de cette sorte, dans la même pièce, plus proches
+# que la taille courante de la sorte, qu'AUCUNE photo ne montre ensemble, sont le même meuble vu par deux groupes de photos un peu
+# décalés (app-005 : la table basse noire posée deux fois, à 64 cm, d'après les photos 01/03/04 et 02/09). Même règle que les
+# luminaires (moteur/objets_accroches.fusionner). Pas les chaises, canapés, lits… (souvent plusieurs, côte à côte).
+UNIQUES = ("table_basse", "meuble_tv", "ilot", "table")
+
+
+def reunir_les_uniques(trouves: list[dict]) -> list[dict]:
+    def piece(t):
+        ps = {v.get("piece") for v in t.get("_vues", []) if v.get("piece")}
+        return next(iter(ps)) if len(ps) == 1 else None
+
+    sortie = list(trouves)
+    change = True
+    while change:
+        change = False
+        for i in range(len(sortie)):
+            a = sortie[i]
+            if a.get("categorie") not in UNIQUES or piece(a) is None:
+                continue
+            for j in range(i + 1, len(sortie)):
+                b = sortie[j]
+                if b.get("categorie") != a["categorie"] or piece(b) != piece(a):
+                    continue
+                if set(a.get("photos", [])) & set(b.get("photos", [])):
+                    continue  # une photo les montre tous les deux : deux meubles
+                limite = max(TAILLES.get(a["categorie"], TAILLES["rangement"])[0][:2])
+                if np.hypot(a["position"][0] - b["position"][0], a["position"][1] - b["position"][1]) >= limite:
+                    continue
+                sortie[i] = _resume(a["_vues"] + b["_vues"])
+                del sortie[j]
+                change = True
+                break
+            if change:
+                break
+    return sortie
 
 
 VUE_PROCHE_M = 5.0  # en dessous, la largeur mesurée sur le mur est sûre (au-delà, 3° d'erreur font 30 cm de chaque côté)
