@@ -300,6 +300,9 @@ def main() -> int:
                   f"{'aucun' if choix is None else choix.get('couleur')})")
             continue
         if choix is None or (choix["candidats"] < CANDIDATS_MIN and not choix.get("par_les_mots")):  # trop peu de modèles à comparer : le choix d'avant reste
+            # (2/12/2026) dit dans le journal : un fauteuil jaune d'app-001 restait sans modèle sans que rien ne le signale
+            print(f"  {categorie:18s} ×{len(meubles)} ({len(vues)} vue(s)) : AUCUN CHOIX ("
+                  f"{'aucun modèle' if choix is None else str(choix['candidats']) + ' modèle(s) seulement'}) : modèle par défaut à la construction")
             continue
         ancien = choisir(categorie, dimensions, list(couleur) or None, liste, exclure=pris.get(categorie, set()))
         pris.setdefault(categorie, set()).add(choix["id"])
