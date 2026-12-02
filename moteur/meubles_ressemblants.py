@@ -244,7 +244,7 @@ def choisir(categorie: str, dimensions, vues: np.ndarray, liste: list[dict], cat
     retenus = [e for e in c if ecart(e, dimensions) <= TAILLE_MAX]
     if len(retenus) < RETENUS_MIN:
         retenus = c[:RETENUS_MIN]
-    par_les_mots = False
+    par_les_mots = par_la_couleur = False
     if mots:  # la matière ou le style dits par la lecture : d'abord parmi les modèles de la bonne taille, sinon de la sorte
         dits = avec_les_mots(retenus, list(mots))
         if dits is retenus:
@@ -261,6 +261,9 @@ def choisir(categorie: str, dimensions, vues: np.ndarray, liste: list[dict], cat
         a_, b_ = _lab(couleur)[0][1:]
         seuil = COULEUR_MAX_VIVE if float(np.hypot(a_, b_)) >= VIVE else COULEUR_MAX
         de_la_couleur = [e for e in retenus if ecarts.get(e["id"], np.inf) <= seuil]
+        # (2/12/2026) quelques modèles SEULEMENT de cette couleur : ce sont les bons (le fauteuil jaune moutarde d'app-001, seul de
+        # sa couleur au catalogue, était refusé faute de « trois modèles à comparer » et sortait en cuir brun par défaut)
+        par_la_couleur = bool(de_la_couleur) and len(de_la_couleur) < len(retenus)
         if not de_la_couleur:  # aucun modèle de cette couleur : les plus proches (un seul bleu vaut mieux que cinq gris)
             de_la_couleur = sorted((e for e in retenus if e["id"] in ecarts), key=lambda e: (ecarts[e["id"]], e["id"]))[:COULEUR_MIN_CANDIDATS]
         retenus = de_la_couleur or retenus
@@ -273,6 +276,6 @@ def choisir(categorie: str, dimensions, vues: np.ndarray, liste: list[dict], cat
     ordre = np.argsort(-classement)
     meilleur = retenus[int(ordre[0])]
     return {"id": meilleur["id"], "note": round(float(notes[ordre[0]]), 4), "taille": round(float(ecart(meilleur, dimensions)), 3),
-            "candidats": len(retenus), "par_les_mots": bool(mots) and par_les_mots, "second": round(float(notes[ordre[1]]), 4) if len(ordre) > 1 else None,
+            "candidats": len(retenus), "par_les_mots": (bool(mots) and par_les_mots) or par_la_couleur, "second": round(float(notes[ordre[1]]), 4) if len(ordre) > 1 else None,
             "couleur": round(ecarts[meilleur["id"]], 1) if meilleur["id"] in ecarts else None,
             "nom": (meilleur.get("name") or "")[:80]}
