@@ -391,6 +391,11 @@ def table(m, racine, collection):
     L, P, H = m["dimensions"]
     plateau = materiau("Plateau_" + m["id"], _teinte(m, (236, 234, 228)), 0.35)
     pieds = materiau("Pieds_" + m["id"], _teinte(m, (236, 234, 228)), 0.45)
+    if "verre" in str(m.get("description") or "").lower():
+        # (2/12/2026) un PLATEAU DE VERRE dit par la lecture (table de la cuisine d'app-006 : elle sortait en plateau blanc) ;
+        # sa couleur mesurée est celle de ce qu'on voit à travers : les pieds prennent un métal clair
+        plateau = bpy.data.materials.get("verre") or materiau("Verre_table", (225, 235, 235), 0.02)
+        pieds = materiau("Pieds_metal_" + m["id"], (190, 190, 192), 0.3)
     ep = min(0.04, H * 0.12)
     if "rond" in str(m.get("description") or "").lower():
         prisme("Bloc_" + m["id"], (0, 0), (L / 2, P / 2), (H - ep, H), plateau, racine, collection, cotes=40)

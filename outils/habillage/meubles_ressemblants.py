@@ -47,6 +47,14 @@ import os  # noqa: E402
 MOTS_DITS = os.environ.get("ATELYA_MOTS_DITS", "1") != "0"
 
 
+def seuil_du_dessin(rgb) -> float:
+    """L'écart de couleur au-delà duquel le catalogue « n'a pas cette couleur » et un meuble simple est dessiné par Atelya. Pour une
+    couleur VIVE, la même tolérance étroite que dans le choix (moteur.meubles_ressemblants.COULEUR_MAX_VIVE) : la commode rouge
+    laquée d'app-006 recevait une commode en bois jaune clair, à 26,9 d'écart, « assez proche » au seuil large (2/12/2026)."""
+    a_, b_ = mr._lab(list(rgb))[0][1:]
+    return mr.COULEUR_MAX_VIVE if float(np.hypot(a_, b_)) >= mr.VIVE else SANS_MODELE_DE_CETTE_COULEUR
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Le modèle du catalogue qui ressemble le plus à chaque meuble des photos")
     ap.add_argument("logement", type=Path)
@@ -180,12 +188,41 @@ def main() -> int:
                 from moteur.meubles import candidats as _candidats
                 connues = catalogue["couleurs"]
                 proches = [mr.ecart_de_couleur(connues[e["id"]], list(couleur)) for e in _candidats(categorie, liste) if e["id"] in connues]
-                if not proches or min(proches) > SANS_MODELE_DE_CETTE_COULEUR:
+                if not proches or min(proches) > seuil_du_dessin(couleur):
+                    # ce que la lecture en a dit, même sur une vue coupée (« laquée » : façades brillantes)
+                    dits = " ; ".join(dict.fromkeys(phrases_dites([(mb.get("photo"), None, mb.get("numero")) for m in meubles
+                                                                    for mb in (trace.get(m["id"]) or {}).get("membres", [])
+                                                                    if isinstance(mb.get("photo"), str) and isinstance(mb.get("numero"), int)])))
                     for m in meubles:
                         m["modele"] = DESSIN
-                        m["description"] = "dessiné par Atelya (aucune vue entière, aucun modèle de cette couleur)"
+                        m["description"] = "dessiné par Atelya (aucune vue entière, aucun modèle de cette couleur)" + (f" : {dits}" if dits else "")
                     print(f"  {categorie:18s} ×{len(meubles)} : DESSINÉ par Atelya, couleur {list(couleur)} (vu seulement coupé ; "
                           f"le modèle le plus proche est à {min(proches) if proches else '-'} d'écart)")
+            membres = [(mb.get("photo"), None, mb.get("numero")) for m in meubles for mb in (trace.get(m["id"]) or {}).get("membres", [])
+                       if isinstance(mb.get("photo"), str) and isinstance(mb.get("numero"), int)]
+            mots_coupes = mr.mots_anglais(phrases_dites(membres)) if MOTS_DITS else []
+            if mots_coupes and categorie not in SANS_RESSEMBLANCE and not any(m.get("modele") for m in meubles):
+                # (2/12/2026) la MATIÈRE dite par la lecture décide aussi pour un meuble vu seulement coupé (la table de verre de
+                # la cuisine d'app-006 recevait une table de bois blanc) : le modèle de la bonne taille qui porte ce mot
+                from moteur.meubles import candidats as _candidats, ecart as _ecart
+                tous = _candidats(categorie, liste)
+                c = [e for e in tous if _ecart(e, dimensions) <= mr.TAILLE_MAX]
+                dits = mr.avec_les_mots(c, mots_coupes)
+                if dits is c:  # aucun modèle de la bonne taille ne porte le mot : parmi tous ceux de la sorte (le plus proche en taille)
+                    c = tous
+                    dits = mr.avec_les_mots(c, mots_coupes)
+                if c and dits is not c:
+                    e = min(dits, key=lambda e: (_ecart(e, dimensions), e["id"]))
+                    for m in meubles:
+                        m["modele"] = e["id"]
+                    print(f"  {categorie:18s} ×{len(meubles)} : {e['id']} (vu seulement coupé : la matière dite, {mots_coupes}) | "
+                          f"{(e.get('name') or '')[:60]}")
+                elif categorie in DESSINABLES:  # le catalogue n'a pas cette matière : Atelya dessine le meuble (plateau de verre…)
+                    dits_ = " ; ".join(dict.fromkeys(phrases_dites(membres)))
+                    for m in meubles:
+                        m["modele"] = DESSIN
+                        m["description"] = f"dessiné par Atelya (aucun modèle de cette matière) : {dits_}"
+                    print(f"  {categorie:18s} ×{len(meubles)} : DESSINÉ par Atelya ({dits_} : aucun modèle de cette matière)")
             if (categorie not in SANS_RESSEMBLANCE and categorie not in MINCES and categorie not in LUMINAIRES and couleur
                     and catalogue.get("couleurs") and not any(m.get("modele") for m in meubles)):
                 # (pas un meuble mince — table, chaise, lampe — : sa couleur mesurée est surtout ce qu'il y a derrière lui)
@@ -220,7 +257,7 @@ def main() -> int:
         # lui-même à la couleur et à la taille vues (moteur/blender/equipements.table) plutôt que de poser un modèle d'une
         # autre couleur (table blanche du logement A sortie en bois brut : le modèle le plus proche était à 45 d'écart).
         if (categorie in DESSINABLES and vue is not None
-                and (choix is None or choix.get("couleur") is None or choix["couleur"] > SANS_MODELE_DE_CETTE_COULEUR)):
+                and (choix is None or choix.get("couleur") is None or choix["couleur"] > seuil_du_dessin(vue))):
             forme = forme_dite(vues)
             for m in meubles:
                 m["modele"] = DESSIN
