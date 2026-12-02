@@ -569,3 +569,8 @@ peu plus olive et plus sombre que sur la photo. Le reste du tournage (app-002, a
 - Avis : la piste la plus prometteuse vue pour « les meubles les mêmes », à SURVEILLER ; quand le code sortira : licences, puis
   essai sur machine louée avec les photos d'app-001 (accords écrits).
 
+**Mercredi 2/12, 15 h 25. La mémoire pendant les tournages.** Creux passagers de plus en plus bas pendant les films (0,46 Go libres
+à 14 h 46, le plus bas déjà vu), sans plantage grâce à la réserve de mémoire sur disque, mais les vues prennent alors 4 à 6 min au
+lieu de 1 à 3. Unreal occupe 14 à 15 Go à lui seul ; Firefox 1,2 Go. Si tu n'en as pas besoin pendant les tournages, le fermer
+donnerait un peu de marge (je ne touche pas à tes programmes).
+
