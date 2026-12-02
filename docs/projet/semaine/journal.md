@@ -599,3 +599,9 @@ donnerait un peu de marge (je ne touche pas à tes programmes).
   cachée et a grossi jusqu'à 8 Go. Je l'ai fermée ; la mémoire libre est remontée à 21 Go.
 - Film « jour9 » lancé à 17 h 35 sur les cinq logements, avec la couleur des sols réglée et les meubles fabriqués.
 - Pour que cela ne revienne pas : l'outil se lance désormais sans navigateur (option écrite dans son mode d'emploi).
+**Mercredi 2/12, 18 h 50. Pendant le film du soir : les têtes de lit capitonnées qui n'en sont pas.**
+- Règle générale : quand la lecture d'une photo décrit un meuble sans dire « capitonné » ni « rotin », Atelya ne lui donne plus
+  un modèle capitonné ou en rotin (ça se voit de loin : la lecture l'aurait dit). Sur les cinq logements, 4 meubles changent :
+  le lit de la chambre d'app-002 (« tête de lit en panneau blanc » sur la photo), son banc (en bois à lattes sur la photo, bleu
+  capitonné dans le film), un lit d'app-001, un fauteuil de la maison. Gardés à raison : le lit capitonné d'app-005, la lampe en
+  osier d'app-004. Ce sera visible au film suivant (celui de ce soir a été lancé avant).
