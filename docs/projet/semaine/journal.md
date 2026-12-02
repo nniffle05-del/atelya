@@ -634,3 +634,8 @@ donnerait un peu de marge (je ne touche pas à tes programmes).
   parmi les modèles (cuir, verre, rotin, capitonné…). Piste générale et sans achat : que chaque lecture dise toujours, pour un
   meuble, ses PIEDS (bois, métal, fil…), son DOSSIER / ses ACCOUDOIRS, sa MATIÈRE et son STYLE (scandinave, ancien, industriel…),
   et qu'Atelya s'en serve pour choisir la forme. À essayer après le film de cette nuit.
+**Jeudi 3/12, 0 h 30. Le catalogue est maigre là où le style compte.** Modèles par sorte : canapés 790, fauteuils 323, chaises 220,
+lits 157, commodes 76, tables 53, bibliothèques 31 ; presque tous « modern » ou « mid-century ». Pour les chaises, tables et
+rangements, agrandir la base (ta remarque) est donc bien le levier ; pour canapés et fauteuils, c'est plutôt de mieux choisir.
+Ajouté : les mots de forme que la lecture peut dire et que les titres du catalogue portent (pivotant, bergère, rustique, ancien,
+coque, tissu) choisissent maintenant parmi les modèles.
