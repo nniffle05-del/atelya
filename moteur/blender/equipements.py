@@ -412,6 +412,78 @@ def table(m, racine, collection):
         boite(f"Ceinture_{m['id']}_ar", (0, P / 2 - retrait, H - ep - 0.07), (L - 2 * retrait, 0.02, 0.07), pieds, racine, collection, biseau=0.0)
 
 
+def ovale_de_face(nom, centre, rayons, y, mat, racine, collection, cotes=40, galet=0.0):
+    """Une plaque ovale debout, tournée vers l'avant (centre x, z ; rayons le long de x et de z ; de y[0] à y[1] dans la
+    profondeur). `galet` > 0 : le bord ondule doucement (un miroir « forme galet »)."""
+    (cx, cz), (rx, rz), (y0, y1) = centre, rayons, y
+    sommets = []
+    for yy in (y0, y1):
+        for k in range(cotes):
+            a = 2 * math.pi * k / cotes
+            f = 1.0 + galet * math.sin(2 * a + 0.7) + 0.5 * galet * math.sin(3 * a)
+            sommets.append((cx + rx * f * math.cos(a), yy, cz + rz * f * math.sin(a)))
+    faces = [tuple(range(cotes)), tuple(reversed(range(cotes, 2 * cotes)))]
+    faces += [(k, cotes + k, cotes + (k + 1) % cotes, (k + 1) % cotes) for k in range(cotes)]
+    me = bpy.data.meshes.new(nom)
+    me.from_pydata(sommets, [], faces)
+    me.update()
+    me.materials.append(mat)
+    o = bpy.data.objects.new(nom, me)
+    o.parent = racine
+    collection.objects.link(o)
+    return o
+
+
+COULEURS_DE_CADRE = (("noir", (24, 24, 24)), ("blanc", (240, 239, 235)), ("bois", (150, 104, 64)), ("doré", (196, 158, 74)),
+                     ("laiton", (190, 150, 80)), ("or ", (196, 158, 74)), ("gris", (120, 120, 122)))
+
+
+def miroir(m, racine, collection):
+    """UN MIROIR DESSINÉ D'APRÈS LA LECTURE (2/12/2026) : avant, un miroir du catalogue choisi sur sa seule taille (le miroir
+    « forme galet » de la salle de bains d'app-001 sortait rectangulaire et gris). La forme (rond, ovale, galet, octogonal,
+    sinon rectangulaire), le cadre (noir, blanc, bois, doré, chromé ; « mouluré », « trumeau » : large ; « sans cadre »), une
+    VERRIÈRE (petits bois noirs), une ARMOIRE DE TOILETTE (caisson et trois portes-miroirs) ; à la taille posée."""
+    L, P, H = m["dimensions"]
+    dit = str(m.get("description") or "").lower()
+    glace = materiau("Miroir", (235, 235, 235), 0.02, 1.0)
+    cadre_rgb = next((c for mot, c in COULEURS_DE_CADRE if mot in dit), None)
+    cadre = _chrome() if "chrom" in dit else materiau("Cadre_miroir_" + m["id"], cadre_rgb or (200, 200, 202), 0.4)
+    large = 0.0 if "sans cadre" in dit else (0.065 if any(w in dit for w in ("moulur", "trumeau")) else 0.025)
+    avant = -P / 2
+    if "armoire de toilette" in dit or "armoire à pharmacie" in dit:
+        prof = max(P, 0.13)
+        boite("Bloc_" + m["id"], (0, prof / 2 - P / 2, 0), (L, prof, H), materiau("Caisson_" + m["id"], cadre_rgb or (240, 239, 235), 0.4),
+              racine, collection, biseau=0.003)
+        n = 3 if L > 0.75 else 2
+        for k in range(n):
+            cx = -L / 2 + (k + 0.5) * L / n
+            boite(f"Porte_miroir_{m['id']}_{k + 1}", (cx, avant - 0.006, 0.005), (L / n - 0.006, 0.012, H - 0.01), glace, racine, collection,
+                  biseau=0.0)
+        return
+    if any(w in dit for w in ("rond", "ovale", "galet", "octogon")):
+        cotes = 8 if "octogon" in dit else 48
+        rx, rz = (min(L, H) / 2,) * 2 if "rond" in dit and "ovale" not in dit else (L / 2, H / 2)
+        ondule = 0.05 if "galet" in dit else 0.0
+        ovale_de_face("Bloc_" + m["id"], (0, H / 2), (rx, rz), (avant + 0.012, P / 2), cadre if large else glace, racine, collection,
+                      cotes=cotes, galet=ondule)
+        if large:
+            ovale_de_face(f"Glace_{m['id']}", (0, H / 2), (rx - large, rz - large), (avant, avant + 0.012), glace, racine, collection,
+                          cotes=cotes, galet=ondule)
+        return
+    boite("Bloc_" + m["id"], (0, 0, 0), (L, P, H), cadre if large else glace, racine, collection, biseau=0.004 if large else 0.0)
+    if large:
+        boite(f"Glace_{m['id']}", (0, avant - 0.002, large), (L - 2 * large, 0.004, H - 2 * large), glace, racine, collection, biseau=0.0)
+    if "verrière" in dit or "verriere" in dit:  # des petits bois noirs, un tous les ~30 cm
+        noir = materiau("Verriere_" + m["id"], (24, 24, 24), 0.4)
+        nx, nz = max(1, round(L / 0.3)), max(1, round(H / 0.4))
+        for k in range(1, nx):
+            boite(f"Montant_{m['id']}_{k}", (-L / 2 + k * L / nx, avant - 0.006, large), (0.018, 0.008, H - 2 * large), noir, racine, collection,
+                  biseau=0.0)
+        for k in range(1, nz):
+            boite(f"Traverse_{m['id']}_{k}", (0, avant - 0.006, k * H / nz - 0.009), (L - 2 * large, 0.008, 0.018), noir, racine, collection,
+                  biseau=0.0)
+
+
 def meuble_bas(m, racine, collection):
     """UN MEUBLE BAS DESSINÉ PAR ATELYA (2/12/2026) : commode, buffet, meuble télé, à la taille et à la couleur vues sur les
     photos, quand le catalogue n'a aucun modèle de cette couleur (la commode rouge laquée d'app-006 sortait en bloc brun). Un
@@ -450,7 +522,7 @@ def meuble_bas(m, racine, collection):
 
 
 DESSINS = {"table": table, "bureau": table, "table_basse": table, "table_d_appoint": table,
-           "commode": meuble_bas, "rangement": meuble_bas, "meuble_tv": meuble_bas,
+           "commode": meuble_bas, "rangement": meuble_bas, "meuble_tv": meuble_bas, "miroir": miroir,
            "cheminee": cheminee, "radiateur": radiateur, "applique": applique, "plafonnier": plafonnier, "etagere_murale": etagere_murale, "rosace": rosace,
            "refrigerateur": refrigerateur, "four": four, "plaque": plaque, "hotte": hotte, "evier": evier, "electromenager": electromenager,
            "lavabo": lavabo, "baignoire": baignoire, "douche": douche, "wc": wc}

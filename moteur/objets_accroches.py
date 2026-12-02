@@ -36,13 +36,38 @@ PROCHE_M = 0.5  # dans le rectangle, les points à moins de 50 cm du plus proche
 POINTS_MIN = 30
 
 
-def place_dans_la_photo(boite, repere: dict, camera: dict, largeur: int, hauteur: int) -> dict | None:
+def place_dans_la_photo(boite, repere: dict, camera: dict, largeur: int, hauteur: int, anneau: bool = False) -> dict | None:
     """La place en mètres de ce que montre le rectangle `boite` (pixels de la photo), d'après les points de MoGe-2 mis dans le
     repère de la pièce (moteur.caler_photos.repere : hauteur h, direction phi, distance à plat r) et la place de l'appareil.
-    Rend {"position": [x, y], "bas", "haut", "largeur", "distance"} ; None si le rectangle n'a pas assez de points mesurés."""
+    Rend {"position": [x, y], "bas", "haut", "largeur", "distance"} ; None si le rectangle n'a pas assez de points mesurés.
+    `anneau` (2/12/2026, un MIROIR) : la distance est celle du MUR AUTOUR du rectangle (une bande de 15 % de chaque côté), pas
+    celle de son cœur, qui montre le reflet ; le bas et le haut viennent alors du rectangle entier à cette distance."""
     h, phi, r, M = repere["h"], repere["phi"], repere["r"], repere["M"]
     Hm, Wm = M.shape
     x0, y0, x1, y1 = (float(v) for v in boite)
+    if anneau:
+        dx, dy = 0.15 * (x1 - x0), 0.15 * (y1 - y0)
+        U0, U1 = max(0, int((x0 - dx) * Wm / largeur)), min(Wm, int(math.ceil((x1 + dx) * Wm / largeur)))
+        V0, V1 = max(0, int((y0 - dy) * Hm / hauteur)), min(Hm, int(math.ceil((y1 + dy) * Hm / hauteur)))
+        u0, u1 = int(x0 * Wm / largeur), int(math.ceil(x1 * Wm / largeur))
+        v0, v1 = int(y0 * Hm / hauteur), int(math.ceil(y1 * Hm / hauteur))
+        bande = np.zeros(M.shape, bool)
+        bande[V0:V1, U0:U1] = True
+        bande[v0:v1, u0:u1] = False
+        ok = bande & M & repere["devant"]
+        if ok.sum() < POINTS_MIN:
+            return None
+        rr, pp = r[ok], phi[ok]
+        pres = np.abs(rr - np.percentile(rr, 25)) < PROCHE_M
+        if pres.sum() < POINTS_MIN:
+            return None
+        distance, direction = float(np.median(rr[pres])), float(np.median(pp[pres]))
+        angle = math.radians(float(camera["cap"]) + direction)
+        f, vc, zc = float(camera["f"]), float(camera.get("v0", hauteur / 2)), float(camera["z"])
+        haut_, bas_ = (zc - (v - vc) / f * distance for v in (y0, y1))
+        en_3d = math.hypot(distance, (bas_ + haut_) / 2 - zc)
+        return {"position": [float(camera["x"]) + distance * math.cos(angle), float(camera["y"]) + distance * math.sin(angle)],
+                "bas": bas_, "haut": haut_, "largeur": (x1 - x0) / f * en_3d, "distance": distance}
     # le cœur du rectangle (les bords prennent le plafond et le mur derrière)
     u0, u1 = int((x0 + 0.15 * (x1 - x0)) * Wm / largeur), int(math.ceil((x1 - 0.15 * (x1 - x0)) * Wm / largeur))
     v0, v1 = int((y0 + 0.15 * (y1 - y0)) * Hm / hauteur), int(math.ceil((y1 - 0.15 * (y1 - y0)) * Hm / hauteur))

@@ -38,6 +38,7 @@ FUSION_MUR_M = 0.9  # deux vues de la même sorte à moins de 90 cm (photos diff
 MEME_OBJET_M = 0.3  # … et à moins de 30 cm, même sur une seule photo
 RAYONS_BAIE, RAYONS_MIN = 9, 3  # rayons tirés dans la largeur d'une baie lue ; il en faut 3 sur la même baie du plan
 LARGEUR_MAX_M = 3.5
+REFLETS = ("miroir",)  # objets dont le relief lu est celui du reflet, pas le leur (2/12/2026)
 PASSE_PORTE_M = 0.12  # un rayon qui touche une porte repart 12 cm plus loin (l'épaisseur de la cloison)
 BAS_AU_SOL_M = 0.25  # le bas d'un rectangle mesuré à plus de 25 cm du sol n'est pas le pied du meuble
 POIDS_PROFONDEUR = 0.5  # poids d'une place tirée de la profondeur (moins sûre qu'un pied bien vu) dans la fusion entre photos
@@ -787,7 +788,11 @@ def au_mur_d_une_photo(objets: list[dict], cam, camera: dict, plan: dict, repere
         if o["sorte"] not in sortes:
             continue
         x0, y0, x1, y1 = (float(v) for v in o["boite"])
-        mesure = place_dans_la_photo(o["boite"], repere, camera, largeur, hauteur) if repere is not None else None
+        # (2/12/2026) un MIROIR : le relief lu dans son rectangle est celui du REFLET ; sa distance est celle du mur AUTOUR de lui
+        # le mur) ; sa place et sa taille viennent du mur que le regard touche (le miroir « galet » d'app-001, debout sur la photo,
+        # sortait couché, 0,86 × 0,50 m)
+        mesure = (place_dans_la_photo(o["boite"], repere, camera, largeur, hauteur, anneau=o["sorte"] in REFLETS)
+                  if repere is not None else None)
         if mesure is not None:
             point, distance = np.asarray(mesure["position"], float), float(mesure["distance"])
         else:

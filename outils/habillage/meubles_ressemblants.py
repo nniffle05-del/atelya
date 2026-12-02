@@ -170,6 +170,35 @@ def main() -> int:
                 sortie.append((nom, boites[nom][numero], numero))
         return sortie
 
+    def numero_d_un_rectangle(nom: str, b) -> int | None:
+        """Le numéro (liste envoyée à la lecture) du rectangle `b` de la photo `nom` : un objet accroché ne garde que son
+        rectangle dans la trace."""
+        if nom not in boites:
+            f = a.lecture / "envoi" / f"{nom}.json"
+            boites[nom] = {o["numero"]: o["boite"] for o in json.loads(f.read_text(encoding="utf-8"))} if f.is_file() else {}
+        for n, bb in boites[nom].items():
+            if all(abs(float(x) - float(y)) <= 1.0 for x, y in zip(bb, b)):
+                return n
+        ajoutes = lus.get(nom, {}).get("manquants") or []
+        for k, o in enumerate(ajoutes, start=1):
+            if o.get("boite") and all(abs(float(x) - float(y)) <= 1.0 for x, y in zip(o["boite"], b)):
+                return -k
+        return None
+
+    # (2/12/2026) LES MIROIRS DESSINÉS PAR ATELYA d'après la lecture (forme, cadre, verrière, armoire de toilette) : avant, un
+    # miroir du catalogue choisi sur sa seule taille (le miroir « forme galet » d'app-001 sortait rectangulaire et gris)
+    for m in logement.get("meubles", []):
+        if m.get("categorie") != "miroir" or m.get("modele") or m.get("image") or m.get("statut") == "mesure":
+            continue
+        membres = (trace.get(m["id"]) or {}).get("membres", [])
+        vues_m = [(mb["photo"], None, numero_d_un_rectangle(mb["photo"], mb["boite"])) for mb in membres
+                  if isinstance(mb.get("photo"), str) and mb.get("boite")]
+        vues_m += [(mb["photo"], None, mb["numero"]) for mb in membres if isinstance(mb.get("photo"), str) and isinstance(mb.get("numero"), int)]
+        dits = " ; ".join(dict.fromkeys(phrases_dites([v for v in vues_m if v[2] is not None])))
+        m["modele"] = DESSIN
+        m["description"] = "miroir dessiné par Atelya" + (f" : {dits}" if dits else "")
+        print(f"  miroir {m['id']:14s} : DESSINÉ par Atelya ({dits or 'sans description'})")
+
     # les meubles identiques choisissent ensemble (comme moteur.construire.choisir_modeles : même sorte, dimensions, couleur)
     groupes: dict[tuple, list[dict]] = {}
     for m in logement.get("meubles", []):
