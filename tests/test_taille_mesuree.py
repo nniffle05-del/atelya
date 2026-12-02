@@ -157,3 +157,12 @@ def test_un_volume_bas_garde_sa_hauteur_et_un_meuble_ne_devient_pas_un_volume():
     table = (2.0, 3.6, -0.45, 0.45, 0.75)
     t = pl.emprise_d_un_meuble(boite_a_l_image(*table), "table", relief([table]), CAMERA, LARGEUR, HAUTEUR, LOGEMENT)
     assert "haut" not in mp.taille_mesuree("table", [t])
+
+
+def test_lit_dit_double_ou_une_place():
+    """(2/12/2026) la forme dite par la lecture fait foi sur la largeur mesurée d'un lit."""
+    from moteur import meubles_photos as mp
+    vue = [{"grand": 2.05, "petit": 0.95, "sens": 0.0, "distance": 2.5, "coupe": False}]
+    assert mp.taille_mesuree("lit", vue, "double")["petit"] >= 1.4
+    assert mp.taille_mesuree("lit", vue, "une place")["petit"] == 0.9
+    assert mp.selon_la_forme("lit", (0.9, 2.05, 1.0), "double")[0] == 1.4

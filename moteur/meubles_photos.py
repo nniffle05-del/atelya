@@ -428,6 +428,8 @@ def selon_la_forme(categorie: str, dims, forme: str | None) -> tuple[float, floa
         return c, c, h
     if categorie == "lit" and forme == "une place":
         return 0.9, p, h
+    if categorie == "lit" and forme == "double":  # (2/12/2026) au moins 1,40 m (le lit double d'app-002 sortait à 90 cm)
+        return max(l, 1.4), p, h
     return l, p, h
 
 
@@ -475,7 +477,10 @@ def taille_mesuree(categorie: str, emprises: list[dict], forme: str | None = Non
         cote = min(max((grand + petit) / 2, mini), maxi)
         return {"grand": round(cote, 2), "petit": round(cote, 2), "sens": None, "vues": len(proches)}
     if categorie == "lit":  # un lit fait toujours 2 m de long ; c'est sa LARGEUR qui change, par tailles courantes
-        large = min(LARGEURS_DE_LIT, key=lambda v: abs(v - petit))
+        # (2/12/2026) ce que la lecture dit fait foi sur la mesure : « double » = au moins 1,40 m, « une place » = 0,90 m (le lit
+        # double de la chambre 1 d'app-002, vu derrière sa tête de lit, était mesuré à 90 cm)
+        possibles = {"double": LARGEURS_DE_LIT[1:], "une place": LARGEURS_DE_LIT[:1]}.get(forme or "", LARGEURS_DE_LIT)
+        large = min(possibles, key=lambda v: abs(v - petit))
         grand, petit = min(max(grand, 1.9), 2.15), large
     elif categorie == "muret":  # sa longueur est mesurée, son épaisseur est celle d'un muret
         grand = min(max(grand, mini), maxi)
