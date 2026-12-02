@@ -537,3 +537,13 @@ peu plus olive et plus sombre que sur la photo. Le reste du tournage (app-002, a
 - Contrôle contre les relevés faits à la main d'app-001 et d'app-002 : rien n'a reculé.
 - Le film de tous ces changements tourne depuis 5 h 20.
 
+**Mercredi 2/12, 11 h. Le film de ce matin.**
+- Encore faux : la commode laquée de la maison sort rose orangé (son vernis brillait comme un miroir et renvoyait le ciel des
+  baies ; corrigé en satiné) ; le lit double d'app-002 restait étroit (Atelya ne comptait que « une place » ; corrigé) ; le
+  fauteuil jaune d'app-001 sortait en cuir brun (le catalogue n'a qu'un fauteuil de ce jaune et Atelya refusait de choisir parmi
+  si peu ; corrigé) ; la table basse d'app-005 est ronde sur pied au lieu d'ovale et basse ; le miroir galet d'app-001 est couché
+  et trop grand ; la vasque de la salle d'eau d'app-002 est un bol au lieu d'un lavabo intégré.
+- Juste dans le film : la salle d'eau d'app-002 (douche au fond avec son banc, armoire de toilette à miroirs), une seule table
+  basse noire dans app-005, la table de verre et le comptoir de la cuisine de la maison.
+- Le film a tourné plus lentement (5 h) : la mémoire du PC était presque pleine par moments ; aucun plantage.
+

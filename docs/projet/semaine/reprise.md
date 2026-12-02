@@ -603,6 +603,22 @@ motif et petits carreaux d'app-001 ; vasque en bol au lieu d'un lavabo intégré
 **Prochaine action** : planches jour7 contre jour6 (et app-006), juge de la lumière, message à NT (ce qui est encore faux
 d'abord) ; puis les vues prises du mauvais endroit (calage sûr à tort).
 
+**État à 11 h (2/12)** : tournage `jour7` FINI à 10 h 29 (5 h 10 : vues plus lentes, 4-6 min chacune, mémoire presque pleine
+par moments : creux passagers à 1,8-1,9 Go libres, aucun plantage ; Unreal en deux processus 9-10 + 4-5 Go). Planches
+`jour7\planches\` (contre jour6) ; juge de la lumière (52 vues) stable : murs 79,3, sol 58,4, relief des murs 21,7 → 22,3 (photos
+24,7) ; 0 collision sauf la rangée connue d'app-002. Planche envoyée à NT : `jour7\jour7-pour-nt.jpg`.
+VU DANS LE FILM : salle d'eau d'app-002 comme la photo (douche au fond, banc dedans, armoire de toilette) sauf la vasque en bol ;
+table basse d'app-005 unique (mais ronde sur pied, la vraie est ovale et basse) ; maison : table de verre, muret, commode laquée
+mais ROSE ORANGÉ (1,7 fois trop claire : vernis presque miroir qui renvoie le ciel des baies — le simulateur de la pellicule montre
+que la teinte n'est pas déplacée) ; miroir galet d'app-001 ovale à cadre blanc mais couché et trop grand ; lit de la chambre 1
+d'app-002 toujours étroit.
+CORRIGÉ CE MATIN (pas encore dans le film) : « lit double » = au moins 1,40 m (ba7ae33) ; laque satinée 0,3 au lieu de 0,12
+(9085d69) ; choix des meubles : quand la COULEUR ne laisse qu'un ou deux modèles, ce sont les bons (5043a4e : fauteuil jaune
+d'app-001 enfin jaune ; meuble télé blanc de la chambre d'app-002) ; le journal dit quand aucun modèle n'est choisi (42e6a0c).
+**Prochaine action** : vues prises du mauvais endroit (photo 02 d'app-006 : calage « sûr » à tort ; photo 08 d'app-002 : appareil
+contre le réfrigérateur) ; vasque intégrée au meuble (lavabo « plan vasque », « meuble vasque » : la vasque en bol ne convient
+pas) ; miroir vu de biais (taille) ; chaises médaillon et en fil blanc ; faïence à motif d'app-001 ; puis tournage `jour8`.
+
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
 `outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..\atelya\b2\semaine\`.
