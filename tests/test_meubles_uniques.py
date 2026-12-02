@@ -3,7 +3,7 @@ from moteur import meubles_photos as mp
 
 
 def _vu(photo, x, y, piece="sejour_1", sorte="table_basse"):
-    return {"groupe": "table", "categorie": sorte, "position": [x, y], "confiance": 0.8, "largeur_vue": 0.5, "photo": photo,
+    return {"groupe": "table", "categorie": sorte, "position": [x, y], "confiance": 0.8, "largeur_vue": 0.5, "photo": photo, "poids": 1.0,
             "numero": 1, "distance": 2.0, "piece": piece}
 
 
