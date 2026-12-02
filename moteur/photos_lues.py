@@ -635,7 +635,11 @@ def au_sol_d_une_photo(objets: list[dict], cam, largeur: int, hauteur: int, piec
             if dans is None:  # un peu derrière un mur : ramené contre lui, dedans
                 m = mur_le_plus_proche(centre, logement, origine)
                 if m is None or m[2] > DERRIERE_LE_MUR_M:
-                    vu = par_le_regard()
+                    # (2/12/2026) un meuble ADOSSÉ, même bas, dont le pied tombe loin derrière le mur que l'appareil regarde : il est
+                    # contre ce mur (un meuble n'est pas dans le mur ; la place de l'appareil et la longueur du plan se trompent de
+                    # 0,5 à 1 m le long du regard). Avant : écarté — les meubles du fond de la cuisine d'app-006, évier et plaque
+                    # compris, n'étaient pas posés.
+                    vu = par_le_regard(lu=o["sorte"] in ADOSSES and not o.get("approche"))
                     if vu is None:
                         continue
                     centre = np.asarray(vu["position"], float)
