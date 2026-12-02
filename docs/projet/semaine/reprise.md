@@ -582,6 +582,27 @@ plus long côté libre de l'angle) ; (2) cuisines : linéaire du fond d'app-006 
 d'app-002 ; (3) appareils mal placés (app-002 photo 08, app-006 photo 02) ; (4) chaises en fil blanc et chaises médaillon :
 fabrication TRELLIS (essai) ; (5) faïence à motif et petits carreaux d'app-001 ; puis tournage `jour7` à midi.
 
+**État à 5 h 20 (2/12)** : depuis le film jour6, fait et jugé sur les 5 logements (rien d'autre ne bouge) :
+- DOUCHE (688918e) : un banc ou un tabouret peut être DANS une douche (ni obstacle à sa pose, ni collision) ; app-002 : douche
+  contre le mur du fond, banc dedans (avant : poussée contre le mur du lavabo).
+- MEUBLES ADOSSÉS dont le pied tombe derrière le mur regardé : posés contre ce mur au lieu d'être écartés (42cde73) ; app-006 :
+  linéaire du fond de la cuisine, vaisselier, commode du séjour posés ; vaisselier lu « bibliotheque » (haut). Le catalogue n'a
+  pas de vaisselier : petite étagère ronde à la place (faux).
+- MIROIRS DESSINÉS (5bd83e1) : forme (rond, ovale, galet, octogonal), cadre (noir, blanc, bois, doré, chromé), trumeau mouluré,
+  verrière, armoire de toilette ; placés par le MUR AUTOUR d'eux (`objets_accroches.place_dans_la_photo(anneau=True)` : le relief
+  de leur cœur est le reflet). Reste : miroir galet d'app-001 encore trop large (vu très de biais).
+- FABRICATION de la maison (vaisselier, fauteuil club, bibliothèque blanche, `trellis\app-006\`, ~11 min chacun) : les 3 REFUSÉS
+  par le contrôle ; le vaisselier ressemble mais est trop mince (profondeur 0,14 de la largeur) ; assouplir la règle laisserait
+  passer la bibliothèque-plaque d'app-002 : NON changée. Chaises médaillon : aucune vue nette (elles se cachent entre elles).
+- BANC OFFICIEL (relevés à la main, `..\atelya\b2\semaine\banc-miroirs.log`) : app-001 37 / 37 / 8 sur 44, accrochés 10/10 en trop 7,
+  sols 91 % ; app-002 25 / 23 / 3 sur 30, accrochés 7/8 en trop 3, sols 100 % ; 0 collision : AUCUN RECUL.
+- Tournage `jour7` (j7, 5 logements, copie 5bd83e1) LANCÉ à 5 h 19 ; veille.
+Défauts connus à reprendre : appareil faux de la photo 02 d'app-006 (calage « sûr » à tort, 2 m et 55° à côté) ; appareil de la
+cuisine d'app-002 (photo 08) collé au réfrigérateur ; chaises en fil blanc / médaillon (ni catalogue ni fabrication) ; faïence à
+motif et petits carreaux d'app-001 ; vasque en bol au lieu d'un lavabo intégré ; marche et papier peint du séjour d'app-006.
+**Prochaine action** : planches jour7 contre jour6 (et app-006), juge de la lumière, message à NT (ce qui est encore faux
+d'abord) ; puis les vues prises du mauvais endroit (calage sûr à tort).
+
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
 `outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..\atelya\b2\semaine\`.

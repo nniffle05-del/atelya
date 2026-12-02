@@ -524,3 +524,16 @@ peu plus olive et plus sombre que sur la photo. Le reste du tournage (app-002, a
   cuisine avec un plateau de verre, la table basse d'app-005 une seule fois et ovale, le lit de la chambre 1 d'app-002 double.
 - J'avais mal lu ce lit (« une place ») : ma lecture était fausse, je l'ai corrigée.
 
+**Mercredi 2/12, 5 h 20. La douche, le fond de la cuisine, les miroirs ; un nouveau film tourne.**
+- La douche d'app-002 est maintenant au fond de la salle d'eau avec son banc dedans, comme sur la photo (Atelya pensait que le
+  banc l'empêchait d'être là).
+- Le fond de la cuisine de la maison, son vaisselier et la commode du séjour étaient abandonnés par Atelya (leur pied tombait
+  « derrière » un mur, à cause d'une petite erreur de place) : ils sont posés.
+- Les miroirs sont dessinés par Atelya d'après la description : le miroir en galet à cadre blanc d'app-001, la verrière à cadre
+  noir, le trumeau mouluré d'app-005… Ils sont placés d'après le mur autour d'eux (le reflet trompait la mesure).
+- J'ai fait fabriquer trois meubles de la maison d'après la photo : le contrôle d'Atelya les a refusés tous les trois (le
+  vaisselier ressemble beaucoup, mais il est trop mince ; je n'ai pas assoupli le contrôle, il aurait laissé passer de mauvais
+  objets ailleurs).
+- Contrôle contre les relevés faits à la main d'app-001 et d'app-002 : rien n'a reculé.
+- Le film de tous ces changements tourne depuis 5 h 20.
+
