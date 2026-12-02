@@ -583,3 +583,12 @@ donnerait un peu de marge (je ne touche pas à tes programmes).
   lieu d'un panneau lisse (app-002), banc bleu au lieu de bois, vaisselier et chaises médaillon de la maison, cloison bleue
   d'app-001 vue de trop près.
 
+**Mercredi 2/12, 17 h 30. La couleur de chaque sol réglée d'après le film ; le film du soir attend de la mémoire.**
+- Nouveau (règle générale) : après un film, Atelya compare, pièce par pièce, ce que le sol renvoie sur la photo et dans le film
+  (rapporté aux murs blancs, donc sans dépendre de l'exposition), et corrige la couleur du sol au film suivant, prudemment
+  (60 % de l'écart, ×0,6 à ×1,8 au plus : les photos ensoleillées ont des taches de soleil). D'après le film de midi : séjour
+  d'app-004 éclairci et moins jaune, salle à manger de la maison moins jaune, séjour d'app-001 plus rouge, etc.
+- Le film pour le juger n'est PAS lancé : Firefox occupe 8,5 Go de mémoire (ouvert depuis 4 h 40 ce matin), il ne reste que
+  7,5 Go pour 11 nécessaires. C'est aussi pourquoi les deux derniers films ont mis 5 h au lieu de 3. Je ne ferme pas tes
+  programmes ; dès que Firefox est fermé (ou l'onglet qui pèse), je lance le film.
+

@@ -636,6 +636,15 @@ planches `jour8\planches\` ; juge de la lumière stable (murs 79,4, sol 58,7, é
 **Prochaine action** : couleur des sols, mesurée photo contre film sur TOUS les logements (le parquet de la maison et d'app-001
 trop jaunes et clairs) ; puis tête de lit (panneau lisse), banc en bois ; fabrication (carte libre) ; tournage du soir `jour9`.
 
+**État à 17 h 30 (2/12)** : CALIBRAGE DES SOLS d'après le film (e2c9daf) : `moteur/calibrage_sols.py`, `outils/atelya/calibrer_sols.py`,
+branché dans la chaîne après l'étape « sols » (`calibrage-sols.json` dans le dossier de la lecture des photos ; ATELYA_CALIBRAGE_SOLS=0
+= sans) ; calibrage écrit d'après `jour8\juge-lumiere\lumiere.json` pour les 5 logements. AU PROCHAIN JUGE : `--cumuler` (le film aura
+été fait avec ce calibrage). Tournage `jour9` NON LANCÉ : Firefox 8,5 Go, 7,5 Go libres pour 11 (le lanceur a fermé Steam et la
+conversation Claude du 29/11 18:52, sans suffire). Alertes de mémoire des jours 7 et 8 renommées `*.ALERTE.vu.txt`.
+**Prochaine action** : dès 11 Go libres : `lancer_tournage.ps1 jour9 j9 app-001 app-002 app-004 app-005 app-006` (avec
+ATELYA_MEUBLES_FABRIQUES), puis juge de la lumière (écart de couleur du sol par logement : 15,7 / 15,8 / 18,5 / 16,5 / 18,6 au
+jour8), planches, et calibrage cumulé.
+
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
 `outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..\atelya\b2\semaine\`.
