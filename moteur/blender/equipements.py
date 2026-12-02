@@ -397,7 +397,7 @@ def table(m, racine, collection):
         plateau = bpy.data.materials.get("verre") or materiau("Verre_table", (225, 235, 235), 0.02)
         pieds = materiau("Pieds_metal_" + m["id"], (190, 190, 192), 0.3)
     ep = min(0.04, H * 0.12)
-    if "rond" in str(m.get("description") or "").lower():
+    if any(f in str(m.get("description") or "").lower() for f in ("rond", "ovale")):  # (2/12 : « ovale » aussi)
         prisme("Bloc_" + m["id"], (0, 0), (L / 2, P / 2), (H - ep, H), plateau, racine, collection, cotes=40)
         prisme(f"Pied_{m['id']}", (0, 0), (0.05, 0.05), (0.02, H - ep), pieds, racine, collection, cotes=16)
         prisme(f"Socle_{m['id']}", (0, 0), (min(L, P) * 0.28, min(L, P) * 0.28), (0, 0.025), pieds, racine, collection, cotes=32)
