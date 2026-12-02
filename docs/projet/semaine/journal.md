@@ -605,3 +605,11 @@ donnerait un peu de marge (je ne touche pas à tes programmes).
   le lit de la chambre d'app-002 (« tête de lit en panneau blanc » sur la photo), son banc (en bois à lattes sur la photo, bleu
   capitonné dans le film), un lit d'app-001, un fauteuil de la maison. Gardés à raison : le lit capitonné d'app-005, la lampe en
   osier d'app-004. Ce sera visible au film suivant (celui de ce soir a été lancé avant).
+**Mercredi 2/12, 21 h 15. Film « jour9 » fini (17 h 35 → 20 h 49, sans plantage) : la couleur des sols se rapproche des photos.**
+- Écart de couleur du sol, photo contre film (plus bas = mieux) : app-001 15,7 → 13,8 ; app-002 15,8 → 15,1 ; app-004 18,5 → 16,9 ;
+  app-005 16,5 → 13,9 ; maison 18,6 → 16,6. Mieux sur les cinq, aucun recul ; murs inchangés. Le réglage reste ; une seconde
+  correction, calculée sur ce film, s'appliquera au prochain.
+- Ce qui est ENCORE FAUX, vu sur les images : sols d'app-004, d'app-005 et de la maison encore trop sombres (la correction bute sur
+  sa limite dans le séjour d'app-004) ; chaises en fil blanc de la maison absentes (blocs blancs) et ses meubles de cuisine non
+  posés depuis cette photo ; chaises et table d'app-004 pas les mêmes ; tomettes de la maison trop pâles.
+- En cours : images Blender « meubles du catalogue | meubles repeints de la couleur de la photo » sur les cinq logements.

@@ -662,6 +662,14 @@ propres ; RISQUE : la couleur « vue sur la photo » n'est pas corrigée par le 
 **Prochaine action** : à la fin de jour9 : planches Blender avec et sans `ATELYA_HABILLER_MEUBLES=1` sur les 5 logements (places
 inchangées : seule la couleur bouge), puis un film (aspect) ; si mieux sans recul → par défaut. Puis couche 2 (matière).
 
+**État à 21 h 15 (2/12)** : `jour9` FINI à 20 h 49 (code 0). Juge (`jour9\juge-lumiere\`) : écart de couleur du sol 16,8 → 15,1
+(par logement 13,8 / 15,1 / 16,9 / 13,9 / 16,6 ; mieux partout), murs 79,3. Calibrage CUMULÉ écrit (plusieurs pièces à la borne
+×1,8 : séjour d'app-004, salle d'eau). Planches `jour9\planches\` (contre jour8). EN COURS : `pc/semaine/planches_habiller.sh jour9
+..\atelya\b2\semaine\habiller-planches` (journal `..\atelya\b2\semaine\habiller-planches.log`) ; `planches_avant_apres.py` sait
+maintenant `--env-apres CLE=VALEUR` et lit `<essai>\<logement>\logement-meuble.json`.
+**Prochaine action** : regarder les planches repeintes (5 logements) ; si mieux → tournage `jour10` avec ATELYA_HABILLER_MEUBLES=1
+(+ têtes de lit, calibrage cumulé) et juger dans le film.
+
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
 `outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..\atelya\b2\semaine\`.

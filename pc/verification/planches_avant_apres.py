@@ -30,8 +30,11 @@ if hasattr(sys.stdout, "reconfigure"):
 from banc_ressemblance import CAS  # noqa: E402
 
 
-def lancer(commande: list, journal: Path) -> None:
-    r = subprocess.run([str(c) for c in commande], cwd=RACINE, capture_output=True, text=True, encoding="utf-8", errors="replace")
+def lancer(commande: list, journal: Path, env: dict | None = None) -> None:
+    import os
+
+    r = subprocess.run([str(c) for c in commande], cwd=RACINE, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                       env={**os.environ, **(env or {})})
     with journal.open("a", encoding="utf-8") as f:
         f.write(r.stdout + r.stderr)
     if r.returncode != 0:
@@ -50,6 +53,8 @@ def main() -> int:
     ap.add_argument("--fiche", type=Path, help="la fiche des appareils des photos (défaut : celle du banc pour ce logement)")
     ap.add_argument("--garder-les-maquettes", action="store_true", help="ne pas effacer les maquettes Blender une fois les images faites")
     ap.add_argument("--fiche-avant", type=Path, help="une autre fiche pour la maquette d'avant (quand les appareils ont changé)")
+    ap.add_argument("--env-apres", nargs="*", default=[], metavar="CLE=VALEUR",
+                    help="variables données à la seule construction d'APRÈS (un essai éteint par défaut : ATELYA_HABILLER_MEUBLES=1)")
     a = ap.parse_args()
     a.sortie.mkdir(parents=True, exist_ok=True)
     journal = a.sortie / "journal.txt"
@@ -67,6 +72,8 @@ def main() -> int:
             debut = time.time()
             d3 = a.sortie / f"{cas}-{nom}-3d"
             logement = dossier / cas / a.version / "logement-meuble.json"
+            if not logement.is_file():  # une sortie de la chaîne (…\b2\semaine\<essai>\<logement>\logement-meuble.json)
+                logement = dossier / cas / "logement-meuble.json"
             if not logement.is_file():  # un dossier rangé à plat (..telya\lectures-photos\<étape>\<logement>\)
                 logement = dossier / "logement-meuble.json"
             # une caméra n'est jamais dans un meuble ni dans un mur (moteur/appareil_libre.py) : comme dans le film
@@ -77,7 +84,8 @@ def main() -> int:
             fiches[nom].write_text(json.dumps(libre, ensure_ascii=False, indent=1), encoding="utf-8")
             for photo, raison in raisons.items():
                 print(f"{cas} {nom} {photo} : la caméra n'est pas à la place de l'appareil : {raison}", flush=True)
-            lancer([py, "-m", "moteur.construire", logement, d3, "--sans-images"], journal)
+            env = dict(e.split("=", 1) for e in a.env_apres) if nom == "apres" else None
+            lancer([py, "-m", "moteur.construire", logement, d3, "--sans-images"], journal, env)
             maquettes += ["--maquette", f"{cas}-{nom}", d3 / "maquette.blend", fiches[nom]]
             print(f"{cas} {nom} : maquette construite en {time.time() - debut:.0f} s", flush=True)
         debut = time.time()
