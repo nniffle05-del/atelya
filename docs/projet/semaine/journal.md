@@ -574,3 +574,12 @@ peu plus olive et plus sombre que sur la photo. Le reste du tournage (app-002, a
 lieu de 1 à 3. Unreal occupe 14 à 15 Go à lui seul ; Firefox 1,2 Go. Si tu n'en as pas besoin pendant les tournages, le fermer
 donnerait un peu de marge (je ne touche pas à tes programmes).
 
+**Mercredi 2/12, 17 h 05. Le film de midi.**
+- Juste maintenant dans le film : le lit double de la chambre 1 d'app-002, le lavabo à vasque creusée de sa salle d'eau, le
+  fauteuil jaune d'app-001. La lumière n'a pas bougé (mesuré).
+- Encore faux : la commode de la maison reste corail. Ce n'était PAS son vernis (le passer en satiné n'a rien changé, au point
+  près) : toute la salle à manger est trop chaude, parce que le parquet y sort jaune-orangé et clair, et sa lumière renvoyée
+  colore ce qui l'entoure ; la couleur des sols reste l'écart le plus grand avec les photos. Aussi : tête de lit capitonnée au
+  lieu d'un panneau lisse (app-002), banc bleu au lieu de bois, vaisselier et chaises médaillon de la maison, cloison bleue
+  d'app-001 vue de trop près.
+

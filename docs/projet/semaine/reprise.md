@@ -628,6 +628,14 @@ d'app-006, photo 08 d'app-002) : LIMITE CONNUE du calage (« sûr » à tort), n
 de vérification pose la question « d'où est prise cette photo ? » (désactivé cette semaine : `--sans-verification`).
 **Prochaine action** : planches jour8 contre jour7 ; puis fabrication (carte libre) d'autres meubles bien vus ; faïence à motif.
 
+**État à 17 h 05 (2/12)** : tournage `jour8` FINI à 16 h 56 (5 h, code 0 ; creux de mémoire jusqu'à 0,46 Go, sans plantage) ;
+planches `jour8\planches\` ; juge de la lumière stable (murs 79,4, sol 58,7, écart de couleur du sol 16,8) ; planche envoyée
+`jour8\jour8-pour-nt.jpg`. Vu : lit double, lavabo plan vasque, fauteuil jaune = JUSTES. Commode de la maison toujours corail
+([225, 95, 68], identique au point près malgré la laque satinée) : la cause n'est pas le vernis ; probablement la pièce trop chaude
+(parquet jaune-orangé clair, lumière renvoyée) → chantier « couleur des sols » (l'étape 4 de la lumière, jamais faite).
+**Prochaine action** : couleur des sols, mesurée photo contre film sur TOUS les logements (le parquet de la maison et d'app-001
+trop jaunes et clairs) ; puis tête de lit (panneau lisse), banc en bois ; fabrication (carte libre) ; tournage du soir `jour9`.
+
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
 `outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..\atelya\b2\semaine\`.
