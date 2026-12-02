@@ -670,6 +670,14 @@ maintenant `--env-apres CLE=VALEUR` et lit `<essai>\<logement>\logement-meuble.j
 **Prochaine action** : regarder les planches repeintes (5 logements) ; si mieux → tournage `jour10` avec ATELYA_HABILLER_MEUBLES=1
 (+ têtes de lit, calibrage cumulé) et juger dans le film.
 
+**État à 22 h 30 (2/12)** : planches repeintes faites (`..\atelya\b2\semaine\habiller-planches\`) ; règle « couleur sûre »
+(dite ou chroma ≥ 35) ajoutée après un bureau grisâtre ; 8 / 2 / 1 / 0 / 11 meubles repeints, aucun recul vu, gain modeste.
+Tournage `jour10` LANCÉ à 22 h 25 (copie 1bda8f3, ATELYA_HABILLER_MEUBLES=1 + ATELYA_MEUBLES_FABRIQUES).
+**Prochaine action** : à la fin de jour10 : juge de la lumière (aucun recul attendu ; écart du sol après calibrage cumulé),
+planches jour10 contre jour9 (têtes de lit d'app-002 et d'app-001, banc d'app-002, fauteuil de la maison, meubles repeints) ;
+si le repeint tient dans le film → ATELYA_HABILLER_MEUBLES par défaut (code). Puis : FORME / STYLE des meubles (le vrai écart),
+voir la discussion avec NT (CGTrader en achat ciblé, fabrication d'après la photo).
+
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
 `outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..\atelya\b2\semaine\`.

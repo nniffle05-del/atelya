@@ -613,3 +613,14 @@ donnerait un peu de marge (je ne touche pas à tes programmes).
   sa limite dans le séjour d'app-004) ; chaises en fil blanc de la maison absentes (blocs blancs) et ses meubles de cuisine non
   posés depuis cette photo ; chaises et table d'app-004 pas les mêmes ; tomettes de la maison trop pâles.
 - En cours : images Blender « meubles du catalogue | meubles repeints de la couleur de la photo » sur les cinq logements.
+**Mercredi 2/12, 22 h 30. Essai « la forme du catalogue, la couleur de la photo » (ton idée validée ce soir) : premier jugement.**
+- Images Blender depuis la place des photos, cinq logements, « couleurs du catalogue | repeints comme la photo » :
+  `..\atelya\b2\semaine\habiller-planches\<logement>\comparaison-<logement>.jpg`.
+- Premier essai : l'étagère à cases d'app-001 devient blanche comme sur la photo (elle était brun foncé), les fauteuils jaunes
+  plus moutarde ; MAIS les bureaux en bois clair et blanc sortaient grisâtres (la couleur « vue » d'un meuble de deux matières
+  est leur moyenne). Règle ajoutée : ne repeindre que d'une couleur SÛRE (nommée par la lecture, ou nettement colorée).
+- Avec cette règle : 8 meubles repeints à app-001, 2 à app-002, 1 à app-004, 0 à app-005, 11 dans la maison (chaises rouges
+  au rouge de la photo). Aucun recul vu ; le gain est réel mais modeste.
+- Constat honnête : ce qui sépare le plus nos meubles des photos est la FORME et le STYLE (chaises médaillon en bois contre
+  chaises modernes à pieds de métal, chaises en fil), pas la couleur. La couleur seule ne le corrige pas.
+- Film « jour10 » lancé à 22 h 25 avec la repeinture, les têtes de lit non capitonnées et la seconde correction des sols.
