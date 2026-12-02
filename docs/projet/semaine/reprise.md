@@ -619,6 +619,9 @@ d'app-001 enfin jaune ; meuble télé blanc de la chambre d'app-002) ; le journa
 contre le réfrigérateur) ; vasque intégrée au meuble (lavabo « plan vasque », « meuble vasque » : la vasque en bol ne convient
 pas) ; miroir vu de biais (taille) ; chaises médaillon et en fil blanc ; faïence à motif d'app-001 ; puis tournage `jour8`.
 
+**PAUSE (10 h 50 → 11 h 50, 2/12, demande de NT : « une pause d'une heure pour laisser au PC le temps de refroidir »)** : rien de
+lourd. Fait juste avant : lavabos « plan vasque » (2d218e4). Au réveil : vues prises du mauvais endroit, puis tournage `jour8`.
+
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
 `outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..\atelya\b2\semaine\`.

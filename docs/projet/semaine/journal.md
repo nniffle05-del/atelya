@@ -547,3 +547,9 @@ peu plus olive et plus sombre que sur la photo. Le reste du tournage (app-002, a
   basse noire dans app-005, la table de verre et le comptoir de la cuisine de la maison.
 - Le film a tourné plus lentement (5 h) : la mémoire du PC était presque pleine par moments ; aucun plantage.
 
+**Mercredi 2/12, 10 h 50. Les lavabos, puis une heure de pause (ta demande).**
+- Les lavabos dits « plan vasque » ou « meuble vasque » ont maintenant leur vasque creusée dans un plan épais, sur un meuble
+  suspendu à tiroirs (salle d'eau d'app-002) ou sur un piètement chromé (app-005), au lieu d'un bol posé sur un meuble.
+- Pause d'une heure pour laisser refroidir le PC : rien de lourd ne tourne (carte graphique à 57 °C, au repos). Reprise vers
+  11 h 50 : les vues prises du mauvais endroit, puis un nouveau film.
+
