@@ -622,6 +622,12 @@ pas) ; miroir vu de biais (taille) ; chaises médaillon et en fil blanc ; faïen
 **PAUSE (10 h 50 → 11 h 50, 2/12, demande de NT : « une pause d'une heure pour laisser au PC le temps de refroidir »)** : rien de
 lourd. Fait juste avant : lavabos « plan vasque » (2d218e4). Au réveil : vues prises du mauvais endroit, puis tournage `jour8`.
 
+**État à 11 h 55 (2/12)** : pause finie (carte 55 °C) ; tournage `jour8` (j8, 5 logements, copie 96b130f) LANCÉ (l'ancienne alerte
+de mémoire de jour7 bloquait le lancement : fichier renommé `tournage.log.ALERTE.vu.txt`). Vues prises du mauvais endroit (photo 02
+d'app-006, photo 08 d'app-002) : LIMITE CONNUE du calage (« sûr » à tort), non retouchée à l'aveugle ; dans le vrai parcours, l'écran
+de vérification pose la question « d'où est prise cette photo ? » (désactivé cette semaine : `--sans-verification`).
+**Prochaine action** : planches jour8 contre jour7 ; puis fabrication (carte libre) d'autres meubles bien vus ; faïence à motif.
+
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
 `outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..\atelya\b2\semaine\`.

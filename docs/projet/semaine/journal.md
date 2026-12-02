@@ -553,3 +553,10 @@ peu plus olive et plus sombre que sur la photo. Le reste du tournage (app-002, a
 - Pause d'une heure pour laisser refroidir le PC : rien de lourd ne tourne (carte graphique à 57 °C, au repos). Reprise vers
   11 h 50 : les vues prises du mauvais endroit, puis un nouveau film.
 
+**Mercredi 2/12, 11 h 55. Fin de la pause ; un nouveau film tourne.**
+- Après une heure de repos (carte graphique à 55 °C), le film des cinq logements avec les corrections du matin (lit double,
+  laque satinée, fauteuil jaune, lavabos, miroirs) tourne depuis 11 h 55.
+- Les deux vues prises du mauvais endroit (séjour de la maison, cuisine d'app-002) viennent de la place des appareils, que je
+  ne retouche pas à l'aveugle : dans le vrai parcours, l'écran de vérification te demande d'où la photo est prise ; cette
+  semaine la chaîne tourne sans écran. Je le note comme limite connue, pas comme un cas à rafistoler.
+
