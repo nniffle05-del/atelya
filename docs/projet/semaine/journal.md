@@ -624,3 +624,13 @@ donnerait un peu de marge (je ne touche pas à tes programmes).
 - Constat honnête : ce qui sépare le plus nos meubles des photos est la FORME et le STYLE (chaises médaillon en bois contre
   chaises modernes à pieds de métal, chaises en fil), pas la couleur. La couleur seule ne le corrige pas.
 - Film « jour10 » lancé à 22 h 25 avec la repeinture, les têtes de lit non capitonnées et la seconde correction des sols.
+**Mercredi 2/12, 23 h 35. Ce qui manque en FORME (pas en couleur), d'après ce que la lecture des photos dit des gros meubles.**
+- Formes de style absentes ou mal rendues par le catalogue : chaises et fauteuils MÉDAILLON (16, maison), chaises en FIL (4,
+  maison), VAISSELIER sculpté vitré (maison), commode ANCIENNE en marqueterie (app-002), fauteuil club en cuir (maison), table
+  basse dorée à plateau de verre (maison), fauteuils à coque pivotante (app-005), lit superposé en bois avec escalier (app-001).
+  C'est la liste de départ d'un achat ciblé (CGTrader ou autre) ou d'une fabrication d'après la photo.
+- Trouvaille : la lecture décrit trop peu la FORME. « chaise grise » (app-001) pour des chaises en tissu à pieds de bois,
+  « chaise brun » (app-002, 24 vues) sans un mot de leur dossier ni de leurs pieds. Or les mots de la lecture choisissent déjà
+  parmi les modèles (cuir, verre, rotin, capitonné…). Piste générale et sans achat : que chaque lecture dise toujours, pour un
+  meuble, ses PIEDS (bois, métal, fil…), son DOSSIER / ses ACCOUDOIRS, sa MATIÈRE et son STYLE (scandinave, ancien, industriel…),
+  et qu'Atelya s'en serve pour choisir la forme. À essayer après le film de cette nuit.
