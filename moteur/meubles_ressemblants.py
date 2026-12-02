@@ -195,6 +195,13 @@ MOTS_DITS = {
     r"lin\b": ("linen",),  # le mot exact : pas « linge »
     "bouclette": ("boucle", "sherpa", "teddy"),
     "fer forgé": ("wrought iron",),
+    # (3/12/2026) des mots de FORME que les titres du catalogue portent (compté : fauteuils « wingback » 30, « swivel » 3 chaises…)
+    "pivotant": ("swivel",),
+    r"oreilles|bergère": ("wingback",),
+    r"rustique|campagne": ("rustic", "farmhouse"),
+    r"ancien|ancienne|louis": ("antique", "traditional", "vintage", "french"),
+    "coque": ("shell", "molded", "plastic"),
+    r"tissu|tapissé": ("upholstered", "fabric"),
 }
 MOTS_MIN = 1  # il suffit d'un modèle de la sorte qui porte le mot pour que le mot décide
 
