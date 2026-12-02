@@ -653,6 +653,15 @@ calibrage des sols bien appliqué (6 sols), import fini, vues en cours. Veille :
 **Prochaine action** : pendant le tournage (rien de lourd, rien dans Blender) : tête de lit en panneau lisse (app-002), banc en
 bois ; à la fin : juge de la lumière, planches jour9 contre jour8, calibrage cumulé (`calibrer_sols.py … --cumuler`).
 
+**19 h 30 (2/12)** : FAIT pendant le tournage : têtes de lit capitonnées écartées quand la lecture ne le dit pas (3ff8cc9) ;
+ESSAI demandé par NT « la forme du catalogue, la couleur de la photo » : `moteur/habiller_meubles.py` (f209842), ÉTEINT par défaut,
+`ATELYA_HABILLER_MEUBLES=1` dans `moteur.construire` ; contrôle sans Blender `pc/semaine/essai_habiller.py` (images des modèles
+avant | après | couleur visée, `..\atelya\b2\semaine\habiller-essai1\`) : 49 meubles repeints sur 5 logements, bois et tissus
+propres ; RISQUE : la couleur « vue sur la photo » n'est pas corrigée par le blanc des murs (bois vu gris-rose). CGTrader étudié
+(rapport rendu à NT : licence « incorporé » OK pour film et visite chiffrée, abonnement inutilisable, pas de robot, achat à l'unité).
+**Prochaine action** : à la fin de jour9 : planches Blender avec et sans `ATELYA_HABILLER_MEUBLES=1` sur les 5 logements (places
+inchangées : seule la couleur bouge), puis un film (aspect) ; si mieux sans recul → par défaut. Puis couche 2 (matière).
+
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
 `outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..\atelya\b2\semaine\`.
