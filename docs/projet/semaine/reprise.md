@@ -564,6 +564,24 @@ message du jour à NT (ce qui est faux d'abord). Ensuite : salles d'eau (faïenc
 cuisines (linéaire du fond d'app-006, façades bois d'app-002), lits (lit double lu à une place, têtes de lit), appareils mal
 placés (app-002 photo 08, app-006 photo 02), puis app-006 : marche du séjour, papier peint.
 
+**État à 4 h 15 (2/12)** : tournage `jour6` (5 logements, app-006 compris) FINI à 3 h 57 (3 h, code 0) ; planches
+`..\atelya\b2\semaine\jour6\planches\` (contre jour5) ; juge de la lumière `jour6\juge-lumiere.log` (52 vues : murs 79,2, sol
+58,2, écart de couleur du sol 17,2 : rien n'a bougé) ; collisions 0 sauf la rangée connue d'app-002. Planche envoyée à NT :
+`jour6\jour6-pour-nt.jpg`.
+VU DANS LE FILM : comptoir d'app-006 = muret fin à tablette bois (juste) ; paroi de douche d'app-002 enfin visible MAIS douche
+adossée au mauvais mur (le point mesuré tombe près d'un angle : la vraie est contre le mur du fond, banc dedans) ; pare-baignoire
+d'app-001 visible ; tables basses noires d'app-005 mais EN DOUBLE et rectangulaires ; commode rouge d'app-006 sortie en bois jaune.
+CORRIGÉ APRÈS LE TOURNAGE (vus dans Blender, pas encore dans le film) : couleur vive = tolérance étroite avant de dessiner
+(commode rouge laquée dessinée rouge, 3daf6fd) ; matière dite pour un meuble vu coupé, table dessinée à plateau de verre quand le
+catalogue n'en a pas (table de la cuisine d'app-006) ; « ovale » dessiné ovale (b247db2) ; meubles UNIQUES vus en double réunis
+(table basse d'app-005 2 → 1, rien d'autre sur 5 logements, bd2d54b + c5d5c07) ; lecture d'app-002 : lit double (1c8b00d).
+PIÈGE : « pytest | tail » ne s'arrête pas sur un échec (un test faux est parti dans bd2d54b, corrigé aussitôt) : tester AVANT et
+lire la ligne de bilan.
+**Prochaine action** : (1) la douche adossée au bon mur (règle générale : le mur que la photo montre derrière la colonne, ou le
+plus long côté libre de l'angle) ; (2) cuisines : linéaire du fond d'app-006 (meuble « 6 » perdu à la pose), façades bois
+d'app-002 ; (3) appareils mal placés (app-002 photo 08, app-006 photo 02) ; (4) chaises en fil blanc et chaises médaillon :
+fabrication TRELLIS (essai) ; (5) faïence à motif et petits carreaux d'app-001 ; puis tournage `jour7` à midi.
+
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
 `outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..\atelya\b2\semaine\`.

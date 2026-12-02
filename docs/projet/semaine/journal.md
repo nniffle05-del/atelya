@@ -513,3 +513,14 @@ peu plus olive et plus sombre que sur la photo. Le reste du tournage (app-002, a
   leur poignée ; les baignoires avec pare-baignoire l'ont aussi.
 - Le film de cette nuit (les cinq logements, maison comprise) tourne ; je te montre ce matin ce qui est encore faux.
 
+**Mercredi 2/12, 4 h 15. Le film de cette nuit : ce qui est encore faux d'abord.**
+- Encore faux : la douche d'app-002 est contre le mauvais mur (sur la photo elle est au fond, avec le banc dedans) ; les tables
+  basses d'app-005 étaient en double ; la commode rouge de la maison sortait en bois clair ; la table de verre de la cuisine de la
+  maison sortait en bois blanc ; les chaises en fil blanc de cette cuisine et les chaises médaillon de la salle à manger
+  n'existent pas dans le catalogue ; le fond de la cuisine de la maison n'est pas posé.
+- Juste maintenant dans le film : le comptoir de la maison (muret fin à tablette bois), la paroi de douche visible, le
+  pare-baignoire d'app-001, les tables basses noires d'app-005.
+- Corrigé ensuite (vu dans Blender, il entrera dans le prochain film) : la commode rouge laquée dessinée rouge, la table de la
+  cuisine avec un plateau de verre, la table basse d'app-005 une seule fois et ovale, le lit de la chambre 1 d'app-002 double.
+- J'avais mal lu ce lit (« une place ») : ma lecture était fausse, je l'ai corrigée.
+
