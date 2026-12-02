@@ -62,6 +62,7 @@ BATI = ("cheminee", "baignoire", "douche", "wc", "lavabo", "refrigerateur", "ele
 ENCASTRES = ("evier", "plaque", "four")
 PORTEURS = ("meuble_cuisine_bas", "ilot", "colonne_cuisine", "rangement", "commode", "table_de_chevet", "meuble_tv", "bureau", "table")
 CHAISES, TABLES = ("chaise", "chaise_de_bureau", "tabouret_haut"), ("table", "bureau")
+SIEGES_DE_DOUCHE = ("banc", "tabouret_haut", "chaise")  # ce qui peut se tenir dans une douche à l'italienne
 # objets accrochés qu'on peut REMONTER au-dessus d'un meuble : le bas le plus haut permis (m)
 REMONTE_MAX = {"television": 1.5, "tableau": 1.9, "miroir": 1.8, "horloge": 2.0, "etagere_murale": 1.6}
 SUPPORTS_TV = ("meuble_tv", "commode", "rangement", "table", "bureau", "table_basse", "etagere_cubes", "banc")  # ce qui peut porter une télévision
@@ -195,6 +196,11 @@ def permis(a: dict, b: dict, liens: dict[int, dict]) -> bool:
         return True
     for chaise, table in ((a, b), (b, a)):
         if chaise["categorie"] in CHAISES and table["categorie"] in TABLES and _part_dessous(chaise, table) <= SOUS_LA_TABLE:
+            return True
+    for siege, douche in ((a, b), (b, a)):
+        # (2/12/2026) un banc ou un tabouret DANS une douche à l'italienne (salle d'eau d'app-002 : la douche était poussée hors de
+        # son coin par le banc qu'elle contient sur la photo) : la douche n'est qu'un sol et une paroi
+        if siege["categorie"] in SIEGES_DE_DOUCHE and douche["categorie"] == "douche" and _part_dessous(siege, douche) >= 0.6:
             return True
     return False
 

@@ -920,6 +920,9 @@ def poser(vues: list[dict], logement: dict, meubles: list[dict], journal=lambda 
 
     def adosse(e: dict, obstacles: list[dict], accroches: list[dict]) -> dict | None:
         dims, altitude, largeur_min = taille(e)
+        if e["sorte"] == "douche":  # (2/12/2026) un banc, un tabouret peuvent être DANS la douche : ils ne la repoussent pas
+            from moteur.collisions import SIEGES_DE_DOUCHE
+            obstacles = [o for o in obstacles if o.get("categorie") not in SIEGES_DE_DOUCHE]
         pose = _adosser(e, dims, altitude, largeur_min, avec_trous, pieces, obstacles, accroches, au_dessus=e["sorte"] in ("etagere_murale", "niche"))
         if pose is None:
             refuse(e, "pas de place contre un mur de sa pièce à moins d'un mètre de l'endroit mesuré")
