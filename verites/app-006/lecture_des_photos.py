@@ -40,7 +40,7 @@ NOTES = {
     # photo-03 : prise depuis le haut de la salle à manger (près du placard), vers le sud : la terrasse à gauche, la bibliothèque
     # blanche et le vaisselier au fond
     "photo-03": {"objets": "1 bibliotheque blanche, étagères ouvertes, murale ; 2 table bois foncé, rectangulaire ; 3 suspension chromée, pampilles de verre ; "
-                           "4 commode rouge, laquée ; 5 rangement bois foncé, vaisselier sculpté, vitré ; 6 lampe orange, globe ; "
+                           "4 commode rouge, laquée ; 5 bibliotheque bois foncé, vaisselier sculpté, vitré, haut ; 6 lampe orange, globe ; "
                            "7 fauteuil marron, cuir, club ; 8 porte_fenetre ; 9 chaise rouge, médaillon, assise rayée ; 10 chaise rouge, médaillon, assise rayée ; "
                            "11 bibliotheque blanche, étagères ouvertes, murale ; 12 cheminee électrique murale, vitre noire ; 13 lampadaire chromé ; "
                            "14 chaise rouge, médaillon, assise rayée ; 15 chaise rouge, médaillon, assise rayée ; 16 chaise rouge, médaillon, assise rayée ; "
