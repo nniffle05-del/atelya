@@ -492,7 +492,8 @@ def meuble_bas(m, racine, collection):
     L, P, H = m["dimensions"]
     rgb = _teinte(m, (226, 220, 208))
     dit = str(m.get("description") or "").lower()
-    brillant = 0.12 if "laqu" in dit else 0.45
+    # (2/12) laqué = satiné 0,3 : à 0,12 la façade renvoyait le ciel des baies et la commode rouge d'app-006 sortait rose orangé
+    brillant = 0.3 if "laqu" in dit else 0.45
     corps_ = materiau("Corps_" + m["id"], tuple(int(v * 0.92) for v in rgb), 0.5)
     facade = materiau("Facade_" + m["id"], rgb, brillant)
     socle = min(0.08, H * 0.12)
