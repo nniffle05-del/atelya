@@ -289,12 +289,59 @@ def electromenager(m, racine, collection):
 
 
 # ------------------------------------------------------------------ salle de bains
+def _plan_vasque(m, dit, racine, collection):
+    """UN PLAN VASQUE dit par la lecture (2/12/2026) : la vasque est CREUSÉE dans un plan de céramique épais, pas un bol posé
+    dessus (salle d'eau d'app-002 : « meuble vasque suspendu, deux tiroirs », rendu en bol sur un meuble à portes). Sous le plan :
+    un meuble SUSPENDU (à 30 cm du sol) à tiroirs ou à portes, ou un PIÈTEMENT chromé (quatre pieds fins, app-005)."""
+    L, P, H = m["dimensions"]
+    blanc = _ceramique()
+    ep = 0.12  # épaisseur du plan vasque
+    haut = H
+    if any(w in dit for w in ("piètement", "pietement")):
+        chrome = _chrome()
+        for k, (sx, sy) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1)), start=1):
+            prisme(f"Pied_{m['id']}_{k}", (sx * (L / 2 - 0.05), sy * (P / 2 - 0.05)), (0.012, 0.012), (0.0, haut - ep), chrome, racine,
+                   collection, cotes=12)
+        boite(f"Barre_{m['id']}", (0, P / 2 - 0.05, 0.25), (L - 0.1, 0.02, 0.02), chrome, racine, collection, biseau=0.0)
+    else:
+        rgb = _teinte(m, (236, 235, 231))
+        mat = materiau(f"Meuble_vasque_{m['id']}", rgb, 0.4)
+        bas = 0.3 if "suspendu" in dit else 0.1
+        corps = haut - ep - bas
+        boite(f"Meuble_{m['id']}", (0, 0.01, bas), (L, P - 0.02, corps), mat, racine, collection, biseau=0.003)
+        if bas < 0.2:
+            boite(f"Socle_{m['id']}", (0, 0.03, 0), (L - 0.04, P - 0.08, bas), materiau("Socle_meuble", (50, 48, 46), 0.6), racine, collection,
+                  biseau=0.0)
+        if "tiroir" in dit:
+            n = 3 if "trois" in dit else 2
+            for k in range(n):
+                z0 = bas + k * corps / n
+                boite(f"Tiroir_{m['id']}_{k + 1}", (0, -P / 2 + 0.008, z0 + JOINT / 2), (L - 0.008, 0.018, corps / n - JOINT), mat, racine,
+                      collection, biseau=0.003)
+        else:
+            n = 1 if L < 0.55 else 2
+            for k in range(n):
+                boite(f"Porte_{m['id']}_{k + 1}", (-L / 2 + (k + 0.5) * L / n, -P / 2 + 0.008, bas + 0.005), (L / n - JOINT, 0.018, corps - 0.01),
+                      mat, racine, collection, biseau=0.003)
+    # le plan, épais, et la vasque creusée dedans (un creux gris clair, ovale, et sa bonde)
+    boite("Bloc_" + m["id"], (0, -0.005, haut - ep), (L + 0.01, P + 0.01, ep), blanc, racine, collection, biseau=0.01)
+    rx, ry = min(L * 0.34, 0.26), min(P * 0.3, 0.16)
+    prisme(f"Creux_{m['id']}", (0, -0.03), (rx, ry), (haut - 0.002, haut + 0.0005), materiau("Creux_vasque", (205, 207, 209), 0.12), racine,
+           collection, cotes=36)
+    prisme(f"Bonde_{m['id']}", (0, -0.03), (0.02, 0.02), (haut + 0.0005, haut + 0.0015), _chrome(), racine, collection, cotes=14)
+    _robinet(m["id"], 0, min(P / 2 - 0.05, ry + 0.06), haut, racine, collection, hauteur=0.18, portee=0.14)
+
+
 def lavabo(m, racine, collection):
     """Un lavabo. Haut (plus de 50 cm) : un meuble vasque à deux portes, son plan et sa vasque ; bas : la vasque seule, posée
     sur le meuble qui la porte. Dans les deux cas un mitigeur derrière la vasque."""
     L, P, H = m["dimensions"]
     blanc = _ceramique()
     z = 0.0
+    dit = str(m.get("description") or "").lower()
+    if H > 0.5 and any(w in dit for w in ("meuble vasque", "plan vasque", "intégr", "integr", "suspendu", "piètement", "pietement")):
+        _plan_vasque(m, dit, racine, collection)
+        return
     if H > 0.5:
         rgb = _teinte(m, (236, 235, 231))
         corps_h = H - 0.14
