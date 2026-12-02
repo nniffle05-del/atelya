@@ -592,3 +592,10 @@ donnerait un peu de marge (je ne touche pas à tes programmes).
   7,5 Go pour 11 nécessaires. C'est aussi pourquoi les deux derniers films ont mis 5 h au lieu de 3. Je ne ferme pas tes
   programmes ; dès que Firefox est fermé (ou l'onglet qui pèse), je lance le film.
 
+
+**Mercredi 2/12, 17 h 40. Correction : ce Firefox, c'est moi qui l'avais ouvert ; le film du soir est lancé.**
+- Je m'étais trompé. Ce Firefox n'était pas le tien. Il a été ouvert à 4 h 40 par l'outil qui fabrique les meubles d'après les
+  photos (ComfyUI ouvre de lui-même sa page, 127.0.0.1:8188, une page locale). J'ai arrêté l'outil, pas la page : elle est restée
+  cachée et a grossi jusqu'à 8 Go. Je l'ai fermée ; la mémoire libre est remontée à 21 Go.
+- Film « jour9 » lancé à 17 h 35 sur les cinq logements, avec la couleur des sols réglée et les meubles fabriqués.
+- Pour que cela ne revienne pas : l'outil se lance désormais sans navigateur (option écrite dans son mode d'emploi).

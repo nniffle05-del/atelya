@@ -5,6 +5,11 @@ r"""ESSAI (accord 3 de la semaine en autonomie, NT 30/11/2026) : FABRIQUER D'APR
     ..\atelya\.venv\Scripts\python.exe outils\habillage\fabriquer_meubles.py fabriquer <essai>       (ComfyUI doit tourner : 127.0.0.1:8188)
     ..\atelya\.venv\Scripts\python.exe outils\habillage\fabriquer_meubles.py poser <logement-meuble.json> <essai> <sortie .json>
 
+Lancer ComfyUI TOUJOURS avec `--disable-auto-launch` (dans D:\Atelya-Essais\comfyui :
+    python_embeded\python.exe -s ComfyUI\main.py --windows-standalone-build --listen 127.0.0.1 --port 8188 --disable-auto-launch).
+Sans cette option il ouvre de lui-même sa page dans le navigateur ; le 2/12/2026 cette page, restée ouverte et invisible après
+l'arrêt de ComfyUI, a pris 8 Go de mémoire et bloqué le film du soir pendant des heures.
+
 Pourquoi : le meuble « qui ressemble » est pris dans un catalogue (ABO, ~6 400 modèles) ; quand aucun ne ressemble (cinq
 tabourets jaunes d'app-001 : le plus proche est à 33 d'écart de couleur ; une commode ornée d'app-002 ; un lit…), le film
 montre un autre meuble. TRELLIS.2 (Microsoft, MIT, outil d'essai installé sur le PC le 16/11/2026, rien ne sort du PC)

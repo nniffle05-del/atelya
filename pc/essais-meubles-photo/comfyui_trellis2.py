@@ -3,6 +3,7 @@ d'une image détourée (fond transparent). Rien ne sort du PC.
 
 POURQUOI : voir ce que vaut TRELLIS.2 (Microsoft, MIT) sur un de nos meubles, et savoir s'il tient sur la carte de 8 Go.
 ComfyUI (GPL-3) est un OUTIL À PART, lancé à la main dans D:\\Atelya-Essais\\comfyui ; il doit déjà tourner (127.0.0.1:8188).
+Le lancer avec `--disable-auto-launch` (sinon il ouvre une page de navigateur qui reste en mémoire : 8 Go le 2/12/2026).
 
 L'enchaînement officiel (`3d_pixal3d_trellis2_image_to_model.json`) est traduit ici dans le format que le service de ComfyUI
 attend, avec SEULEMENT la branche TRELLIS.2 : Pixal3D (fermé à l'UE) et MoGe (qui ne sert qu'à lui) sont retirés du graphe.
