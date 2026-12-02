@@ -560,3 +560,12 @@ peu plus olive et plus sombre que sur la photo. Le reste du tournage (app-002, a
   ne retouche pas à l'aveugle : dans le vrai parcours, l'écran de vérification te demande d'où la photo est prise ; cette
   semaine la chaîne tourne sans écran. Je le note comme limite connue, pas comme un cas à rafistoler.
 
+**Mercredi 2/12, 14 h 40. Ta question : InstanceRecon (TU Munich + Huawei, arXiv 2611.37891, 27/11/2026).**
+- Ce que c'est : d'environ 8 photos d'une pièce aux places connues, toute la pièce reconstruite d'un coup, chaque objet complet,
+  séparé, texturé, à sa place ; bâti sur TRELLIS.2 (déjà sur le PC), Depth Anything 3 et SAM 3. Testé sur de vraies photos.
+- Pas utilisable aujourd'hui : dépôt GitHub vide (ni code, ni modèle, ni licence : réutilisation interdite par défaut) ; ils
+  utilisent la version « Nested » de Depth Anything 3, NON COMMERCIALE (interdite pour nous) ; il leur faut ~8 photos par pièce
+  aux places exactes (nos clients : 1 à 3 par pièce, places à 30-50 cm) ; entraîné sur 8 cartes de 80 Go.
+- Avis : la piste la plus prometteuse vue pour « les meubles les mêmes », à SURVEILLER ; quand le code sortira : licences, puis
+  essai sur machine louée avec les photos d'app-001 (accords écrits).
+
