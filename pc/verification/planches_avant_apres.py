@@ -92,7 +92,7 @@ def main() -> int:
         lancer([py, "outils/atelya/banc_ressemblance.py", a.sortie / "planches", *maquettes], journal)
         print(f"{cas} : vues rendues en {time.time() - debut:.0f} s", flush=True)
         lancer([py, "pc/verification/planche_lecture_photos.py", a.sortie / "planches", a.sortie / f"comparaison-{cas}.jpg", demande,
-                "--suffixes", "avant", "apres", "--titres", *a.titres], journal)
+                "--suffixes", "avant", "apres", "--titres", *a.titres, "--fiche", fiches["apres"]], journal)
         print(f"{cas} : {a.sortie / f'comparaison-{cas}.jpg'}", flush=True)
         if not a.garder_les_maquettes:
             # (1/12/2026) chaque maquette Blender pèse 0,5 à 1,5 Go : quatre planches avaient pris 13 Go du disque D en une matinée

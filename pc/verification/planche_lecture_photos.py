@@ -41,13 +41,14 @@ def main() -> int:
     ap.add_argument("--avant", type=Path, help="le dossier des planches de la colonne du milieu, s'il n'est pas le même")
     ap.add_argument("--suffixes", nargs=2, default=("a", "c"), help="les deux versions comparées (dossiers <logement>-<suffixe>)")
     ap.add_argument("--titres", nargs=2, default=TITRES[1:], help="les titres des deux colonnes de droite")
+    ap.add_argument("--fiche", type=Path, help="la fiche des appareils (défaut : celle du banc pour ce logement)")
     a = ap.parse_args()
     planches, sortie = a.planches, a.sortie
     titres = (TITRES[0], *a.titres)
     lignes = []
     for demande in a.demandes:
         cas, photos = demande.split(":")
-        fiche = json.loads(Path(CAS[cas]["fiche"]).read_text(encoding="utf-8"))
+        fiche = json.loads(Path(a.fiche or CAS[cas]["fiche"]).read_text(encoding="utf-8"))
         for photo in photos.split(","):
             images = [Image.fromarray(lire_photo(fiche, photo))]
             for dossier, version in ((a.avant or planches, a.suffixes[0]), (planches, a.suffixes[1])):
