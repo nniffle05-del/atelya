@@ -280,8 +280,11 @@ def main() -> int:
         # 30/11/2026 : le second lustre en rotin d'app-004, privé du modèle en rotin déjà pris, recevait un lustre noir)
         if categorie in LUMINAIRES:  # allumé, ou à contre-jour devant le plafond : sa couleur se mesure mal, la forme décide seule
             vue = None
-        mots = mr.mots_anglais(phrases_dites(vues)) if MOTS_DITS else []
-        choix = mr.choisir(categorie, dimensions, np.stack(vecteurs), liste, catalogue, couleur=vue, forme=forme_dite(vues), mots=mots)
+        dites = phrases_dites(vues)
+        mots = mr.mots_anglais(dites) if MOTS_DITS else []
+        absents = mr.mots_absents(dites) if MOTS_DITS else []
+        choix = mr.choisir(categorie, dimensions, np.stack(vecteurs), liste, catalogue, couleur=vue, forme=forme_dite(vues), mots=mots,
+                           absents=absents)
         # AUCUN MODÈLE DE LA BONNE COULEUR (1/12/2026) : pour un meuble SIMPLE (table, bureau, table basse), Atelya le dessine
         # lui-même à la couleur et à la taille vues (moteur/blender/equipements.table) plutôt que de poser un modèle d'une
         # autre couleur (table blanche du logement A sortie en bois brut : le modèle le plus proche était à 45 d'écart).

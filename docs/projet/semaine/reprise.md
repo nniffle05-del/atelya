@@ -645,6 +645,14 @@ conversation Claude du 29/11 18:52, sans suffire). Alertes de mémoire des jours
 ATELYA_MEUBLES_FABRIQUES), puis juge de la lumière (écart de couleur du sol par logement : 15,7 / 15,8 / 18,5 / 16,5 / 18,6 au
 jour8), planches, et calibrage cumulé.
 
+**État à 18 h 25 (2/12)** : le Firefox de 8 Go n'était PAS celui de NT : ouvert à 4 h 40 par MON lancement de ComfyUI (il ouvre
+sa page tout seul ; arrêté sans la page). Fermé ; ComfyUI à lancer avec `--disable-auto-launch` (écrit dans `fabriquer_meubles.py`).
+Tournage `jour9` LANCÉ à 17 h 35 (copie 232548a, 5 logements, ATELYA_MEUBLES_FABRIQUES=..\atelya\b2\semaine\trellis) ; app-001 :
+calibrage des sols bien appliqué (6 sols), import fini, vues en cours. Veille : `veille_tournage.sh <journal> 30 <dossiers>`
+(ARGUMENTS OBLIGATOIRES : minutes et dossiers).
+**Prochaine action** : pendant le tournage (rien de lourd, rien dans Blender) : tête de lit en panneau lisse (app-002), banc en
+bois ; à la fin : juge de la lumière, planches jour9 contre jour8, calibrage cumulé (`calibrer_sols.py … --cumuler`).
+
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
 `outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..\atelya\b2\semaine\`.

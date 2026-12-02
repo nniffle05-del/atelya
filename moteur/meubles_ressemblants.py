@@ -198,6 +198,35 @@ MOTS_DITS = {
 }
 MOTS_MIN = 1  # il suffit d'un modèle de la sorte qui porte le mot pour que le mot décide
 
+# (2/12/2026) CE QUI SAUTE AUX YEUX ET QUE LA LECTURE N'A PAS DIT : un capitonnage, du rotin se voient de loin ; la lecture qui
+# décrit un meuble sans les nommer dit qu'il n'en a pas (lit de la chambre 1 d'app-002 : « tête de lit haute en panneau blanc »,
+# le catalogue posait une tête de lit capitonnée). Les modèles qui portent ces mots sont alors écartés (s'il en reste d'autres).
+MARQUANTS = {
+    r"capitonn|chesterfield": ("tufted", "chesterfield", "button"),
+    r"rotin|osier|cann": ("rattan", "wicker", "cane"),
+}
+
+
+def mots_absents(phrases) -> list[str]:
+    """Les mots anglais des modèles à écarter : ce qui se remarque et que la lecture, qui DÉCRIT le meuble, ne dit pas."""
+    import re
+
+    texte = " ".join(str(p or "").lower() for p in phrases).strip()
+    if not texte:  # aucune description : on ne sait rien
+        return []
+    return [a for fr, anglais in MARQUANTS.items() if not re.search(r"\b(?:" + fr + ")", texte) for a in anglais]
+
+
+def sans_les_mots(modeles: list[dict], absents) -> list[dict]:
+    """Les modèles dont le titre ne porte aucun des mots `absents` (mot entier au début) ; tous s'il n'en resterait aucun."""
+    import re
+
+    if not absents:
+        return modeles
+    motif = re.compile(r"\b(?:" + "|".join(map(re.escape, absents)) + ")")
+    restent = [e for e in modeles if not motif.search((e.get("name") or "").lower())]
+    return restent or modeles
+
 
 def mots_anglais(phrases) -> list[tuple[str, ...]]:
     """Les mots anglais à chercher dans les titres du catalogue, d'après les phrases de la lecture ([] si rien d'utile)."""
@@ -217,7 +246,7 @@ def avec_les_mots(modeles: list[dict], groupes_de_mots: list[tuple[str, ...]]) -
 
 
 def choisir(categorie: str, dimensions, vues: np.ndarray, liste: list[dict], catalogue: dict, exclure=(), couleur=None,
-            forme: str | None = None, mots=()) -> dict | None:
+            forme: str | None = None, mots=(), absents=()) -> dict | None:
     """Le modèle de la sorte `categorie` qui ressemble le plus aux `vues` du meuble (k, D : une empreinte par vue entière),
     parmi ceux dont les proportions vont avec `dimensions` et, si la `couleur` du meuble est donnée ([r, g, b] vue sur la
     photo), dont la couleur en est proche (COULEUR_MAX ; s'il n'y en a aucun, les COULEUR_MIN_CANDIDATS plus proches). Rend {"id", "note"
@@ -232,6 +261,7 @@ def choisir(categorie: str, dimensions, vues: np.ndarray, liste: list[dict], cat
     contraires = NOMS_CONTRAIRES.get(FORMES_DITES.get(forme or "", ""), ())
     if contraires:
         c = [e for e in c if not any(mot in (e.get("name") or "").lower() for mot in contraires)]
+    c = sans_les_mots(c, absents)
     if not c:
         return None
     # la forme vue de dessus d'abord (ABO : size_metres = [largeur, hauteur, profondeur]) ; sans modèle de cette forme : rien

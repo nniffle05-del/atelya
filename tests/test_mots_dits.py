@@ -15,3 +15,15 @@ def test_avec_les_mots():
     assert [m["name"] for m in mr.avec_les_mots(modeles, [("leather",)])] == ["Leather Club Chair"]
     assert mr.avec_les_mots(modeles, [("rattan",)]) is modeles  # aucun modèle ne porte le mot : rien ne change
     assert [m["name"] for m in mr.avec_les_mots(modeles, [("tufted",), ("rattan",)])] == ["Tufted Velvet Sofa"]
+
+
+def test_ce_qui_se_remarque_et_n_est_pas_dit():
+    assert mr.mots_absents([]) == []  # pas de description : on ne sait rien
+    absents = mr.mots_absents(["lit double, blanc, tête de lit haute en panneau blanc"])
+    assert "tufted" in absents and "rattan" in absents
+    assert "tufted" not in mr.mots_absents(["tête de lit capitonnée"])
+    assert "rattan" not in mr.mots_absents(["fauteuil en rotin"])
+    modeles = [{"name": "Tufted Upholstered Bed"}, {"name": "Panel Bed"}, {"name": "Hurricane Lamp"}]
+    assert [m["name"] for m in mr.sans_les_mots(modeles, ["tufted", "cane"])] == ["Panel Bed", "Hurricane Lamp"]
+    seuls = [{"name": "Tufted Bed"}]
+    assert mr.sans_les_mots(seuls, ["tufted"]) is seuls  # rien d'autre : on garde
