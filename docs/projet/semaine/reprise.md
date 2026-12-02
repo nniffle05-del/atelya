@@ -536,6 +536,34 @@ app-001-photo-05.jpg`, `app-002-photo-07.jpg`, `app-006\chaine2\vues\film-contre
 fabriqués (canapé crème sorti gris), cuisines et salles d'eau, petits objets ; tournage de midi `jour6` avec app-006 en plus
 (`lancer_tournage.ps1 jour6 j6 app-001 app-002 app-004 app-005 app-006`).
 
+**État à 1 h (2/12)** — NT a regardé les planches (1/12 au soir) : « il y a encore énormément de choses mal faites » ; épaisseurs
+fausses (le comptoir de la cuisine d'app-006 en bloc de 60 cm au lieu d'un muret fin) ; « comment se fait-il qu'on n'ait jamais
+travaillé ce point » ; puis « fais ce qu'il y a de plus optimal […] c'est toi le pilote ». Réponse franche donnée (aucun juge ne
+mesurait les épaisseurs ; le plan pris pour vrai ; taille réelle mesurée pour 4 sortes seulement ; Claude mettait les progrès en
+avant). Nouvelle règle de travail (mémoire `ce-qui-est-faux-d-abord`) : chercher ce qui est faux avant de parler de progrès.
+Fait cette nuit (sans recul mesuré sur les 5 logements) :
+- `pc/verification/releve_epaisseurs.py` : murs < 6 cm ou > 40 cm (app-002 : 2 cloisons de 4,7 cm, 3 blocs de 62-81 cm = gaines
+  probables ; app-005 façade 62 cm vraisemblable) ; la plupart des objets « à la profondeur par défaut » ne sont pas faux (cuisine
+  60 cm, bibliothèque 30 cm) : la vraie erreur = la SORTE lue.
+- **sorte MURET** (0ff50ed) : demi-cloison ou comptoir, longueur et hauteur mesurées, épaisseur d'un muret (12 cm, jamais mesurée :
+  bruit du relief), jamais jusqu'au plafond, tablette d'après les mots (« tablette bois ») ; app-006 : comptoir 1,69 m × 0,12 ×
+  1,15 m, planche Blender `..\atelya\b2\semaine\app-006\planche-muret\images\`. Reste : le linéaire du fond de la cuisine d'app-006
+  n'est pas posé (déjà le cas avant ; évier et micro-ondes non posés).
+- **MOTS DE LA LECTURE** dans le choix du catalogue (19a7fea) : cuir, capitonné, verre, rotin, laqué, club… (titres anglais d'ABO) ;
+  5 meubles changent, tous vers le dit ; un ou deux modèles suffisent quand les mots ont décidé. Le catalogue n'a PAS de chaise
+  médaillon : seule la fabrication aidera.
+- **meubles bas dessinés** (313c148) : commode, buffet, meuble télé dessinés par Atelya à la couleur vue quand le catalogue n'a pas
+  la couleur ; un meuble vu seulement COUPÉ prend le modèle le plus proche en couleur (avant : modèle par défaut) ; meubles fins
+  exclus. 12 meubles changent sur 5 logements par rapport au matin.
+- **salles d'eau** (988b951) : cadre chromé + poignée des parois de douche (le verre seul invisible dans le film) ; pare-baignoire
+  vitré quand la lecture le dit (lectures d'app-001 et app-004 complétées).
+- Tournage `jour6` (j6) des CINQ logements (app-006 compris) LANCÉ à 1 h 00 (copie 988b951, essai TRELLIS allumé) ; veille.
+**Prochaine action** : à la fin du tournage, planches jour6 contre jour5 (+ app-006 contre `app-006\chaine2\vues`), juge de la
+lumière, regarder SURTOUT : comptoir d'app-006, parois de douche d'app-002 / app-005, pare-baignoire, commode rouge d'app-006 ;
+message du jour à NT (ce qui est faux d'abord). Ensuite : salles d'eau (faïence à motif, petits carreaux, miroirs de forme),
+cuisines (linéaire du fond d'app-006, façades bois d'app-002), lits (lit double lu à une place, têtes de lit), appareils mal
+placés (app-002 photo 08, app-006 photo 02), puis app-006 : marche du séjour, papier peint.
+
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
 `outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..\atelya\b2\semaine\`.

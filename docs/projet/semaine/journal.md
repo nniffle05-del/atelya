@@ -496,3 +496,20 @@ peu plus olive et plus sombre que sur la photo. Le reste du tournage (app-002, a
   maintenant un carrelage clair et chaud ; ce ne sont pas encore les tomettes rouges de la photo (la photo est très claire et
   sa couleur mesurée est pâle).
 
+**Mercredi 2/12, 1 h. Tes remarques sur les épaisseurs, et ce que j'en ai fait cette nuit.**
+- Tu avais raison : aucun contrôle ne regardait les épaisseurs, et je mettais trop en avant ce qui progressait. Je cherche
+  maintenant d'abord ce qui est faux.
+- J'ai fait le relevé des épaisseurs sur les cinq logements. La plupart des meubles ont une profondeur normale (un meuble de
+  cuisine fait vraiment 60 cm). Les vraies erreurs viennent d'objets lus avec la mauvaise sorte, comme le comptoir de la cuisine
+  de la maison, lu « meuble de cuisine ».
+- Nouveau : Atelya sait faire un MURET (une demi-cloison ou un comptoir), fin, avec sa tablette. Le comptoir de la maison est
+  maintenant un muret de 12 cm avec une tablette en bois, comme sur la photo.
+- Les mots de la lecture (« cuir », « capitonné », « verre », « rotin », « laqué ») servent maintenant à choisir le meuble du
+  catalogue : le fauteuil club en cuir de la maison est devenu un fauteuil club en cuir, la table basse dorée à plateau de verre
+  une table en verre et or. Le catalogue n'a pas de chaises médaillon : pour elles, seule la fabrication d'après la photo aidera.
+- Quand le catalogue n'a pas la bonne couleur, Atelya dessine lui-même les commodes, buffets et meubles télé à la couleur de la
+  photo.
+- Les parois de douche vitrées étaient invisibles dans le film (du verre sans cadre) : elles ont maintenant leur cadre chromé et
+  leur poignée ; les baignoires avec pare-baignoire l'ont aussi.
+- Le film de cette nuit (les cinq logements, maison comprise) tourne ; je te montre ce matin ce qui est encore faux.
+
