@@ -181,6 +181,16 @@ def construire(chemin_logement: str | Path, dossier_sortie: str | Path) -> Path:
             if ecrite:
                 contenu["matieres_sur_mesure"][nom_] = ecrite
     ecrire_les_images(contenu, dossier)
+    # ESSAI (2/12/2026, accord de NT « on pourrait essayer cette technique ») : la FORME du modèle du catalogue, la COULEUR de la
+    # photo (moteur/habiller_meubles.py). ÉTEINT par défaut tant qu'il n'est pas jugé dans le film : ATELYA_HABILLER_MEUBLES=1.
+    if os.environ.get("ATELYA_HABILLER_MEUBLES") == "1":
+        from moteur import habiller_meubles
+
+        biblio = trouver_meubles()
+        f_mem = biblio / "couleurs-mesurees.json" if biblio else None
+        memoire = json.loads(f_mem.read_text(encoding="utf-8")) if f_mem and f_mem.is_file() else {}
+        n = habiller_meubles.habiller(contenu, dossier, memoire, journal=lambda t: print("   habillé :", t))
+        print(f"meubles repeints de la couleur des photos : {n}")
     plan.write_text(json.dumps(contenu, indent=2, ensure_ascii=False), encoding="utf-8")
 
     maquette = dossier / "maquette.blend"
