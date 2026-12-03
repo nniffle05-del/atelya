@@ -842,3 +842,16 @@ planches photo | film jour10 | jour13b. Si NT envoie des fichiers CGTrader : dé
   recollée si gardée).
 - Salles de bain, défauts vus (photo | film jour10) : sols de petits carreaux / hexagones en grands carreaux beiges, carrelage
   mural à motif rendu uni, lavabo arrondi rendu carré, tablier de baignoire. Le banc à lattes est déjà corrigé (dessin du 3/12).
+
+## État à 17 h 12 (3/12)
+- Tournage jour14 FINI à 16 h 54 (app-001, 002, 004, 005 ; sans plantage). Juge de la lumière jour10 → jour14, mêmes 4 logements :
+  identique (sol L 58,97 → 58,48, murs inchangés) : la photo recollée n'abîme pas la lumière.
+- Photo recollée tranchée : meubles RIGIDES seulement (`recoller_photo.RIGIDES`) ; filigrane de l'agence effacé avant
+  (`moteur/filigrane.py`). Toujours derrière ATELYA_PHOTO_RECOLLEE=1.
+- Lectures récrites (`ecrire_lecture.py`, 5 logements) : le style des cuisines est dans lecture.json.
+- Essai jour15pre (`pc/semaine/preparer_cuisine_neuve.py jour14 jour15pre`) : logements de jour14 + style de cuisine + images
+  des meubles refaites ; planches Blender des cuisines en cours (`pc/semaine/planches_cuisine_neuve.sh`, journal
+  `..\atelya\b2\semaine\jour15pre-planches.log`, planches `jour15pre\planches-blender\`).
+- **Prochaine action** : regarder ces planches (four encastré, façades, plinthe, poignées) ; corriger ce qui est faux ; puis
+  essai rapide de l'étape « sols » d'app-001 (motif dans la salle d'eau) ; puis tournage jour15 (cuisine neuve + photo
+  recollée) des cinq logements par `lancer_tournage.ps1`.
