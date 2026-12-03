@@ -829,7 +829,7 @@ planches photo | film jour10 | jour13b. Si NT envoie des fichiers CGTrader : dé
   puis salles de bain.
 - Défaut à corriger à part : `couleur_dite` non transmise à Blender (`habillage.meubles_du_plan`).
 
-## État à 13 h 56 (3/12)
+## État à 13 h 55 (3/12)
 - jour14 tourne (app-001 : étape « recollees » passée, paquet fait). Rien dans Blender tant qu'il tourne.
 - Écrit pendant ce temps (rien de testé dans Blender) : CUISINE NEUVE `moteur/blender/cuisine.py` derrière
   `ATELYA_CUISINE_NEUVE=1` + style lu (`moteur/style_cuisine.py`, champ `cuisine` de la lecture, lu sur 8 photos des 5 logements
