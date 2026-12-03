@@ -784,3 +784,18 @@ l'envoi ; cadres photo, écrans, papiers, personnes = rognés ou pas d'envoi.
 - DÉFAUT TROUVÉ en route (pas encore corrigé, à faire à part) : la « couleur confirmée par la lecture » (`couleur_dite`, 3/12)
   n'est PAS transmise à Blender (`habillage.meubles_du_plan`) : le repeint des meubles s'est toujours fait avec la couleur
   mesurée. La photo recollée avait le même défaut (corrigé).
+
+## 13 h 52 — Cuisine neuve écrite (essai, éteinte) ; `couleur_dite` corrigée ; diagnostic des salles de bain
+- Tournage jour14 lancé à 13 h 40 (photo recollée allumée) : étape « recollees » passée sur app-001 (15 meubles, 14 vues).
+- CUISINE NEUVE (`ATELYA_CUISINE_NEUVE=1`, éteinte par défaut ; `moteur/blender/cuisine.py`) : façades lisses, à cadre (panneau
+  en retrait), laquées ou vitrées (meubles hauts) ; poignées barres, boutons, profil ou aucune ; tiroirs quand la lecture le dit ;
+  plan de travail de 38 mm qui déborde de 2 cm, couleur dite par la lecture ; plinthe en VRAI retrait de 6 cm (le caisson ne
+  descend plus jusqu'au sol) ; jours de 3 mm entre les façades ; four encastré avec bandeau inox. STYLE lu sur les photos :
+  champ `cuisine` de la lecture (facade, poignees, plan), `moteur/style_cuisine.py` le donne aux éléments de la pièce et de
+  l'espace ouvert (trait par trait, le plus dit). Lus par Claude sur les 8 photos de cuisine : app-001 lisse, profil, plan blanc ;
+  app-002 cadre (chêne), boutons, plan gris clair ; app-004 lisse, barres, plan bois clair ; app-005 laquée, barres, plan blanc ;
+  app-006 lisse, boutons, plan bois clair. `lecture.json` À RÉÉCRIRE après le tournage (`ecrire_lecture.py`). 4 tests.
+- `couleur_dite` maintenant transmise au repeint des meubles (`habillage.meubles_du_plan`).
+- Salles de bain, photo contre film jour10 (5 vues) : sols de petits carreaux / hexagones rendus en grands carreaux beiges
+  (app-001, app-004) ; carrelage mural à motif rendu uni (app-001) ; lavabo arrondi rendu en bloc carré (app-002) ; banc en
+  lattes de bois rendu en banc tapissé bleu (app-002) ; tablier de baignoire, niche. À traiter après le jugement des cuisines.
