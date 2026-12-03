@@ -822,3 +822,13 @@ l'envoi ; cadres photo, écrans, papiers, personnes = rognés ou pas d'envoi.
   chêne d'app-002 (colonne), bois clair d'app-004 (colonnes) ; les façades à cadre d'app-002 n'ont souvent aucun carré sans arête
   (→ couleur seule).
 - Les éléments de cuisine rangés le long des murs ont maintenant leurs rectangles dans la trace (`rangees.poser` → `_vues`).
+
+## 15 h 02 — Photo recollée, premier logement filmé (app-001) : PLUS DE MAL QUE DE BIEN
+- Photo | film jour10 | film jour14, depuis la place des photos 01, 03, 06, 08. Pire : les deux fauteuils jaunes ont des TACHES
+  BRUNES en escalier (une partie de la photo tombe à côté du meuble : forme du catalogue différente du vrai fauteuil) ; le canapé
+  gris a une traînée. Mieux : les meubles hauts de la cuisine sont gris comme sur la photo (mais leur bas est ondulé). Neutre :
+  armoire, chevet. La commode d'app-002, jugée bonne dans Blender, était vue presque depuis SA photo.
+- Corrigé (pour le prochain tournage) : le contour SAM 2 part avec la vue (`photo_vue.masque`) ; dans Blender, une face n'est
+  habillée que si elle tombe DANS ce contour. Reste la forme : pour les meubles rembourrés, la projection sur une forme qui n'est
+  pas la vraie est le vrai risque → décision après app-002 (commode, buffet, chaises), probablement : photo recollée seulement
+  pour les meubles « en boîte » (commodes, buffets, armoires, bibliothèques), le repeint de couleur pour les autres.
