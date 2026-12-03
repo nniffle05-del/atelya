@@ -823,7 +823,7 @@ l'envoi ; cadres photo, écrans, papiers, personnes = rognés ou pas d'envoi.
   (→ couleur seule).
 - Les éléments de cuisine rangés le long des murs ont maintenant leurs rectangles dans la trace (`rangees.poser` → `_vues`).
 
-## 15 h 02 — Photo recollée, premier logement filmé (app-001) : PLUS DE MAL QUE DE BIEN
+## 15 h 03 — Photo recollée, premier logement filmé (app-001) : PLUS DE MAL QUE DE BIEN
 - Photo | film jour10 | film jour14, depuis la place des photos 01, 03, 06, 08. Pire : les deux fauteuils jaunes ont des TACHES
   BRUNES en escalier (une partie de la photo tombe à côté du meuble : forme du catalogue différente du vrai fauteuil) ; le canapé
   gris a une traînée. Mieux : les meubles hauts de la cuisine sont gris comme sur la photo (mais leur bas est ondulé). Neutre :
