@@ -864,3 +864,11 @@ planches photo | film jour10 | jour13b. Si NT envoie des fichiers CGTrader : dé
   passe PAR DÉFAUT (cuisine neuve, photo recollée rigide). Ensuite : salles d'eau (sol à petits carreaux : MOTIF_PEU_VU à
   vérifier dans le journal « sols » de jour15 ; faïence à motif ; meuble vasque).
 - Rien dans Blender pendant le tournage.
+
+## État à 17 h 44 (3/12) — REMPLACE les « prochaines actions » précédentes
+- NT : LA MAQUETTE BLENDER D'ABORD, AUCUN FILM tant qu'il ne la juge pas finie (écrit en tête de CLAUDE.md, § 00). Tournage
+  jour15 arrêté. En cours : `maquettes_du_jour.sh jour14 jour15` (chaîne jusqu'aux meubles + planches Blender, journal
+  ..\atelya\b2\semaine\jour15-maquettes.log), puis app-006 contre jour10.
+- **Prochaine action** : regarder les planches `jour15\planches-blender` (places et textures, photo par photo : ce qui est faux
+  d'abord) ; puis PORTER LA VUE PAR LES FENÊTRES DANS LA MAQUETTE BLENDER (toiles de `vue_dehors` posées derrière les fenêtres
+  comme dans Unreal), pour qu'elle se juge sur les planches ; puis salles d'eau (sol à petits carreaux, faïence, meuble vasque).

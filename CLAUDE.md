@@ -8,6 +8,19 @@ détaillé correspondant avant d'agir.
 
 ---
 
+## 00. EN VIGUEUR DEPUIS LE 3/12/2026 ET PRIME SUR LE § 0 ET LES RÈGLES 23 ET 25 : LA MAQUETTE BLENDER D'ABORD, PLUS DE FILM
+
+NT, 3/12/2026 (redit après plusieurs oublis) : « ça ne sert à rien de lancer un film si le modèle 3D Blender n'est pas fini. Il
+faut qu'on se base sur le modèle 3D pour l'instant, voir si les placements sont bien, les textures sont bonnes avant de lancer
+un film. » Donc, TANT QUE NT NE DIT PAS QUE LA MAQUETTE EST FINIE :
+- **AUCUN tournage Unreal** (ni film, ni vues du film, ni « confirmation dans le film »). Ne pas en proposer.
+- **Places ET textures se jugent dans Blender** : chaîne d'Atelya jusqu'aux meubles puis planches « photo | maquette d'avant |
+  maquette du jour » de toutes les photos (`pc/semaine/maquettes_du_jour.sh`, `planches_deux_essais.sh`, `planches_avant_apres.py`).
+- **Ce qui n'existe que dans Unreal doit être porté dans la maquette Blender** pour pouvoir y être jugé (ex. la VUE PAR LES
+  FENÊTRES : ses toiles sont peintes d'après les photos sans Unreal, mais n'étaient posées que dans la scène Unreal). Avant tout
+  changement de méthode, se demander : « qu'est-ce qui manquera alors à ce que je regarde ? »
+- Le produit reste la cinématique et la visite (§ 0) : le film reviendra quand la maquette sera jugée finie par NT.
+
 ## 0. À RELIRE À CHAQUE MESSAGE : LE PRODUIT EST LA VISITE 3D ET LA CINÉMATIQUE, PAS DES PHOTOS
 
 **Règle écrite à la demande de NT le 18/11/2026** (« qu'on sache bien que ça soit de la visite 3D et des cinématiques, et qu'on
@@ -17,7 +30,7 @@ arrête, vu que ça fait plusieurs fois, sur plusieurs discussions, que tu essay
   image fixe n'est un livrable.** Blender est l'atelier qui construit et exporte ; ses images fixes ne sont pas le produit.
 - **Les photos du client ne sont qu'un MODÈLE** : elles servent à reconnaître les sols, les meubles, les couleurs, et à comparer.
   Elles ne sont jamais le but. Ne pas chercher à « refaire la photo ».
-- **Tout progrès se juge dans le film ou la visite** : sur des images du film Unreal (prises, pour comparer, depuis la place des
+- (SUSPENDU par le § 00 depuis le 3/12/2026 : la maquette Blender d'abord.) **Tout progrès se juge dans le film ou la visite** : sur des images du film Unreal (prises, pour comparer, depuis la place des
   photos du client), et en mouvement. Pas sur des rendus fixes de Blender. Un chiffre ou une image fixe qui progresse sans que
   le film change n'est pas un progrès.
 - **Tout ce qu'on fabrique doit tenir quand la caméra bouge** : vu de près, de loin, sous tous les angles. Des matières « à plat »
@@ -132,7 +145,7 @@ images fixes de Blender, sans regarder une seule fois le résultat dans Unreal.)
     logements (« à grande échelle »), pas une recette par motif, par pièce ou par logement ; le dire même si cela contredit le
     plan de la veille.
 
-25. **Les PLACES se regardent dans Blender, l'ASPECT se juge dans le film** (accord de NT, 28/11/2026 : « Si tu considères que
+25. (REMPLACÉE par le § 00 depuis le 3/12/2026 : places ET textures dans Blender, aucun film.) **Les PLACES se regardent dans Blender, l'ASPECT se juge dans le film** (accord de NT, 28/11/2026 : « Si tu considères que
     c'est plus optimal alors oui » ; il attendait 3 heures de tournage Unreal pour voir un lit déplacé). Places et formes (meuble
     déplacé, tourné, retiré ; fenêtre agrandie ; appareil d'une photo dans un meuble) : une image de Blender depuis la place de la
     photo, à chaque changement, en quelques minutes (`pc/verification/planches_avant_apres.py`), montrée à NT. Aspect (sols,
