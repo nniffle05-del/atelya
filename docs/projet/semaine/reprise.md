@@ -872,3 +872,5 @@ planches photo | film jour10 | jour13b. Si NT envoie des fichiers CGTrader : dé
 - **Prochaine action** : regarder les planches `jour15\planches-blender` (places et textures, photo par photo : ce qui est faux
   d'abord) ; puis PORTER LA VUE PAR LES FENÊTRES DANS LA MAQUETTE BLENDER (toiles de `vue_dehors` posées derrière les fenêtres
   comme dans Unreal), pour qu'elle se juge sur les planches ; puis salles d'eau (sol à petits carreaux, faïence, meuble vasque).
+- Précision NT : la vue par les fenêtres n'est pas une priorité à part ; elle doit faire partie du logement fait par la chaîne
+  (étape de la maquette Blender), comme le reste. À brancher dans la chaîne quand on y touche, pas en urgence.

@@ -19,6 +19,8 @@ un film. » Donc, TANT QUE NT NE DIT PAS QUE LA MAQUETTE EST FINIE :
 - **Ce qui n'existe que dans Unreal doit être porté dans la maquette Blender** pour pouvoir y être jugé (ex. la VUE PAR LES
   FENÊTRES : ses toiles sont peintes d'après les photos sans Unreal, mais n'étaient posées que dans la scène Unreal). Avant tout
   changement de méthode, se demander : « qu'est-ce qui manquera alors à ce que je regarde ? »
+  Précision de NT (3/12/2026) : ce n'est pas une priorité à part, c'est une partie normale du LOGEMENT : quand Atelya fait un
+  logement, sa maquette Blender doit déjà avoir tout ce que le film aura (vue par les fenêtres comprise).
 - Le produit reste la cinématique et la visite (§ 0) : le film reviendra quand la maquette sera jugée finie par NT.
 
 ## 0. À RELIRE À CHAQUE MESSAGE : LE PRODUIT EST LA VISITE 3D ET LA CINÉMATIQUE, PAS DES PHOTOS
