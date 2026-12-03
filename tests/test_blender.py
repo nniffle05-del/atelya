@@ -109,7 +109,9 @@ def test_une_scene_par_eclairage(resultat, tmp_path):
         s = scenes[a["nom"]]
         assert s["ambiance"] == a["id"]
         assert {"Murs", "Sols", "Plafonds", "Menuiseries"} <= set(s["collections"])
-        assert (s["lampes"] > 0) == a["lampes"], a["nom"]
+        # de jour, seuls les plafonniers des pièces SANS FENÊTRE sont allumés (3/12/2026), dans leur propre collection
+        jour = [c for c in s["collections"] if c.startswith("Pièces sans fenêtre")]
+        assert a["lampes"] or (s["lampes"] > 0) == bool(jour), a["nom"]
         assert s["exposition"] != 0.0, a["nom"]  # réglée par le « photographe »
         # aperçu « Rendu » de Blender propre (carte graphique, débruité) : NT le 09/11, « l'image est un peu pixelisée »
         assert s["apercu"][:2] == ["GPU", True] and s["apercu"][2] <= 0.02 + 1e-6, a["nom"]

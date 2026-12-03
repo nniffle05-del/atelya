@@ -874,3 +874,17 @@ l'envoi ; cadres photo, écrans, papiers, personnes = rognés ou pas d'envoi.
 - Désormais : chaîne jusqu'aux meubles, puis planches Blender photo | avant | du jour de TOUTES les photos (places et textures) ;
   aucun tournage tant que NT ne juge pas la maquette finie. Outil : `pc/semaine/maquettes_du_jour.sh`. En cours : jour15
   (cuisine neuve, photo recollée rigide, filigrane effacé), cinq logements.
+
+## 19 h 06 (3/12) — maquettes jour15 jugées dans Blender ; pièces sans fenêtre éclairées
+- Chaîne jusqu'aux meubles + planches Blender des cinq logements faites (`jour15\planches-blender`), sans Unreal.
+- MIEUX qu'hier : salle d'eau d'app-001 en PETITS CARREAUX comme la photo (motif cherché même dans une pièce peu vue) ; plus de
+  taches sur les fauteuils, les chaises, le tapis (photo recollée réservée aux meubles rigides) ; meubles hauts de la cuisine
+  d'app-001 nets ; cuisine d'app-002 à portes à cadre et boutons ; colonne d'app-004 en chêne clair prélevé sur la photo ;
+  canapé bleu d'app-004 sans logo.
+- FAUX : cuisine d'app-001 trop blanche (grise sur la photo) ; meubles bas d'app-002 brun-rouge au lieu de chêne miel ; meuble
+  haut d'app-004 taupe ; faïence à motif d'app-001 unie ; porte palière d'app-002 (acajou) grise ; vasque d'app-002 carrée au
+  lieu d'arrondie ; photo 03 d'app-001 bouchée (caméra contre la cloison).
+- CORRIGÉ : les pièces SANS FENÊTRE sortaient NOIRES dans Blender (entrée et salle d'eau d'app-002, etc.) : de jour leur
+  plafonnier est maintenant allumé, comme dans le film (`habillage.pieces_sans_fenetre`, `poser_eclairages`). Planche :
+  `jour15\planches-blender\sombres-app-002.jpg`. La salle de bains d'app-004 (photo 11) reste noire alors qu'elle a une
+  fenêtre : à comprendre.

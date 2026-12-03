@@ -54,6 +54,10 @@ def main() -> None:
     for scene, a in zip(scenes, ambiances):
         if a["lampes"]:
             allumer(scene, a, plafonniers)
+        else:  # de jour : le plafonnier des pièces SANS FENÊTRE allumé, comme dans le film (3/12/2026 : salles d'eau noires)
+            sombres = [o for o in plafonniers if o.get("sans_fenetre")]
+            if sombres:
+                allumer(scene, a, sombres, titre="Pièces sans fenêtre ")
 
     camera = camera_interieure(origine)
     for scene in scenes:
@@ -125,9 +129,9 @@ def monde(a: dict, ciel_origine) -> bpy.types.World:
     return ciel
 
 
-def allumer(scene, a: dict, plafonniers: list) -> None:
+def allumer(scene, a: dict, plafonniers: list, titre: str = "Lampes allumées ") -> None:
     """Les plafonniers allumés, dans une collection propre à cette scène (les autres scènes ne les voient pas)."""
-    lampes = bpy.data.collections.new("Lampes allumées " + a["nom"])
+    lampes = bpy.data.collections.new(titre + a["nom"])
     scene.collection.children.link(lampes)
     for o in plafonniers:
         copie = o.copy()

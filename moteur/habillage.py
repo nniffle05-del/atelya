@@ -1348,15 +1348,51 @@ def lumieres(logement: Logement) -> list[dict]:
     liste = [{"id": "Soleil", "type": "soleil", "force": SOLEIL_FORCE,
               "direction": _arrondi3([-c for c in vers_le_soleil])}]
     liste += portails(logement)
+    sombres = set(pieces_sans_fenetre(logement))
     for p in logement.pieces:
         (x_min, y_min), (x_max, y_max) = _boite_plan(p.contour)
         liste.append({
-            "id": f"Plafonnier_{p.id}", "type": "plafonnier", "piece": p.id,
+            "id": f"Plafonnier_{p.id}", "type": "plafonnier", "piece": p.id, "sans_fenetre": p.id in sombres,
             "position": _arrondi3([(x_min + x_max) / 2, (y_min + y_max) / 2, hsp - 0.02]),
             "taille": _arrondi3([(x_max - x_min) * 0.4, (y_max - y_min) * 0.4]),
             "puissance": round(PUISSANCE_PAR_M2 * p.surface_calculee, 1),
         })
     return liste
+
+
+def pieces_sans_fenetre(logement: Logement, tolerance: float = 0.4) -> list[str]:
+    """Les pièces qui ne reçoivent pas le jour : aucune fenêtre ni porte-fenêtre sur leur pourtour (à `tolerance` près ; même
+    règle que le film, outils/unreal/vues_photos_unreal.pieces_sans_fenetre). Les placards n'en sont pas. De jour, leur plafonnier
+    est ALLUMÉ dans la maquette Blender comme dans le film (3/12/2026 : salles d'eau et entrées noires sur les planches Blender,
+    impossibles à juger)."""
+    murs = {m.id: m for m in logement.murs}
+    centres = []
+    for o in logement.ouvertures:
+        m = murs.get(o.mur)
+        if m is None or o.type not in ("fenetre", "porte_fenetre") or m.longueur <= 1e-6:
+            continue
+        ux, uy = (m.fin[0] - m.debut[0]) / m.longueur, (m.fin[1] - m.debut[1]) / m.longueur
+        t = o.position + o.largeur / 2
+        centres.append((m.debut[0] + ux * t, m.debut[1] + uy * t))
+    sortie = []
+    for p in logement.pieces:
+        if "placard" in p.id:
+            continue
+        pts = [tuple(c) for c in p.contour]
+        eclairee = False
+        for cx, cy in centres:
+            for i in range(len(pts)):
+                (ax, ay), (bx, by) = pts[i], pts[(i + 1) % len(pts)]
+                dx, dy = bx - ax, by - ay
+                t = max(0.0, min(1.0, ((cx - ax) * dx + (cy - ay) * dy) / max(dx * dx + dy * dy, 1e-12)))
+                if math.hypot(cx - (ax + t * dx), cy - (ay + t * dy)) <= tolerance:
+                    eclairee = True
+                    break
+            if eclairee:
+                break
+        if not eclairee:
+            sortie.append(p.id)
+    return sortie
 
 
 def portails(logement: Logement) -> list[dict]:
