@@ -799,3 +799,10 @@ l'envoi ; cadres photo, écrans, papiers, personnes = rognés ou pas d'envoi.
 - Salles de bain, photo contre film jour10 (5 vues) : sols de petits carreaux / hexagones rendus en grands carreaux beiges
   (app-001, app-004) ; carrelage mural à motif rendu uni (app-001) ; lavabo arrondi rendu en bloc carré (app-002) ; banc en
   lattes de bois rendu en banc tapissé bleu (app-002) ; tablier de baignoire, niche. À traiter après le jugement des cuisines.
+
+## 13 h 58 — NT : « là où il y a le four, ce n'est pas enfoncé »
+- Cause : un four ou micro-ondes lu sur les photos est posé (`equipements.encastrer`) comme un objet mince 2 cm DEVANT la façade
+  de sa colonne : il dépassait de 5 cm au lieu d'être logé dans la colonne.
+- Corrigé dans la cuisine neuve (essai `ATELYA_CUISINE_NEUVE=1`) : `moteur/blender/niches.py` rattache chaque four au meuble qui
+  le porte ; le caisson est CREUSÉ à sa place (fond sombre, côtés pleins), les portes s'arrêtent au-dessus et au-dessous, le four
+  est dessiné 2,5 cm DERRIÈRE la face des portes. Les places du logement ne changent pas. 2 tests. À voir dans le film jour15.
