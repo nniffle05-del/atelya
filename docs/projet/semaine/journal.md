@@ -855,3 +855,15 @@ l'envoi ; cadres photo, écrans, papiers, personnes = rognés ou pas d'envoi.
   ..\atelya\b2\semaine\filigrane\filigranes-effaces.jpg. Tests : tests/test_filigrane.py (4).
 - Le canapé ne recevra de toute façon plus la photo recollée (meubles rigides seulement) ; mais le logo pouvait tomber aussi sur
   une commode ou une façade de cuisine.
+
+## 17 h 24 (3/12) — cuisines neuves vues dans Blender ; tournage jour15 lancé
+- Planches Blender photo | jour14 | essai (logements de jour14 + style de cuisine lu + images des meubles refaites ;
+  `..\atelya\b2\semaine\jour15pre\planches-blender\`) : app-002, meubles bas à portes à CADRE et boutons comme sur la photo,
+  colonne en chêne clair prélevé sur la photo, fours encastrés dans la colonne ; app-001, meubles hauts nets (le bord ondulé
+  de la photo recollée a disparu) ; app-005, le four ne dépasse plus ; app-004, canapé sans logo. RESTE FAUX : couleur des
+  meubles bas d'app-002 (brun rouge au lieu de chêne miel) et des façades d'app-004 (taupe au lieu de chêne) — dans ces
+  logements de ce midi, les éléments rangés le long du mur n'avaient pas encore la trace de leurs photos (corrigé à 14 h, servira
+  au tournage) : la matière de chêne pourra y être prélevée.
+- Le logo de l'agence était aussi recopié dans les TABLEAUX (app-005) : le filigrane est maintenant effacé dès la pose d'après
+  la lecture (`photos_lues`, ATELYA_FILIGRANE=0 = avant).
+- Tournage jour15 (cinq logements) : cuisine neuve (ATELYA_CUISINE_NEUVE=1), photo recollée meubles rigides, meubles fabriqués.

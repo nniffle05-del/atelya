@@ -23,8 +23,12 @@ objets_du_detecteur / objets_lus) : la différence est ce que la lecture apporte
 from __future__ import annotations
 
 import math
+import os
 
 import numpy as np
+
+# le filigrane de l'agence effacé des photos (3/12/2026) ; ATELYA_FILIGRANE=0 = comme avant
+FILIGRANE = os.environ.get("ATELYA_FILIGRANE", "1") != "0"
 
 VERSION = "0.1.0"
 # accrochés au mur que la maquette sait porter : sorte → (largeur, épaisseur, hauteur courantes), (bas le plus bas, le plus haut)
@@ -1076,7 +1080,7 @@ def poser(releve: dict, logement: dict, racine, objets_par_photo: dict[str, list
     from moteur import objets_accroches as oa
     from moteur import reperer_meubles as rm
     from moteur.camera_photo import camera_depuis_dict
-    from moteur.images import lire_image
+    from moteur.images import lire_image as _lire_image
     from moteur.ranger_meubles import ranger
     from moteur.sol_a_plat import piece_de, piece_de_l_appareil
 
@@ -1086,6 +1090,20 @@ def poser(releve: dict, logement: dict, racine, objets_par_photo: dict[str, list
     dossier, fichier = Path(racine) / releve["photos"], releve.get("fichier", "{nom}.png")
     vus, par_photo, suspendus, au_mur, vues_equipements, baies, tailles = [], [], [], [], [], {}, []
     vides = eq.vides_du_plan(logement) if equiper else []
+    # LE FILIGRANE DE L'AGENCE effacé de chaque photo avant d'y prendre une couleur ou une image (3/12/2026 : le logo « Junot »
+    # recopié dans les tableaux d'app-005 ; moteur/filigrane.py)
+    from moteur import filigrane
+
+    noms_annonce = sorted(f.stem for f in dossier.iterdir() if f.is_file() and f.name == fichier.format(nom=f.stem)) if dossier.is_dir() else []
+    filigranes = filigrane.des_photos(dossier, fichier, noms_annonce) if FILIGRANE else {}
+    if filigranes:
+        journal(f"filigrane de l'agence repéré sur {len(filigranes)} photo(s) sur {len(noms_annonce)} : effacé")
+
+    par_fichier = {fichier.format(nom=n): m for n, m in filigranes.items()}
+
+    def lire_image(f):
+        image = _lire_image(f)
+        return image if image is None else filigrane.effacer(image, par_fichier.get(Path(f).name))
     # les RANGÉES de cuisine dites par la lecture (moteur/rangees.py) : rangées d'abord le long de leur mur ; leurs rectangles
     # ne sont plus posés un par un
     rangees = {"meubles": [], "pris": set()}
