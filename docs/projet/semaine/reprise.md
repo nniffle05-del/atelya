@@ -843,7 +843,7 @@ planches photo | film jour10 | jour13b. Si NT envoie des fichiers CGTrader : dé
 - Salles de bain, défauts vus (photo | film jour10) : sols de petits carreaux / hexagones en grands carreaux beiges, carrelage
   mural à motif rendu uni, lavabo arrondi rendu carré, tablier de baignoire. Le banc à lattes est déjà corrigé (dessin du 3/12).
 
-## État à 17 h 12 (3/12)
+## État à 17 h 01 (3/12)
 - Tournage jour14 FINI à 16 h 54 (app-001, 002, 004, 005 ; sans plantage). Juge de la lumière jour10 → jour14, mêmes 4 logements :
   identique (sol L 58,97 → 58,48, murs inchangés) : la photo recollée n'abîme pas la lumière.
 - Photo recollée tranchée : meubles RIGIDES seulement (`recoller_photo.RIGIDES`) ; filigrane de l'agence effacé avant
