@@ -842,3 +842,16 @@ l'envoi ; cadres photo, écrans, papiers, personnes = rognés ou pas d'envoi.
   rangement, caisson, meuble télé, chevet, bibliothèque, cubes, bureau) ; sièges, fauteuils, canapés, tapis gardent la couleur
   repeinte. Test ajouté. Toujours derrière l'interrupteur ATELYA_PHOTO_RECOLLEE (pas par défaut tant que le juge de la lumière
   et les trois autres logements n'ont pas été vus).
+
+## 16 h 50 (3/12) — le filigrane de l'agence, repéré et effacé
+- Vu dans le film jour14 d'app-004 : la photo recollée a imprimé le logo de l'agence (« Junot ») sur le canapé bleu.
+- Nouvelle brique `moteur/filigrane.py` : un filigrane est au même endroit sur toutes les photos d'une annonce ; la médiane, sur
+  toutes les photos, de l'écart de chaque point à son voisinage ne garde que lui (essayé d'abord la force des contours : la
+  moitié des traits fins manquaient). Photos de hauteurs différentes recalées. Effacé par rebouchage avant toute image tirée
+  d'une photo pour les meubles (photo recollée, matière des cuisines).
+- Mesuré : app-001 12 photos sur 13 (« CONSULTANTS IMMOBILIER » et son logo, en entier), app-004 13 sur 13 (le J, son cercle,
+  « Junot », « Forbes »), app-005 9 sur 9 (un bout du J reste, sur le mur) ; app-002 rien (le logo leboncoin change de coin
+  d'une photo à l'autre : pas vu, il ne touche pas les meubles), app-006 rien (4 photos, il en faut 5). Image :
+  ..\atelya\b2\semaine\filigrane\filigranes-effaces.jpg. Tests : tests/test_filigrane.py (4).
+- Le canapé ne recevra de toute façon plus la photo recollée (meubles rigides seulement) ; mais le logo pouvait tomber aussi sur
+  une commode ou une façade de cuisine.

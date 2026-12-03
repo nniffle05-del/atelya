@@ -59,12 +59,20 @@ def main() -> int:
         return boites[photo].get(numero)
 
     photos: dict[str, np.ndarray] = {}
+    # LE FILIGRANE DE L'AGENCE (3/12/2026) : repéré une fois sur toutes les photos de l'annonce, effacé de chaque photo avant d'en
+    # tirer une image (canapé bleu d'app-004 : « Junot » imprimé sur l'assise dans le film jour14)
+    from moteur import filigrane
+
+    noms = sorted(f.stem for f in dossier.iterdir() if f.is_file() and f.name == modele.format(nom=f.stem))
+    filigranes = filigrane.des_photos(dossier, modele, noms)
+    print(f"filigrane de l'agence repéré sur {len(filigranes)} photo(s) sur {len(noms)}")
 
     def photo_rgb(p):
         if p not in photos:
             import cv2
 
-            photos[p] = cv2.cvtColor(lire_image(dossier / modele.format(nom=p)), cv2.COLOR_BGR2RGB)
+            bgr = filigrane.effacer(lire_image(dossier / modele.format(nom=p)), filigranes.get(p))
+            photos[p] = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
         return photos[p]
 
     # LES CUISINES (3/12/2026) : pas la photo collée (ses joints et poignées tomberaient à côté de ceux dessinés par Atelya) mais
