@@ -219,8 +219,8 @@ MARQUANTS = {
 MARQUANTS_PAR_SORTE = {
     ("chaise", "tabouret", "banc"): {
         r"tissu|tapiss|rembourr|garni|velours|bouclette|lin\b|cuir|simili|capitonn|coussin|ray[ée]|toile": (
-            "upholstered", "fabric", "velvet", "felt", "leather", "cushion", "padded", "linen", "canvas", "boucle")},
-}  # (les titres du catalogue disent souvent la garniture sans « upholstered » : « Felt Grey », « Faux Leather », « Wide Cushion »)
+            "upholstered", "fabric", "velvet", "felt", "leather", "cushion", "padded", "linen", "boucle")},
+}  # (les titres disent souvent la garniture sans « upholstered » : « Felt Grey », « Faux Leather », « Wide Cushion » ; pas « canvas » : la toile tendue sur cadre métal d’app-005 est la plus proche de son contreplaqué)
 
 
 def mots_absents(phrases, categorie: str | None = None) -> list[str]:
