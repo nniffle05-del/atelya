@@ -753,3 +753,17 @@ l'envoi ; cadres photo, écrans, papiers, personnes = rognés ou pas d'envoi.
   chambre d'app-002 (photo 11 : tête de lit haute et plate), « Fabric Bed Tall Flat Headboard » est bien plus proche que le lit
   nu choisi avant (couleurs à reprendre : couette grise au lieu de blanche).
 - À faire : plusieurs formulations et plusieurs pages par meuble, filtre par sorte, puis refaire la liste d'app-002.
+
+## 12 h 53 — CGTrader, 4e passage : la recherche élargie sur app-002
+- Méthode : pour chaque meuble mal trouvé, 3 à 5 descriptions, tous les résultats ramassés dans le navigateur (300 à 370
+  modèles par meuble : lit 369, colonne 306, buffet 339, bibliothèque 331, commode 341, table 317), puis TOUS regardés par
+  Claude (galerie de vignettes, puis les meilleurs en grand). Outil de classement par l'œil DINOv2 :
+  `pc/semaine/classer_cgtrader.py` ; il classe MAL (le bon lit était 33e) : l'œil seul ne suffit pas, le regard tranche.
+- Résultat, jugé côte à côte (`..\atelya\b2\semaine\cgtrader\comparaison-app-002\comparaison-5-recherche-elargie.jpg`) :
+  lit de la chambre 1 nettement mieux (MALM blanc AVEC couette et oreillers blancs ; abonnement « Premium » ou 7,50 $ ;
+  1,4 million de faces : à alléger) ; colonne, bibliothèque, table : moyens ; commode Louis XV : toujours pas (aucune avec
+  bronzes dorés et bois foncé ; celle à 4 $ reste la plus proche) ; buffet : le choix d'avant confirmé.
+- Ce que cela dit de l'idée de NT : pour les meubles COURANTS (lit IKEA), chercher plus large trouve « le même » ; pour les
+  pièces rares (commode ancienne, table à pieds chromés), 300 modèles regardés ne suffisent pas : ce sont les candidats de
+  la fabrication d'après photo.
+- Liste mise à jour : `..\atelya\b2\semaine\cgtrader\a-telecharger-app-002.md`.
