@@ -913,3 +913,11 @@ un objet blanc vertical pendu au plafond. Tests : 30 réussis.
   `..\atelya\b2\semaine\tmp-blender\vue4\comparaison-app-004.jpg` : l'immeuble d'en face paraît par les fenêtres de la
   chambre et du séjour au lieu d'un ciel blanc. 2 tests.
 - En cours : jour16 (cinq logements, chaîne jusqu'aux meubles + planches) avec ces corrections.
+
+**3/12/2026, 20 h 58 — jour16 fait (cinq logements, chaîne jusqu'aux meubles + planches Blender, sans Unreal).**
+Planches `..\atelya\b2\semaine\jour16\planches-blender\`. Les deux colonnes ont les portes ouvertes et la vue par les fenêtres
+(rendues avec le code du jour) : les différences viennent des logements. MIEUX : meubles bas de la cuisine d'app-002 en chêne
+miel comme la photo (avant brun rouge) ; meuble haut d'app-004 en chêne. RESTE FAUX : sol de la salle de bains d'app-004 (le sol
+lu arrive bien, mais aucun motif net retrouvé : carrelage du catalogue, pas les hexagones) ; vue de cuisine d'app-002 photo 08
+bouchée par le réfrigérateur ; entrée d'app-002 photo 02 bouchée par des panneaux gris ; cuisine d'app-004 photo 06 fausse.
+NT veut discuter : arrêt après le topo.
