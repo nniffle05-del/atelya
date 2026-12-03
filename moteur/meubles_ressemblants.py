@@ -202,6 +202,7 @@ MOTS_DITS = {
     r"ancien|ancienne|louis": ("antique", "traditional", "vintage", "french"),
     "coque": ("shell", "molded", "plastic"),
     r"tissu|tapissé": ("upholstered", "fabric"),
+    r"latt": ("slat", "slatted"),  # (3/12/2026) banc « à lattes » de la salle d'eau d'app-002
 }
 MOTS_MIN = 1  # il suffit d'un modèle de la sorte qui porte le mot pour que le mot décide
 
@@ -241,6 +242,12 @@ def mots_anglais(phrases) -> list[tuple[str, ...]]:
 
     texte = " ".join(str(p or "").lower() for p in phrases)
     return [anglais for fr, anglais in MOTS_DITS.items() if re.search(r"\b" + fr, texte)]  # (les clés sont des motifs)
+
+
+def mots_sans_modele(modeles: list[dict], groupes_de_mots: list[tuple[str, ...]]) -> list[tuple[str, ...]]:
+    """Les mots dits qu'AUCUN des `modeles` ne porte dans son titre (3/12/2026) : le catalogue n'a pas ce que la lecture
+    décrit (aucun banc « à lattes »)."""
+    return [g for g in groupes_de_mots if not any(a in (e.get("name") or "").lower() for e in modeles for a in g)]
 
 
 def avec_les_mots(modeles: list[dict], groupes_de_mots: list[tuple[str, ...]]) -> list[dict]:

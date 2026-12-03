@@ -27,3 +27,22 @@ def test_ce_qui_se_remarque_et_n_est_pas_dit():
     assert [m["name"] for m in mr.sans_les_mots(modeles, ["tufted", "cane"])] == ["Panel Bed", "Hurricane Lamp"]
     seuls = [{"name": "Tufted Bed"}]
     assert mr.sans_les_mots(seuls, ["tufted"]) is seuls  # rien d'autre : on garde
+
+
+def test_un_mot_qu_aucun_modele_ne_porte():
+    """Le banc « à lattes » : aucun banc du catalogue n'en a ; le mot est repéré pour que le banc soit dessiné (3/12/2026)."""
+    from moteur import meubles_ressemblants as mr
+
+    modeles = [{"name": "Upholstered Bench, Blue"}, {"name": "Wooden Entryway Bench"}]
+    mots = mr.mots_anglais(["bois, à lattes"])
+    assert ("slat", "slatted") in mots
+    assert mr.mots_sans_modele(modeles, mots) == [("slat", "slatted")]
+    assert mr.mots_sans_modele(modeles, [("wood", "wooden")]) == []
+
+
+def test_la_couleur_n_est_pas_celle_des_pieds():
+    from moteur import lecture_photos as lp
+
+    f = lp.fiche_depuis_notes("1 chaise brun, cuir, dossier haut, pieds bois clair ; 2 table rectangulaire, plateau bois, pieds métal")
+    assert f["objets"]["1"]["couleur"] == "brun" and "pieds bois clair" in f["objets"]["1"]["note"]
+    assert f["objets"]["2"]["couleur"] == "bois"

@@ -182,8 +182,8 @@ def construire(chemin_logement: str | Path, dossier_sortie: str | Path) -> Path:
                 contenu["matieres_sur_mesure"][nom_] = ecrite
     ecrire_les_images(contenu, dossier)
     # ESSAI (2/12/2026, accord de NT « on pourrait essayer cette technique ») : la FORME du modèle du catalogue, la COULEUR de la
-    # photo (moteur/habiller_meubles.py). ÉTEINT par défaut tant qu'il n'est pas jugé dans le film : ATELYA_HABILLER_MEUBLES=1.
-    if os.environ.get("ATELYA_HABILLER_MEUBLES") == "1":
+    # photo (moteur/habiller_meubles.py). PAR DÉFAUT depuis le 3/12/2026 (jugé dans le film jour10, sans recul) ; ATELYA_HABILLER_MEUBLES=0 = comme avant.
+    if os.environ.get("ATELYA_HABILLER_MEUBLES", "1") != "0":
         from moteur import habiller_meubles
 
         biblio = trouver_meubles()

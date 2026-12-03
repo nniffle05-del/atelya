@@ -5,18 +5,18 @@ Lues dans la conversation, une par une, sur les photos numérotées de ..\atelya
 Fiche écrite par : outils/lecture_photos/ecrire_lecture.py app-004
 """
 NOTES = {
-    "photo-01": {"objets": "1 canape bleu ; 2 table ronde, bois ; 3 porte_fenetre ; 4 chaise ; 5 chaise ; 6 cheminee ; 7 suspension rotin ; "
+    "photo-01": {"objets": "1 canape bleu, tissu, accoudoirs ronds, pieds bois ; 2 table ronde, bois, pieds métal noirs ; 3 porte_fenetre ; 4 chaise blanche, scandinave, pieds bois clair ; 5 chaise blanche, scandinave, pieds bois clair ; 6 cheminee ; 7 suspension rotin ; "
                            "8 autre foyer carrelé de la cheminée ; 9 rideaux ; 10 meuble_tv banc bas, bois clair ; 11 television",
                  "sol": "lames", "corniche": "moulure"},
-    "photo-02": {"objets": "1 canape bleu ; 2 suspension rotin ; 3 table ronde, bois ; 4 passe_plat ; 5 chaise ; 6 porte ; 7 chaise ; 8 porte ; "
+    "photo-02": {"objets": "1 canape bleu, tissu, accoudoirs ronds, pieds bois ; 2 suspension rotin ; 3 table ronde, bois, pieds métal noirs ; 4 passe_plat ; 5 chaise blanche, scandinave, pieds bois clair ; 6 porte ; 7 chaise blanche, scandinave, pieds bois clair ; 8 porte ; "
                            "9 autre foyer carrelé de la cheminée ; 10 faux",
                  "sol": "lames",
                  "manquants": "radiateur 0,600,215,790 plat, blanc ; etagere_murale 0,190,235,570 ; cheminee 1085,490,1206,792", "corniche": "moulure"},
     "photo-03": {"objets": "1 rideaux ; 2 meuble_tv banc bas, bois clair ; 3 television ; 4 cheminee ; 5 suspension rotin ; "
-                           "6 autre foyer carrelé de la cheminée ; 7 passe_plat ; 8 table ronde, bois ; 9 chaise ; 10 chaise ; "
+                           "6 autre foyer carrelé de la cheminée ; 7 passe_plat ; 8 table ronde, bois, pieds métal noirs ; 9 chaise blanche, scandinave, pieds bois clair ; 10 chaise blanche, scandinave, pieds bois clair ; "
                            "11 colonne_cuisine vue à travers le passe-plat ; 12 = 11 ; 13 = 5",
                  "sol": "lames", "manquants": "canape 0,660,250,803 bleu", "corniche": "moulure"},
-    "photo-04": {"objets": "1 cheminee ; 2 canape bleu ; 3 lit ; 4 autre foyer carrelé de la cheminée ; 5 chaise ; 6 porte_fenetre ; "
+    "photo-04": {"objets": "1 cheminee ; 2 canape bleu, tissu, accoudoirs ronds, pieds bois ; 3 lit ; 4 autre foyer carrelé de la cheminée ; 5 chaise blanche, scandinave, pieds bois clair ; 6 porte_fenetre ; "
                            "7 suspension rotin ; 8 suspension dans la chambre ; 9 rideaux ; 10 meuble_tv banc bas, bois clair ; "
                            "11 television ; 12 table_de_chevet ; 13 lampe",
                  "sol": "lames"},
@@ -34,14 +34,14 @@ NOTES = {
                  # LU LE 30/11/2026 (point 2 : les murs)
                  "murs": [{"point": [300, 300], "sorte": "faience", "couleur": "blanche, carreaux métro", "etendue": "credence"}],
                  "blanc": [1000, 520]},
-    "photo-07": {"objets": "1 placard armoire blanche à portes coulissantes, dans la chambre ; 2 canape bleu ; 3 suspension rotin ; "
-                           "4 cheminee ; 5 chaise ; 6 rideaux ; 7 etagere_murale niche à étagères",
+    "photo-07": {"objets": "1 placard armoire blanche à portes coulissantes, dans la chambre ; 2 canape bleu, tissu, accoudoirs ronds, pieds bois ; 3 suspension rotin ; "
+                           "4 cheminee ; 5 chaise blanche, scandinave, pieds bois clair ; 6 rideaux ; 7 etagere_murale niche à étagères",
                  "sol": "lames", "manquants": "porte_fenetre 135,225,335,575", "corniche": "moulure"},
-    "photo-08": {"objets": "1 canape bleu ; 2 cheminee ; 3 suspension rotin ; 4 table ronde, bois ; 5 chaise ; "
-                           "6 autre foyer carrelé de la cheminée ; 7 passe_plat ; 8 chaise ; 9 porte ; 10 faux",
+    "photo-08": {"objets": "1 canape bleu, tissu, accoudoirs ronds, pieds bois ; 2 cheminee ; 3 suspension rotin ; 4 table ronde, bois, pieds métal noirs ; 5 chaise blanche, scandinave, pieds bois clair ; "
+                           "6 autre foyer carrelé de la cheminée ; 7 passe_plat ; 8 chaise blanche, scandinave, pieds bois clair ; 9 porte ; 10 faux",
                  "sol": "lames", "manquants": "porte 385,240,440,560", "corniche": "moulure"},
     "photo-09": {"objets": "1 lit ; 2 porte_fenetre ; 3 rideaux ; 4 suspension ; 5 rangement meuble bas blanc {entier pied} ; "
-                           "6 chaise celle du séjour, vue par la porte ; 7 lampe",
+                           "6 chaise blanche, scandinave, pieds bois clair, celle du séjour, vue par la porte ; 7 lampe",
                  "sol": "point_de_hongrie", "manquants": "radiateur 615,490,665,570", "corniche": "moulure"},
     "photo-10": {"objets": "1 placard grande armoire blanche, portes coulissantes et tiroirs ; 2 lit ; 3 rangement meuble bas blanc {g=cadre} ; "
                            "4 rideaux gris ; 5 suspension ; 6 table_de_chevet blanche ; 7 lampe rotin ; 8 table_de_chevet",
@@ -52,7 +52,7 @@ NOTES = {
                  "murs": [{"point": [900, 300], "sorte": "faience", "couleur": "marbre blanc veiné, grand format"}],
                  "blanc": [120, 300]},
     "photo-12": {"objets": "1 lit ; 2 rideaux ; 3 table ronde, celle du séjour ; 4 porte_fenetre ; 5 suspension ; "
-                           "6 chaise celle du séjour ; 7 rangement meuble bas blanc {entier pied} ; 8 faux",
+                           "6 chaise blanche, scandinave, pieds bois clair, celle du séjour ; 7 rangement meuble bas blanc {entier pied} ; 8 faux",
                  "sol": "point_de_hongrie", "manquants": "radiateur 750,490,805,570", "corniche": "moulure"},
     "photo-13": {"objets": "1 lit ; 2 rideaux ; 3 etagere_murale niche à étagères encastrée ; "
                            "4 placard armoire blanche à deux portes et tiroirs ; 5 table_de_chevet ; 6 suspension ; 7 table_de_chevet",

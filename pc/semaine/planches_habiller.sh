@@ -14,6 +14,6 @@ for L in $LOGEMENTS; do
   PHOTOS=$($PY -c "import json,sys;print(','.join(sorted(json.load(open(sys.argv[1],encoding='utf-8'))['cameras'])))" "$FICHE")
   echo "=== $L : $PHOTOS ($(date +%H:%M))"
   $PY pc/verification/planches_avant_apres.py "$D" "$D" "$SORTIE/$L" "$L:$PHOTOS" --fiche "$FICHE" \
-      --titres "couleurs du catalogue" "repeints comme la photo" --env-apres ATELYA_HABILLER_MEUBLES=1 || { echo "PLANTÉ $L"; exit 1; }
+      --titres "couleurs du catalogue" "repeints comme la photo" --env-avant ATELYA_HABILLER_MEUBLES=0 || { echo "PLANTÉ $L"; exit 1; }
 done
 echo "fini ($(date +%H:%M)) code=0"

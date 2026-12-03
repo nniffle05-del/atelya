@@ -21,13 +21,13 @@ NOTES = {
                            "5 porte blanche ; 6 fauteuil jaune ; 7 television ; 8 meuble_tv blanc ; 9 bibliotheque bois, haute ; "
                            "10 miroir verrière, cadre noir ; 11 rangement buffet bois et blanc, dans la salle à manger ; "
                            "12 table blanche, dans la salle à manger ; 13 etagere_cubes blanc ; 14 rideaux voilages blancs, ceux de la salle à manger ;"
-                           "15 chaise grise ; 16 chaise grise ; 17 suspension petite, noire ; 18 rangement petit meuble, bois",
+                           "15 chaise grise, tissu, coque, scandinave, pieds bois clair ; 16 chaise grise, tissu, coque, scandinave, pieds bois clair ; 17 suspension petite, noire ; 18 rangement petit meuble, bois",
                  "sol": "point_de_hongrie", "manquants": "fauteuil 0,520,350,804 jaune ; caisson 228,10,605,575 volume bleu", "corniche": "simple"},
     "photo-02": {"objets": "1 rideaux voilages blancs ; 2 tapis rond, crème ; 3 canape gris clair ; 4 fauteuil jaune ; 5 ilot bar blanc ; "
                            "6 suspension grande, noire, filaire ; 7 tabouret_haut jaune ; 8 suspension cage noire ; 9 fauteuil jaune ; "
                            "10 porte blanche ; 11 etagere_cubes blanc ; 12 table_basse ovale, bois ; 13 lampadaire trépied doré ; "
                            "14 bibliotheque bois, haute ; 15 fauteuil jaune ; 16 television ; 17 rangement buffet bois et blanc ; "
-                           "18 miroir verrière, cadre noir ; 19 chaise grise ; 20 chaise grise ; 21 suspension petite, noire ; "
+                           "18 miroir verrière, cadre noir ; 19 chaise grise, tissu, coque, scandinave, pieds bois clair ; 20 chaise grise, tissu, coque, scandinave, pieds bois clair ; 21 suspension petite, noire ; "
                            "22 rangement buffet de l'entrée, bois",
                  "sol": "point_de_hongrie + lames",
                  "manquants": "horloge 435,312,475,378 ; fenetre 250,215,310,390 ; caisson 495,193,725,500 volume bleu ; "
@@ -35,11 +35,11 @@ NOTES = {
     "photo-03": {"objets": "1 canape gris clair ; 2 suspension grande, noire, filaire ; 3 table_basse ovale, bois ; 4 rideaux voilages blancs, baie sur toute la largeur ; "
                            "5 tableau grand, bleu ; 6 rideaux voilages blancs, baie sur toute la largeur ; 7 meuble_tv blanc ; 8 television ; "
                            "9 table_d_appoint ronde, blanche ; 10 bibliotheque bois, haute ; 11 fauteuil jaune ; "
-                           "12 lampadaire trépied doré ; 13 chaise grise, dans la salle à manger ; 14 rangement petit meuble, bois",
+                           "12 lampadaire trépied doré ; 13 chaise grise, tissu, coque, scandinave, pieds bois clair, dans la salle à manger ; 14 rangement petit meuble, bois",
                  "sol": "point_de_hongrie", "manquants": "fauteuil 705,570,1206,804 jaune ; caisson 0,0,190,570 volume bleu", "corniche": "simple"},
     "photo-04": {"objets": "1 rideaux voilages blancs, baie sur toute la largeur ; 2 bibliotheque grand meuble mural à cases, bois et blanc ; 3 table blanche, pied central ; "
-                           "4 chaise grise ; 5 rangement buffet blanc et bois ; 6 chaise grise ; 7 chaise grise ; "
-                           "8 rangement buffet bois et blanc ; 9 chaise grise ; 10 suspension noire, filaire ; 11 = 3",
+                           "4 chaise grise, tissu, coque, scandinave, pieds bois clair ; 5 rangement buffet blanc et bois ; 6 chaise grise, tissu, coque, scandinave, pieds bois clair ; 7 chaise grise, tissu, coque, scandinave, pieds bois clair ; "
+                           "8 rangement buffet bois et blanc ; 9 chaise grise, tissu, coque, scandinave, pieds bois clair ; 10 suspension noire, filaire ; 11 = 3",
                  "sol": "point_de_hongrie", "manquants": "fenetre 755,45,1206,432 sur allège, derrière le voilage", "corniche": "simple"},
     "photo-05": {"objets": "1 ilot bar gris, plan blanc ; 2 tabouret_haut jaune ; 3 colonne_cuisine grise ; 4 colonne_cuisine grise ; "
                            "5 tabouret_haut jaune ; 6 tabouret_haut jaune ; 7 tabouret_haut jaune ; 8 = 3 ; 9 etagere_cubes blanc ; 10 = 1 ; "

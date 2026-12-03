@@ -15,36 +15,36 @@ droite), murs bleu canard de la salle d'eau avec faïence blanche (douche et cr�
 et de la niche à étagères, corniche simple partout, plinthes blanches hautes.
 """
 NOTES = {
-    "photo-01": {"objets": "1 canape gris ; 2 table_basse noire, laquée, ovale ; 3 table blanche, rectangulaire, pieds métal ; 4 chaise bois clair ; "
-                           "5 faux ; 6 rideaux blancs ; 7 chaise bois clair ; 8 radiateur plat, blanc ; 9 meuble_tv bois clair, bas ; "
+    "photo-01": {"objets": "1 canape gris, tissu, accoudoirs droits, pieds métal ; 2 table_basse noire, laquée, ovale ; 3 table blanche, rectangulaire, pieds métal ; 4 chaise bois clair, contreplaqué, pieds métal, industriel ; "
+                           "5 faux ; 6 rideaux blancs ; 7 chaise bois clair, contreplaqué, pieds métal, industriel ; 8 radiateur plat, blanc ; 9 meuble_tv bois clair, bas ; "
                            "10 fauteuil blanc, coque pivotante ; 11 rideaux blancs ; 12 faux ; 13 faux ; 14 tableau ; 15 tableau ; 16 faux ; "
                            "17 tableau ; 18 tableau",
                  "sol": "lames",
                  "manquants": "porte_fenetre 840,100,1150,470 ; porte_fenetre 520,160,700,440 ; porte_fenetre 310,195,440,450 ; "
                               "cheminee 1030,350,1206,676 marbre noir ; radiateur 455,355,525,440 plat, blanc", "corniche": "simple"},
-    "photo-02": {"objets": "1 table_basse noire, laquée, ovale ; 2 faux ; 3 meuble_tv bois clair, bas ; 4 television ; 5 chaise bois clair ; "
+    "photo-02": {"objets": "1 table_basse noire, laquée, ovale ; 2 faux ; 3 meuble_tv bois clair, bas ; 4 television ; 5 chaise bois clair, contreplaqué, pieds métal, industriel ; "
                            "6 faux ; 7 autre panier en fil ; 8 tableau ; 9 tableau ; 10 faux",
                  "sol": "lames",
                  "manquants": "porte_fenetre 20,130,190,470 ; porte_fenetre 440,135,620,465 ; porte_fenetre 800,135,945,455 ; "
                               "radiateur 225,375,395,490 plat, blanc ; radiateur 675,375,770,485 plat, blanc ; "
                               "rideaux 203,105,240,480 blancs ; rideaux 383,105,420,490 blancs ; rideaux 768,105,802,480 blancs", "corniche": "simple"},
-    "photo-03": {"objets": "1 porte_fenetre ; 2 table_basse noire, laquée, ovale ; 3 porte blanche, moulurée ; 4 canape gris ; 5 = 1 ; "
+    "photo-03": {"objets": "1 porte_fenetre ; 2 table_basse noire, laquée, ovale ; 3 porte blanche, moulurée ; 4 canape gris, tissu, accoudoirs droits, pieds métal ; 5 = 1 ; "
                            "6 cheminee marbre noir ; 7 miroir trumeau, cadre blanc mouluré ; 8 faux ; 9 faux ; 10 rideaux blancs ; "
                            "11 television ; 12 faux ; 13 meuble_tv bois clair, bas ; 14 tableau",
                  "sol": "lames",
                  "manquants": "porte_fenetre 410,95,500,440 ; autre 835,395,935,490 sculpture blanche en croix", "corniche": "simple"},
-    "photo-04": {"objets": "1 table blanche, rectangulaire, pieds métal ; 2 chaise bois clair ; 3 chaise bois clair ; 4 chaise bois clair ; "
-                           "5 canape gris ; 6 faux ; 7 fauteuil blanc, coque pivotante ; 8 rideaux blancs ; 9 table_basse noire, laquée, ovale ; "
+    "photo-04": {"objets": "1 table blanche, rectangulaire, pieds métal ; 2 chaise bois clair, contreplaqué, pieds métal, industriel ; 3 chaise bois clair, contreplaqué, pieds métal, industriel ; 4 chaise bois clair, contreplaqué, pieds métal, industriel ; "
+                           "5 canape gris, tissu, accoudoirs droits, pieds métal ; 6 faux ; 7 fauteuil blanc, coque pivotante ; 8 rideaux blancs ; 9 table_basse noire, laquée, ovale ; "
                            "10 cheminee marbre noir ; 11 miroir trumeau, cadre blanc mouluré ; 12 porte blanche, moulurée ; "
                            "13 radiateur plat, blanc ; 14 television ; 15 autre sculpture blanche en croix ; 16 meuble_tv bois clair, bas ; "
                            "17 = 4 ; 18 tableau ; 19 = 10 ; 20 faux ; 21 faux",
                  "sol": "lames",
                  "manquants": "porte_fenetre 45,35,300,520 ; porte_fenetre 520,170,610,440", "corniche": "simple"},
-    "photo-05": {"objets": "1 table blanche, rectangulaire, pieds métal ; 2 chaise bois clair ; 3 meuble_cuisine_haut blanc, laqué ; "
-                           "4 meuble_cuisine_bas blanc, laqué ; 5 colonne_cuisine blanche, laquée ; 6 chaise bois clair ; "
-                           "7 fauteuil blanc, coque pivotante ; 8 canape gris ; 9 = 3 ; 10 four inox, encastré ; 11 meuble_cuisine_bas blanc, sous l'évier ; "
+    "photo-05": {"objets": "1 table blanche, rectangulaire, pieds métal ; 2 chaise bois clair, contreplaqué, pieds métal, industriel ; 3 meuble_cuisine_haut blanc, laqué ; "
+                           "4 meuble_cuisine_bas blanc, laqué ; 5 colonne_cuisine blanche, laquée ; 6 chaise bois clair, contreplaqué, pieds métal, industriel ; "
+                           "7 fauteuil blanc, coque pivotante ; 8 canape gris, tissu, accoudoirs droits, pieds métal ; 9 = 3 ; 10 four inox, encastré ; 11 meuble_cuisine_bas blanc, sous l'évier ; "
                            "12 cheminee marbre noir ; 13 miroir trumeau, cadre blanc mouluré ; 14 = 3 ; 15 television ; 16 porte blanche, moulurée ; "
-                           "17 = 3 ; 18 = 3 ; 19 meuble_tv bois clair, bas ; 20 etagere_murale niche à étagères, fond gris ; 21 chaise bois clair ; "
+                           "17 = 3 ; 18 = 3 ; 19 meuble_tv bois clair, bas ; 20 etagere_murale niche à étagères, fond gris ; 21 chaise bois clair, contreplaqué, pieds métal, industriel ; "
                            "22 plaque gaz ; 23 faux ; 24 evier",
                  # la rangée de la cuisine n'est pas dite ici (aucun de ses bouts ne touche un coin sur cette photo : les colonnes
                  # ont leur flanc libre côté séjour, les meubles bas sortent du cadre) : elle est dite par la photo 06
@@ -53,9 +53,9 @@ NOTES = {
                           {"point": [1000, 278], "sorte": "peinture", "couleur": "gris-vert", "etendue": "credence"}],
                  "blanc": [330, 300]},
     "photo-06": {"objets": "1 table blanche, rectangulaire, pieds métal ; 2 colonne_cuisine blanche, laquée ; 3 meuble_cuisine_haut blanc, laqué ; "
-                           "4 chaise bois clair ; 5 = 2 ; 6 chaise bois clair ; 7 rideaux blancs ; 8 porte_fenetre ; 9 rideaux blancs ; "
+                           "4 chaise bois clair, contreplaqué, pieds métal, industriel ; 5 = 2 ; 6 chaise bois clair, contreplaqué, pieds métal, industriel ; 7 rideaux blancs ; 8 porte_fenetre ; 9 rideaux blancs ; "
                            "10 etagere_murale niche sous un rampant, fond gris ; 11 lampadaire blanc, trépied ; 12 porte blanche, étroite, porte de placard ; "
-                           "13 chaise bois clair ; 14 meuble_cuisine_bas blanc, sous l'évier ; 15 = 2 ; 16 four inox, encastré ; 17 canape gris ; "
+                           "13 chaise bois clair, contreplaqué, pieds métal, industriel ; 14 meuble_cuisine_bas blanc, sous l'évier ; 15 = 2 ; 16 four inox, encastré ; 17 canape gris, tissu, accoudoirs droits, pieds métal ; "
                            "18 meuble_cuisine_bas blanc, étroit ; 19 faux ; 20 tableau ; 21 tableau ; 22 = 14 ; 23 plaque gaz ; 24 faux",
                  "sol": "lames", "manquants": "evier 290,300,340,360",
                  "murs": [{"point": [300, 322], "sorte": "peinture", "couleur": "gris-vert", "etendue": "credence"}],
@@ -78,7 +78,7 @@ NOTES = {
                  "blanc": [1000, 400]},
     # photo-09 : prise de l'entrée ; à gauche la salle d'eau par sa porte, au fond la chambre par la sienne, à droite le séjour
     "photo-09": {"objets": "1 lavabo plan vasque blanc sur piètement chromé ; 2 table_basse noire, laquée, ovale ; 3 faux ; 4 porte blanche, moulurée ; "
-                           "5 canape gris ; 6 = 1 ; 7 rideaux blancs ; 8 radiateur sèche-serviettes, chromé ; 9 autre échelle décorative en bois ; "
+                           "5 canape gris, tissu, accoudoirs droits, pieds métal ; 6 = 1 ; 7 rideaux blancs ; 8 radiateur sèche-serviettes, chromé ; 9 autre échelle décorative en bois ; "
                            "10 faux ; 11 tableau ; 12 faux ; 13 faux",
                  "sol": "lames", "corniche": "simple"},
 }

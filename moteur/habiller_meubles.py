@@ -255,12 +255,14 @@ def habiller(plan: dict, dossier: Path, memoire: dict | None = None, journal=lam
     faits: dict[str, str] = {}
     n = 0
     for m in plan.get("meubles") or []:
-        fichier, couleur = m.get("fichier"), m.get("couleur")
+        # (3/12/2026) la couleur confirmée par la lecture des photos (`couleur_dite`) d'abord : elle est sûre par définition
+        dite = m.get("couleur_dite")
+        fichier, couleur = m.get("fichier"), (dite or m.get("couleur"))
         if not fichier or not couleur or m.get("sur_mesure") or not str(fichier).lower().endswith(".glb"):
             continue
         if "trellis" in str(m.get("modele") or ""):  # fabriqué d'après la photo : il en a déjà les couleurs
             continue
-        if m.get("categorie") in NON_REPEINTS or not couleur_sure(couleur):
+        if m.get("categorie") in NON_REPEINTS or not (dite or couleur_sure(couleur)):
             continue
         actuelle = memoire.get(m.get("modele"))
         if actuelle is None:

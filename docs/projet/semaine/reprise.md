@@ -678,6 +678,14 @@ planches jour10 contre jour9 (têtes de lit d'app-002 et d'app-001, banc d'app-0
 si le repeint tient dans le film → ATELYA_HABILLER_MEUBLES par défaut (code). Puis : FORME / STYLE des meubles (le vrai écart),
 voir la discussion avec NT (CGTrader en achat ciblé, fabrication d'après la photo).
 
+**État à 7 h 40 (3/12)** : jour10 jugé (journal 7 h 35) : repeint sans recul → PAR DÉFAUT ; sols : pas de 3e correction
+cumulée (app-004 et la maison reculent) ; nouveau champ `couleur_dite` du meuble (écrit par `meubles_ressemblants.py`, repeint
+par `habiller_meubles`). Série de tests lancée.
+**Prochaine action** : tests verts → commit, push ; puis `ATELYA_MEUBLES_FABRIQUES=..\atelya\b2\semaine\trellis bash
+pc/semaine/chaine_des_logements.sh jour11 maquette app-001 app-002 app-004 app-005 app-006` ; compter les meubles repeints
+(chaises et banc d'app-002 attendus) ; planches Blender jour10 | jour11 ; puis enrichir la lecture (pieds, dossier, matière, style)
+des gros meubles et un film jour11.
+
 **Outils de la semaine** : `pc/semaine/sante.ps1`, `chaine_des_logements.sh <essai> <meubles|maquette|import|film> [logements]`,
 `tournage.sh` (chaîne jusqu'à l'import + une image du film par photo), `lancer_tournage.ps1` (depuis la copie figée),
 `outils/lecture_photos/lectures_a_faire.py`, `outils/lecture_claude/agrandir_plan.py`. Sorties : `..\atelya\b2\semaine\`.
@@ -741,6 +749,19 @@ Heredocs avec des barres obliques inverses : fragiles → modifier les fichiers 
   tiret seul se perd en passant par PowerShell (mot « aucun » pour le suffixe du tournage).
 - Leçon : toujours `bash -n <script>.sh` avant de lancer un nouveau script (une apostrophe dans `${1:?…}` a fait perdre 10 min).
 
+## Promis à NT
+
+- 3/12 matin : NT veut qu'on lui dise QUAND on se penche sur CGTrader. Réponse donnée : la liste d'achat ciblée (meubles qui
+  restent « pas les mêmes » après lecture enrichie + repeint + dessin + fabrication), avec prix estimé, dès le film jour11
+  jugé ; puis discussion ensemble (achat, compte = son accord écrit ; points de licence à faire relire).
+- 3/12, 7 h 50 : NT prendra LUI-MÊME un abonnement CGTrader pour un ESSAI (payé une fois) : comparer « notre technique »,
+  « CGTrader » et la COMBINAISON des deux. Dit à NT : abonnement = 25 modèles/mois, formule « Essentials » avec engagement d'un an
+  (choisir une formule sans engagement si elle existe), licence « Royalty Free, No AI » à lire EN ENTIER avant usage, modèles
+  valables pour les projets finis pendant l'abonnement (un essai : OK ; pas une bibliothèque pour les clients), téléchargement
+  À LA MAIN par NT (robots interdits). Proposé : le MÊME logement en trois versions (app-002 et la maison), ≤ 25 modèles ;
+  Claude prépare la liste (lien par meuble) après le film jour11.
+
 ## Décisions prises seul (à redire à NT)
 
-(aucune encore)
+- 2/12 : règle « couleur sûre » du repeint (après un bureau grisâtre) ; 3/12 : repeint des meubles PAR DÉFAUT (jugé dans le
+  film jour10, sans recul) ; pas de 3e correction cumulée de la couleur des sols ; champ `couleur_dite` ajouté au format.

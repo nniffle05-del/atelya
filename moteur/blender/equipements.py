@@ -569,7 +569,39 @@ def meuble_bas(m, racine, collection):
               racine, collection, biseau=0.0)
 
 
-DESSINS = {"table": table, "bureau": table, "table_basse": table, "table_d_appoint": table,
+def banc(m, racine, collection):
+    """UN BANC DESSINÉ PAR ATELYA (3/12/2026) : à la taille et à la couleur vues sur les photos, quand le catalogue n'a pas ce
+    que la lecture en dit (le banc « bois, à lattes » de la salle d'eau d'app-002 recevait un banc rembourré bleu : le catalogue
+    n'a aucun banc à lattes). Une assise (des lattes dans le sens de la longueur si la lecture dit « lattes », sinon une
+    planche), quatre pieds et deux traverses basses ; « métal » dans la description : pieds et traverses en métal sombre."""
+    L, P, H = m["dimensions"]
+    dit = str(m.get("description") or "").lower()
+    bois = materiau("Assise_" + m["id"], _teinte(m, (170, 130, 90)), 0.5)
+    pieds = materiau("Pieds_metal_" + m["id"], (45, 45, 47), 0.35) if any(w in dit for w in ("métal", "metal", "fer")) else bois
+    ep = min(0.035, H * 0.1)
+    if "latte" in dit:
+        n = max(2, round(P / 0.08))  # des lattes d'environ 7 cm, séparées de ~1 cm
+        jour = 0.01
+        large = (P - (n - 1) * jour) / n
+        for k in range(n):
+            cy = -P / 2 + large / 2 + k * (large + jour)
+            boite("Bloc_" + m["id"] if k == 0 else f"Latte_{m['id']}_{k + 1}", (0, cy, H - ep), (L, large, ep), bois, racine, collection,
+                  biseau=0.003)
+        sous = H - ep - 0.05  # deux tasseaux sous les lattes, qui les portent
+        for k, sx in enumerate((-1, 1), start=1):
+            boite(f"Tasseau_{m['id']}_{k}", (sx * (L / 2 - 0.08), 0, sous), (0.04, P - 0.02, 0.05), pieds, racine, collection, biseau=0.002)
+    else:
+        boite("Bloc_" + m["id"], (0, 0, H - ep), (L, P, ep), bois, racine, collection, biseau=0.004)
+    cote = min(0.045, P * 0.15)
+    retrait = cote / 2 + 0.04
+    bas = H - ep - (0.05 if "latte" in dit else 0.0)
+    for k, (sx, sy) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1)), start=1):
+        boite(f"Pied_{m['id']}_{k}", (sx * (L / 2 - retrait), sy * (P / 2 - retrait), 0), (cote, cote, bas), pieds, racine, collection, biseau=0.002)
+    for k, sy in enumerate((-1, 1), start=1):
+        boite(f"Traverse_{m['id']}_{k}", (0, sy * (P / 2 - retrait), 0.08), (L - 2 * retrait, 0.02, 0.035), pieds, racine, collection, biseau=0.0)
+
+
+DESSINS = {"table": table, "bureau": table, "table_basse": table, "table_d_appoint": table, "banc": banc,
            "commode": meuble_bas, "rangement": meuble_bas, "meuble_tv": meuble_bas, "miroir": miroir,
            "cheminee": cheminee, "radiateur": radiateur, "applique": applique, "plafonnier": plafonnier, "etagere_murale": etagere_murale, "rosace": rosace,
            "refrigerateur": refrigerateur, "four": four, "plaque": plaque, "hotte": hotte, "evier": evier, "electromenager": electromenager,

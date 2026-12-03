@@ -639,3 +639,29 @@ lits 157, commodes 76, tables 53, bibliothèques 31 ; presque tous « modern » 
 rangements, agrandir la base (ta remarque) est donc bien le levier ; pour canapés et fauteuils, c'est plutôt de mieux choisir.
 Ajouté : les mots de forme que la lecture peut dire et que les titres du catalogue portent (pivotant, bergère, rustique, ancien,
 coque, tissu) choisissent maintenant parmi les modèles.
+**Jeudi 3/12, 7 h 35. Le film de la nuit (jour10) jugé.** Tourné sans plantage (22 h 25 → 1 h 33).
+- CE QUI EST ENCORE FAUX : couleur des sols toujours loin des photos (écart 15,2 sur 46 vues, comme la veille : la seconde
+  correction n'a rien gagné au total : app-001 13,8 → 13,6, app-002 15,1 → 14,8, app-005 13,9 → 13,0, MAIS app-004 16,9 → 18,3
+  et la maison 16,6 → 17,2) ; parquet de la maison jaune pâle au lieu de brun moyen ; séjour d'app-004 trop saturé ; banc de la
+  salle d'eau d'app-002 toujours un banc rembourré bleu (la photo : bois à lattes) ; chaises d'app-002 brun clair au lieu de
+  brun foncé ; vue du séjour d'app-001 photo 03 bouchée par la cloison bleue (appareil derrière elle).
+- CE QUI VA MIEUX : plus de têtes de lit capitonnées (chambres d'app-001 et d'app-002 : têtes lisses, comme les photos) ; chaises
+  moutarde d'app-001 d'une couleur plus juste ; 22 meubles repeints de la couleur des photos, aucun recul vu ; murs identiques
+  (79,3 contre 79,3).
+- Décisions : le repeint des meubles passe PAR DÉFAUT (ATELYA_HABILLER_MEUBLES=0 = comme avant) ; PAS de troisième correction
+  cumulée des sols (elle ne converge pas : à reprendre autrement, par la saturation).
+- Trouvé en regardant : la lecture dit pourtant la couleur des chaises (« brun ») et du banc (« bois ») d'app-002, mais ce mot ne
+  descendait pas jusqu'au repeint, qui ne gardait que les couleurs vives. Corrigé : le meuble garde la couleur CONFIRMÉE par la
+  lecture (la mesurée si le mot l'accorde, sinon celle du mot), et c'est elle qui est repeinte.
+**Jeudi 3/12, 7 h 45. La lecture décrit maintenant la FORME des meubles.**
+- La consigne donnée à la lecture des photos demande, pour chaque meuble : matière, pieds, dossier et accoudoirs, style.
+  Relu dans ce sens (sur les photos, à la place du service) : chaises d'app-002 (cuir brun, dossier haut, pieds bois clair),
+  chaises, canapé et table d'app-004 (chaises blanches scandinaves à pieds de bois, canapé en tissu à accoudoirs ronds, table
+  ronde à pieds de métal noir), chaises d'app-001 (coques en tissu gris, pieds bois clair).
+- Piège évité : la couleur d'un meuble était le premier mot de couleur DE LA LISTE trouvé dans la note ; « chaise brun, pieds
+  bois clair » aurait donné « bois clair ». Les morceaux qui parlent des pieds ne comptent plus pour la couleur (vérifié : aucune
+  des 546 notes déjà écrites ne change).
+- Le banc de la salle d'eau d'app-002 (« bois, à lattes ») : aucun banc à lattes au catalogue (34 bancs, 10 rembourrés) →
+  Atelya le DESSINE (assise en lattes, quatre pieds, deux traverses, à la couleur vue). Règle générale : un mot dit par la
+  lecture qu'aucun modèle de la sorte ne porte, et que le dessin d'Atelya sait rendre (lattes, plateau de verre, laqué), fait
+  dessiner le meuble au lieu de poser un modèle qui ne l'a pas.

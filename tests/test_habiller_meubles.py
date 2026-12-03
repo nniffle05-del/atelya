@@ -39,3 +39,19 @@ def test_un_glb_refait_se_relit():
     assert nouveau[:len(sommets)] == sommets
     v = doc2["bufferViews"][1]
     assert nouveau[v["byteOffset"]:v["byteOffset"] + v["byteLength"]] == b"abcdef"
+
+
+def test_la_couleur_dite_par_la_lecture_est_repeinte(tmp_path, monkeypatch):
+    """Un brun foncé terne n'est pas « sûr » seul ; confirmé par la lecture (`couleur_dite`), il est repeint (3/12/2026)."""
+    assert not hm.couleur_sure((75, 54, 45))
+    faits = []
+    monkeypatch.setattr(hm, "repeindre_modele", lambda f, c, s: faits.append(tuple(c)))
+    glb = tmp_path / "chaise.glb"
+    glb.write_bytes(b"")
+    plan = {"meubles": [
+        {"id": "a", "categorie": "chaise", "fichier": str(glb), "modele": "X", "couleur": [75, 54, 45]},
+        {"id": "b", "categorie": "chaise", "fichier": str(glb), "modele": "X", "couleur": [75, 54, 45], "couleur_dite": [75, 54, 45]},
+    ]}
+    n = hm.habiller(plan, tmp_path, memoire={"X": [200, 170, 120]})
+    assert n == 1 and faits == [(75, 54, 45)]
+    assert "fichier_catalogue" in plan["meubles"][1] and "fichier_catalogue" not in plan["meubles"][0]

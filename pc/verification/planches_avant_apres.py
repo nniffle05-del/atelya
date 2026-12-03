@@ -54,7 +54,9 @@ def main() -> int:
     ap.add_argument("--garder-les-maquettes", action="store_true", help="ne pas effacer les maquettes Blender une fois les images faites")
     ap.add_argument("--fiche-avant", type=Path, help="une autre fiche pour la maquette d'avant (quand les appareils ont changé)")
     ap.add_argument("--env-apres", nargs="*", default=[], metavar="CLE=VALEUR",
-                    help="variables données à la seule construction d'APRÈS (un essai éteint par défaut : ATELYA_HABILLER_MEUBLES=1)")
+                    help="variables données à la seule construction d'APRÈS (un essai éteint par défaut)")
+    ap.add_argument("--env-avant", nargs="*", default=[], metavar="CLE=VALEUR",
+                    help="variables données à la seule construction d'AVANT (un réglage par défaut retiré : ATELYA_HABILLER_MEUBLES=0)")
     a = ap.parse_args()
     a.sortie.mkdir(parents=True, exist_ok=True)
     journal = a.sortie / "journal.txt"
@@ -84,7 +86,7 @@ def main() -> int:
             fiches[nom].write_text(json.dumps(libre, ensure_ascii=False, indent=1), encoding="utf-8")
             for photo, raison in raisons.items():
                 print(f"{cas} {nom} {photo} : la caméra n'est pas à la place de l'appareil : {raison}", flush=True)
-            env = dict(e.split("=", 1) for e in a.env_apres) if nom == "apres" else None
+            env = dict(e.split("=", 1) for e in (a.env_apres if nom == "apres" else a.env_avant)) or None
             lancer([py, "-m", "moteur.construire", logement, d3, "--sans-images"], journal, env)
             maquettes += ["--maquette", f"{cas}-{nom}", d3 / "maquette.blend", fiches[nom]]
             print(f"{cas} {nom} : maquette construite en {time.time() - debut:.0f} s", flush=True)

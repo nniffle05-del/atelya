@@ -476,6 +476,10 @@ class Meuble(Element):
     altitude: Annotated[float, Field(ge=0)] = Field(default=0.0, description="Bas du meuble (m) : 0 = posé au sol")
     couleur: tuple[Annotated[int, Field(ge=0, le=255)], Annotated[int, Field(ge=0, le=255)],
                    Annotated[int, Field(ge=0, le=255)]] | None = Field(default=None, description="Couleur principale vue (sRGB)")
+    couleur_dite: tuple[Annotated[int, Field(ge=0, le=255)], Annotated[int, Field(ge=0, le=255)],
+                        Annotated[int, Field(ge=0, le=255)]] | None = Field(
+        default=None, description="Couleur CONFIRMÉE par la lecture des photos (la mesurée si le mot de la lecture l'accorde, "
+                                  "sinon celle du mot) : celle dont le modèle du catalogue est repeint (3/12/2026)")
     modele: str | None = Field(default=None, description="Modèle ABO imposé ; sinon Atelya choisit le plus proche")
     image: str | None = Field(default=None, description="Objet PLAT (tableau) : l'image qu'il porte, recopiée de la photo du "
                               "client (« data:image/jpeg;base64,… », dans le fichier même pour qu'elle suive le logement partout)")

@@ -34,7 +34,10 @@ BIBLIOTHEQUE = RACINE.parent / "atelya" / "bibliotheque" / "meubles-abo"
 # un MIROIR reflète la pièce : son rectangle montre autre chose que lui (app-002 : miroir sans cadre -> miroir à cadre de bois)
 SANS_RESSEMBLANCE = ("miroir",)
 LUMINAIRES = ("suspension", "lampe", "lampadaire")  # (lustres en rotin d'app-004 : choisis blancs quand la couleur comptait)
-DESSINABLES = ("table", "bureau", "table_basse", "table_d_appoint", "commode", "rangement", "meuble_tv")  # meubles simples qu'Atelya sait dessiner lui-même (commode, buffet, meuble télé : 2/12/2026)
+DESSINABLES = ("table", "bureau", "table_basse", "table_d_appoint", "commode", "rangement", "meuble_tv", "banc")  # meubles simples qu'Atelya sait dessiner lui-même (commode, buffet, meuble télé : 2/12/2026 ; banc : 3/12/2026)
+# (3/12/2026) ce que les dessins d'Atelya savent rendre : un mot dit qu'aucun modèle de la sorte ne porte fait alors DESSINER le
+# meuble (lattes d'un banc, plateau de verre, façades laquées) au lieu de poser un modèle qui ne l'a pas
+DESSIN_SAIT = ("slat", "glass", "lacquer")
 SANS_MODELE_DE_CETTE_COULEUR = 30.0  # écart de couleur du meilleur modèle au-delà duquel « le catalogue n'a pas cette couleur »
 DESSIN = "atelya-dessin"  # « modèle » d'un meuble dessiné : aucun fichier ne porte ce nom, la maquette le dessine
 BORD_PHOTO_PX = 4  # un rectangle ajouté par la lecture qui touche le bord de la photo est un meuble coupé : sa vue ne compte pas
@@ -273,6 +276,13 @@ def main() -> int:
                 photos[nom] = lire_image(dossier / fichier.format(nom=nom))[:, :, ::-1]
             vecteurs.append(mr.empreinte_d_un_rectangle(oeil, photos[nom], boite, decoupe_de(nom, numero, boite)))
         vue, dite = list(couleur) or None, couleur_dite(vues)
+        if dite is not None:
+            # (3/12/2026) LA COULEUR SÛRE pour le repeint du modèle (moteur/habiller_meubles.py, à la construction, sans la
+            # lecture) : la couleur mesurée quand le mot de la lecture la confirme (chaises « brun » d'app-002 mesurées brun
+            # foncé, comme sur la photo), sinon le mot ; avant, seule une couleur vive ou égale à un mot était repeinte
+            juste = list(couleur) if couleur and mr.ecart_de_couleur(dite, list(couleur)) <= mr.COULEUR_MAX else dite
+            for m in meubles:
+                m["couleur_dite"] = [int(v) for v in juste]
         # un meuble MINCE (chaise, table, lampe…) : son rectangle montre surtout ce qui est derrière lui, la couleur dite fait foi
         if dite is not None and (vue is None or categorie in MINCES or mr.ecart_de_couleur(dite, vue) > mr.COULEUR_MAX):
             vue = dite
@@ -285,11 +295,14 @@ def main() -> int:
         absents = mr.mots_absents(dites) if MOTS_DITS else []
         choix = mr.choisir(categorie, dimensions, np.stack(vecteurs), liste, catalogue, couleur=vue, forme=forme_dite(vues), mots=mots,
                            absents=absents)
+        from moteur.meubles import candidats as _cands
+        manque = ([g for g in mr.mots_sans_modele(_cands(categorie, liste), mots) if g[0] in DESSIN_SAIT]
+                  if categorie in DESSINABLES else [])
         # AUCUN MODÈLE DE LA BONNE COULEUR (1/12/2026) : pour un meuble SIMPLE (table, bureau, table basse), Atelya le dessine
         # lui-même à la couleur et à la taille vues (moteur/blender/equipements.table) plutôt que de poser un modèle d'une
         # autre couleur (table blanche du logement A sortie en bois brut : le modèle le plus proche était à 45 d'écart).
         if (categorie in DESSINABLES and vue is not None
-                and (choix is None or choix.get("couleur") is None or choix["couleur"] > seuil_du_dessin(vue))):
+                and (manque or choix is None or choix.get("couleur") is None or choix["couleur"] > seuil_du_dessin(vue))):
             forme = forme_dite(vues)
             for m in meubles:
                 m["modele"] = DESSIN
@@ -299,8 +312,9 @@ def main() -> int:
                 m["description"] = "dessiné par Atelya" + (f" ({forme})" if forme else "") + (f" : {dits}" if dits else "")
             choisis.append({"meubles": [m["id"] for m in meubles], "categorie": categorie, "vues": len(vues), "id": DESSIN,
                             "note": None, "couleur": None if choix is None else choix.get("couleur"), "nom": "dessiné par Atelya"})
-            print(f"  {categorie:18s} ×{len(meubles)} : DESSINÉ par Atelya, couleur {list(vue)} (aucun modèle de cette couleur ; le plus proche : "
-                  f"{'aucun' if choix is None else choix.get('couleur')})")
+            print(f"  {categorie:18s} ×{len(meubles)} : DESSINÉ par Atelya, couleur {list(vue)} ("
+                  + (f"aucun modèle ne porte {[g[0] for g in manque]}" if manque else
+                     f"aucun modèle de cette couleur ; le plus proche : {'aucun' if choix is None else choix.get('couleur')}") + ")")
             continue
         if choix is None or (choix["candidats"] < CANDIDATS_MIN and not choix.get("par_les_mots")):  # trop peu de modèles à comparer : le choix d'avant reste
             # (2/12/2026) dit dans le journal : un fauteuil jaune d'app-001 restait sans modèle sans que rien ne le signale

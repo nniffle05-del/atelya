@@ -90,6 +90,11 @@ il se trompe souvent sur ce que c'est. Tu remplis une fiche JSON au format {SCHE
   jusqu'au sol, ajoute-la aux « manquants » (« fenetre » ou « porte_fenetre », le rectangle de ses vitres).
 - « meme_que » : seulement si ce rectangle montre le MÊME objet qu'un autre numéro (un morceau, ou deux rectangles pour un meuble).
 - « forme » (ronde, rectangulaire…) et « couleur » (bleu, blanc, bois clair…) : en un ou deux mots, si c'est net.
+- Pour chaque MEUBLE (siège, table, lit, canapé, rangement), « note » décrit ce qui le distingue d'un meuble ordinaire de sa
+  sorte, en quelques mots : la MATIÈRE (cuir, tissu, velours, lin, bois, métal, verre, rotin, laqué…), les PIEDS (bois, métal,
+  fil, aucun), le DOSSIER et les ACCOUDOIRS (haut, bas, médaillon, capitonné, à oreilles, coque…), le STYLE (ancien, scandinave,
+  industriel, rustique…) et ce qui se voit (à lattes, pivotant, vitré, à tiroirs). Ne nomme un capitonnage, du rotin ou du
+  cannage que si tu le vois : Atelya écarte ces modèles quand la note décrit le meuble sans les nommer.
 - « sol » : la famille du sol de la pièce où se tient le photographe, parmi {", ".join(FAMILLES_DE_SOL)} ; « uniforme » : faux si
   cette pièce montre deux sols différents (un tapis n'est pas un sol), et alors « autre_famille » dit le second.
 - « manquants » : ce que la photo montre d'important et qu'aucun rectangle n'encadre (rectangle approché, en pixels).
@@ -270,6 +275,12 @@ def _mots(texte: str, liste: tuple[str, ...]) -> str | None:
     return next((m for m in liste if re.search(rf"(?<![\w']){re.escape(m)}(?![\w])", bas)), None)
 
 
+def _sans_les_pieds(dit: str) -> str:
+    """La note sans ses morceaux qui parlent des PIEDS (« chaise brun, cuir, pieds bois clair » → « chaise brun, cuir ») : la
+    couleur d'un meuble n'est jamais celle de ses pieds (3/12/2026 : la consigne demande maintenant les pieds)."""
+    return ",".join(m for m in dit.split(",") if not re.match(r"\s*(sur\s+)?pieds?\b", m.lower()))
+
+
 def _reperes(dit: str) -> tuple[str, dict]:
     """« gris, linéaire du fond {g=d4 d=coin pied} » → (« gris, linéaire du fond », {"gauche": "d4", "droite": "coin", "pied_cache": True})."""
     m = re.search(r"\{([^}]*)\}", dit)
@@ -373,7 +384,7 @@ def fiche_depuis_notes(objets: str, sol: str | None = None, manquants: str = "",
         o = {"sorte": sorte, **champs}
         if dit.strip():
             o["note"] = dit.strip()
-            if (c := _mots(dit, COULEURS_DITES)):
+            if (c := _mots(_sans_les_pieds(dit), COULEURS_DITES)):
                 o["couleur"] = c
             if (f := _mots(dit, FORMES_DITES)):
                 o["forme"] = f
@@ -393,7 +404,7 @@ def fiche_depuis_notes(objets: str, sol: str | None = None, manquants: str = "",
         m = {"sorte": sorte, "boite": [int(v) for v in boite.split(",")], **champs}
         if dit and dit[0].strip():
             m["note"] = dit[0].strip()
-            if (c := _mots(dit[0], COULEURS_DITES)):
+            if (c := _mots(_sans_les_pieds(dit[0]), COULEURS_DITES)):
                 m["couleur"] = c
             if (f := _mots(dit[0], FORMES_DITES)):
                 m["forme"] = f
