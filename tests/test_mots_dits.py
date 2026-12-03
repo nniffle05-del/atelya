@@ -63,3 +63,9 @@ def test_les_garnitures_que_le_catalogue_nomme_autrement():
               {"name": "Rivet Ray Mid-Century Modern Kitchen Dining Room Chairs, Charcoal Faux Leather"},
               {"name": "Stone & Beam Mid-Century Wishbone Dining Chair, White / Natural"}]
     assert [e["name"] for e in mr.sans_les_mots(titres, absents)] == [titres[2]["name"]]
+
+
+def test_scandinave_n_est_pas_mid_century():
+    # (3/12/2026) « scandinave » ne doit pas choisir les « Mid-Century » du catalogue (chaises tapissées pour la plupart)
+    mots = mr.mots_anglais(["chaise blanche, scandinave, pieds bois clair"])
+    assert all("mid-century" not in groupe for groupe in mots)

@@ -189,7 +189,10 @@ MOTS_DITS = {
     "filaire": ("wire",),
     r"club\b": ("club",),
     "chesterfield": ("chesterfield",),
-    "scandinave": ("mid-century", "scandinavian", "danish"),
+    # (3/12/2026) pas « mid-century » : aucun titre du catalogue ne dit « scandinavian » ni « danish », et les « Mid-Century »
+    # (Rivet) sont pour la plupart des chaises TAPISSÉES dont le titre ne le dit pas (app-004 : chaise blanche en bois devenue
+    # chaise de tissu gris)
+    "scandinave": ("scandinavian", "danish", "nordic"),
     "industriel": ("industrial",),
     "laqu": ("lacquer", "glossy", "gloss"),
     r"lin\b": ("linen",),  # le mot exact : pas « linge »

@@ -698,3 +698,11 @@ mieux que le nôtre (table, bibliothèques, colonne, lit 2, meuble vasque — se
 réglette). Liste avec liens : `..\atelya\b2\semaine\cgtrader\a-telecharger-app-002.md` (le geste de NT = cliquer, sans
 choix). Trouvé en route : le meuble n° 5 de la chambre 2, lu « chaise », est un petit guéridon rond noir (erreur de la
 lecture des photos, à corriger). Marques écartées (IKEA Malm…).
+
+### 11 h 35 — CGTrader en attente, et les chaises blanches d'app-004
+- **CGTrader** : tu m'as dit avoir fait la manipulation, mais je ne trouve aucun fichier sur le PC. Question pour toi (rien ne
+  bloque en attendant) : as-tu téléchargé depuis un autre appareil, ou le site a-t-il refusé faute d'abonnement ? Les 17 modèles
+  choisis sont tous « inclus dans l'abonnement ».
+- **Chaises d'app-004** : elles sortaient en tissu gris au lieu de chaises blanches en bois. Cause : le mot « scandinave » de la
+  lecture était traduit par « mid-century », et au catalogue ces chaises-là sont presque toutes tapissées (leur titre ne le dit
+  pas). Corrigé ; je refais les meubles des deux logements concernés et je regarde le résultat avant de le garder.

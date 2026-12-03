@@ -793,3 +793,15 @@ Chrome (`/chrome` puis `@browser`, côté NT) ; après téléchargement, planche
 **Prochaine action** : regarder les planches jour11 | jour12 ; si mieux sans recul → tournage jour12 (copie figée,
 ATELYA_MEUBLES_FABRIQUES) puis juge de la lumière et planches photo | film ; sinon corriger la règle. Si Chrome est relié :
 chercher les 24 meubles d'app-002 parmi les modèles INCLUS dans l'abonnement, en regardant les images.
+
+**État à 11 h 35 (3/12)** : CGTrader : 25 meubles d'app-002 REGARDÉS dans Chrome → 17 modèles inclus dans l'abonnement
+(`..\atelya\b2\semaine\cgtrader\a-telecharger-app-002.md`, envoyé à NT), aucun gratuit ressemblant, 8 sans mieux que le nôtre.
+NT (11 h 10) : « je viens de faire ce que tu m'avais dit, je n'ai pas encore pris l'abonnement » ; RIEN trouvé sur le PC (ni
+`cgtrader\app-002`, ni Téléchargements) → question posée : téléchargé ailleurs, ou bloqué faute d'abonnement ? (en attente,
+NON bloquante). Chaises d'app-004 : cause trouvée = « scandinave » traduit par « mid-century » (aucun titre ne dit scandinavian ;
+les Rivet Mid-Century sont tapissées sans le dire) → 7 candidats tous tapissés, Florence choisie ; retiré (test ajouté) ; chaîne
+`jour13` (meubles, app-004 et app-001, les deux seuls logements où la lecture dit « scandinave ») en cours, journal
+`..\atelya\b2\semaine\jour13.log`.
+**Prochaine action** : comparer `jour13\<L>\journaux\ressemblants.txt` à jour12 (app-004 doit retrouver une chaise blanche en
+bois ; app-001 : chaises grises « tissu, coque » ne doivent pas reculer) ; planches Blender jour12 | jour13 ; si mieux → tournage
+jour13 des cinq logements (copie figée, ATELYA_MEUBLES_FABRIQUES). Si NT a des fichiers CGTrader : déballer, convertir, poser.
