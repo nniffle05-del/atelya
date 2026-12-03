@@ -743,3 +743,13 @@ l'envoi ; cadres photo, écrans, papiers, personnes = rognés ou pas d'envoi.
 - Restent sans mieux : la table (pieds chromés), le meuble vasque, le miroir à trois portes, les appliques à volutes.
 - Point juridique noté pour la fin : quatre modèles copient des meubles de marque (titre avec le nom) ; remplaçants donnés.
 - Liste : `..\atelya\b2\semaine\cgtrader\a-telecharger-app-002.md` (17 modèles dans l'abonnement + 2 à l'unité).
+
+### 12 h 50 — Idée de NT : fabriquer les meubles bien vus, chercher les autres ; la recherche CGTrader était trop courte
+- NT (3/12, dicté) : les meubles bien vus sur une photo (entiers, nets) → fabriqués d'après la photo (TRELLIS.2) ; ceux que
+  l'outil rendrait mal (coupés, cachés, petits) → cherchés sur CGTrader. « Piste à explorer » : à mesurer, pas encore codée.
+- NT doute qu'il n'y ait rien de ressemblant parmi ~800 000 modèles : IL AVAIT RAISON. Vérifié : « bed with bedding » =
+  36 087 résultats, « white headboard bed bedding pillows » = 162 116 ; Claude n'en regardait que la 1re page (125). Lits : la
+  1re page est presque entièrement faite de lits FAITS (couette, oreillers, plaid), dans l'abonnement ; pour le lit de la
+  chambre d'app-002 (photo 11 : tête de lit haute et plate), « Fabric Bed Tall Flat Headboard » est bien plus proche que le lit
+  nu choisi avant (couleurs à reprendre : couette grise au lieu de blanche).
+- À faire : plusieurs formulations et plusieurs pages par meuble, filtre par sorte, puis refaire la liste d'app-002.
