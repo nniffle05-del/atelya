@@ -874,3 +874,7 @@ planches photo | film jour10 | jour13b. Si NT envoie des fichiers CGTrader : dé
   comme dans Unreal), pour qu'elle se juge sur les planches ; puis salles d'eau (sol à petits carreaux, faïence, meuble vasque).
 - Précision NT : la vue par les fenêtres n'est pas une priorité à part ; elle doit faire partie du logement fait par la chaîne
   (étape de la maquette Blender), comme le reste. À brancher dans la chaîne quand on y touche, pas en urgence.
+
+## État à 20 h 58 (3/12) — ARRÊT DEMANDÉ PAR NT (il veut discuter) : ne rien lancer avant sa réponse
+- Fait ce soir : portes ouvertes dans les vues Blender, sol lu rangé dans la pièce montrée, matière partagée des façades de
+  cuisine, VUE PAR LES FENÊTRES DANS LA MAQUETTE BLENDER (étape de moteur.construire). jour16 fait, planches regardées.
