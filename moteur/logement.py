@@ -462,6 +462,20 @@ class Literie(BaseModel):
     plaid: Couleur | None = Field(default=None, description="Plaid replié au pied du lit, s'il y en a un")
 
 
+class VuePhoto(BaseModel):
+    """La meilleure vue d'un meuble sur une photo du client, préparée pour être recollée sur lui (3/12/2026) : l'image
+    découpée autour du meuble (« data:image/jpeg;base64,… »), sa taille, le rectangle du meuble dans cette image et l'appareil
+    de la photo exprimé dans cette image (x, y, z, cap, tangage, f, u0, v0 : moteur/camera_photo.py)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    photo: str
+    image: str
+    taille: tuple[int, int]
+    boite: tuple[float, float, float, float]
+    camera: tuple[float, float, float, float, float, float, float, float]
+
+
 class Meuble(Element):
     """Un meuble (B4, 09/11/2026), voir moteur/meubles.py : du commerce (choisi dans la bibliothèque ABO) ou sur mesure (bloc).
 
@@ -485,6 +499,8 @@ class Meuble(Element):
                               "client (« data:image/jpeg;base64,… », dans le fichier même pour qu'elle suive le logement partout)")
     description: str | None = None
     literie: Literie | None = Field(default=None, description="Couette, oreillers, plaid (lits seulement)")
+    photo_vue: VuePhoto | None = Field(default=None, description="La vue de la photo du client recollée sur les faces du "
+                                       "meuble tournées vers l'appareil (moteur/recoller_photo.py, 3/12/2026)")
 
 
 class GardeCorps(BaseModel):

@@ -1,0 +1,128 @@
+r"""Préparer la PHOTO RECOLLÉE de chaque meuble (3/12/2026) : écrit le champ `photo_vue` des meubles du logement meublé
+(moteur/recoller_photo.py) ; Blender colle ensuite l'image sur les faces tournées vers l'appareil (moteur/blender/recoller.py).
+
+    ..\atelya\.venv\Scripts\python.exe outils\habillage\vues_des_meubles.py <logement-meuble.json> <fiche des photos placées>
+        <dossier de lecture (envoi\<photo>.json)> [--planche <image>]
+
+Entrées : le logement meublé et sa TRACE (<logement-meuble>.trace.json : pour chaque meuble, les rectangles des photos qui
+l'ont montré). Les meubles identiques (les chaises d'une table) prennent la MÊME vue, la meilleure de toutes les leurs : ils
+gardent ainsi un seul aspect. Avec --planche : les images préparées, à REGARDER.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+
+RACINE = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(RACINE))
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+from moteur import masques, recoller_photo as rp  # noqa: E402
+from moteur.images import lire_image  # noqa: E402
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("logement", type=Path)
+    ap.add_argument("fiche", type=Path)
+    ap.add_argument("lecture", type=Path)
+    ap.add_argument("--planche", type=Path)
+    a = ap.parse_args()
+    trace_f = a.logement.with_suffix(".trace.json")
+    if not trace_f.is_file():
+        print("rien à faire : pas de trace des vues")
+        return 0
+    logement = json.loads(a.logement.read_text(encoding="utf-8"))
+    fiche = json.loads(a.fiche.read_text(encoding="utf-8"))
+    cameras = fiche.get("cameras") or {}
+    trace = {t["id"]: t for t in json.loads(trace_f.read_text(encoding="utf-8"))}
+    tous = [mb for t in trace.values() for mb in t.get("membres", [])]
+    dossier, modele = RACINE / fiche["photos"], fiche.get("fichier", "{nom}.png")
+    lecture_f = a.lecture / "lecture.json"
+    lus = json.loads(lecture_f.read_text(encoding="utf-8")).get("photos", {}) if lecture_f.is_file() else {}
+    boites: dict[str, dict] = {}
+
+    def boite_de(photo: str, numero):
+        if not isinstance(numero, int):
+            return None
+        if numero < 0:  # un objet ajouté par la lecture : son rectangle tracé à l'œil
+            ajoutes = lus.get(photo, {}).get("manquants") or []
+            return (ajoutes[-numero - 1] if -numero <= len(ajoutes) else {}).get("boite")
+        if photo not in boites:
+            f = a.lecture / "envoi" / f"{photo}.json"
+            boites[photo] = {o["numero"]: o["boite"] for o in json.loads(f.read_text(encoding="utf-8"))} if f.is_file() else {}
+        return boites[photo].get(numero)
+
+    # les meubles identiques choisissent ensemble (même sorte, même modèle, mêmes dimensions, même couleur)
+    groupes: dict[tuple, list] = {}
+    for m in logement.get("meubles") or []:
+        if m["categorie"] in rp.EXCLUS or "trellis" in str(m.get("modele") or "") or m["id"] not in trace:
+            continue
+        cle = (m["categorie"], m.get("modele"), tuple(round(d, 2) for d in m["dimensions"]), tuple(m.get("couleur") or ()))
+        groupes.setdefault(cle, []).append(m)
+    photos: dict[str, np.ndarray] = {}
+    faits = []
+    for cle, meubles in groupes.items():
+        membres = [mb for m in meubles for mb in trace[m["id"]].get("membres", []) if mb.get("photo") in cameras]
+        vue = rp.choisir_vue(membres, boite_de, tous)
+        if vue is None:
+            continue
+        p = vue["photo"]
+        if p not in photos:
+            import cv2
+
+            photos[p] = cv2.cvtColor(lire_image(dossier / modele.format(nom=p)), cv2.COLOR_BGR2RGB)
+        rgb = photos[p]
+        fc = cameras[p]
+        cam = rp.camera_de(fc)
+        if fc.get("largeur") and rgb.shape[1] != fc["largeur"]:  # photo d'une autre taille que celle du calage
+            s = rgb.shape[1] / fc["largeur"]
+            cam = cam[:5] + [cam[5] * s, cam[6] * s, cam[7] * s]
+        masque = None
+        decoupe = masques.lire(a.lecture / "masques", p).get(vue["numero"]) if isinstance(vue["numero"], int) else None
+        if masques.sur(decoupe, vue["boite"]):
+            masque = decoupe["masque"]
+            if masque.shape[:2] != rgb.shape[:2]:
+                import cv2
+
+                masque = cv2.resize(masque.astype(np.uint8), (rgb.shape[1], rgb.shape[0]), interpolation=cv2.INTER_NEAREST) > 0
+        champ = {"photo": p, **rp.preparer(rgb, vue["boite"], vue["devant"], cam, masque)}
+        champ_contour = masque is not None
+        for m in meubles:
+            m["photo_vue"] = champ
+        faits.append((cle[0], [m["id"] for m in meubles], p, vue["cache"], champ))
+        print(f"{cle[0]:<20} {len(meubles)} meuble(s) : {p}, caché {vue['cache']:.0%}, "
+              + ("contour SAM 2" if champ_contour else "RECTANGLE (pas de contour sûr)"))
+    a.logement.write_text(json.dumps(logement, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"photo recollée préparée pour {sum(len(f[1]) for f in faits)} meuble(s) ({len(faits)} vue(s))")
+    if a.planche and faits:
+        import base64
+
+        import cv2
+        from PIL import Image, ImageDraw
+
+        C = 240
+        L = 6
+        pl = Image.new("RGB", (L * C, ((len(faits) + L - 1) // L) * (C + 30)), "white")
+        d = ImageDraw.Draw(pl)
+        for i, (sorte, ids, p, cache, champ) in enumerate(faits):
+            octets = base64.b64decode(champ["image"].split("base64,", 1)[1])
+            im = Image.fromarray(cv2.cvtColor(cv2.imdecode(np.frombuffer(octets, np.uint8), cv2.IMREAD_COLOR), cv2.COLOR_BGR2RGB))
+            dd = ImageDraw.Draw(im)
+            dd.rectangle(champ["boite"], outline=(255, 0, 0), width=2)
+            im.thumbnail((C, C))
+            x, y = (i % L) * C, (i // L) * (C + 30)
+            pl.paste(im, (x, y))
+            d.text((x + 3, y + C + 3), f"{sorte} ×{len(ids)} {p} caché {cache:.0%}", fill="black")
+        a.planche.parent.mkdir(parents=True, exist_ok=True)
+        pl.save(a.planche, quality=88)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

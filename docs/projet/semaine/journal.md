@@ -767,3 +767,20 @@ l'envoi ; cadres photo, écrans, papiers, personnes = rognés ou pas d'envoi.
   pièces rares (commode ancienne, table à pieds chromés), 300 modèles regardés ne suffisent pas : ce sont les candidats de
   la fabrication d'après photo.
 - Liste mise à jour : `..\atelya\b2\semaine\cgtrader\a-telecharger-app-002.md`.
+
+## 13 h 25 — NT : « pas fan » de CGTrader ; on part sur la PHOTO RECOLLÉE, puis cuisines et salles de bain
+- NT (3/12) : recherche CGTrader mise de côté. Retenu (conseil de Claude, « Ok ça marche ») : 1) recoller la vraie photo sur
+  le meuble, 2) fabriquer d'après photo plus souvent (détourage, compléter le caché), 3) catalogue en dernier recours.
+- NT : « les cuisines et les salles de bain sont horribles, pas bien faites » → après la photo recollée : une gamme d'éléments
+  de cuisine et de salle de bain bien dessinés, assemblés par Atelya aux mesures des murs (pas de cuisine entière toute faite :
+  elle n'aurait jamais les dimensions du client), façades / plan de travail / crédence pris sur la photo.
+- NT : « tu utilises encore SAM 2 ? je vois de gros carrés » : SAM 2 est sur le PC (couleurs, choix des modèles, fabrication),
+  MAIS les découpes envoyées à CGTrader et la 1re version de la photo recollée prenaient le rectangle. Corrigé pour la photo
+  recollée : contour SAM 2 (ce qui n'est pas le meuble est remplacé par le meuble le plus proche, la forme calée sur le contour).
+- Fait (ESSAI, éteint par défaut, `ATELYA_PHOTO_RECOLLEE=1`) : `moteur/recoller_photo.py` (meilleure vue : grande, entière, rien
+  devant ; image découpée, lumière lente en partie retirée), `outils/habillage/vues_des_meubles.py` (étape « recollees » de la
+  chaîne), `moteur/blender/recoller.py` (faces tournées vers l'appareil détachées, une carte UV = la photo), champ `photo_vue`
+  du meuble. app-002 : 12 meubles, 7 vues. 6 tests.
+- DÉFAUT TROUVÉ en route (pas encore corrigé, à faire à part) : la « couleur confirmée par la lecture » (`couleur_dite`, 3/12)
+  n'est PAS transmise à Blender (`habillage.meubles_du_plan`) : le repeint des meubles s'est toujours fait avec la couleur
+  mesurée. La photo recollée avait le même défaut (corrigé).

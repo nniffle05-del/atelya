@@ -357,6 +357,13 @@ def main() -> int:
         if fabriques and (Path(fabriques) / sortie.name / "candidats.json").is_file():
             note("fabriques", lancer("fabriques", [py, "outils/habillage/fabriquer_meubles.py", "poser", meuble,
                                                    Path(fabriques) / sortie.name, meuble], journaux))
+        # ESSAI (3/12/2026, idée retenue avec NT après l'essai CGTrader) : LA PHOTO RECOLLÉE SUR LE MEUBLE
+        # (outils/habillage/vues_des_meubles.py, moteur/recoller_photo.py, moteur/blender/recoller.py) : les faces de chaque
+        # meuble tournées vers l'appareil de sa meilleure photo prennent l'image de cette photo. ÉTEINT par défaut tant qu'il
+        # n'est pas jugé dans le film ; ATELYA_PHOTO_RECOLLEE=1 l'allume.
+        if a.lecture_photos and os.environ.get("ATELYA_PHOTO_RECOLLEE", "0") == "1":
+            note("recollees", lancer("recollees", [py, "outils/habillage/vues_des_meubles.py", meuble, fiche, a.lecture_photos,
+                                                   "--planche", sortie / "photos-recollees.jpg"], journaux))
         # LE CONTRÔLE « ZÉRO COLLISION » (NT, 16/11/2026) : mesuré sur le logement meublé, écrit dans le bilan. Les deux outils
         # ci-dessus réparent eux-mêmes ; il ne peut rester que des objets placés par quelqu'un (jamais déplacés par Atelya).
         from moteur import collisions

@@ -47,6 +47,9 @@ def poser_meubles(scene, meubles: list[dict]) -> int:
         if m.get("literie"):  # couette, oreillers, plaid sur le matelas (10/11/2026)
             from literie import habiller
             habiller(scene, m, racine, collection)
+        if m.get("photo_vue"):  # la photo du client recollée sur les faces tournées vers son appareil (3/12/2026)
+            from recoller import recoller
+            print(f"   photo recollée sur {m['id']} ({m['categorie']}) : {recoller(m, racine, collection)} face(s)")
     limiter_textures(scene)
     return len(meubles)
 

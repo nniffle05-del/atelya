@@ -222,7 +222,8 @@ def meubles_du_plan(logement: Logement) -> list[dict]:
     return [{"id": m.id, "categorie": m.categorie, "position": list(m.position), "face": m.face,
              "dimensions": list(m.dimensions), "altitude": m.altitude, "couleur": list(m.couleur) if m.couleur else None,
              "modele": m.modele, "sur_mesure": m.categorie in SUR_MESURE, "description": m.description, "image": m.image,
-             "literie": m.literie.model_dump() if m.literie else None} for m in logement.meubles]
+             "literie": m.literie.model_dump() if m.literie else None,
+             "photo_vue": m.photo_vue.model_dump() if m.photo_vue else None} for m in logement.meubles]
 
 
 # ------------------------------------------------- réglage de la teinte des sols au rendu
