@@ -867,3 +867,10 @@ l'envoi ; cadres photo, écrans, papiers, personnes = rognés ou pas d'envoi.
 - Le logo de l'agence était aussi recopié dans les TABLEAUX (app-005) : le filigrane est maintenant effacé dès la pose d'après
   la lecture (`photos_lues`, ATELYA_FILIGRANE=0 = avant).
 - Tournage jour15 (cinq logements) : cuisine neuve (ATELYA_CUISINE_NEUVE=1), photo recollée meubles rigides, meubles fabriqués.
+
+## 17 h 40 (3/12) — NT : la maquette Blender d'abord, plus de film
+- NT : « ça ne sert à rien de lancer un film si le modèle 3D Blender n'est pas fini […] voir si les placements sont bien, les
+  textures sont bonnes avant de lancer un film. » Tournage jour15 ARRÊTÉ (au début d'app-001, rien de perdu).
+- Désormais : chaîne jusqu'aux meubles, puis planches Blender photo | avant | du jour de TOUTES les photos (places et textures) ;
+  aucun tournage tant que NT ne juge pas la maquette finie. Outil : `pc/semaine/maquettes_du_jour.sh`. En cours : jour15
+  (cuisine neuve, photo recollée rigide, filigrane effacé), cinq logements.
