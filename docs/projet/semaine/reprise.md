@@ -855,3 +855,12 @@ planches photo | film jour10 | jour13b. Si NT envoie des fichiers CGTrader : dé
 - **Prochaine action** : regarder ces planches (four encastré, façades, plinthe, poignées) ; corriger ce qui est faux ; puis
   essai rapide de l'étape « sols » d'app-001 (motif dans la salle d'eau) ; puis tournage jour15 (cuisine neuve + photo
   recollée) des cinq logements par `lancer_tournage.ps1`.
+
+## État à 17 h 25 (3/12)
+- Tournage jour15 lancé à 17 h 25 (cinq logements ; ATELYA_CUISINE_NEUVE=1, ATELYA_PHOTO_RECOLLEE=1 meubles rigides,
+  ATELYA_MEUBLES_FABRIQUES ; filigrane effacé par défaut). Journal ..\atelya\b2\semaine\jour15\tournage.log. Fin attendue ~21 h.
+- **Prochaine action** : surveiller (toutes les 30 min) ; à la fin : planches photo | jour14 | jour15 des cuisines (app-001 05/06,
+  app-002 08/09, app-004 05/06, app-005 06, app-006 04) et des meubles rigides recollés, juge de la lumière, puis décider ce qui
+  passe PAR DÉFAUT (cuisine neuve, photo recollée rigide). Ensuite : salles d'eau (sol à petits carreaux : MOTIF_PEU_VU à
+  vérifier dans le journal « sols » de jour15 ; faïence à motif ; meuble vasque).
+- Rien dans Blender pendant le tournage.
