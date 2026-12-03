@@ -83,6 +83,13 @@ def main() -> int:
 
             libre, raisons = appareil_libre.liberer_la_fiche(json.loads(fiches[nom].read_text(encoding="utf-8")),
                                                              json.loads(logement.read_text(encoding="utf-8")))
+            # les portes ouvertes depuis la place de chaque photo, comme dans le film (moteur/cinema/navigation.py, 3/12/2026)
+            from moteur.cinema import navigation
+
+            lg = json.loads(logement.read_text(encoding="utf-8"))
+            for c in libre["cameras"].values():
+                cam = c["camera"]
+                c["portes_ouvertes"] = navigation.portes_pour_une_photo(lg, cam["x"], cam["y"], cam.get("cap"))
             fiches[nom].write_text(json.dumps(libre, ensure_ascii=False, indent=1), encoding="utf-8")
             for photo, raison in raisons.items():
                 print(f"{cas} {nom} {photo} : la caméra n'est pas à la place de l'appareil : {raison}", flush=True)

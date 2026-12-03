@@ -113,7 +113,8 @@ def rendre(releve: dict, maquette: Path, dossier: Path, echantillons: int = 512,
     from moteur.construire import DOSSIER_SCRIPTS, lancer_blender
 
     dossier.mkdir(parents=True, exist_ok=True)
-    reglages = {nom: pour_blender(camera_depuis_dict(c["camera"]), c["largeur"], c["hauteur"])
+    reglages = {nom: {**pour_blender(camera_depuis_dict(c["camera"]), c["largeur"], c["hauteur"]),
+                      "portes": c.get("portes_ouvertes") or []}  # ouvertes pour cette vue seulement, comme dans le film
                 for nom, c in releve["cameras"].items()}
     chemin_reglages = dossier / "cameras-blender.json"
     chemin_reglages.write_text(json.dumps(reglages, indent=1), encoding="utf-8")

@@ -11,6 +11,8 @@ Utilisation (lancé par moteur/construire.py) :
 La scène (facultative) : le nom d'un éclairage (poser_eclairages.py), par exemple « 2 Jour voilé » ; sinon la scène active.
 """
 
+import json
+import math
 import sys
 import time
 from pathlib import Path
@@ -41,6 +43,7 @@ def main() -> None:
         largeur, hauteur = camera.get("format", (1600, 1000))
         scene.render.resolution_x, scene.render.resolution_y = largeur, hauteur
         nom = camera.name.removeprefix("Vue_")
+        ouvrir_portes(json.loads(camera.get("portes", "[]")))
         if scene.get("jour"):
             exposition, blanc = reglage_de_photographe(scene, Path(dossier))
             appliquer_reglage(scene, exposition, blanc)
@@ -50,8 +53,35 @@ def main() -> None:
         bpy.ops.render.render(write_still=True, scene=scene.name)
         print(f"Image {scene.render.filepath} en {time.time() - debut:.0f} s")
 
+    ouvrir_portes([])
     for collection in scene.collection.children:
         collection.hide_render = False
+
+
+_ORIGINES: dict = {}  # battants tournés : leur place d'origine (nom de l'objet → matrice)
+
+
+def ouvrir_portes(portes: list) -> int:
+    """Les portes ouvertes pour une vue (moteur/cinema/navigation.portes_pour_une_photo, les mêmes que dans le film) : le
+    battant et ses poignées pivotent de `angle_deg` (sens trigonométrique du plan) autour du gond. Les portes ouvertes pour
+    la vue précédente sont d'abord remises à leur place. Rend le nombre de pièces tournées."""
+    from mathutils import Matrix
+
+    for nom, origine in _ORIGINES.items():
+        objet = bpy.data.objects.get(nom)
+        if objet is not None:
+            objet.matrix_world = origine
+    _ORIGINES.clear()
+    n = 0
+    for p in portes:
+        gx, gy = (float(v) for v in p["gond"][:2])
+        tour = Matrix.Translation((gx, gy, 0.0)) @ Matrix.Rotation(math.radians(float(p["angle_deg"])), 4, "Z")             @ Matrix.Translation((-gx, -gy, 0.0))
+        for objet in bpy.data.objects:
+            if objet.name.startswith((f"{p['id']}__battant", f"{p['id']}__poignee")):
+                _ORIGINES[objet.name] = objet.matrix_world.copy()
+                objet.matrix_world = tour @ objet.matrix_world
+                n += 1
+    return n
 
 
 def appliquer_reglage(scene, exposition: float, blanc) -> None:

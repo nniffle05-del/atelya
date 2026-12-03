@@ -888,3 +888,12 @@ l'envoi ; cadres photo, écrans, papiers, personnes = rognés ou pas d'envoi.
   plafonnier est maintenant allumé, comme dans le film (`habillage.pieces_sans_fenetre`, `poser_eclairages`). Planche :
   `jour15\planches-blender\sombres-app-002.jpg`. La salle de bains d'app-004 (photo 11) reste noire alors qu'elle a une
   fenêtre : à comprendre.
+
+**3/12/2026, 19 h 19 — Les portes s'ouvrent aussi dans la maquette Blender.** Depuis la place d'une photo, les images Blender
+gardaient toutes les portes fermées, alors que le film les ouvre (`navigation.portes_pour_une_photo` : portes entre pièces
+montrées, porte du seuil ; placards, WC, porte palière restent fermés). La salle de bains d'app-004 (photo 11, prise de
+l'entrée) ne montrait qu'un battant beige. Maintenant : la fiche de chaque planche reçoit ses portes ouvertes, Blender tourne
+battant et poignées autour du gond avant chaque image puis les remet en place (`moteur/blender/rendre.ouvrir_portes`). Planche
+`..\atelya\b2\semaine\tmp-blender\portes4\comparaison-app-004.jpg` : baignoire, WC, fenêtre et marbre visibles. Ce qui reste
+faux sur cette vue : sol beige à grands carreaux et joints sombres au lieu de petits hexagones blancs ; pas de paroi de douche ;
+un objet blanc vertical pendu au plafond. Tests : 30 réussis.

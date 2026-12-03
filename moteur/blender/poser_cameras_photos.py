@@ -35,6 +35,7 @@ def main() -> None:
         objet.rotation_euler = [math.radians(a) for a in r["rotation_deg"]]
         objet["masquer"] = []
         objet["format"] = r["format"]
+        objet["portes"] = json.dumps(r.get("portes") or [])  # portes ouvertes pour cette vue (rendre.py)
         collection.objects.link(objet)
     bpy.context.scene.camera = bpy.data.objects["Vue_" + sorted(reglages)[0]]
     bpy.ops.wm.save_as_mainfile(filepath=str(Path(sortie).resolve()))
