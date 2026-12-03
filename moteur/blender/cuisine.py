@@ -15,7 +15,12 @@ Repère local (celui de sur_mesure) : largeur le long de x (centrée), avant ver
 « Bloc_<id> » garde les dimensions exactes du meuble (mesures et tests s'y fient).
 """
 from niches import bandes
-from sur_mesure import boite, materiau
+from sur_mesure import boite as _boite, materiau
+
+
+def boite(*args, **kwargs):
+    """La boîte de sur_mesure, avec sa carte UV « une image par face » (matière prélevée sur la photo)."""
+    return _avec_uv(_boite(*args, **kwargs))
 
 JOUR = 0.003  # m entre deux façades
 EP_FACADE = 0.019
@@ -64,22 +69,45 @@ def materiau_facade(m, rgb, rugosite):
     noeuds, liens = mat.node_tree.nodes, mat.node_tree.links
     bsdf = next(n for n in noeuds if n.type == "BSDF_PRINCIPLED")
     bsdf.inputs["Roughness"].default_value = rugosite
-    coord = noeuds.new("ShaderNodeTexCoord")
-    tourne = noeuds.new("ShaderNodeVectorRotate")
-    tourne.rotation_type = "Z_AXIS"
-    tourne.inputs["Angle"].default_value = 0.0
-    liens.new(coord.outputs["Object"], tourne.inputs["Vector"])
-    echelle = noeuds.new("ShaderNodeMapping")
-    l, h = mp["taille_m"]
-    echelle.inputs["Scale"].default_value = (1 / l, 1 / l, 1 / h)
-    liens.new(tourne.outputs["Vector"], echelle.inputs["Vector"])
+    # chaque face reçoit l'image une fois, étirée (UV posés par uv_par_face) : pas de répétition visible
     tex = noeuds.new("ShaderNodeTexImage")
     tex.image = image
-    tex.projection = "BOX"
-    tex.projection_blend = 0.15
-    liens.new(echelle.outputs["Vector"], tex.inputs["Vector"])
+    tex.extension = "EXTEND"
     liens.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
     return mat
+
+
+def uv_par_face(o):
+    """Une carte UV où chaque face d'une boîte va de 0 à 1 (l'image posée une fois par face, droite : u vers la droite vue de
+    face, v vers le haut). Sans effet visible pour une matière sans image."""
+    me = o.data
+    xs = [v.co for v in me.vertices]
+    bas = [min(c[i] for c in xs) for i in range(3)]
+    tailles = [max(max(c[i] for c in xs) - bas[i], 1e-6) for i in range(3)]
+    uv = me.uv_layers.new(name="UVMap")
+    for f in me.polygons:
+        n = f.normal
+        axe = max(range(3), key=lambda i: abs(n[i]))
+        a, b = {0: (1, 2), 1: (0, 2), 2: (0, 1)}[axe]
+        for li in f.loop_indices:
+            c = me.vertices[me.loops[li].vertex_index].co
+            u, v = (c[a] - bas[a]) / tailles[a], (c[b] - bas[b]) / tailles[b]
+            if (axe == 0 and n[0] < 0) or (axe == 1 and n[1] > 0):
+                u = 1 - u  # vue de ce côté, la droite est dans l'autre sens
+            uv.data[li].uv = (u, v)
+
+
+def _avec_uv(objet):
+    if objet is not None and getattr(objet, "type", None) == "MESH":
+        uv_par_face(objet)
+    return objet
+
+
+def _corps(m, rgb):
+    """Le caisson (vu aux bouts d'une rangée, dans les jours entre les portes) : la matière de la photo s'il y en a une."""
+    if m.get("matiere_photo"):
+        return materiau_facade(m, rgb, 0.4)
+    return materiau(f"Corps_{m['id']}", _assombrir(rgb), 0.6)
 
 
 def _assombrir(rgb, k=0.88):
@@ -192,7 +220,7 @@ def cuisine_basse(m, racine, collection):
     largeur, profondeur, hauteur = m["dimensions"]
     s = _sans_vitre(style(m))
     rgb = tuple(m.get("couleur") or (225, 222, 215))
-    caisson(m, racine, collection, materiau(f"Corps_{m['id']}", _assombrir(rgb), 0.6), PLINTHE, hauteur - EP_PLAN)
+    caisson(m, racine, collection, _corps(m, rgb), PLINTHE, hauteur - EP_PLAN)
     plinthe(m, racine, collection, rgb)
     mat = materiau_facade(m, rgb, 0.15 if s["facade"] == "laquee" else 0.4)
     metal = materiau("Poignee_inox", (190, 190, 192), 0.25, 1.0)
@@ -231,7 +259,7 @@ def cuisine_haute(m, racine, collection):
     largeur, profondeur, hauteur = m["dimensions"]
     s = style(m)
     rgb = tuple(m.get("couleur") or (225, 222, 215))
-    caisson(m, racine, collection, materiau(f"Corps_{m['id']}", _assombrir(rgb), 0.6))
+    caisson(m, racine, collection, _corps(m, rgb))
     mat = materiau_facade(m, rgb, 0.15 if s["facade"] == "laquee" else 0.4)
     metal = materiau("Poignee_inox", (190, 190, 192), 0.25, 1.0)
     y0 = -profondeur / 2 - 0.001 - EP_FACADE
@@ -246,7 +274,7 @@ def colonnes(m, racine, collection):
     largeur, profondeur, hauteur = m["dimensions"]
     s = _sans_vitre(style(m))
     rgb = tuple(m.get("couleur") or (225, 222, 215))
-    caisson(m, racine, collection, materiau(f"Corps_{m['id']}", _assombrir(rgb), 0.6), PLINTHE)
+    caisson(m, racine, collection, _corps(m, rgb), PLINTHE)
     plinthe(m, racine, collection, rgb)
     mat = materiau_facade(m, rgb, 0.15 if s["facade"] == "laquee" else 0.4)
     metal = materiau("Poignee_inox", (190, 190, 192), 0.25, 1.0)

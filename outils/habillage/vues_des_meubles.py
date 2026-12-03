@@ -92,7 +92,12 @@ def main() -> int:
                 import cv2
 
                 masque = cv2.resize(masque.astype(np.uint8), (rgb.shape[1], rgb.shape[0]), interpolation=cv2.INTER_NEAREST) > 0
+            if m["categorie"] == "meuble_cuisine_bas":  # le plan de travail, l'évier, la plaque sont en haut du rectangle
+                b = [b[0], b[1] + 0.3 * (b[3] - b[1]), b[2], b[3]]
             e = matiere_photo.echantillon(rgb, b, masque, dist / max(f, 1.0))
+            if e and not matiere_photo.accorde(e, m.get("couleur_dite") or m.get("couleur")):
+                print(f"{m['categorie']:<20} {m['id']} : carré de {p} écarté (pas la couleur du meuble)")
+                e = None
             if e:
                 m["matiere_photo"] = e
                 prelevees += 1

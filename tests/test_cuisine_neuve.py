@@ -129,6 +129,3 @@ def test_matiere_prelevee_loin_des_joints_et_repetable():
     assert not (x <= 197 <= x + cote) and not (y < 110 and y + cote > 100 and x < 140 and x + cote > 60)
     e = mph.echantillon(img, [0, 0, 400, 300], None, 0.004)
     assert e and e["image"].startswith("data:image/jpeg") and abs(e["taille_m"][0] - cote * 0.004) < 1e-3
-    a = np.arange(64, dtype=float)[None, :, None].repeat(64, 0).repeat(3, 2)
-    s = mph.sans_couture(a)
-    assert abs(s[:, 0] - s[:, -1]).max() < abs(a[:, 0] - a[:, -1]).max() / 2  # bords qui se raccordent
