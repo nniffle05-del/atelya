@@ -130,6 +130,14 @@ def main() -> int:
                           rangees_par_photo=None if a.detecteur else rangees_des_photos(fiche, a.lecture))
     logement["meubles"] = list(logement.get("meubles", [])) + r["meubles"]
     logement = eq.appliquer(logement, r["equipements"])
+    if not a.detecteur:  # le STYLE de chaque cuisine (façades, poignées, plan de travail) lu sur ses photos
+        from moteur import caler_photos as cp
+        from moteur import style_cuisine
+
+        lecture = json.loads((a.lecture / "lecture.json").read_text(encoding="utf-8"))
+        n = style_cuisine.appliquer(logement, lecture, fiche, cp.espaces_ouverts(logement, cp.plan_du_logement(logement)))
+        if n:
+            print(f"style de cuisine lu sur les photos : {n} élément(s)", flush=True)
     # ZÉRO COLLISION par défaut (NT, 16/11/2026) : aucun objet dans un mur, dans un autre objet ni dans un rideau
     from moteur import collisions
     logement, actions = collisions.reparer(logement, journal=print)

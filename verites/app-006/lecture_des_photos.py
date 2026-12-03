@@ -50,7 +50,7 @@ NOTES = {
                  "manquants": "porte_fenetre 585,235,690,395 ; rideaux 490,210,525,480 beiges",
                  "blanc": [160, 300]},
     # photo-04 : prise dans la cuisine, vers la fenêtre du fond ; la péninsule (muret blanc, plan de travail bois) au milieu
-    "photo-04": {"objets": "1 table plateau de verre, rectangulaire ; 2 chaise blanche, filaire, coussin bleu ; 3 chaise blanche, filaire, coussin bleu ; "
+    "photo-04": {"cuisine": "lisse boutons plan=bois clair", "objets": "1 table plateau de verre, rectangulaire ; 2 chaise blanche, filaire, coussin bleu ; 3 chaise blanche, filaire, coussin bleu ; "
                            "4 colonne_cuisine blanche ; 5 chaise blanche, filaire, coussin bleu ; 6 meuble_cuisine_bas blanc ; "
                            "7 chaise blanche, filaire, coussin bleu ; 8 plafonnier spots sur rail, blancs ; 9 rideaux beiges ; 10 rideaux beiges ; "
                            "11 fenetre ; 12 fenetre ; 13 meuble_cuisine_haut blanc ; 14 meuble_cuisine_haut blanc, vitré ; 15 = 14 ; 16 = 4 ; "

@@ -110,6 +110,10 @@ il se trompe souvent sur ce que c'est. Tu remplis une fiche JSON au format {SCHE
   le toucher), « angle » (le bout du mur, quand le coin est pris par la rangée du mur voisin), « cadre » (la rangée sort de la
   photo), puis chaque élément : « colonne_cuisine », « meuble_cuisine_bas », « refrigerateur », « vide », avec « numeros » (ses
   rectangles), « modules » (combien de largeurs de 60 cm, 1 par défaut) ou « reste » (il remplit ce qui reste du mur).
+- Pour une CUISINE, ajoute aussi « cuisine » : {{"facade": « lisse » (portes unies), « cadre » (portes à cadre et panneau en
+  retrait), « laquee » (unies et brillantes) ou « vitree » ; "poignees": « barres », « boutons », « profil » (une prise taillée
+  dans la porte ou une gorge) ou « aucune » (portes à pousser) ; "plan": la couleur du plan de travail en deux mots (« bois clair »,
+  « gris anthracite », « blanc », « noir »)}}. Ne dis que ce que tu vois.
 - Les MURS QUI NE SONT PAS BLANCS : « murs » : pour chaque pan peint d'une couleur, carrelé, en faïence, en boiserie…,
   {{"point": [x, y] (un pixel bien au milieu de ce pan, loin des ombres, des reflets et des objets), "sorte" (peinture, faience,
   carrelage, boiserie, papier_peint, brique, pierre, miroir), "couleur" (deux mots : « vert foncé »)}} ; si la couleur ne tient
@@ -167,6 +171,12 @@ def controler(fiche: dict, numeros: set[int]) -> list[str]:
             if e.get("sorte") not in SORTES_DE_RANGEE.values():
                 defauts.append(f"rangée {k} : élément {e.get('sorte')!r} inconnu")
             defauts += [f"rangée {k} : numéro {n} inconnu" for n in e.get("numeros") or [] if int(n) not in numeros]
+    if fiche.get("cuisine") is not None:
+        from moteur.style_cuisine import style_valide
+
+        c = fiche["cuisine"]
+        if not isinstance(c, dict) or set(c) - {"facade", "poignees", "plan"} or len(style_valide(c)) != len(c):
+            defauts.append(f"cuisine : {c!r} illisible (facade, poignees, plan)")
     return defauts
 
 
@@ -365,7 +375,8 @@ def defauts_des_murs(fiche: dict) -> list[str]:
 
 
 def fiche_depuis_notes(objets: str, sol: str | None = None, manquants: str = "", rangees: str = "", murs: list | None = None,
-                       blanc: list | None = None, corniche: str | None = None, plinthes: str | None = None) -> dict:
+                       blanc: list | None = None, corniche: str | None = None, plinthes: str | None = None,
+                       cuisine: dict | str | None = None) -> dict:
     """Une fiche lecture-photos/0.1 depuis des notes courtes (verites/<logement>/lecture_des_photos.py) :
     - objets : « 1 canape bleu ; 2 table ronde, bois ; 3 = 1 ; 4 faux » (numéro, sorte, puis ce qu'on en dit ; « = n » : même objet) ;
     - sol : « lames », ou « lames + carreaux » si la pièce a deux sols ;
@@ -419,12 +430,31 @@ def fiche_depuis_notes(objets: str, sol: str | None = None, manquants: str = "",
         fiche["corniche"] = corniche
     if plinthes:
         fiche["plinthes"] = plinthes
+    if cuisine:  # le style de la cuisine (moteur/style_cuisine.py) : « cadre boutons plan=bois clair » ou un dict
+        fiche["cuisine"] = cuisine_depuis_notes(cuisine) if isinstance(cuisine, str) else dict(cuisine)
     return fiche
+
+
+def cuisine_depuis_notes(texte: str) -> dict:
+    """« cadre boutons plan=bois clair » → {"facade": "cadre", "poignees": "boutons", "plan": "bois clair"}."""
+    from moteur.style_cuisine import FACADES, POIGNEES
+
+    s: dict = {}
+    avant, _, plan = texte.partition("plan=")
+    for mot in avant.split():
+        if mot in FACADES:
+            s["facade"] = mot
+        elif mot in POIGNEES:
+            s["poignees"] = mot
+    if plan.strip():
+        s["plan"] = plan.strip()
+    return s
 
 
 def lecture_depuis_notes(notes: dict[str, dict]) -> dict:
     """Toutes les photos d'un logement : {photo: {"objets": …, "sol": …, "manquants": …}} → {"schema", "photos": {photo: fiche}}."""
     return {"schema": SCHEMA, "photos": {nom: fiche_depuis_notes(n.get("objets", ""), n.get("sol"), n.get("manquants", ""), n.get("rangees", ""),
                                                                  murs=n.get("murs"), blanc=n.get("blanc"),
-                                                                 corniche=n.get("corniche"), plinthes=n.get("plinthes"))
+                                                                 corniche=n.get("corniche"), plinthes=n.get("plinthes"),
+                                                                 cuisine=n.get("cuisine"))
                                          for nom, n in notes.items()}}

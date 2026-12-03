@@ -52,7 +52,7 @@ NOTES = {
                  "murs": [{"point": [520, 262], "sorte": "peinture", "couleur": "gris-vert", "corniche": "simple"},
                           {"point": [1000, 278], "sorte": "peinture", "couleur": "gris-vert", "etendue": "credence"}],
                  "blanc": [330, 300]},
-    "photo-06": {"objets": "1 table blanche, rectangulaire, pieds métal ; 2 colonne_cuisine blanche, laquée ; 3 meuble_cuisine_haut blanc, laqué ; "
+    "photo-06": {"cuisine": "laquee barres plan=blanc", "objets": "1 table blanche, rectangulaire, pieds métal ; 2 colonne_cuisine blanche, laquée ; 3 meuble_cuisine_haut blanc, laqué ; "
                            "4 chaise bois clair, contreplaqué, pieds métal, industriel ; 5 = 2 ; 6 chaise bois clair, contreplaqué, pieds métal, industriel ; 7 rideaux blancs ; 8 porte_fenetre ; 9 rideaux blancs ; "
                            "10 etagere_murale niche sous un rampant, fond gris ; 11 lampadaire blanc, trépied ; 12 porte blanche, étroite, porte de placard ; "
                            "13 chaise bois clair, contreplaqué, pieds métal, industriel ; 14 meuble_cuisine_bas blanc, sous l'évier ; 15 = 2 ; 16 four inox, encastré ; 17 canape gris, tissu, accoudoirs droits, pieds métal ; "

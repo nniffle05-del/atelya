@@ -41,7 +41,7 @@ NOTES = {
                            "4 chaise grise, tissu, coque, scandinave, pieds bois clair ; 5 rangement buffet blanc et bois ; 6 chaise grise, tissu, coque, scandinave, pieds bois clair ; 7 chaise grise, tissu, coque, scandinave, pieds bois clair ; "
                            "8 rangement buffet bois et blanc ; 9 chaise grise, tissu, coque, scandinave, pieds bois clair ; 10 suspension noire, filaire ; 11 = 3",
                  "sol": "point_de_hongrie", "manquants": "fenetre 755,45,1206,432 sur allège, derrière le voilage", "corniche": "simple"},
-    "photo-05": {"objets": "1 ilot bar gris, plan blanc ; 2 tabouret_haut jaune ; 3 colonne_cuisine grise ; 4 colonne_cuisine grise ; "
+    "photo-05": {"cuisine": "lisse profil plan=blanc", "objets": "1 ilot bar gris, plan blanc ; 2 tabouret_haut jaune ; 3 colonne_cuisine grise ; 4 colonne_cuisine grise ; "
                            "5 tabouret_haut jaune ; 6 tabouret_haut jaune ; 7 tabouret_haut jaune ; 8 = 3 ; 9 etagere_cubes blanc ; 10 = 1 ; "
                            "11 = 3 ; 12 meuble_cuisine_haut gris ; 13 fenetre ; 14 = 12 ; 15 electromenager four encastré ; "
                            "16 suspension cage noire ; 17 suspension cage noire ; 18 suspension cage noire ; 19 = 12 ; 20 = 12 ; 21 = 12 ; "
@@ -54,7 +54,7 @@ NOTES = {
                  "murs": [{"point": [420, 320], "de": [330, 320], "a": [700, 320], "sorte": "faience",
                            "couleur": "cubes blancs, gris et ocre", "etendue": "credence"}],
                  "blanc": [722, 245]},
-    "photo-06": {"objets": "1 colonne_cuisine grise ; 2 ilot bar gris, plan blanc ; 3 tabouret_haut jaune ; 4 tabouret_haut jaune ; 5 = 1 ; "
+    "photo-06": {"cuisine": "lisse profil plan=blanc", "objets": "1 colonne_cuisine grise ; 2 ilot bar gris, plan blanc ; 3 tabouret_haut jaune ; 4 tabouret_haut jaune ; 5 = 1 ; "
                            "6 etagere_cubes blanc ; 7 tabouret_haut jaune ; 8 meuble_cuisine_bas gris {d=coin} ; 9 meuble_cuisine_haut gris ; 10 = 9 ; "
                            "11 = 9 ; 12 = 8 ; 13 = 2 ; 14 = 9 ; 15 = 9 ; 16 suspension cage noire ; 17 suspension cage noire ; 18 = 9 ; "
                            "19 fenetre ; 20 = 19 ; 21 = 9 ; 22 = 8 ; 23 = 9 ; 24 autre petit électroménager posé ; 25 = 9 ; 26 = 2 ; "

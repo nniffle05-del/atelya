@@ -476,6 +476,15 @@ class VuePhoto(BaseModel):
     camera: tuple[float, float, float, float, float, float, float, float]
 
 
+class StyleCuisine(BaseModel):
+    """Le style d'une cuisine lu sur les photos (moteur/style_cuisine.py, 3/12/2026)."""
+    model_config = ConfigDict(extra="forbid")
+
+    facade: Literal["lisse", "cadre", "laquee", "vitree"] | None = None
+    poignees: Literal["barres", "boutons", "profil", "aucune"] | None = None
+    plan: str | None = Field(default=None, description="Couleur du plan de travail dite par la lecture (« bois clair », « noir »)")
+
+
 class Meuble(Element):
     """Un meuble (B4, 09/11/2026), voir moteur/meubles.py : du commerce (choisi dans la bibliothèque ABO) ou sur mesure (bloc).
 
@@ -501,6 +510,8 @@ class Meuble(Element):
     literie: Literie | None = Field(default=None, description="Couette, oreillers, plaid (lits seulement)")
     photo_vue: VuePhoto | None = Field(default=None, description="La vue de la photo du client recollée sur les faces du "
                                        "meuble tournées vers l'appareil (moteur/recoller_photo.py, 3/12/2026)")
+    cuisine: StyleCuisine | None = Field(default=None, description="Élément de cuisine : façades, poignées, plan de travail "
+                                         "lus sur les photos (moteur/style_cuisine.py)")
 
 
 class GardeCorps(BaseModel):

@@ -203,3 +203,17 @@ def _avec_les_equipements():
 
 
 _avec_les_equipements()
+
+
+def _cuisine_neuve():
+    """La NOUVELLE gamme de cuisine (cuisine.py, 3/12/2026) : façades à cadre ou lisses, poignées, tiroirs, plan de travail épais,
+    plinthe en retrait, style lu sur les photos. ESSAI derrière ATELYA_CUISINE_NEUVE=1 tant qu'elle n'est pas jugée dans le film."""
+    import os
+
+    if os.environ.get("ATELYA_CUISINE_NEUVE", "0") == "1":
+        import cuisine
+        DESSINS.update({"meuble_cuisine_bas": cuisine.cuisine_basse, "meuble_cuisine_haut": cuisine.cuisine_haute,
+                        "colonne_cuisine": cuisine.colonnes})
+
+
+_cuisine_neuve()

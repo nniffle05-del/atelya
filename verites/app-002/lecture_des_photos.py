@@ -43,7 +43,7 @@ NOTES = {
                            "6 rangement buffet, bois clair ; 7 chaise brun, cuir, dossier haut, pieds bois clair ; 8 bureau blanc, vu de bout ; 9 autre boîte blanche ; "
                            "10 autre tabouret pliant en bois",
                  "sol": "lames", "manquants": "applique 918,195,975,250 ; applique 290,288,328,308 ; porte 380,285,415,400", "corniche": "moulure"},
-    "photo-08": {"objets": "1 electromenager réfrigérateur inox ; 2 porte blanche ; 3 colonne_cuisine bois ; 4 hotte blanche ; "
+    "photo-08": {"cuisine": "cadre boutons plan=gris clair", "objets": "1 electromenager réfrigérateur inox ; 2 porte blanche ; 3 colonne_cuisine bois ; 4 hotte blanche ; "
                            "5 electromenager four encastré ; 6 = 3 ; 7 meuble_cuisine_bas tiroirs, bois {d=g3} ; "
                            "8 electromenager micro-ondes encastré ; 9 meuble_cuisine_bas sous l'évier, bois {g=d10 d=g15} ; 10 meuble_cuisine_bas bois ; "
                            "11 faux ; 12 plafonnier rampe de spots ; 13 = 3 ; 14 electromenager plaque de cuisson ; 15 = 7 ; 16 = 3 ; 17 evier",
@@ -55,7 +55,7 @@ NOTES = {
                  # donc flattée pour la cuisine. Mur de la fenêtre : meubles bas, du bord caché par la porte jusqu'au coin (3 modules
                  # comptés) ; mur de droite : de l'angle jusqu'au décroché ; pan qui avance : colonne des fours, réfrigérateur.
                  "rangees": "vers9 : cadre basx3(9,10,15) coin ; droite9 : angle bas*(7) coin ; vers3 : coin colonne(3) frigo(1) cadre"},
-    "photo-09": {"objets": "1 meuble_cuisine_bas linéaire avec évier, bois {g=cadre d=g2} ; 2 meuble_cuisine_bas tiroirs sous la plaque, bois ; 3 evier ; "
+    "photo-09": {"cuisine": "cadre boutons plan=gris clair", "objets": "1 meuble_cuisine_bas linéaire avec évier, bois {g=cadre d=g2} ; 2 meuble_cuisine_bas tiroirs sous la plaque, bois ; 3 evier ; "
                            "4 electromenager réfrigérateur inox ; 5 = 1 ; 6 colonne_cuisine bois ; "
                            "7 porte porte d'entrée, dans le couloir ; 8 meuble_cuisine_bas petit meuble à droite, bois ; "
                            "9 electromenager fours encastrés ; 10 plafonnier rampe de spots ; 11 = 6 ; "
