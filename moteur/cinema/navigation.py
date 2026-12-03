@@ -52,12 +52,20 @@ def _cotes(logement: dict, o: dict):
     return cotes, a, d, n, m
 
 
-def portes_ouvertes(logement: dict, visitees: set | None = None) -> list[dict]:
-    """Les portes OUVERTES pour la balade, comme un agent qui prépare une visite : seulement celles entre deux pièces visitées
-    ou de circulation (entrée, dégagement) ; placards, WC, pièces non visitées et porte palière restent fermés. Le battant
-    s'ouvre à 90° VERS L'INTÉRIEUR de la pièce (jamais dans le couloir ; entre deux pièces, dans la plus petite), sauf si le
-    sens est donné (ouverture.sens). Renvoie gonds, angle de rotation (degrés, sens trigonométrique du plan) et le rectangle
-    occupé par le battant ouvert."""
+def _battant(o: dict, a, d, n_gauche, gauche: bool, au_debut: bool, vers_id: str) -> dict:
+    """La porte ouverte à 90° : gonds au début ou à la fin de l'ouverture, battant vers la gauche ou la droite du mur."""
+    s = o["position"] if au_debut else o["position"] + o["largeur"]
+    gond = a + d * s
+    vers = n_gauche if gauche else -n_gauche
+    ferme = d if au_debut else -d
+    angle = math.degrees(math.atan2(ferme[0] * vers[1] - ferme[1] * vers[0], float(np.dot(ferme, vers))))
+    bout = gond + vers * o["largeur"]
+    return {"id": o["id"], "gond": [round(float(gond[0]), 4), round(float(gond[1]), 4)],
+            "angle_deg": round(angle, 1), "vers": vers_id, "battant": _rect(gond + vers * 0.03, bout, BATTANT_EP)}
+
+
+def _portes(logement: dict, visitees: set | None, choisis: dict) -> list[dict]:
+    """Les portes ouvertes ; `choisis` {id: (gauche, au_debut)} impose le sens de certaines."""
     sortie = []
     for o in logement.get("ouvertures", []):
         if o["type"] != "porte":
@@ -75,15 +83,86 @@ def portes_ouvertes(logement: dict, visitees: set | None = None) -> list[dict]:
             def rang(p):  # la pièce où s'ouvre la porte : pas une circulation, la plus petite
                 return (rz._type(p) in CIRCULATION, rz._aire(p["contour"]))
             gauche = rang(gauche_p) < rang(droite_p)
-        s = o["position"] if au_debut else o["position"] + o["largeur"]
-        gond = a + d * s
-        vers = n_gauche if gauche else -n_gauche
-        ferme = d if au_debut else -d
-        angle = math.degrees(math.atan2(ferme[0] * vers[1] - ferme[1] * vers[0], float(np.dot(ferme, vers))))
-        bout = gond + vers * o["largeur"]
-        sortie.append({"id": o["id"], "gond": [round(float(gond[0]), 4), round(float(gond[1]), 4)],
-                       "angle_deg": round(angle, 1), "vers": (gauche_p if gauche else droite_p)["id"],
-                       "battant": _rect(gond + vers * 0.03, bout, BATTANT_EP)})
+        if o["id"] in choisis:
+            gauche, au_debut = choisis[o["id"]]
+        sortie.append({**_battant(o, a, d, n_gauche, gauche, au_debut, (gauche_p if gauche else droite_p)["id"]),
+                       "_sens": (gauche, au_debut)})
+    return sortie
+
+
+# UNE PORTE OUVERTE NE BARRE JAMAIS UN PASSAGE (29/11/2026). Vu dans le film entier d'app-004 : la porte de la chambre, ouverte
+# « dans la plus petite pièce » (le séjour), mettait son battant à 27 cm devant le passage sans porte entre l'entrée et le
+# séjour : pour la caméra, le séjour et la chambre n'étaient plus atteignables, et le film (13,6 s) ne montrait que l'entrée et
+# la salle d'eau, sans rien dire. Chaque porte dont le sens n'est pas donné essaie donc ses trois autres façons de s'ouvrir
+# (de l'autre côté, gonds à l'autre bout) : on garde la règle habituelle, sauf si une autre façon rend atteignable au moins
+# DEBLOQUE_M2 de sol en plus.
+DEBLOQUE_M2 = 2.0
+
+
+def sens_des_battants(logement: dict, hauteur_camera: float | None = None) -> dict:
+    """{id de la porte: (gauche, au_debut)} pour les portes dont le sens habituel barrerait un passage. Calculé toutes portes
+    intérieures ouvertes : le résultat ne dépend pas des pièces visitées (le contrôleur et le planificateur ont les mêmes)."""
+    toutes = _portes(logement, None, {})
+    if not toutes:
+        return {}
+
+    def plus_grande_zone(ps) -> float:
+        carte = Carte(logement, ps, hauteur_camera=hauteur_camera)
+        tailles = np.bincount(carte.zones[carte.libre].ravel()) if carte.libre.any() else np.zeros(1)
+        return float(tailles.max()) * PAS_M ** 2
+
+    par_id = {o["id"]: o for o in logement.get("ouvertures", [])}
+    choisis, base = {}, plus_grande_zone(toutes)
+    for i, porte in enumerate(toutes):
+        o = par_id[porte["id"]]
+        if o.get("sens"):
+            continue  # (un sens donné par quelqu'un ne se discute pas)
+        gauche, au_debut = porte["_sens"]
+        (gauche_p, droite_p), a, d, n_gauche, _ = _cotes(logement, o)
+        mieux = None
+        for g, deb in ((not gauche, au_debut), (gauche, not au_debut), (not gauche, not au_debut)):
+            essai = {**_battant(o, a, d, n_gauche, g, deb, (gauche_p if g else droite_p)["id"]), "_sens": (g, deb)}
+            aire = plus_grande_zone(toutes[:i] + [essai] + toutes[i + 1:])
+            if aire >= base + DEBLOQUE_M2 and (mieux is None or aire > mieux[0] + 1e-6):
+                mieux = (aire, essai)
+        if mieux is not None:
+            base, toutes[i] = mieux
+            choisis[o["id"]] = mieux[1]["_sens"]
+    return choisis
+
+
+def portes_ouvertes(logement: dict, visitees: set | None = None) -> list[dict]:
+    """Les portes OUVERTES pour la balade, comme un agent qui prépare une visite : seulement celles entre deux pièces visitées
+    ou de circulation (entrée, dégagement) ; placards, WC, pièces non visitées et porte palière restent fermés. Le battant
+    s'ouvre à 90° VERS L'INTÉRIEUR de la pièce (jamais dans le couloir ; entre deux pièces, dans la plus petite), sauf si le
+    sens est donné (ouverture.sens) ou si, ouvert ainsi, il barrerait un passage (sens_des_battants). Renvoie gonds, angle de
+    rotation (degrés, sens trigonométrique du plan) et le rectangle occupé par le battant ouvert."""
+    from moteur.cinema.reglages import VOL_HAUTEUR_M
+
+    choisis = sens_des_battants(logement, VOL_HAUTEUR_M)
+    return [{k: v for k, v in p.items() if k != "_sens"} for p in _portes(logement, visitees, choisis)]
+
+
+SEUIL_PHOTO_M = 0.35  # l'appareil d'une photo est « dans l'embrasure » d'une porte : à moins d'une demi-porte de son passage
+
+
+def portes_du_seuil(logement: dict, x: float, y: float, seuil: float = SEUIL_PHOTO_M) -> list[dict]:
+    """Les portes à OUVRIR pour filmer depuis la place d'une photo : celles dont l'appareil occupe l'embrasure (à moins de
+    `seuil` du passage). Un photographe qui se tient sur le seuil d'une pièce a la porte ouverte ; dans la maquette toutes
+    les portes sont fermées, et le battant fermé cachait la moitié de l'image (salle d'eau d'app-004, 24/11/2026, dès que
+    l'appareil a été remis à sa vraie place, sur le seuil). Même forme que portes_ouvertes, sans le rectangle du battant
+    (prête à écrire en JSON pour le réglage « portes_ouvertes » du film)."""
+    c = np.array([float(x), float(y)])
+    sortie = []
+    for p in portes_ouvertes(logement):
+        o = next(o for o in logement["ouvertures"] if o["id"] == p["id"])
+        m = next(m for m in logement["murs"] if m["id"] == o["mur"])
+        a, b = np.asarray(m["debut"], float), np.asarray(m["fin"], float)
+        d = (b - a) / np.linalg.norm(b - a)
+        p0, p1 = a + d * o["position"], a + d * (o["position"] + o["largeur"])
+        t = float(np.clip(np.dot(c - p0, p1 - p0) / np.dot(p1 - p0, p1 - p0), 0.0, 1.0))
+        if float(np.linalg.norm(c - (p0 + t * (p1 - p0)))) < seuil:
+            sortie.append({k: v for k, v in p.items() if k != "battant"})
     return sortie
 
 

@@ -16,6 +16,7 @@ Tout se fait sans écran ni clic, sans image de référence. Sorties : D:\\Ately
 Le premier rendu d'un projet est long : Unreal y compile ses effets pour la carte graphique.
 """
 import argparse
+import atexit
 import json
 import shutil
 import subprocess
@@ -28,6 +29,8 @@ import numpy as np
 
 RACINE_CODE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(RACINE_CODE))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import seance_unreal  # noqa: E402
 from moteur import photographe  # noqa: E402
 
 STUDIO = Path(r"D:\Atelya-Unreal")
@@ -49,12 +52,40 @@ def editeur_ouvert() -> bool:
     return any("AtelyaStudio" in l and "-game" not in l.lower() and "-run=" not in l.lower() for l in r.stdout.splitlines())
 
 
+def _seance() -> bool:
+    """La séance d'Unreal sert-elle ? Si aucune n'est ouverte, elle l'est ICI, au premier besoin, et refermée quand cet outil
+    se termine (29/11/2026 : par défaut pour tout ce qui parle à Unreal — vues, plans, balade, film, chaîne entière —, sans que
+    chaque outil ait à l'ouvrir lui-même ; un outil lancé par un autre trouve la séance de son parent). ATELYA_SEANCE=0, ou
+    l'éditeur Unreal ouvert par NT : l'ancienne manière."""
+    if seance_unreal.active():
+        return True
+    if not seance_unreal.demandee() or editeur_ouvert():
+        return False
+    seance_unreal.ouvrir()
+    atexit.register(seance_unreal.fermer)
+    return True
+
+
 def _python_unreal(script: Path, *arguments: str) -> None:
     """Lance un script Python dans Unreal ; s'arrête net (« PLANTÉ ») si le script échoue. Éditeur ouvert (NT regarde) : le
     script tourne DANS l'éditeur (outils/unreal/editeur_python.js), qui tient les fichiers du projet ; sinon : sans écran."""
     copie = PROJET.parent / "Scripts" / script.name
     copie.parent.mkdir(exist_ok=True)
     shutil.copy2(script, copie)
+    if _seance():  # UNE séance d'Unreal pour tout le tournage (28/11/2026) : le même script, sans redémarrage
+        r = seance_unreal.script(copie, *arguments)
+        for l in r["lignes"]:
+            if "ATELYA" in l:
+                print("   ", l[:300])
+        if not r["ok"]:
+            sys.exit(f"PLANTÉ : {script.name} (séance d'Unreal)\n" + r["erreur"][-1500:])
+        if script.name == "importer_maquette.py" and not seance_unreal.rend_les_images():
+            # APRÈS UN IMPORT, LA SÉANCE EST ROUVERTE (29/11/2026) : l'Unreal resté ouvert garde en mémoire tout le logement qu'il
+            # vient de rentrer (11,8 Go mesurés sur app-001), et les rendus lancés à part en prennent 8 de plus : il n'est resté
+            # que 0,5 Go de libre. Rouvert (20 à 50 s), il repart léger, et son inventaire connaît le nouveau logement.
+            print("    séance d'Unreal rouverte après l'import (mémoire rendue)", flush=True)
+            seance_unreal.ouvrir()
+        return
     if editeur_ouvert():
         r = subprocess.run([str(NODE), str(EDITEUR_PYTHON), str(copie), *arguments], capture_output=True, text=True,
                            encoding="utf-8", errors="replace")
@@ -76,6 +107,11 @@ def rendre(nom: str, reglage: str = "Rendu") -> float:
     """Rendu Movie Render Queue de la séquence avec le réglage « Rendu » (le film) ou « Essai » ; renvoie la durée en s."""
     racine = f"/Game/Logements/{nom}"
     debut = time.time()
+    if _seance() and seance_unreal.rend_les_images():  # (ATELYA_SEANCE=1, en réserve) le rendu dans la séance, sans relancer Unreal
+        reponse = seance_unreal.rendre(nom, reglage)
+        if not reponse["ok"]:
+            sys.exit(f"PLANTÉ : rendu Unreal {reglage} (séance d'Unreal) : {reponse['erreur'][-1500:]} ; journal {seance_unreal.JOURNAL_UE}")
+        return time.time() - debut
     r = subprocess.run([str(MOTEUR_UE / "UnrealEditor.exe"), str(PROJET), f"{racine}/Carte", "-game",
                         f"-LevelSequence={racine}/Plan", f"-MoviePipelineConfig={racine}/{reglage}", "-windowed",
                         "-resx=1280", "-resy=720", "-RenderOffscreen", "-NoSplash", "-NoLoadingScreen", "-unattended",
@@ -130,7 +166,8 @@ def images_d_essai(dossier: Path) -> tuple[list[Path], list[Path]]:
 def un_eclairage(paquet: Path, nom: str, trajet: Path, ambiance: dict, moteur: str = "lumen",
                  echantillons: int | None = None, intensite_max: float | None = None, exposition_fixe: float | None = None,
                  force_ciel: float | None = None, suffixe: str = "", temporel: bool = False,
-                 lampes_pieces: list[str] | None = None) -> dict:
+                 lampes_pieces: list[str] | None = None, essais_de_reglage: dict | None = None,
+                 gain_fixe: list[float] | None = None) -> dict:
     """Le photographe règle l'exposition et la balance sur de petits essais, puis le film est rendu et contrôlé."""
     ident = ambiance["id"]
     dossier = ident if moteur == "lumen" else f"{ident}-{moteur}" + (f"-{echantillons}" if echantillons else "")
@@ -150,12 +187,15 @@ def un_eclairage(paquet: Path, nom: str, trajet: Path, ambiance: dict, moteur: s
                                       **({"intensite_max": intensite_max} if intensite_max is not None else {}),
                                       **({"force_ciel": force_ciel} if force_ciel is not None else {}),
                                       "debruiteur_temporel": temporel,
-                                      **({"lampes_pieces": lampes_pieces} if lampes_pieces else {})}, indent=1), encoding="utf-8")
+                                      "pellicule": photographe.PELLICULE, "pellicule_couleurs": photographe.PELLICULE_COULEURS,
+                                      **({"lampes_pieces": lampes_pieces} if lampes_pieces else {}),
+                                      **(essais_de_reglage or {})}, indent=1), encoding="utf-8")
         _python_unreal(SCRIPTS_UE / "preparer_cinematique.py", paquet.as_posix(), nom, trajet.as_posix(), reglage.as_posix())
 
     # a-b. ESSAIS : petites images du film, mesurées ; exposition corrigée (pente apprise) jusqu'à tomber juste.
     biais, gain, essais = photographe.PREMIER_ESSAI, [1.0, 1.0, 1.0], []
-    if exposition_fixe is not None:  # mesures de calage (pas un film) : exposition imposée, ni essais ni contrôle
+    if exposition_fixe is not None:  # exposition imposée (et balance, si `gain_fixe`), ni essais ni contrôle
+        gain = list(gain_fixe) if gain_fixe else gain
         preparer(exposition_fixe, gain)
         for ancienne in sortie.glob("image-*.png"):
             ancienne.unlink()
@@ -197,8 +237,8 @@ def un_eclairage(paquet: Path, nom: str, trajet: Path, ambiance: dict, moteur: s
         print(f"  film{' (reprise)' if tour else ''} : murs à {controle['correction']:+.2f} cran de la clarté visée")
         if abs(controle["correction"]) <= photographe.TOLERANCE:
             break
-        historique = [(e["exposition_unreal"], e["correction"]) for e in essais + controles]
-        biais = photographe.prochaine_exposition(historique)
+        biais = photographe.exposition_de_reprise([(e["exposition_unreal"], e["correction"]) for e in essais],
+                                                  (controles[-1]["exposition_unreal"], controles[-1]["correction"]))
     else:
         print(f"  ATTENTION : film encore à {controles[-1]['correction']:+.2f} cran de la clarté visée (gardé, à regarder)")
     n = len(list(sortie.glob("image-*.png")))
@@ -224,9 +264,17 @@ def main() -> None:
     p.add_argument("--echantillons", type=int, help="path tracer : rayons par pixel du film (défaut 256)")
     p.add_argument("--intensite-max", type=float, help="path tracer : garde-fou des chemins trop forts (défaut d'Unreal)")
     p.add_argument("--exposition-fixe", type=float, help="mesures de calage : exposition Unreal imposée, sans essais")
+    p.add_argument("--gain-fixe", help="avec --exposition-fixe : la balance des blancs imposée, « r,v,b » (le réglage d'une autre "
+                                     "vue de la même pièce, quand le photographe n'a pas pu régler celle-ci)")
     p.add_argument("--force-ciel", type=float, help="force de la lumière du ciel (Sky Light), 1 par défaut")
     p.add_argument("--suffixe", default="", help="ajouté au nom du dossier de sortie")
     p.add_argument("--temporel", action="store_true", help="path tracer : débruiteur temporel (NFOR) en plus")
+    p.add_argument("--reglage", action="append", default=[], metavar="CLE=VALEUR",
+                   help="essais : un réglage de plus pour la préparation Unreal (ex. ciel_couvert=uni : l'ancien ciel couvert ; valeur lue comme du JSON "
+                        "si possible)")
+    p.add_argument("--reglage-fichier", type=Path, metavar="JSON",
+                   help="des réglages de plus pour la préparation Unreal, lus dans un fichier (le DÉCOR du film : vraie vue par "
+                        "les fenêtres, balcons, ciel ; voir outils/unreal/decor_film.py) ; --reglage passe par-dessus")
     a = p.parse_args()
     paquet = STUDIO / "Paquets" / a.nom
     if Path(a.paquet).resolve() != paquet.resolve():
@@ -245,11 +293,26 @@ def main() -> None:
         choisies = [x for x in ambiances if x.get("id") in voulus or x.get("nom") in voulus]
     if not choisies:
         sys.exit(f"PLANTÉ : aucun éclairage reconnu ({a.eclairages or 'celui du trajet'})")
-    if not a.sans_import:
-        print("1. Import de la maquette dans Unreal")
-        _python_unreal(SCRIPTS_UE / "importer_maquette.py", paquet.as_posix(), a.nom)
-    bilans = [un_eclairage(paquet, a.nom, trajet, x, a.moteur, a.echantillons, a.intensite_max, a.exposition_fixe, a.force_ciel,
-                           a.suffixe, a.temporel) for x in choisies]
+    # Par défaut (ATELYA_SEANCE=0 : l'ancienne manière) : Unreal ouvert UNE fois pour l'import, les préparations et les rendus ;
+    # si l'appelant (vues_photos_unreal.py) a déjà ouvert la séance, elle sert telle quelle et c'est lui qui la referme
+    seance_a_moi = seance_unreal.ouvrir_si_demandee()
+    try:
+        if not a.sans_import:
+            print("1. Import de la maquette dans Unreal")
+            _python_unreal(SCRIPTS_UE / "importer_maquette.py", paquet.as_posix(), a.nom)
+        essais_de_reglage = json.loads(a.reglage_fichier.read_text(encoding="utf-8")) if a.reglage_fichier else {}
+        for r in a.reglage:
+            cle, valeur = r.split("=", 1)
+            try:
+                essais_de_reglage[cle] = json.loads(valeur)
+            except json.JSONDecodeError:
+                essais_de_reglage[cle] = valeur
+        bilans = [un_eclairage(paquet, a.nom, trajet, x, a.moteur, a.echantillons, a.intensite_max, a.exposition_fixe, a.force_ciel,
+                               a.suffixe, a.temporel, essais_de_reglage=essais_de_reglage,
+                               gain_fixe=[float(v) for v in a.gain_fixe.split(",")] if a.gain_fixe else None) for x in choisies]
+    finally:
+        if seance_a_moi:
+            seance_unreal.fermer()
     (STUDIO / "Paquets" / "rendus" / a.nom / "bilan.json").write_text(json.dumps(bilans, indent=1, ensure_ascii=False),
                                                                       encoding="utf-8")
 
