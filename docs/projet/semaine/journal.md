@@ -679,3 +679,5 @@ coque, tissu) choisissent maintenant parmi les modèles.
 - 9 h 45 : la règle était trop étroite (le catalogue dit la garniture par « Felt Grey », « Faux Leather », « Wide Cushion »,
   « Canvas », « Velvet » sans « upholstered ») : élargie à ces mots. Premier jour12 jeté (lancé SANS les meubles fabriqués,
   donc pas comparable à jour11 : erreur de Claude) ; relancé avec les mêmes réglages que jour11.
+- 10 h : NT rappelle « je ne dois pas choisir moi-même, tout doit être automatisé » (à propos de la liste CGTrader où Claude lui
+  demandait de chercher et choisir 24 meubles : c'était une erreur). Réponse et proposition : voir le message de 10 h.
