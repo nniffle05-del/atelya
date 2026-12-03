@@ -832,3 +832,13 @@ l'envoi ; cadres photo, écrans, papiers, personnes = rognés ou pas d'envoi.
   habillée que si elle tombe DANS ce contour. Reste la forme : pour les meubles rembourrés, la projection sur une forme qui n'est
   pas la vraie est le vrai risque → décision après app-002 (commode, buffet, chaises), probablement : photo recollée seulement
   pour les meubles « en boîte » (commodes, buffets, armoires, bibliothèques), le repeint de couleur pour les autres.
+
+## 15 h 27 (3/12) — photo recollée : tranché sur app-002
+- Film jour14 contre jour10, app-002 : la COMMODE a enfin sa marqueterie (nettement mieux) ; les CHAISES gardent leur dossier
+  mais l'assise prend des taches sombres (moins bien) ; buffet et meuble télé à peu près pareils. app-001 photos 07, 10, 11 :
+  cubes et penderie plus proches de la photo (penderie bois, avec une tache orange à la poignée) ; le TAPIS sort pâle et strié
+  (moins bien).
+- Décidé : photo recollée SEULEMENT pour les meubles rigides en boîte (`recoller_photo.RIGIDES` : commode, buffet, placard,
+  rangement, caisson, meuble télé, chevet, bibliothèque, cubes, bureau) ; sièges, fauteuils, canapés, tapis gardent la couleur
+  repeinte. Test ajouté. Toujours derrière l'interrupteur ATELYA_PHOTO_RECOLLEE (pas par défaut tant que le juge de la lumière
+  et les trois autres logements n'ont pas été vus).

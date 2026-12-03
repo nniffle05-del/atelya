@@ -76,3 +76,9 @@ def test_contour_rendu_et_faces_hors_contour_refusees():
     x0, y0, x1, y1 = vue["boite"]
     pts = np.array([[(x0 + x1) / 2, (y0 + y1) / 2], [x1 + 50, y0]])
     assert rc.dans_le_contour(pts, contour).tolist() == [True, False]
+
+
+def test_seulement_les_meubles_rigides():
+    assert rp.recollable("commode") and rp.recollable("placard") and rp.recollable("meuble_tv")
+    for sorte in ("chaise", "fauteuil", "canape", "tapis", "lit", "suspension", "meuble_cuisine_bas"):
+        assert not rp.recollable(sorte)

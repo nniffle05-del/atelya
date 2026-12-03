@@ -18,7 +18,13 @@ import base64
 
 import numpy as np
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
+# SEULEMENT LES MEUBLES RIGIDES EN FORME DE BOÎTE (jugé dans le film le 3/12/2026, tournage jour14, app-001 et app-002) : la
+# commode d'app-002 prend enfin sa marqueterie, la penderie et les cubes leurs façades ; mais sur les sièges, les fauteuils, les
+# canapés et les tapis l'image tombe sur des faces courbes ou rasantes et laisse des traînées sombres ou pâles : eux gardent la
+# couleur repeinte d'après la photo.
+RIGIDES = ("commode", "buffet", "placard", "rangement", "caisson", "meuble_tv", "table_de_chevet", "bibliotheque",
+           "etagere_cubes", "bureau")
 EXCLUS = ("suspension", "lampe", "lampadaire", "applique", "plafonnier", "lustre", "spots", "tableau", "miroir", "horloge",
           "lit", "television", "rideaux", "voilage")
 COTE_MIN = 70  # un rectangle de moins de 70 pixels de côté : trop petit pour donner une image utile
@@ -26,6 +32,10 @@ CACHE_MAX = 0.15  # au-delà de 15 % du rectangle couvert par des objets plus pr
 MARGE = 0.08  # l'image découpée déborde du rectangle de 8 % de chaque côté
 COTE_IMAGE = 768  # plus grand côté de l'image recollée
 LUMIERE_RETIREE = 0.6  # part des variations LENTES de clarté (ombres portées, dégradé de la fenêtre) retirée de l'image
+
+
+def recollable(categorie: str) -> bool:
+    return categorie in RIGIDES and categorie not in EXCLUS
 
 
 def _aire(b) -> float:

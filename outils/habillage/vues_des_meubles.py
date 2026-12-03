@@ -110,7 +110,7 @@ def main() -> int:
     for m in logement.get("meubles") or []:
         if m["categorie"] in style_cuisine.CUISINE:
             continue
-        if m["categorie"] in rp.EXCLUS or "trellis" in str(m.get("modele") or "") or m["id"] not in trace:
+        if not rp.recollable(m["categorie"]) or "trellis" in str(m.get("modele") or "") or m["id"] not in trace:
             continue
         cle = (m["categorie"], m.get("modele"), tuple(round(d, 2) for d in m["dimensions"]), tuple(m.get("couleur") or ()))
         groupes.setdefault(cle, []).append(m)
