@@ -765,3 +765,20 @@ Heredocs avec des barres obliques inverses : fragiles → modifier les fichiers 
 
 - 2/12 : règle « couleur sûre » du repeint (après un bureau grisâtre) ; 3/12 : repeint des meubles PAR DÉFAUT (jugé dans le
   film jour10, sans recul) ; pas de 3e correction cumulée de la couleur des sols ; champ `couleur_dite` ajouté au format.
+
+**État à 8 h 30 (3/12)** : commit 7cf977f poussé (repeint par défaut, `couleur_dite`, banc dessiné, consigne de forme, notes
+enrichies d'app-001/002/004/005). Chaîne `jour11` jusqu'à la maquette faite (5 logements, 0 plantage) : banc d'app-002 DESSINÉ,
+chaises d'app-002 → modèle en cuir déjà de la bonne couleur (écart 9 : pas repeint), app-001 8 / app-002 2 / app-004 2 /
+app-005 1 meubles repeints. Planches Blender jour10 | jour11 en cours (`pc/semaine/planches_deux_essais.sh jour10 jour11`,
+journal `..\atelya\b2\semaine\jour11-planches.log`, planches `…\jour11\planches-blender\`).
+**Prochaine action** : regarder les planches ; si mieux (ou égal sans recul) → tournage `jour11` (film, ATELYA_MEUBLES_FABRIQUES)
+depuis une copie figée ; puis préparer la liste CGTrader (≤ 25 modèles, app-002 et la maison) promise à NT.
+- 3/12, 8 h 40 : NT : « 25 meubles c'est bien trop peu ». Compté (jour11) : modèles DIFFÉRENTS du catalogue par logement
+  (six chaises identiques = un modèle) : app-001 30, app-002 18, app-004 15, app-005 9, la maison 12 ; 84 en tout. Proposé :
+  un mois = app-002 entier (18) ; deux à quatre mois pour tout ; les modèles GRATUITS du site sont sans limite pour un abonné
+  (§19A.2, licence de chacun à lire) ; pour les clients : achat à l'unité ou accord négocié, jamais l'abonnement.
+- 3/12, 9 h : liste de courses d'app-002 envoyée à NT (`pc/semaine/liste_cgtrader.py` → `..\atelya\b2\semaine\cgtrader\
+  liste-app-002.jpg|.json|.md`) : 24 modèles, mots à chercher, critères (Royalty Free, FBX/GLB/OBJ avec textures, badge
+  Essentials/Premium). NT range les fichiers dans `..\atelya\b2\semaine\cgtrader\app-002\<n°>-<nom>\`. À FAIRE côté Atelya quand
+  ils arrivent : déballer, convertir en .glb (Blender), poser chaque modèle à la place et à la taille du meuble (même mécanisme
+  que les meubles fabriqués, ATELYA_MEUBLES_FABRIQUES), planches Blender, puis film en trois versions.
