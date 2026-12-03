@@ -805,3 +805,14 @@ les Rivet Mid-Century sont tapissées sans le dire) → 7 candidats tous tapiss�
 **Prochaine action** : comparer `jour13\<L>\journaux\ressemblants.txt` à jour12 (app-004 doit retrouver une chaise blanche en
 bois ; app-001 : chaises grises « tissu, coque » ne doivent pas reculer) ; planches Blender jour12 | jour13 ; si mieux → tournage
 jour13 des cinq logements (copie figée, ATELYA_MEUBLES_FABRIQUES). Si NT a des fichiers CGTrader : déballer, convertir, poser.
+
+**État à 12 h 30 (3/12)** : jour13b (mots dits comptés ensemble, « pieds bois ») gardé et enregistré (3b1be54) : seules les
+chaises changent (app-004 Wishbone blanc et bois, net gain ; app-001 gris à pieds bois, couleur mieux / forme moins ; app-005
+cadre en boucle, forme mieux / métal au lieu de bois). CGTrader app-002 : recherche combinée (image + mots, 125 résultats
+regardés par recherche) faite ; planches photo | modèle envoyées à NT (`..\atelya\b2\semaine\cgtrader\comparaison-app-002\`) ;
+conseil donné : ne télécharger que 11 modèles vraiment proches (19, 18, 24, 07, 02, 22=16, 17, 05, 13, 16, 10), garder les
+nôtres pour 01, 23, 14, 04, 21, 08, 20. Toujours aucun fichier CGTrader sur le PC.
+**Prochaine action** : planches Blender jour12 | jour13b (app-004, app-001, app-005 ; `jour13b-planches.log`) ; si pas de recul
+de place → tournage jour13b des cinq logements depuis la copie figée, AVEC `ATELYA_MEUBLES_FABRIQUES=..\atelya\b2\semaine\trellis`
+(dernier film = jour10 : meubles fabriqués, choix des modèles et chaises jamais vus dans le film) ; puis juge de la lumière et
+planches photo | film jour10 | jour13b. Si NT envoie des fichiers CGTrader : déballer, convertir, poser.
