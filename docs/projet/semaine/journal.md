@@ -734,3 +734,12 @@ l'envoi ; cadres photo, écrans, papiers, personnes = rognés ou pas d'envoi.
 - CGTrader (suite) : bibliothèque en pin → « Shelf for kitchen » (abonnement, assez proche) ; bureau blanc → « White Ash
   Desk With Three Drawers » (abonnement) ; le « meuble télé » n° 22 est en fait le même bureau vu d'une autre photo
   (clavier dessus) ; appliques en fer forgé : la recherche par image ne ramène que des ornements.
+
+### 12 h 30 — CGTrader app-002 : la recherche combinée terminée
+- Pour chaque meuble : recherche par image (découpe regardée EN GRAND avant l'envoi), par mots, et comparaison au modèle
+  d'Atelya ; les 125 résultats de chaque recherche regardés. Nouveaux choix : bureau blanc (le « meuble télé » n° 22 est le
+  même bureau), lit et commodes blancs de la chambre 1 (modèles du même type), colonne étroite, bibliothèque en pin, globe
+  en verre en œuf, guéridon sur pied fin, canapé 2 places et plafonnier (par image) ; banc en pin à 2,10 $ (à l'unité).
+- Restent sans mieux : la table (pieds chromés), le meuble vasque, le miroir à trois portes, les appliques à volutes.
+- Point juridique noté pour la fin : quatre modèles copient des meubles de marque (titre avec le nom) ; remplaçants donnés.
+- Liste : `..\atelya\b2\semaine\cgtrader\a-telecharger-app-002.md` (17 modèles dans l'abonnement + 2 à l'unité).
