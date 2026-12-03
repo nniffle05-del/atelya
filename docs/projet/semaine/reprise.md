@@ -782,3 +782,14 @@ depuis une copie figée ; puis préparer la liste CGTrader (≤ 25 modèles, app
   Essentials/Premium). NT range les fichiers dans `..\atelya\b2\semaine\cgtrader\app-002\<n°>-<nom>\`. À FAIRE côté Atelya quand
   ils arrivent : déballer, convertir en .glb (Blender), poser chaque modèle à la place et à la taille du meuble (même mécanisme
   que les meubles fabriqués, ATELYA_MEUBLES_FABRIQUES), planches Blender, puis film en trois versions.
+
+**État à 10 h 40 (3/12)** : planches jour10 | jour11 regardées : places identiques, RECUL des chaises (app-004 bois blanc →
+tissu gris, app-005 contreplaqué → tissu) → règle `MARQUANTS_PAR_SORTE` (chaise sans mot de garniture : pas de modèle
+« upholstered / felt / leather / cushion / canvas / velvet… »). jour12 refait avec ATELYA_MEUBLES_FABRIQUES (comme jour11) :
+changent seulement app-004 (chaise), app-005 (chaises), app-001 (banc). Planches jour11 | jour12 en cours (app-004 005 001).
+CGTrader : NT ne veut rien choisir (mémoire `nt-ne-choisit-rien`) ; recherche des gratuits faite (15 liens moyens, 9 rien,
+`..\atelya\b2\semaine\cgtrader\gratuits-app-002.md`) ; NT veut que Claude REGARDE chaque meuble : il faut relier Claude in
+Chrome (`/chrome` puis `@browser`, côté NT) ; après téléchargement, planche Blender photo | CGTrader | nôtre pour chaque modèle.
+**Prochaine action** : regarder les planches jour11 | jour12 ; si mieux sans recul → tournage jour12 (copie figée,
+ATELYA_MEUBLES_FABRIQUES) puis juge de la lumière et planches photo | film ; sinon corriger la règle. Si Chrome est relié :
+chercher les 24 meubles d'app-002 parmi les modèles INCLUS dans l'abonnement, en regardant les images.
