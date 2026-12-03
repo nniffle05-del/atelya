@@ -19,7 +19,7 @@ for L in $LOGEMENTS; do
   echo "=== $L : $PHOTOS ($(date +%H:%M))"
   rm -rf "$S/tmp-blender/$L"
   $PY pc/verification/planches_avant_apres.py "$S/$AVANT" "$S/$APRES" "$S/tmp-blender/$L" "$L:$PHOTOS" --fiche "$FICHE" \
-      --fiche-avant "$FICHE_AVANT" --titres "$AVANT" "$APRES" || { echo "PLANTÉ $L"; exit 1; }
+      --fiche-avant "$FICHE_AVANT" --titres "$AVANT" "$APRES" ${ENV_APRES:+--env-apres $ENV_APRES} || { echo "PLANTÉ $L"; exit 1; }
   cp "$S/tmp-blender/$L/comparaison-$L.jpg" "$S/$APRES/planches-blender/" || { echo "PLANTÉ $L (pas de planche)"; exit 1; }
 done
 echo "fini ($(date +%H:%M))"
