@@ -716,3 +716,9 @@ lecture des photos, à corriger). Marques écartées (IKEA Malm…).
   et pieds clairs ; canapé à accoudoirs roulés en housse ; commode bombée marquetée, 4 $ à l'unité) ; rien pour la table
   aux pieds chromés ni le meuble vasque ; découpe trop petite = résultats sans rapport (bibliothèque).
 - Liste mise à jour : `..\atelya\b2\semaine\cgtrader\a-telecharger-app-002.md`.
+
+### Erreur de Claude (3/12, ~12 h) — une découpe envoyée à CGTrader montrait des photos de famille
+La découpe du buffet d'app-002 (photo-01) envoyée à la recherche par image contenait, en haut, les petits cadres photo posés
+sur le buffet (visages de ~20 pixels). Vu en relisant la découpe EN GRAND, après l'envoi ; impossible à retirer. Dit à NT
+aussitôt. Cause : contrôle fait sur une planche de miniatures. Règle désormais : chaque découpe est regardée EN GRAND avant
+l'envoi ; cadres photo, écrans, papiers, personnes = rognés ou pas d'envoi.
