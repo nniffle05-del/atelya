@@ -476,6 +476,14 @@ class VuePhoto(BaseModel):
     camera: tuple[float, float, float, float, float, float, float, float]
 
 
+class MatierePhoto(BaseModel):
+    """Un carré de matière prélevé sur la photo du client, répétable, à sa taille réelle (moteur/matiere_photo.py, 3/12/2026)."""
+    model_config = ConfigDict(extra="forbid")
+
+    image: str
+    taille_m: tuple[float, float]
+
+
 class StyleCuisine(BaseModel):
     """Le style d'une cuisine lu sur les photos (moteur/style_cuisine.py, 3/12/2026)."""
     model_config = ConfigDict(extra="forbid")
@@ -510,6 +518,8 @@ class Meuble(Element):
     literie: Literie | None = Field(default=None, description="Couette, oreillers, plaid (lits seulement)")
     photo_vue: VuePhoto | None = Field(default=None, description="La vue de la photo du client recollée sur les faces du "
                                        "meuble tournées vers l'appareil (moteur/recoller_photo.py, 3/12/2026)")
+    matiere_photo: MatierePhoto | None = Field(default=None, description="Élément de cuisine : la matière de ses façades "
+                                               "prélevée sur la photo (moteur/matiere_photo.py)")
     cuisine: StyleCuisine | None = Field(default=None, description="Élément de cuisine : façades, poignées, plan de travail "
                                          "lus sur les photos (moteur/style_cuisine.py)")
 

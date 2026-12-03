@@ -58,14 +58,57 @@ def main() -> int:
             boites[photo] = {o["numero"]: o["boite"] for o in json.loads(f.read_text(encoding="utf-8"))} if f.is_file() else {}
         return boites[photo].get(numero)
 
+    photos: dict[str, np.ndarray] = {}
+
+    def photo_rgb(p):
+        if p not in photos:
+            import cv2
+
+            photos[p] = cv2.cvtColor(lire_image(dossier / modele.format(nom=p)), cv2.COLOR_BGR2RGB)
+        return photos[p]
+
+    # LES CUISINES (3/12/2026) : pas la photo collée (ses joints et poignées tomberaient à côté de ceux dessinés par Atelya) mais
+    # un carré de la matière de leurs façades, prélevé sur la photo (moteur/matiere_photo.py)
+    from moteur import matiere_photo, style_cuisine
+
+    prelevees = 0
+    for m in logement.get("meubles") or []:
+        if m["categorie"] not in style_cuisine.CUISINE or m["id"] not in trace:
+            continue
+        essais = []
+        for mb in trace[m["id"]].get("membres", []):
+            p, n = mb.get("photo"), mb.get("numero")
+            b = boite_de(p, n) if p in cameras else None
+            if b and not mb.get("coupe"):
+                essais.append(((b[2] - b[0]) * (b[3] - b[1]), p, n, b))
+        for _, p, n, b in sorted(essais, key=lambda e: -e[0]):
+            rgb, fc = photo_rgb(p), cameras[p]
+            cam = rp.camera_de(fc)
+            f = cam[5] * (rgb.shape[1] / fc["largeur"] if fc.get("largeur") else 1.0)
+            dist = float(np.hypot(m["position"][0] - cam[0], m["position"][1] - cam[1]))
+            decoupe = masques.lire(a.lecture / "masques", p).get(n) if isinstance(n, int) else None
+            masque = decoupe["masque"] if masques.sur(decoupe, b) else None
+            if masque is not None and masque.shape[:2] != rgb.shape[:2]:
+                import cv2
+
+                masque = cv2.resize(masque.astype(np.uint8), (rgb.shape[1], rgb.shape[0]), interpolation=cv2.INTER_NEAREST) > 0
+            e = matiere_photo.echantillon(rgb, b, masque, dist / max(f, 1.0))
+            if e:
+                m["matiere_photo"] = e
+                prelevees += 1
+                print(f"{m['categorie']:<20} {m['id']} : matière prélevée sur {p} (rectangle {n}), {e['taille_m'][0]} m")
+                break
+    print(f"matière des façades de cuisine prélevée pour {prelevees} élément(s)")
+
     # les meubles identiques choisissent ensemble (même sorte, même modèle, mêmes dimensions, même couleur)
     groupes: dict[tuple, list] = {}
     for m in logement.get("meubles") or []:
+        if m["categorie"] in style_cuisine.CUISINE:
+            continue
         if m["categorie"] in rp.EXCLUS or "trellis" in str(m.get("modele") or "") or m["id"] not in trace:
             continue
         cle = (m["categorie"], m.get("modele"), tuple(round(d, 2) for d in m["dimensions"]), tuple(m.get("couleur") or ()))
         groupes.setdefault(cle, []).append(m)
-    photos: dict[str, np.ndarray] = {}
     faits = []
     for cle, meubles in groupes.items():
         membres = [mb for m in meubles for mb in trace[m["id"]].get("membres", []) if mb.get("photo") in cameras]
@@ -73,11 +116,7 @@ def main() -> int:
         if vue is None:
             continue
         p = vue["photo"]
-        if p not in photos:
-            import cv2
-
-            photos[p] = cv2.cvtColor(lire_image(dossier / modele.format(nom=p)), cv2.COLOR_BGR2RGB)
-        rgb = photos[p]
+        rgb = photo_rgb(p)
         fc = cameras[p]
         cam = rp.camera_de(fc)
         if fc.get("largeur") and rgb.shape[1] != fc["largeur"]:  # photo d'une autre taille que celle du calage

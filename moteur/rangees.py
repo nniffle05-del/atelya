@@ -252,7 +252,9 @@ def poser(declarations: list[dict], logement: dict, plan: dict, journal=lambda *
                      "position": [round(float(centre[0]), 3), round(float(centre[1]), 3)],
                      "face": round(math.degrees(math.atan2(float(n[1]), float(n[0]))), 1),
                      "dimensions": [round(r["fin"] - r["debut"] - 0.01, 2), profondeur, hauteur], "statut": "estime",
-                     "source": f"{SOURCE} ({d['photo']})", "confiance": 0.6}
+                     "source": f"{SOURCE} ({d['photo']})", "confiance": 0.6,
+                     # (3/12/2026) ses rectangles, pour la trace (matière des façades prélevée sur la photo)
+                     "_vues": [{"photo": d["photo"], "numero": int(k)} for k in r["numeros"]]}
                 teintes = [d["couleurs"][k] for k in r["numeros"] if d.get("couleurs", {}).get(k) is not None]
                 if teintes and r["sorte"] != "refrigerateur":
                     m["couleur"] = [int(round(float(np.mean([t[c] for t in teintes])))) for c in range(3)]

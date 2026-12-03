@@ -38,6 +38,50 @@ def style(m) -> dict:
     return s
 
 
+def materiau_facade(m, rgb, rugosite):
+    """La matière des façades : le carré prélevé sur la photo (`matiere_photo`, moteur/matiere_photo.py) répété à sa taille
+    réelle sur toutes les faces (coordonnées de l'objet → rotation → échelle → image en projection boîte : la chaîne que
+    l'export vers Unreal sait reproduire, exporter_gltf.placage_photo) ; sans prélèvement, la couleur vue."""
+    mp = m.get("matiere_photo")
+    if not mp:
+        return materiau(f"Facade_{m['id']}", rgb, rugosite)
+    import base64
+    import tempfile
+    from pathlib import Path
+
+    import bpy
+
+    nom = f"Facade_photo_{m['id']}"
+    if bpy.data.materials.get(nom):
+        return bpy.data.materials[nom]
+    fichier = Path(tempfile.gettempdir()) / f"atelya-facade-{m['id']}.jpg"
+    fichier.write_bytes(base64.b64decode(mp["image"].split("base64,", 1)[-1]))
+    image = bpy.data.images.load(str(fichier), check_existing=False)
+    image.name = nom
+    image.pack()
+    mat = bpy.data.materials.new(nom)
+    mat.use_nodes = True
+    noeuds, liens = mat.node_tree.nodes, mat.node_tree.links
+    bsdf = next(n for n in noeuds if n.type == "BSDF_PRINCIPLED")
+    bsdf.inputs["Roughness"].default_value = rugosite
+    coord = noeuds.new("ShaderNodeTexCoord")
+    tourne = noeuds.new("ShaderNodeVectorRotate")
+    tourne.rotation_type = "Z_AXIS"
+    tourne.inputs["Angle"].default_value = 0.0
+    liens.new(coord.outputs["Object"], tourne.inputs["Vector"])
+    echelle = noeuds.new("ShaderNodeMapping")
+    l, h = mp["taille_m"]
+    echelle.inputs["Scale"].default_value = (1 / l, 1 / l, 1 / h)
+    liens.new(tourne.outputs["Vector"], echelle.inputs["Vector"])
+    tex = noeuds.new("ShaderNodeTexImage")
+    tex.image = image
+    tex.projection = "BOX"
+    tex.projection_blend = 0.15
+    liens.new(echelle.outputs["Vector"], tex.inputs["Vector"])
+    liens.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    return mat
+
+
 def _assombrir(rgb, k=0.88):
     return tuple(int(v * k) for v in rgb)
 
@@ -150,7 +194,7 @@ def cuisine_basse(m, racine, collection):
     rgb = tuple(m.get("couleur") or (225, 222, 215))
     caisson(m, racine, collection, materiau(f"Corps_{m['id']}", _assombrir(rgb), 0.6), PLINTHE, hauteur - EP_PLAN)
     plinthe(m, racine, collection, rgb)
-    mat = materiau(f"Facade_{m['id']}", rgb, 0.15 if s["facade"] == "laquee" else 0.4)
+    mat = materiau_facade(m, rgb, 0.15 if s["facade"] == "laquee" else 0.4)
     metal = materiau("Poignee_inox", (190, 190, 192), 0.25, 1.0)
     y0 = -profondeur / 2 - 0.001 - EP_FACADE  # avant des façades (1 mm devant le caisson)
     haut_facades = hauteur - EP_PLAN
@@ -188,7 +232,7 @@ def cuisine_haute(m, racine, collection):
     s = style(m)
     rgb = tuple(m.get("couleur") or (225, 222, 215))
     caisson(m, racine, collection, materiau(f"Corps_{m['id']}", _assombrir(rgb), 0.6))
-    mat = materiau(f"Facade_{m['id']}", rgb, 0.15 if s["facade"] == "laquee" else 0.4)
+    mat = materiau_facade(m, rgb, 0.15 if s["facade"] == "laquee" else 0.4)
     metal = materiau("Poignee_inox", (190, 190, 192), 0.25, 1.0)
     y0 = -profondeur / 2 - 0.001 - EP_FACADE
     x = -largeur / 2
@@ -204,7 +248,7 @@ def colonnes(m, racine, collection):
     rgb = tuple(m.get("couleur") or (225, 222, 215))
     caisson(m, racine, collection, materiau(f"Corps_{m['id']}", _assombrir(rgb), 0.6), PLINTHE)
     plinthe(m, racine, collection, rgb)
-    mat = materiau(f"Facade_{m['id']}", rgb, 0.15 if s["facade"] == "laquee" else 0.4)
+    mat = materiau_facade(m, rgb, 0.15 if s["facade"] == "laquee" else 0.4)
     metal = materiau("Poignee_inox", (190, 190, 192), 0.25, 1.0)
     noir = materiau("Four_verre", (22, 22, 24), 0.06)
     inox = materiau("Four_inox", (175, 175, 178), 0.3, 1.0)

@@ -112,3 +112,23 @@ def test_colonne_creusee_portes_autour_de_la_niche():
     bs = _boites(c.colonnes, m)
     cotes = [b for b in bs if b[0].startswith(("Bloc_c", "Caisson_c")) and b[1][2] <= 0.9 <= b[1][2] + b[2][2]]
     assert len(cotes) == 2 and all(abs(b[2][1] - 0.6) < 1e-6 for b in cotes)  # deux côtés pleins le long de la niche
+
+
+def test_matiere_prelevee_loin_des_joints_et_repetable():
+    import numpy as np
+
+    from moteur import matiere_photo as mph
+
+    rng = np.random.default_rng(0)
+    img = np.full((300, 400, 3), 150, np.uint8)
+    img[:, :, 0] = 180
+    img = np.clip(img.astype(int) + rng.integers(-6, 6, img.shape), 0, 255).astype(np.uint8)  # un grain doux
+    img[:, 195:200] = 30  # un joint sombre entre deux portes
+    img[100:110, 60:140] = 200  # une poignée claire
+    x, y, cote = mph.meilleur_carre(img, [0, 0, 400, 300])
+    assert not (x <= 197 <= x + cote) and not (y < 110 and y + cote > 100 and x < 140 and x + cote > 60)
+    e = mph.echantillon(img, [0, 0, 400, 300], None, 0.004)
+    assert e and e["image"].startswith("data:image/jpeg") and abs(e["taille_m"][0] - cote * 0.004) < 1e-3
+    a = np.arange(64, dtype=float)[None, :, None].repeat(64, 0).repeat(3, 2)
+    s = mph.sans_couture(a)
+    assert abs(s[:, 0] - s[:, -1]).max() < abs(a[:, 0] - a[:, -1]).max() / 2  # bords qui se raccordent
