@@ -828,3 +828,17 @@ planches photo | film jour10 | jour13b. Si NT envoie des fichiers CGTrader : dé
   Blender ; écrire (sans tester) la GAMME D'ÉLÉMENTS DE CUISINE (demande NT : cuisines et salles de bain « horribles »),
   puis salles de bain.
 - Défaut à corriger à part : `couleur_dite` non transmise à Blender (`habillage.meubles_du_plan`).
+
+## État à 13 h 56 (3/12)
+- jour14 tourne (app-001 : étape « recollees » passée, paquet fait). Rien dans Blender tant qu'il tourne.
+- Écrit pendant ce temps (rien de testé dans Blender) : CUISINE NEUVE `moteur/blender/cuisine.py` derrière
+  `ATELYA_CUISINE_NEUVE=1` + style lu (`moteur/style_cuisine.py`, champ `cuisine` de la lecture, lu sur 8 photos des 5 logements
+  dans `verites/<L>/lecture_des_photos.py`) ; `couleur_dite` transmise (PAR DÉFAUT, change le repeint) ; motif du carrelage
+  cherché dans les petites pièces trop peu vues (PAR DÉFAUT, `ATELYA_MOTIF_PEU_VU=0` = avant ; PAS ENCORE ESSAYÉ sur les
+  vrais logements : l'étape « sols » utilise la carte graphique).
+- APRÈS jour14 : (1) juge + planches jour10 | jour14 (photo recollée) ; (2) `ecrire_lecture.py app-001 app-002 app-004 app-005
+  app-006` (le style des cuisines entre dans lecture.json) ; (3) essai rapide de l'étape « sols » d'app-001 (salle d'eau 1 :
+  motif trouvé ?) ; (4) planche Blender de la cuisine neuve ; (5) tournage jour15 avec ATELYA_CUISINE_NEUVE=1 (+ photo
+  recollée si gardée).
+- Salles de bain, défauts vus (photo | film jour10) : sols de petits carreaux / hexagones en grands carreaux beiges, carrelage
+  mural à motif rendu uni, lavabo arrondi rendu carré, tablier de baignoire. Le banc à lattes est déjà corrigé (dessin du 3/12).
