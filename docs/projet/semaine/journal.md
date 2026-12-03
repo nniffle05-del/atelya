@@ -706,3 +706,13 @@ lecture des photos, à corriger). Marques écartées (IKEA Malm…).
 - **Chaises d'app-004** : elles sortaient en tissu gris au lieu de chaises blanches en bois. Cause : le mot « scandinave » de la
   lecture était traduit par « mid-century », et au catalogue ces chaises-là sont presque toutes tapissées (leur titre ne le dit
   pas). Corrigé ; je refais les meubles des deux logements concernés et je regarde le résultat avant de le garder.
+
+### 11 h 45 — CGTrader : la recherche par image (accord écrit de NT)
+- **Accord de NT (3/12, ~11 h 40)** : « Je t'y autorise, on réglera les questions juridiques à la fin » = envoyer à la
+  recherche par image de CGTrader des DÉCOUPES des meubles d'app-002 (le meuble seul ; vérifié avant envoi : aucune
+  personne, aucun texte, aucune adresse). Conditions du site sur les images envoyées : PAS lues (à faire avec les points
+  juridiques, à la fin). Découpes envoyées : table, commode, bibliothèque en pin, meuble vasque, canapé blanc (5 sur 25).
+- Résultat : la recherche par image trouve la bonne SORTE et parfois un modèle très proche (chaises à dossier haut foncé
+  et pieds clairs ; canapé à accoudoirs roulés en housse ; commode bombée marquetée, 4 $ à l'unité) ; rien pour la table
+  aux pieds chromés ni le meuble vasque ; découpe trop petite = résultats sans rapport (bibliothèque).
+- Liste mise à jour : `..\atelya\b2\semaine\cgtrader\a-telecharger-app-002.md`.
