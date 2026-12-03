@@ -55,3 +55,11 @@ def test_une_chaise_sans_garniture_n_est_pas_rembourree():
     assert "upholstered" not in mr.mots_absents(["chaise rouge, médaillon, assise rayée"], "chaise")
     assert "upholstered" not in mr.mots_absents(["canape bleu, accoudoirs ronds"], "canape")  # un canapé : pas cette règle
     assert "upholstered" not in mr.mots_absents(["chaise blanche"])  # sorte inconnue : comme avant
+
+
+def test_les_garnitures_que_le_catalogue_nomme_autrement():
+    absents = mr.mots_absents(["chaise blanche, scandinave, pieds bois clair"], "chaise")
+    titres = [{"name": "Rivet Ricky Mid-Century Modern Set of 2 Kitchen Dining Room Table Chairs, Felt Grey"},
+              {"name": "Rivet Ray Mid-Century Modern Kitchen Dining Room Chairs, Charcoal Faux Leather"},
+              {"name": "Stone & Beam Mid-Century Wishbone Dining Chair, White / Natural"}]
+    assert [e["name"] for e in mr.sans_les_mots(titres, absents)] == [titres[2]["name"]]

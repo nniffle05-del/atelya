@@ -676,3 +676,6 @@ coque, tissu) choisissent maintenant parmi les modèles.
   mot de garniture (tissu, cuir, velours, assise rayée…) ne reçoivent pas de modèle « upholstered ». Test ajouté.
 - Les cinq logements refaits en « jour12 » (maquette) pour comparer, puis planches jour11 | jour12, puis le film.
 - Pas de tournage de jour11 : il aurait filmé le recul.
+- 9 h 45 : la règle était trop étroite (le catalogue dit la garniture par « Felt Grey », « Faux Leather », « Wide Cushion »,
+  « Canvas », « Velvet » sans « upholstered ») : élargie à ces mots. Premier jour12 jeté (lancé SANS les meubles fabriqués,
+  donc pas comparable à jour11 : erreur de Claude) ; relancé avec les mêmes réglages que jour11.
