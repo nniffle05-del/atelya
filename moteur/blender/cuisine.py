@@ -14,6 +14,7 @@ un style courant : façades lisses à barres inox, plan de travail clair. Les co
 Repère local (celui de sur_mesure) : largeur le long de x (centrée), avant vers -y, hauteur le long de z (0 = sol). Le corps
 « Bloc_<id> » garde les dimensions exactes du meuble (mesures et tests s'y fient).
 """
+from niches import bandes
 from sur_mesure import boite, materiau
 
 JOUR = 0.003  # m entre deux façades
@@ -23,6 +24,7 @@ RETRAIT_PANNEAU = 0.006  # le panneau d'une façade à cadre est en retrait
 PLINTHE, RETRAIT_PLINTHE = 0.12, 0.06
 EP_PLAN, DEBORD_PLAN = 0.038, 0.02
 MODULE = 0.6
+NICHE_P = 0.045  # profondeur de la niche d'un four encastré, derrière la face du caisson
 TEINTES_PLAN = {"blanc cassé": (236, 232, 222), "blanc": (238, 237, 233), "noir": (34, 34, 36), "gris clair": (200, 199, 195),
                 "gris anthracite": (70, 72, 76), "gris": (145, 145, 143), "beige": (214, 200, 175), "crème": (235, 226, 205),
                 "bois clair": (205, 170, 125), "bois foncé": (95, 65, 45), "bois": (176, 128, 82), "marbre": (232, 230, 226),
@@ -51,10 +53,46 @@ def teinte_du_plan(mot) -> tuple:
 
 
 def caisson(m, racine, collection, mat, z0=0.0, z1=None):
-    """Le caisson « Bloc_<id> » : toute la largeur et la profondeur, de z0 à z1 (sous le plan, au-dessus de la plinthe)."""
+    """Le caisson « Bloc_<id> » : toute la largeur et la profondeur, de z0 à z1 (sous le plan, au-dessus de la plinthe). Avec des
+    NICHES (fours encastrés, niches.py) : le caisson est creusé de NICHE_P à leur place, le fond de la niche est sombre."""
     largeur, profondeur, hauteur = m["dimensions"]
     z1 = hauteur if z1 is None else z1
-    return boite("Bloc_" + m["id"], (0, 0, z0), (largeur, profondeur, z1 - z0), mat, racine, collection, biseau=0.0)
+    niches = m.get("niches") or []
+    if not niches:
+        return boite("Bloc_" + m["id"], (0, 0, z0), (largeur, profondeur, z1 - z0), mat, racine, collection, biseau=0.0)
+    xs = {-largeur / 2, largeur / 2}
+    zs = {z0, z1}
+    for n in niches:
+        xs |= {min(max(n["x"] - n["l"] / 2, -largeur / 2), largeur / 2), min(max(n["x"] + n["l"] / 2, -largeur / 2), largeur / 2)}
+        zs |= {min(max(n["z0"], z0), z1), min(max(n["z1"], z0), z1)}
+    xs, zs = sorted(xs), sorted(zs)
+    fond = materiau("Fond_niche", (38, 37, 36), 0.7)
+    premier = True
+    for xa, xb in zip(xs, xs[1:]):
+        for za, zb in zip(zs, zs[1:]):
+            if xb - xa < 1e-3 or zb - za < 1e-3:
+                continue
+            xm, zm = (xa + xb) / 2, (za + zb) / 2
+            creuse = any(n["x"] - n["l"] / 2 <= xm <= n["x"] + n["l"] / 2 and n["z0"] <= zm <= n["z1"] for n in niches)
+            if creuse:
+                boite(f"Niche_{m['id']}_{xa:.2f}_{za:.2f}", ((xa + xb) / 2, NICHE_P / 2, za), (xb - xa, profondeur - NICHE_P, zb - za), fond,
+                      racine, collection, biseau=0.0)
+            else:
+                boite(("Bloc_" + m["id"]) if premier else f"Caisson_{m['id']}_{xa:.2f}_{za:.2f}", ((xa + xb) / 2, 0, za),
+                      (xb - xa, profondeur, zb - za), mat, racine, collection, biseau=0.0)
+                premier = False
+
+
+def _trous(m, cx, l):
+    """Les niches (bas, haut) qui tombent dans l'élément centré en cx, de largeur l."""
+    return [(n["z0"], n["z1"]) for n in m.get("niches") or [] if abs(n["x"] - cx) < l / 2]
+
+
+def _facades_autour(m, cx, l, bas, haut, trous, y0, s, mat, metal, racine, collection, prefixe):
+    """Les portes d'un élément autour de ses niches : une porte par morceau restant."""
+    for k, (a, b) in enumerate(bandes(bas, haut, trous)):
+        facade(f"{prefixe}_{m['id']}_{k}", cx, a + JOUR / 2, l - JOUR, b - a - JOUR, y0, s, mat, metal, racine, collection,
+               poignee_en="bas" if a > 1.4 else "haut", sens="vertical" if b - a > 1.0 else "horizontal")
 
 
 def plinthe(m, racine, collection, rgb):
@@ -122,7 +160,10 @@ def cuisine_basse(m, racine, collection):
         cx = x + l / 2
         # un élément sur deux à tiroirs quand la lecture dit « tiroirs » ; sinon une porte (deux au-delà de 70 cm)
         tiroirs = "tiroir" in note and (i % 2 == 1 or len(_decoupe(largeur)) == 1)
-        if tiroirs:
+        trous = _trous(m, cx, l)
+        if trous:  # un four encastré sous le plan : sa niche, et une façade sous lui s'il reste de la place
+            _facades_autour(m, cx, l, PLINTHE, haut_facades, trous, y0, s, mat, metal, racine, collection, f"Porte_{i}")
+        elif tiroirs:
             hauts = [0.5, 0.25, 0.25]  # du bas vers le haut : grand tiroir, deux petits
             z = PLINTHE
             for k, part in enumerate(hauts):
@@ -172,7 +213,10 @@ def colonnes(m, racine, collection):
     x = -largeur / 2
     for i, l in enumerate(_decoupe(largeur)):
         cx = x + l / 2
-        if i == 0 and hauteur > 1.8 and avec_four:
+        trous = _trous(m, cx, l)
+        if trous:  # four et micro-ondes lus sur les photos : leurs niches, des portes autour
+            _facades_autour(m, cx, l, PLINTHE, hauteur, trous, y0, s, mat, metal, racine, collection, f"Porte_c{i}")
+        elif i == 0 and hauteur > 1.8 and avec_four and not m.get("niches"):
             four_bas, four_haut = 0.85, 1.45
             facade(f"Porte_{m['id']}_c{i}_b", cx, PLINTHE + JOUR / 2, l - JOUR, four_bas - PLINTHE - JOUR, y0, s, mat, metal, racine,
                    collection)

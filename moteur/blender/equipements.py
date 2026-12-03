@@ -220,15 +220,17 @@ def four(m, racine, collection):
     """La façade d'un four (ou d'un micro-ondes) encastré : un bandeau de commande en inox, une porte en verre noir, une
     poignée. L'objet est mince (il est posé SUR la façade du meuble qui le porte)."""
     L, P, H = m["dimensions"]
+    e = float(m.get("enfonce") or 0.0)  # (3/12/2026) logé dans la niche de son meuble (niches.py) : le dessin recule d'autant
+    L = min(L, float(m.get("l_niche") or L) + 0.004)  # et tient entre les côtés du meuble
     bandeau = min(0.1, H * 0.2)
-    boite("Bloc_" + m["id"], (0, 0, 0), (L - 0.006, P, H - bandeau), materiau("Four", (25, 25, 27), 0.08), racine, collection, biseau=0.003)
-    boite(f"Bandeau_{m['id']}", (0, 0, H - bandeau), (L - 0.006, P, bandeau - 0.003), _inox(), racine, collection,
+    boite("Bloc_" + m["id"], (0, e, 0), (L - 0.006, P, H - bandeau), materiau("Four", (25, 25, 27), 0.08), racine, collection, biseau=0.003)
+    boite(f"Bandeau_{m['id']}", (0, e, H - bandeau), (L - 0.006, P, bandeau - 0.003), _inox(), racine, collection,
           biseau=0.003)
-    boite(f"Poignee_{m['id']}", (0, -P / 2 - 0.022, H - bandeau - 0.06), (L * 0.8, 0.018, 0.018), _inox(), racine,
+    boite(f"Poignee_{m['id']}", (0, e - P / 2 - 0.022, H - bandeau - 0.06), (L * 0.8, 0.018, 0.018), _inox(), racine,
           collection, biseau=0.006)
     for k in (-1, 1):
         disque_de_face(f"Bouton_{m['id']}_{'g' if k < 0 else 'd'}", (k * L * 0.32, H - bandeau / 2), min(0.018, bandeau * 0.3),
-                       (-P / 2 - 0.012, -P / 2), materiau("Bouton", (60, 60, 62), 0.3, 0.8), racine, collection, cotes=16)
+                       (e - P / 2 - 0.012, e - P / 2), materiau("Bouton", (60, 60, 62), 0.3, 0.8), racine, collection, cotes=16)
 
 
 def plaque(m, racine, collection):

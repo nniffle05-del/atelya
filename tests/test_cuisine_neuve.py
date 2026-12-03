@@ -76,3 +76,39 @@ def test_portes_sans_chevauchement_et_style_courant():
     bords = sorted((x - lx / 2, x + lx / 2) for (x, _, _), (lx, _, _) in portes)
     assert all(b[1] < a[0] for b, a in zip(bords, bords[1:]))  # un jour entre deux portes
     assert any("_poignee" in nom for nom, *_ in BOITES)  # barres par défaut
+
+
+def test_four_rattache_a_sa_colonne_et_enfonce():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "moteur" / "blender"))
+    try:
+        import niches
+    finally:
+        sys.path.pop(0)
+    # app-002 : colonne face -90°, four 2 cm devant sa façade (equipements.encastrer)
+    colonne = {"id": "c", "categorie": "colonne_cuisine", "position": [3.366, 8.369], "face": -90.0, "dimensions": [0.6, 0.6, 2.2]}
+    four = {"id": "f", "categorie": "four", "position": [3.366, 8.034], "face": -90.0, "dimensions": [0.6, 0.03, 0.6], "altitude": 0.813}
+    loin = {"id": "g", "categorie": "four", "position": [5.0, 5.0], "face": -90.0, "dimensions": [0.6, 0.03, 0.6], "altitude": 0.8}
+    assert niches.rattacher([colonne, four, loin]) == 1
+    assert colonne["niches"] == [{"x": 0.0, "l": 0.562, "z0": 0.813, "z1": 1.413}]
+    # face du four ramenée 2,5 cm derrière la face des portes (0,3 + 0,02 - 0,025 = 0,295 devant le milieu de la colonne)
+    assert abs((0.335 + 0.015 - four["enfonce"]) - 0.295) < 1e-3
+    assert "enfonce" not in loin
+    assert niches.bandes(0.12, 2.2, [(0.813, 1.413)]) == [(0.12, 0.813), (1.413, 2.2)]
+
+
+def test_colonne_creusee_portes_autour_de_la_niche():
+    c = _cuisine()
+    m = {"id": "c", "dimensions": [0.6, 0.6, 2.2], "couleur": [221, 183, 145], "description": "(sans four)",
+         "niches": [{"x": 0.0, "l": 0.6, "z0": 0.813, "z1": 1.413}, {"x": 0.0, "l": 0.6, "z0": 1.443, "z1": 1.823}]}
+    bs = _boites(c.colonnes, m)
+    noms = [b[0] for b in bs]
+    assert "Bloc_c" in noms and sum(n.startswith("Niche_c") for n in noms) == 2
+    for nom, (x, y, z), (lx, ly, lz), _ in bs:
+        if nom.startswith("Porte_c") and "_" not in nom[len("Porte_c0_c_"):]:
+            assert z + lz <= 0.813 + 1e-6 or z >= 1.413 - 1e-6  # aucune porte devant le four
+    niche = next(b for b in bs if b[0].startswith("Niche_c"))
+    assert niche[1][1] - niche[2][1] / 2 > -0.3 + 0.04  # le fond de la niche est en retrait
+    m["niches"] = [{"x": 0.0, "l": 0.562, "z0": 0.813, "z1": 1.413}]
+    bs = _boites(c.colonnes, m)
+    cotes = [b for b in bs if b[0].startswith(("Bloc_c", "Caisson_c")) and b[1][2] <= 0.9 <= b[1][2] + b[2][2]]
+    assert len(cotes) == 2 and all(abs(b[2][1] - 0.6) < 1e-6 for b in cotes)  # deux côtés pleins le long de la niche
