@@ -292,7 +292,7 @@ def main() -> int:
             vue = None
         dites = phrases_dites(vues)
         mots = mr.mots_anglais(dites) if MOTS_DITS else []
-        absents = mr.mots_absents(dites) if MOTS_DITS else []
+        absents = mr.mots_absents(dites, categorie) if MOTS_DITS else []
         choix = mr.choisir(categorie, dimensions, np.stack(vecteurs), liste, catalogue, couleur=vue, forme=forme_dite(vues), mots=mots,
                            absents=absents)
         from moteur.meubles import candidats as _cands

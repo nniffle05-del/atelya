@@ -213,16 +213,28 @@ MARQUANTS = {
     r"capitonn|chesterfield": ("tufted", "chesterfield", "button"),
     r"rotin|osier|cann": ("rattan", "wicker", "cane"),
 }
+# (3/12/2026) … et PAR SORTE : une CHAISE (un tabouret, un banc) décrite sans aucun mot de garniture n'est pas rembourrée
+# (app-004 : « chaise blanche, scandinave, pieds bois clair » recevait une chaise tapissée de tissu gris, « scandinave » = les
+# « mid-century » du catalogue, rembourrées pour la plupart ; app-005 : chaise en contreplaqué devenue chaise tapissée)
+MARQUANTS_PAR_SORTE = {
+    ("chaise", "tabouret", "banc"): {
+        r"tissu|tapiss|rembourr|garni|velours|bouclette|lin\b|cuir|simili|capitonn|coussin|ray[ée]|toile": ("upholstered",)},
+}
 
 
-def mots_absents(phrases) -> list[str]:
-    """Les mots anglais des modèles à écarter : ce qui se remarque et que la lecture, qui DÉCRIT le meuble, ne dit pas."""
+def mots_absents(phrases, categorie: str | None = None) -> list[str]:
+    """Les mots anglais des modèles à écarter : ce qui se remarque et que la lecture, qui DÉCRIT le meuble, ne dit pas
+    (MARQUANTS, et ceux de la sorte du meuble : MARQUANTS_PAR_SORTE)."""
     import re
 
     texte = " ".join(str(p or "").lower() for p in phrases).strip()
     if not texte:  # aucune description : on ne sait rien
         return []
-    return [a for fr, anglais in MARQUANTS.items() if not re.search(r"\b(?:" + fr + ")", texte) for a in anglais]
+    marquants = dict(MARQUANTS)
+    for sortes, m in MARQUANTS_PAR_SORTE.items():
+        if categorie in sortes:
+            marquants.update(m)
+    return [a for fr, anglais in marquants.items() if not re.search(r"\b(?:" + fr + ")", texte) for a in anglais]
 
 
 def sans_les_mots(modeles: list[dict], absents) -> list[dict]:

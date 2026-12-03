@@ -665,3 +665,14 @@ coque, tissu) choisissent maintenant parmi les modèles.
   Atelya le DESSINE (assise en lattes, quatre pieds, deux traverses, à la couleur vue). Règle générale : un mot dit par la
   lecture qu'aucun modèle de la sorte ne porte, et que le dessin d'Atelya sait rendre (lattes, plateau de verre, laqué), fait
   dessiner le meuble au lieu de poser un modèle qui ne l'a pas.
+
+## Jeudi 3/12, 9 h 30 — planches Blender jour10 | jour11, et un recul trouvé
+- Places : identiques sur les cinq logements (jour11 ne change que des modèles et des couleurs).
+- RECUL vu sur les planches : app-004, les chaises blanches en bois de la table ronde sont devenues des chaises tapissées de
+  tissu gris ; app-005, la chaise en contreplaqué devenue chaise tapissée. Cause : la lecture enrichie dit « scandinave »,
+  que le catalogue rend par « mid-century » (des chaises rembourrées pour la plupart). Mieux : fauteuil pivotant d'app-005
+  (« coque pivotante »). À voir dans le film seulement : canapé d'app-005 un peu beige dans Blender (modèle « Grey »).
+- Règle générale ajoutée (`meubles_ressemblants.MARQUANTS_PAR_SORTE`) : une chaise, un tabouret ou un banc décrits sans aucun
+  mot de garniture (tissu, cuir, velours, assise rayée…) ne reçoivent pas de modèle « upholstered ». Test ajouté.
+- Les cinq logements refaits en « jour12 » (maquette) pour comparer, puis planches jour11 | jour12, puis le film.
+- Pas de tournage de jour11 : il aurait filmé le recul.

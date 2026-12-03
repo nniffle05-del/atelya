@@ -46,3 +46,12 @@ def test_la_couleur_n_est_pas_celle_des_pieds():
     f = lp.fiche_depuis_notes("1 chaise brun, cuir, dossier haut, pieds bois clair ; 2 table rectangulaire, plateau bois, pieds métal")
     assert f["objets"]["1"]["couleur"] == "brun" and "pieds bois clair" in f["objets"]["1"]["note"]
     assert f["objets"]["2"]["couleur"] == "bois"
+
+
+def test_une_chaise_sans_garniture_n_est_pas_rembourree():
+    # (3/12/2026) app-004 : « chaise blanche, scandinave, pieds bois clair » recevait une chaise tapissée de tissu gris
+    assert "upholstered" in mr.mots_absents(["chaise blanche, scandinave, pieds bois clair"], "chaise")
+    assert "upholstered" not in mr.mots_absents(["chaise brun, cuir, dossier haut"], "chaise")
+    assert "upholstered" not in mr.mots_absents(["chaise rouge, médaillon, assise rayée"], "chaise")
+    assert "upholstered" not in mr.mots_absents(["canape bleu, accoudoirs ronds"], "canape")  # un canapé : pas cette règle
+    assert "upholstered" not in mr.mots_absents(["chaise blanche"])  # sorte inconnue : comme avant
