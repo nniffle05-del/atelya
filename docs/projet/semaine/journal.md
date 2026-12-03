@@ -843,7 +843,7 @@ l'envoi ; cadres photo, écrans, papiers, personnes = rognés ou pas d'envoi.
   repeinte. Test ajouté. Toujours derrière l'interrupteur ATELYA_PHOTO_RECOLLEE (pas par défaut tant que le juge de la lumière
   et les trois autres logements n'ont pas été vus).
 
-## 16 h 50 (3/12) — le filigrane de l'agence, repéré et effacé
+## 16 h 38 (3/12) — le filigrane de l'agence, repéré et effacé
 - Vu dans le film jour14 d'app-004 : la photo recollée a imprimé le logo de l'agence (« Junot ») sur le canapé bleu.
 - Nouvelle brique `moteur/filigrane.py` : un filigrane est au même endroit sur toutes les photos d'une annonce ; la médiane, sur
   toutes les photos, de l'écart de chaque point à son voisinage ne garde que lui (essayé d'abord la force des contours : la
