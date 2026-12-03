@@ -794,7 +794,7 @@ Chrome (`/chrome` puis `@browser`, côté NT) ; après téléchargement, planche
 ATELYA_MEUBLES_FABRIQUES) puis juge de la lumière et planches photo | film ; sinon corriger la règle. Si Chrome est relié :
 chercher les 24 meubles d'app-002 parmi les modèles INCLUS dans l'abonnement, en regardant les images.
 
-**État à 11 h 35 (3/12)** : CGTrader : 25 meubles d'app-002 REGARDÉS dans Chrome → 17 modèles inclus dans l'abonnement
+**État à 11 h 25 (3/12)** : CGTrader : 25 meubles d'app-002 REGARDÉS dans Chrome → 17 modèles inclus dans l'abonnement
 (`..\atelya\b2\semaine\cgtrader\a-telecharger-app-002.md`, envoyé à NT), aucun gratuit ressemblant, 8 sans mieux que le nôtre.
 NT (11 h 10) : « je viens de faire ce que tu m'avais dit, je n'ai pas encore pris l'abonnement » ; RIEN trouvé sur le PC (ni
 `cgtrader\app-002`, ni Téléchargements) → question posée : téléchargé ailleurs, ou bloqué faute d'abonnement ? (en attente,

@@ -699,7 +699,7 @@ réglette). Liste avec liens : `..\atelya\b2\semaine\cgtrader\a-telecharger-app-
 choix). Trouvé en route : le meuble n° 5 de la chambre 2, lu « chaise », est un petit guéridon rond noir (erreur de la
 lecture des photos, à corriger). Marques écartées (IKEA Malm…).
 
-### 11 h 35 — CGTrader en attente, et les chaises blanches d'app-004
+### 11 h 25 — CGTrader en attente, et les chaises blanches d'app-004
 - **CGTrader** : tu m'as dit avoir fait la manipulation, mais je ne trouve aucun fichier sur le PC. Question pour toi (rien ne
   bloque en attendant) : as-tu téléchargé depuis un autre appareil, ou le site a-t-il refusé faute d'abonnement ? Les 17 modèles
   choisis sont tous « inclus dans l'abonnement ».
