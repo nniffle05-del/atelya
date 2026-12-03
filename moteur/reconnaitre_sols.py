@@ -15,6 +15,7 @@ from dataclasses import dataclass
 
 import cv2
 import math
+import os
 
 import numpy as np
 import torch
@@ -29,6 +30,7 @@ _FAMILLE = {
     "point_de_hongrie": "point_de_hongrie", "hongrie_naturel": "point_de_hongrie", "hongrie_grise": "point_de_hongrie",
     "parquet_batons_rompus": "batons_rompus", "batons_rompus_clair": "batons_rompus", "batons_rompus_tres_clair": "batons_rompus",
 }
+MOTIF_PEU_VU = os.environ.get("ATELYA_MOTIF_PEU_VU", "1") != "0"  # motif cherché aussi dans les pièces trop peu vues (3/12/2026)
 VIGNETTE_M = 1.0  # côté d'une vignette de sol (m) : quelques lames ou deux à trois rangs de chevrons
 VIGNETTE_PX = 224  # taille donnée à l'œil (16 carrés de 14 px) : 0,45 cm par pixel
 PAS_M = 0.25  # écart entre deux vignettes voisines
@@ -499,7 +501,19 @@ def reconnaitre(releve: dict, logement: dict, racine, oeil, clf: Classifieur, jo
     zones_d_un_meme_sol(pieces)
     sens_des_sols(pieces, vues, logement, pas_du_sol)
     parquets_des_sols(pieces, vues, logement, pas_du_sol)
+    # (3/12/2026) une PETITE pièce carrelée, trop peu vue pour l'œil (salle d'eau d'app-001 : 1 m² de sol vu, aucune vignette
+    # d'un mètre : elle gardait le carrelage beige par défaut au lieu de ses petits carreaux) mais que la lecture dit « carreaux » :
+    # son motif est cherché quand même sur ses photos ; la pièce n'est gardée que si un motif net est retrouvé
+    provisoires = []
+    if MOTIF_PHOTO and lus and MOTIF_PEU_VU:
+        for pid, lu in lus.items():
+            if pid not in pieces and lu.get("famille") == "carreaux" and any(pv == pid for _, pv, _ in vues):
+                pieces[pid] = {"famille": "carreaux", "surface_vue_m2": 0.0, "part": 0.5, "zones": [], "peu_vue": True}
+                provisoires.append(pid)
     motifs_des_sols(pieces, vues, logement, pas_du_sol, journal)
+    for pid in provisoires:
+        if not pieces[pid].get("motif_mesure"):
+            del pieces[pid]
     return {"pieces": pieces, "carte": carte, "image": image, "finesse": finesse, "origine": v0.origine,
             "resolution": v0.resolution}
 
