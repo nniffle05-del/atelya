@@ -41,6 +41,34 @@ def accorde(e: dict, couleur) -> bool:
     return float(np.linalg.norm(np.subtract(couleur_moyenne(e), couleur[:3]))) <= ECART_COULEUR_MAX
 
 
+TEINTE_ECART_MAX = 9.0  # deux façades d'une même cuisine : même teinte (a, b de CIELAB) à 9 près, quelle que soit leur clarté
+TEINTE_MIN = 8.0  # en dessous (blanc, gris), une façade est neutre : elle ne reçoit pas le bois d'une autre
+
+
+def _teinte(couleur) -> np.ndarray:
+    from moteur.reconnaitre_sols import lab
+
+    return lab(np.asarray(couleur[:3], float))[1:]
+
+
+def partager(meubles: list[dict], sortes) -> list[tuple[dict, dict]]:
+    """Les éléments de cuisine (`sortes`) sans matière prélevée reçoivent celle de l'élément prélevé à la teinte la plus proche,
+    si leurs teintes s'accordent (TEINTE_ECART_MAX) et que l'élément n'est pas neutre (TEINTE_MIN). Rend [(élément, source)]."""
+    sources = [m for m in meubles if m.get("categorie") in sortes and m.get("matiere_photo") and m.get("couleur")]
+    sortie = []
+    for m in meubles:
+        if m.get("categorie") not in sortes or m.get("matiere_photo") or not m.get("couleur") or not sources:
+            continue
+        t = _teinte(m["couleur"])
+        if float(np.hypot(*t)) < TEINTE_MIN:
+            continue
+        ecart, source = min(((float(np.linalg.norm(t - _teinte(s["couleur"]))), s) for s in sources), key=lambda e: e[0])
+        if ecart <= TEINTE_ECART_MAX:
+            m["matiere_photo"] = dict(source["matiere_photo"])
+            sortie.append((m, source))
+    return sortie
+
+
 def _lin(c):
     return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
 

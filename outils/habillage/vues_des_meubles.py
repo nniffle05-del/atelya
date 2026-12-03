@@ -112,6 +112,14 @@ def main() -> int:
                 print(f"{m['categorie']:<20} {m['id']} : matière prélevée sur {p} (rectangle {n}), {e['taille_m'][0]} m")
                 break
     print(f"matière des façades de cuisine prélevée pour {prelevees} élément(s)")
+    # (3/12/2026) LA MÊME MATIÈRE POUR TOUTE LA CUISINE : une façade à cadre (moulures, boutons : app-002) n'offre aucun carré de
+    # bois sans bord, et seule la colonne, à panneau plat, était prélevée ; les meubles bas restaient brun rouge (leur couleur
+    # mesurée à l'ombre du plan de travail). Un élément sans prélèvement prend la matière d'un élément de la cuisine dont la
+    # TEINTE vue sur les photos est la même (clarté ignorée : l'ombre ne change que la clarté), s'il n'est pas d'une couleur
+    # neutre (blanc, gris : une autre façade)
+    partagees = matiere_photo.partager(logement.get("meubles") or [], style_cuisine.CUISINE)
+    for m, source in partagees:
+        print(f"{m['categorie']:<20} {m['id']} : matière de {source['id']} (même teinte)")
 
     # les meubles identiques choisissent ensemble (même sorte, même modèle, mêmes dimensions, même couleur)
     groupes: dict[tuple, list] = {}

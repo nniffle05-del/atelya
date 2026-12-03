@@ -9,7 +9,7 @@ Ce que Claude rend, par photo :
 - `objets` : pour chaque numéro, ce que c'est vraiment — une `sorte` de la liste fermée SORTES (une catégorie de meuble de la
   maquette, ou un équipement qu'elle ne sait pas encore porter, ou « faux » si le rectangle ne montre rien de tel, ou
   « autre ») ; `meme_que` si le rectangle montre le même objet qu'un autre numéro ; `forme` et `couleur` en clair, facultatifs ;
-- `sol` : la famille du sol de la pièce où se tient le photographe (lames, point_de_hongrie, batons_rompus, carreaux), s'il est
+- `sol` : la famille du sol de la pièce que la photo MONTRE (celle où se tient le photographe, ou celle qu'il photographie depuis le seuil) (lames, point_de_hongrie, batons_rompus, carreaux), s'il est
   le même partout (`uniforme`) et, sinon, l'autre famille que la pièce montre (`autre_famille`) ;
 - `manquants` : ce que la photo montre et qu'aucun rectangle n'encadre (sorte + rectangle approché) ;
 - depuis la 0.3 (17/11/2026), pour un grand meuble adossé dont le rectangle ne montre qu'un morceau : `gauche`, `droite`
@@ -95,7 +95,7 @@ il se trompe souvent sur ce que c'est. Tu remplis une fiche JSON au format {SCHE
   fil, aucun), le DOSSIER et les ACCOUDOIRS (haut, bas, médaillon, capitonné, à oreilles, coque…), le STYLE (ancien, scandinave,
   industriel, rustique…) et ce qui se voit (à lattes, pivotant, vitré, à tiroirs). Ne nomme un capitonnage, du rotin ou du
   cannage que si tu le vois : Atelya écarte ces modèles quand la note décrit le meuble sans les nommer.
-- « sol » : la famille du sol de la pièce où se tient le photographe, parmi {", ".join(FAMILLES_DE_SOL)} ; « uniforme » : faux si
+- « sol » : la famille du sol de la pièce que la photo MONTRE (celle où se tient le photographe, ou celle qu'il photographie depuis le seuil), parmi {", ".join(FAMILLES_DE_SOL)} ; « uniforme » : faux si
   cette pièce montre deux sols différents (un tapis n'est pas un sol), et alors « autre_famille » dit le second.
 - « manquants » : ce que la photo montre d'important et qu'aucun rectangle n'encadre (rectangle approché, en pixels).
 - Pour un GRAND MEUBLE ADOSSÉ à un mur (buffet, armoire, placard, bibliothèque, meuble télé, meubles et colonnes de cuisine) dont

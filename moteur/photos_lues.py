@@ -980,7 +980,10 @@ def corriger_les_baies(logement: dict, votes: dict[str, list[int]], mesures: dic
 # ---------------------------------------------------------------- 5. les sols
 def sols_lus(lecture: dict, releve: dict, logement: dict) -> dict[str, dict]:
     """La famille du sol de chaque pièce d'après la lecture : {id de pièce: {"famille", "uniforme", "autres", "photos"}}.
-    La pièce d'une photo est celle où se tient son appareil ; la famille est celle que le plus de photos donnent."""
+    La pièce d'une photo est celle que la photo MONTRE (la pièce donnée par le client ou rangée à l'écran, champ « piece » de
+    la fiche) ; sans elle, celle où se tient son appareil. La famille est celle que le plus de photos donnent.
+    (3/12/2026 : une photo prise depuis le seuil — salle de bains d'app-004, photo 11, appareil dans l'entrée — donnait ses
+    carreaux à l'ENTRÉE et la salle de bains restait sans sol ; 4 photos sur cinq logements dans ce cas.)"""
     from moteur.camera_photo import camera_depuis_dict
     from moteur.sol_a_plat import piece_de_l_appareil
 
@@ -989,10 +992,14 @@ def sols_lus(lecture: dict, releve: dict, logement: dict) -> dict[str, dict]:
         sol = (lecture["photos"].get(nom) or {}).get("sol") or {}
         if not sol.get("famille"):
             continue
-        piece, _ = piece_de_l_appareil(camera_depuis_dict(d["camera"]), logement["pieces"])
-        if piece is None:
-            continue
-        v = voix.setdefault(piece["id"], {"familles": {}, "autres": set(), "photos": 0})
+        ids = {p["id"] for p in logement["pieces"]}
+        pid = d.get("piece") if d.get("piece") in ids else None
+        if pid is None:
+            piece, _ = piece_de_l_appareil(camera_depuis_dict(d["camera"]), logement["pieces"])
+            if piece is None:
+                continue
+            pid = piece["id"]
+        v = voix.setdefault(pid, {"familles": {}, "autres": set(), "photos": 0})
         v["familles"][sol["famille"]] = v["familles"].get(sol["famille"], 0) + 1
         v["photos"] += 1
         if not sol.get("uniforme", True) and sol.get("autre_famille"):
