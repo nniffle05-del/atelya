@@ -681,3 +681,7 @@ coque, tissu) choisissent maintenant parmi les modèles.
   donc pas comparable à jour11 : erreur de Claude) ; relancé avec les mêmes réglages que jour11.
 - 10 h : NT rappelle « je ne dois pas choisir moi-même, tout doit être automatisé » (à propos de la liste CGTrader où Claude lui
   demandait de chercher et choisir 24 meubles : c'était une erreur). Réponse et proposition : voir le message de 10 h.
+- 10 h 10 : NT : « tester d'abord avec des modèles GRATUITS » (il paiera une fois ensuite pour voir, si cela vaut le coup).
+  Claude cherche lui-même, parmi les modèles gratuits (licence Royalty Free, FBX/OBJ/GLB/BLEND), les 24 meubles d'app-002
+  (moteur de recherche + lecture de quelques dizaines de pages, rien téléchargé) ; NT n'aura qu'à cliquer « télécharger »
+  sur les liens donnés, avec un compte gratuit (Claude ne crée pas de compte). Puis Atelya pose et filme.
