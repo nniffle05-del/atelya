@@ -206,6 +206,8 @@ MOTS_DITS = {
     "coque": ("shell", "molded", "plastic"),
     r"tissu|tapissé": ("upholstered", "fabric"),
     r"latt": ("slat", "slatted"),  # (3/12/2026) banc « à lattes » de la salle d'eau d'app-002
+    # (3/12/2026) « pieds bois clair » des chaises d'app-001 et d'app-004 : les titres disent « Wood Legs », « White / Natural »
+    r"pieds? (?:en )?bois": ("wood leg", "wooden leg", "natural"),
 }
 MOTS_MIN = 1  # il suffit d'un modèle de la sorte qui porte le mot pour que le mot décide
 
@@ -267,12 +269,18 @@ def mots_sans_modele(modeles: list[dict], groupes_de_mots: list[tuple[str, ...]]
 
 
 def avec_les_mots(modeles: list[dict], groupes_de_mots: list[tuple[str, ...]]) -> list[dict]:
-    """Les modèles dont le titre porte chacun des mots dits (un mot que AUCUN modèle ne porte est ignoré)."""
-    for anglais in groupes_de_mots:
-        portent = [e for e in modeles if any(a in (e.get("name") or "").lower() for a in anglais)]
-        if len(portent) >= MOTS_MIN:
-            modeles = portent
-    return modeles
+    """Les modèles dont le titre porte LE PLUS des mots dits (un mot que AUCUN modèle ne porte ne compte pas) ; tous si aucun
+    n'en porte. (3/12/2026) Avant : les mots étaient appliqués l'un après l'autre dans l'ordre de MOTS_DITS, et le premier
+    décidait seul (app-001 : « grise, tissu, coque, pieds bois » → « coque » d'abord → chaise en plastique, alors qu'une chaise
+    « Upholstered … Wood Legs, Gray » portait deux des mots dits)."""
+    if not groupes_de_mots:
+        return modeles
+    compte = [sum(any(a in (e.get("name") or "").lower() for a in anglais) for anglais in groupes_de_mots) for e in modeles]
+    plus = max(compte, default=0)
+    if plus == 0:
+        return modeles
+    portent = [e for e, n in zip(modeles, compte) if n == plus]
+    return portent if len(portent) >= MOTS_MIN else modeles
 
 
 def choisir(categorie: str, dimensions, vues: np.ndarray, liste: list[dict], catalogue: dict, exclure=(), couleur=None,

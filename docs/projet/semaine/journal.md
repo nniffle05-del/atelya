@@ -722,3 +722,15 @@ La découpe du buffet d'app-002 (photo-01) envoyée à la recherche par image co
 sur le buffet (visages de ~20 pixels). Vu en relisant la découpe EN GRAND, après l'envoi ; impossible à retirer. Dit à NT
 aussitôt. Cause : contrôle fait sur une planche de miniatures. Règle désormais : chaque découpe est regardée EN GRAND avant
 l'envoi ; cadres photo, écrans, papiers, personnes = rognés ou pas d'envoi.
+
+### 11 h 59 — Chaises : les mots dits comptés ensemble (essai jour13b, cinq logements)
+- Changé (`moteur/meubles_ressemblants.py`) : les mots dits par la lecture ne s'appliquent plus l'un après l'autre (le
+  premier mot rare, « coque », vidait la liste) ; on garde les modèles qui en portent LE PLUS ; « pieds bois » ajouté.
+- Mesuré (journaux des choix, jour12 contre jour13b) : seules les chaises changent, sur trois logements. app-004 : chaise
+  grise rembourrée → chaise « Wishbone » blanche et bois, nettement plus proche de la photo. app-001 : chaise rose → grise
+  à pieds bois (couleur juste, mais dossier droit au lieu d'une coque : note d'image 0,54 → 0,37). app-005 : chaise grise
+  rembourrée → chaise à cadre en boucle et toile (forme plus proche, métal noir au lieu de bois). app-002, app-006 :
+  identiques. Gardé (aucun recul net, un gain net) ; tests 12 réussis.
+- CGTrader (suite) : bibliothèque en pin → « Shelf for kitchen » (abonnement, assez proche) ; bureau blanc → « White Ash
+  Desk With Three Drawers » (abonnement) ; le « meuble télé » n° 22 est en fait le même bureau vu d'une autre photo
+  (clavier dessus) ; appliques en fer forgé : la recherche par image ne ramène que des ornements.
