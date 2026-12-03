@@ -744,7 +744,7 @@ l'envoi ; cadres photo, écrans, papiers, personnes = rognés ou pas d'envoi.
 - Point juridique noté pour la fin : quatre modèles copient des meubles de marque (titre avec le nom) ; remplaçants donnés.
 - Liste : `..\atelya\b2\semaine\cgtrader\a-telecharger-app-002.md` (17 modèles dans l'abonnement + 2 à l'unité).
 
-### 12 h 50 — Idée de NT : fabriquer les meubles bien vus, chercher les autres ; la recherche CGTrader était trop courte
+### 12 h 32 — Idée de NT : fabriquer les meubles bien vus, chercher les autres ; la recherche CGTrader était trop courte
 - NT (3/12, dicté) : les meubles bien vus sur une photo (entiers, nets) → fabriqués d'après la photo (TRELLIS.2) ; ceux que
   l'outil rendrait mal (coupés, cachés, petits) → cherchés sur CGTrader. « Piste à explorer » : à mesurer, pas encore codée.
 - NT doute qu'il n'y ait rien de ressemblant parmi ~800 000 modèles : IL AVAIT RAISON. Vérifié : « bed with bedding » =
