@@ -816,3 +816,15 @@ nôtres pour 01, 23, 14, 04, 21, 08, 20. Toujours aucun fichier CGTrader sur le 
 de place → tournage jour13b des cinq logements depuis la copie figée, AVEC `ATELYA_MEUBLES_FABRIQUES=..\atelya\b2\semaine\trellis`
 (dernier film = jour10 : meubles fabriqués, choix des modèles et chaises jamais vus dans le film) ; puis juge de la lumière et
 planches photo | film jour10 | jour13b. Si NT envoie des fichiers CGTrader : déballer, convertir, poser.
+
+## État à 13 h 50 (3/12)
+- CGTrader MIS DE CÔTÉ (NT). En cours : la PHOTO RECOLLÉE sur les meubles (essai, `ATELYA_PHOTO_RECOLLEE=1`), contour SAM 2.
+  Vu dans Blender sur app-002 : commode (marqueterie), colonne de cuisine (chêne), chaises (cuir) nettement mieux ; bibliothèque :
+  taches floues de l'ours retiré.
+- Tournage jour14 lancé à 13 h 47 (`lancer_tournage.ps1 jour14 aucun`, avec ATELYA_MEUBLES_FABRIQUES et ATELYA_PHOTO_RECOLLEE=1),
+  journal `..\atelya\b2\semaine\jour14\tournage.log`. Il remplace le tournage jour13b prévu (chaises comprises).
+- Prochaine action : surveiller le tournage (vérifier l'étape « recollees » dans `jour14\<L>\journaux\recollees.txt`), puis juge
+  de la lumière et planches photo | film jour10 | jour14 ; garder par défaut si pas de recul. PENDANT le tournage : rien dans
+  Blender ; écrire (sans tester) la GAMME D'ÉLÉMENTS DE CUISINE (demande NT : cuisines et salles de bain « horribles »),
+  puis salles de bain.
+- Défaut à corriger à part : `couleur_dite` non transmise à Blender (`habillage.meubles_du_plan`).
