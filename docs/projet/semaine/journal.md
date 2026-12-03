@@ -806,3 +806,19 @@ l'envoi ; cadres photo, écrans, papiers, personnes = rognés ou pas d'envoi.
 - Corrigé dans la cuisine neuve (essai `ATELYA_CUISINE_NEUVE=1`) : `moteur/blender/niches.py` rattache chaque four au meuble qui
   le porte ; le caisson est CREUSÉ à sa place (fond sombre, côtés pleins), les portes s'arrêtent au-dessus et au-dessous, le four
   est dessiné 2,5 cm DERRIÈRE la face des portes. Les places du logement ne changent pas. 2 tests. À voir dans le film jour15.
+
+## 14 h 33 — Idée de NT : « même forme, texture de la photo » ; appliquée aux cuisines
+- NT : la commode d'app-002 (photo recollée, image Blender) « on dirait la même » ; idée : la forme du catalogue + la texture de la
+  photo, et une suite logique pour les côtés cachés ; puis « texturer les cuisines de la même manière ». Avis donné : bonne idée ;
+  pour les côtés, d'abord ce que les photos montrent (faces vues de biais, autres photos), puis la matière unie prélevée, TRELLIS.2
+  pour les formes difficiles — à faire APRÈS le jugement de jour14 dans le film ; pour les cuisines, PAS la photo collée (joints
+  et poignées doublés : les éléments sont rangés par modules de 60 cm) mais la MATIÈRE prélevée.
+- Fait (essai, avec la cuisine neuve) : `moteur/matiere_photo.py` prélève sur la photo un carré de façade propre (aucun bord franc :
+  ni joint, ni bouton, ni arête de cadre ; pas de reflet ; la couleur mesurée du meuble ; la lumière lente retirée) ; posé UNE fois
+  par face, étiré (carte UV « une image par face », `cuisine.uv_par_face`), sur les portes ET le caisson. Seules les façades à
+  GRAIN (bois) sont prélevées : une façade unie garde sa couleur (rien à gagner, des dégradés à risquer).
+- Essais regardés sur les 8 photos de cuisine : carreaux répétés en 2 × 2 → losanges (nœuds, boutons répétés) : abandonné ; carrés
+  pris sur le plan de travail ou l'évier → bas du rectangle seulement pour un meuble bas + couleur du meuble exigée. Restent bons :
+  chêne d'app-002 (colonne), bois clair d'app-004 (colonnes) ; les façades à cadre d'app-002 n'ont souvent aucun carré sans arête
+  (→ couleur seule).
+- Les éléments de cuisine rangés le long des murs ont maintenant leurs rectangles dans la trace (`rangees.poser` → `_vues`).
