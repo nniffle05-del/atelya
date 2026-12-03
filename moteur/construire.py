@@ -155,6 +155,50 @@ def dessiner_parquets(parquets: dict, matieres: Path | None, dossier: Path) -> d
     return {nom: psm.ecrire(fiche, matieres, dossier / "matieres-sur-mesure") for nom, fiche in parquets.items()}
 
 
+VUE_DANS_LA_MAQUETTE = os.environ.get("ATELYA_VUE_BLENDER", "1") != "0"
+FICHES_DES_PHOTOS = ("cameras-photos-affinees.json", "cameras-photos-seul.json", "cameras-photos.json")
+
+
+def poser_la_vue(chemin_logement: Path, dossier: Path, maquette: Path) -> int:
+    """LA VUE PAR LES FENÊTRES DANS LA MAQUETTE (3/12/2026 ; NT : la maquette Blender doit déjà avoir tout ce que le film aura,
+    « ça doit être fait quand on fait le logement ») : les toiles du film (outils/unreal/vue_dehors_photos.py), faites d'après la
+    fiche des photos placées rangée à côté du logement, remises aux couleurs de la photo (vue_dehors.toile_affichee) et posées
+    dans les scènes de jour (moteur/blender/poser_vue_dehors.py). Sans fiche des photos : rien (le ciel de la scène, comme
+    avant). ATELYA_VUE_BLENDER=0 : comme avant. Rend le nombre de toiles posées."""
+    fiche = next((chemin_logement.parent / f for f in FICHES_DES_PHOTOS if (chemin_logement.parent / f).is_file()), None)
+    if not VUE_DANS_LA_MAQUETTE or fiche is None:
+        return 0
+    import numpy as np
+
+    from moteur import vue_dehors
+    from moteur.images import ecrire_image, lire_image
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "outils" / "unreal"))
+    import vue_dehors_photos
+
+    sortie = dossier / "vue-dehors"
+    vues = vue_dehors_photos.preparer(chemin_logement, fiche, sortie)
+    if not vues:
+        print("vue par les fenêtres : aucune photo ne voit dehors")
+        return 0
+    pour_blender = []
+    for v in vues:
+        png = Path(v["image"])
+        rvba = lire_image(png, -1)  # BGRA
+        if rvba is None or rvba.ndim != 3 or rvba.shape[2] != 4:
+            continue
+        rgba = np.ascontiguousarray(rvba[..., [2, 1, 0, 3]])
+        affichee = vue_dehors.toile_affichee(rgba)
+        nom = f"blender-{png.name}"
+        ecrire_image(sortie / nom, np.ascontiguousarray(affichee[..., [2, 1, 0, 3]]))
+        pour_blender.append({**vue_dehors.vers_blender(v), "image": nom})
+    chemin = sortie / "vues-blender.json"
+    chemin.write_text(json.dumps({"vues": pour_blender}, indent=1, ensure_ascii=False), encoding="utf-8")
+    lancer_blender(str(maquette), "--python", str(DOSSIER_SCRIPTS / "poser_vue_dehors.py"), "--", str(chemin), str(maquette))
+    print(f"vue par les fenêtres posée dans la maquette : {len(pour_blender)} toile(s) ({fiche.name})")
+    return len(pour_blender)
+
+
 def construire(chemin_logement: str | Path, dossier_sortie: str | Path) -> Path:
     """Lit et vérifie le logement, calcule et habille les briques, fait construire Blender."""
     logement = charger_logement(chemin_logement)
@@ -200,6 +244,7 @@ def construire(chemin_logement: str | Path, dossier_sortie: str | Path) -> Path:
         # B2 temps 2 (09/11/2026) : une scène Blender par éclairage (jour, voilé, fin de journée, soirée, nuit).
         from moteur.eclairages import poser as poser_eclairages
         poser_eclairages(plan, maquette, maquette)
+        poser_la_vue(Path(chemin_logement), dossier, maquette)
     (dossier / "reglages_teinte.json").unlink(missing_ok=True)  # jamais le réglage d'une construction précédente (export Unreal)
     if BORNE_REGLAGE_TEINTES > 1.0 and json.loads(plan.read_text(encoding="utf-8")).get("reglages_teinte"):
         # Réglage de la teinte des sols AU RENDU (regler_teintes.py) : ÉTEINT par défaut depuis le 17/11/2026 (voir

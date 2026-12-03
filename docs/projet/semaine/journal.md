@@ -897,3 +897,19 @@ battant et poignées autour du gond avant chaque image puis les remet en place (
 `..\atelya\b2\semaine\tmp-blender\portes4\comparaison-app-004.jpg` : baignoire, WC, fenêtre et marbre visibles. Ce qui reste
 faux sur cette vue : sol beige à grands carreaux et joints sombres au lieu de petits hexagones blancs ; pas de paroi de douche ;
 un objet blanc vertical pendu au plafond. Tests : 30 réussis.
+
+**3/12/2026, 19 h 38 — Trois corrections de la maquette Blender, jugées sur planches Blender (aucun film).**
+- SOLS : le sol lu sur une photo va à la pièce que la photo MONTRE (pièce rangée de la fiche), plus à celle où se tient
+  l'appareil. La photo 11 d'app-004, prise de l'entrée, donnait ses carreaux à l'ENTRÉE ; la salle de bains restait sans sol.
+  4 photos sur cinq logements dans ce cas (app-004 : 04, 05, 11 ; app-005 : 09). Consigne de la lecture précisée de même.
+- CUISINE : une façade à cadre (app-002) n'offre aucun carré de bois sans bord ; seule la colonne était prélevée. Un élément
+  sans prélèvement prend la matière d'un élément de la même cuisine à la même TEINTE (a, b de CIELAB à 9 près, clarté ignorée :
+  l'ombre ne change que la clarté), sauf façade neutre (blanc, gris) (`matiere_photo.partager`). 2 tests.
+- VUE PAR LES FENÊTRES DANS LA MAQUETTE (NT : partie normale du logement) : étape de `moteur.construire` dès qu'une fiche des
+  photos est à côté du logement (`poser_la_vue`, `moteur/blender/poser_vue_dehors.py`) ; mêmes toiles que le film, remises aux
+  couleurs de la photo (`vue_dehors.toile_affichee`), images marquées « AgX Base sRGB » (mesuré : ressortent de Blender avec
+  leurs couleurs exactes, même à exposition −2,3 et balance forte) ; vues seulement par la caméra, toile d'une fenêtre seulement
+  à travers SA fenêtre, scènes de jour seulement ; ATELYA_VUE_BLENDER=0 = avant. Planche
+  `..\atelya\b2\semaine\tmp-blender\vue4\comparaison-app-004.jpg` : l'immeuble d'en face paraît par les fenêtres de la
+  chambre et du séjour au lieu d'un ciel blanc. 2 tests.
+- En cours : jour16 (cinq logements, chaîne jusqu'aux meubles + planches) avec ces corrections.

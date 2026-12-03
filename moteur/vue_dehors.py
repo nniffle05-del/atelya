@@ -994,3 +994,33 @@ def toile_de_lueur(o: dict, pres: float | None = None, debord: float | None = No
             "decalage": float(n @ milieu), "u0": float(base @ u), "u1": float(base @ u) + 2 * demi, "z0": z0, "z1": z1,
             "fenetres": [o["id"]], "origine": np.array([base[0], base[1], z1]), "axe_u": np.array([u[0], u[1], 0.0]),
             "axe_v": np.array([0.0, 0.0, -1.0]), "longueur_u": 2 * demi, "longueur_v": z1 - z0}
+
+
+# ---------------------------------------------------------------------------------------------------------------------------
+# LA VUE DANS LA MAQUETTE BLENDER (3/12/2026, NT : « la maquette Blender doit déjà avoir tout ce que le film aura, vue
+# comprise »). Les toiles sont les MÊMES que celles du film ; leur image garde, pour Unreal, la couleur AVANT sa pellicule.
+# Pour Blender on la remet à la couleur AFFICHÉE (celle de la photo) : marquée « AgX Base sRGB », une image ressort de la vue
+# AgX de Blender avec exactement ses couleurs (mesuré le 3/12/2026 : 230,230,228 → 230,230,228 ; 200,160,120 → 200,161,121).
+# ---------------------------------------------------------------------------------------------------------------------------
+def toile_affichee(rvba: np.ndarray) -> np.ndarray:
+    """L'image d'une toile (RVBA 8 bits, RVB = clarté avant pellicule / FORCE_TOILE) → la même, RVB = couleur affichée (8 bits,
+    sRVB), telle qu'Unreal la montre dans le film."""
+    from moteur import pellicule_unreal, photographe
+
+    v = rvba[..., :3].astype(np.float64) / 255.0
+    lin = np.where(v <= 0.04045, v / 12.92, ((v + 0.055) / 1.055) ** 2.4) * FORCE_TOILE
+    a = pellicule_unreal.affiche(lin.reshape(-1, 3), photographe.PELLICULE, **photographe.PELLICULE_COULEURS)
+    rvb = np.round(np.clip(a, 0.0, 1.0) * 255.0).astype(np.uint8).reshape(v.shape)
+    return np.dstack([rvb, rvba[..., 3]])
+
+
+def vers_blender(vue: dict) -> dict:
+    """Une toile du film (coordonnées d'Unreal, vers_unreal / fenetre_vers_unreal) → mètres d'Atelya pour Blender."""
+    atl = lambda v, k=1.0: [k * float(v[0]), -k * float(v[1]), k * float(v[2])]
+    sortie = {"id": vue["id"], "coin": atl(vue["coin"], 0.01), "axe_u": atl(vue["axe_u"]), "axe_v": atl(vue["axe_v"]),
+              "largeur": vue["largeur_cm"] / 100.0, "hauteur": vue["hauteur_cm"] / 100.0, "priorite": vue.get("priorite", 0)}
+    f = vue.get("fenetre")
+    if f:
+        sortie["fenetre"] = {"centre": atl(f["centre"], 0.01), "normale": atl(f["normale"]), "axe": atl(f["axe"]),
+                             "demi_largeur": f["demi_largeur_cm"] / 100.0, "bas": f["bas_cm"] / 100.0, "haut": f["haut_cm"] / 100.0}
+    return sortie

@@ -48,6 +48,7 @@ def main() -> None:
             exposition, blanc = reglage_de_photographe(scene, Path(dossier))
             appliquer_reglage(scene, exposition, blanc)
             print(f"Réglage {nom} : exposition {exposition:+.2f}, blanc {tuple(round(v, 3) for v in blanc)}")
+        regler_la_vue(scene)
         scene.render.filepath = str(Path(dossier).resolve() / f"vue-{nom}.png")
         scene.render.image_settings.file_format = "PNG"
         bpy.ops.render.render(write_still=True, scene=scene.name)
@@ -81,6 +82,21 @@ def ouvrir_portes(portes: list) -> int:
                 _ORIGINES[objet.name] = objet.matrix_world.copy()
                 objet.matrix_world = tour @ objet.matrix_world
                 n += 1
+    return n
+
+
+def regler_la_vue(scene) -> int:
+    """La VUE PAR LES FENÊTRES (poser_vue_dehors.py, 3/12/2026) : sa clarté affichée est celle de la photo quelle que soit
+    l'exposition de la caméra (comme dans le film) : sa force annule l'exposition et la balance des blancs de cette image."""
+    v = scene.view_settings
+    k = 2.0 ** (-float(v.exposure))
+    blanc = tuple(v.curve_mapping.white_level) if v.use_curve_mapping else (1.0, 1.0, 1.0)
+    n = 0
+    for m in bpy.data.materials:
+        noeud = m.node_tree.nodes.get("force") if m.name.startswith("Vue_dehors_") and m.node_tree else None
+        if noeud is not None:
+            noeud.outputs[0].default_value = (k * blanc[0], k * blanc[1], k * blanc[2], 1.0)
+            n += 1
     return n
 
 
