@@ -777,7 +777,7 @@ depuis une copie figée ; puis préparer la liste CGTrader (≤ 25 modèles, app
   (six chaises identiques = un modèle) : app-001 30, app-002 18, app-004 15, app-005 9, la maison 12 ; 84 en tout. Proposé :
   un mois = app-002 entier (18) ; deux à quatre mois pour tout ; les modèles GRATUITS du site sont sans limite pour un abonné
   (§19A.2, licence de chacun à lire) ; pour les clients : achat à l'unité ou accord négocié, jamais l'abonnement.
-- 3/12, 9 h : liste de courses d'app-002 envoyée à NT (`pc/semaine/liste_cgtrader.py` → `..\atelya\b2\semaine\cgtrader\
+- 3/12, 8 h 40 : liste de courses d'app-002 envoyée à NT (`pc/semaine/liste_cgtrader.py` → `..\atelya\b2\semaine\cgtrader\
   liste-app-002.jpg|.json|.md`) : 24 modèles, mots à chercher, critères (Royalty Free, FBX/GLB/OBJ avec textures, badge
   Essentials/Premium). NT range les fichiers dans `..\atelya\b2\semaine\cgtrader\app-002\<n°>-<nom>\`. À FAIRE côté Atelya quand
   ils arrivent : déballer, convertir en .glb (Blender), poser chaque modèle à la place et à la taille du meuble (même mécanisme
