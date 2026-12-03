@@ -61,3 +61,18 @@ def test_image_preparee_et_appareil_dans_l_image():
     # un point de la photo garde sa place relative au rectangle
     x0, y0, x1, y1 = vue["boite"]
     assert abs((vue["camera"][6] - x0) / (x1 - x0) - (300 - 100) / 200) < 0.02
+
+
+def test_contour_rendu_et_faces_hors_contour_refusees():
+    import cv2
+
+    rgb = np.full((400, 600, 3), 128, np.uint8)
+    masque = np.zeros((400, 600), bool)
+    masque[120:280, 120:200] = True  # le meuble n'occupe que la gauche du rectangle
+    vue = rp.preparer(rgb, [100, 100, 300, 300], [], [0, 0, 1.5, 0, 0, 500.0, 300.0, 200.0], masque)
+    png = base64.b64decode(vue["masque"].split(",", 1)[1])
+    contour = cv2.imdecode(np.frombuffer(png, np.uint8), cv2.IMREAD_GRAYSCALE) > 0
+    assert contour.shape == (vue["taille"][1], vue["taille"][0])
+    x0, y0, x1, y1 = vue["boite"]
+    pts = np.array([[(x0 + x1) / 2, (y0 + y1) / 2], [x1 + 50, y0]])
+    assert rc.dans_le_contour(pts, contour).tolist() == [True, False]

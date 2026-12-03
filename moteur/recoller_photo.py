@@ -18,7 +18,7 @@ import base64
 
 import numpy as np
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 EXCLUS = ("suspension", "lampe", "lampadaire", "applique", "plafonnier", "lustre", "spots", "tableau", "miroir", "horloge",
           "lit", "television", "rideaux", "voilage")
 COTE_MIN = 70  # un rectangle de moins de 70 pixels de côté : trop petit pour donner une image utile
@@ -100,6 +100,7 @@ def preparer(rgb: np.ndarray, boite, devant: list, cam, masque: np.ndarray | Non
         img = cv2.resize(img, (max(1, round(img.shape[1] * k)), max(1, round(img.shape[0] * k))), interpolation=cv2.INTER_AREA)
     h, w = img.shape[:2]
     bx = [(x0 - cx0) * k, (y0 - cy0) * k, (x1 - cx0) * k, (y1 - cy0) * k]
+    contour = None  # le contour du meuble dans l'image découpée (rendu à Blender : seules les faces qui y tombent sont habillées)
     # LE CONTOUR EXACT (SAM 2, moteur/masques.py) quand il existe : ce qui n'est pas le meuble (mur, parquet, objet devant) est
     # remplacé par la couleur du point du meuble le plus proche, et la forme est calée sur le contour au lieu du rectangle
     if masque is not None:
@@ -117,6 +118,7 @@ def preparer(rgb: np.ndarray, boite, devant: list, cam, masque: np.ndarray | Non
             plein = img.reshape(-1, 3)[proches[etiquettes]].reshape(img.shape)
             flou = cv2.GaussianBlur(plein, (0, 0), 2.0)
             img = np.where(mq[..., None], img, flou)
+            contour = mq
             devant = []  # le contour exclut déjà ce qui passe devant le meuble
     # les morceaux cachés par un objet plus proche : rebouchés d'après leurs voisins
     trou = np.zeros((h, w), np.uint8)
@@ -139,9 +141,13 @@ def preparer(rgb: np.ndarray, boite, devant: list, cam, masque: np.ndarray | Non
     sortie = (_srgb(lin * gain[..., None]) * 255).round().astype(np.uint8)
     ok, octets = cv2.imencode(".jpg", cv2.cvtColor(sortie, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 90])
     x, y, z, cap, tangage, f, u0, v0 = (float(c) for c in cam)
-    return {"image": "data:image/jpeg;base64," + base64.b64encode(octets.tobytes()).decode("ascii"),
-            "taille": [w, h], "boite": [round(v, 2) for v in bx],
-            "camera": [x, y, z, cap, tangage, f * k, (u0 - cx0) * k, (v0 - cy0) * k]}
+    sortie_ = {"image": "data:image/jpeg;base64," + base64.b64encode(octets.tobytes()).decode("ascii"),
+               "taille": [w, h], "boite": [round(v, 2) for v in bx],
+               "camera": [x, y, z, cap, tangage, f * k, (u0 - cx0) * k, (v0 - cy0) * k]}
+    if contour is not None:
+        ok, png = cv2.imencode(".png", contour.astype(np.uint8) * 255)
+        sortie_["masque"] = "data:image/png;base64," + base64.b64encode(png.tobytes()).decode("ascii")
+    return sortie_
 
 
 def camera_de(fiche_photo: dict) -> list[float]:

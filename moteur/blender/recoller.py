@@ -96,6 +96,34 @@ def _formes_propres(racine, collection) -> list:
     return formes
 
 
+def dans_le_contour(points_uv, contour) -> np.ndarray:
+    """Pour chaque point (pixels de l'image découpée), vrai s'il tombe dans le contour du meuble (tableau booléen h × w)."""
+    h, w = contour.shape
+    x = np.clip(np.round(points_uv[:, 0]).astype(int), 0, w - 1)
+    y = np.clip(np.round(points_uv[:, 1]).astype(int), 0, h - 1)
+    dedans = (points_uv[:, 0] >= 0) & (points_uv[:, 0] < w) & (points_uv[:, 1] >= 0) & (points_uv[:, 1] < h)
+    return dedans & contour[y, x]
+
+
+def _contour(vue):
+    """Le contour envoyé avec la vue (PNG), en tableau booléen (ligne 0 = haut de l'image), ou None."""
+    if not vue.get("masque"):
+        return None
+    import base64
+    import tempfile
+    from pathlib import Path
+
+    import bpy
+
+    f = Path(tempfile.gettempdir()) / "atelya-contour.png"
+    f.write_bytes(base64.b64decode(vue["masque"].split("base64,", 1)[-1]))
+    im = bpy.data.images.load(str(f), check_existing=False)
+    w, h = im.size
+    px = np.array(im.pixels[:], dtype=np.float32).reshape(h, w, im.channels)[::-1, :, 0]  # Blender range les lignes du bas en haut
+    bpy.data.images.remove(im)
+    return px > 0.5
+
+
 def recoller(m: dict, racine, collection) -> int:
     """Pose l'image de la photo sur les faces du meuble tournées vers l'appareil. Rend le nombre de faces habillées."""
     import base64
@@ -123,6 +151,7 @@ def recoller(m: dict, racine, collection) -> int:
     image.name = "Photo_" + m["id"]
     image.pack()
     W, H = vue["taille"]
+    contour = _contour(vue)
     materiau = bpy.data.materials.new("Photo_" + m["id"])
     materiau.use_nodes = True
     arbre = materiau.node_tree
@@ -143,6 +172,8 @@ def recoller(m: dict, racine, collection) -> int:
         normales = np.array([(rot @ p.normal) for p in me.polygons])
         uvc, _ = projeter(centres, cam)
         choisies = faces_vers_l_appareil(centres, normales, cam) & dans_la_boite(uvc * k + d, boite)
+        if contour is not None:  # (3/12/2026) seulement là où la photo montre vraiment le meuble (film jour14 : taches brunes)
+            choisies &= dans_le_contour(uvc * k + d, contour)
         if not choisies.any():
             continue
         # l'objet détaché : une copie qui ne garde que les faces choisies ; l'original les perd

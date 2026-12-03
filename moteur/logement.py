@@ -474,6 +474,7 @@ class VuePhoto(BaseModel):
     taille: tuple[int, int]
     boite: tuple[float, float, float, float]
     camera: tuple[float, float, float, float, float, float, float, float]
+    masque: str | None = None  # le contour du meuble dans l'image (PNG) : seules les faces qui y tombent sont habillées
 
 
 class MatierePhoto(BaseModel):
