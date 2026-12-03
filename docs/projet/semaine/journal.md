@@ -690,3 +690,11 @@ coque, tissu) choisissent maintenant parmi les modèles.
   (commode Louis XV, plafonnier verre-laiton, appliques dorées, meuble télé, globe, meuble vasque, armoire de toilette, banc à
   lattes, petit plafonnier). Liste pour NT : `..\atelya\b2\semaine\cgtrader\gratuits-app-002.md`. Avis franc : le gratuit ne dit
   pas grand-chose de ce que vaut l'abonnement (catalogue bien plus fourni).
+
+### CGTrader, app-002 : les modèles regardés un par un (3/12, fin de matinée)
+Claude a regardé les images sur le site (Chrome de NT, aucune connexion, rien téléchargé) pour les 25 meubles d'app-002.
+Résultat : 17 modèles « inclus dans l'abonnement » (Essentials suffit), aucun GRATUIT ressemblant ; 8 meubles sans
+mieux que le nôtre (table, bibliothèques, colonne, lit 2, meuble vasque — seul proche payant 19 $ —, armoire de toilette,
+réglette). Liste avec liens : `..\atelya\b2\semaine\cgtrader\a-telecharger-app-002.md` (le geste de NT = cliquer, sans
+choix). Trouvé en route : le meuble n° 5 de la chambre 2, lu « chaise », est un petit guéridon rond noir (erreur de la
+lecture des photos, à corriger). Marques écartées (IKEA Malm…).
