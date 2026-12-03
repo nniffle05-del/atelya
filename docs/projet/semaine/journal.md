@@ -685,3 +685,8 @@ coque, tissu) choisissent maintenant parmi les modèles.
   Claude cherche lui-même, parmi les modèles gratuits (licence Royalty Free, FBX/OBJ/GLB/BLEND), les 24 meubles d'app-002
   (moteur de recherche + lecture de quelques dizaines de pages, rien téléchargé) ; NT n'aura qu'à cliquer « télécharger »
   sur les liens donnés, avec un compte gratuit (Claude ne crée pas de compte). Puis Atelya pose et filme.
+- 10 h 20 : recherche des 24 meubles en GRATUIT faite (34 recherches, pages du site illisibles par l'outil, AUCUN aperçu vu) :
+  15 liens plausibles « ressemblance moyenne » (titre et description seulement), 9 meubles sans rien de gratuit qui convienne
+  (commode Louis XV, plafonnier verre-laiton, appliques dorées, meuble télé, globe, meuble vasque, armoire de toilette, banc à
+  lattes, petit plafonnier). Liste pour NT : `..\atelya\b2\semaine\cgtrader\gratuits-app-002.md`. Avis franc : le gratuit ne dit
+  pas grand-chose de ce que vaut l'abonnement (catalogue bien plus fourni).
