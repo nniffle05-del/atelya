@@ -22,6 +22,8 @@
 
 ## Où j'en suis (mis à jour le 30/11 à 16 h 20 ; lire l'heure : `date +%H:%M`)
 
+**4/12 13 h : NT a demandé une analyse du projet et un plan d'action ; proposé (docs/projet/memoire/plan-d-action-2026-12-04.md). ATTENDRE SES TROIS RÉPONSES, ne rien lancer.**
+
 NT a donné la pleine autonomie le 30/11 vers 9 h 10 (dans le cadre des six accords : `docs/projet/memoire/semaine-autonome-2026-12.md`).
 Réveil CronCreate 3743d682 (à :17) : s'il a disparu (nouvelle session), le recréer avec le même texte.
 
