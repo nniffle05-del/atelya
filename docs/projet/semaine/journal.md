@@ -921,3 +921,15 @@ miel comme la photo (avant brun rouge) ; meuble haut d'app-004 en chêne. RESTE 
 lu arrive bien, mais aucun motif net retrouvé : carrelage du catalogue, pas les hexagones) ; vue de cuisine d'app-002 photo 08
 bouchée par le réfrigérateur ; entrée d'app-002 photo 02 bouchée par des panneaux gris ; cuisine d'app-004 photo 06 fausse.
 NT veut discuter : arrêt après le topo.
+
+## Vendredi 4/12, 13:11 — on change de méthode (ta demande)
+
+Tu as demandé une analyse franche (« on rame ») puis de choisir moi-même les actions. Constat : depuis trois semaines le
+logement vu par un client n'avance presque plus (45 → ~60 à l'œil, mais 38 / 50 / 58 quand Atelya refait tout seul), faute
+d'une note d'ensemble, d'une seule chaîne et d'une seule liste de travail. Décidé :
+- **une note d'ensemble** refaite chaque nuit sur tous les logements : seule elle dira si on avance (je la construis d'abord) ;
+- **une seule liste des chantiers**, classée par gain ; un chantier qui ne fait pas monter la note en 2 jours est arrêté ;
+- **la cible : la version 1 vendable**, avec des meubles « du même genre » (le meuble identique viendra après) ;
+- **un point par semaine** avec toi (la note, trois images, les décisions), au lieu d'une validation à chaque étape ;
+- la mémoire du projet est rangée (sept fois plus courte ; rien n'est supprimé, l'histoire est en archive).
+Ce qui attend ton accord écrit : l'API de Claude pour lire plans et photos sans moi (une clé, un plafond de dépense).

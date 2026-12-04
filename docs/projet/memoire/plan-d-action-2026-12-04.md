@@ -2,7 +2,7 @@
 
 Demande de NT (4/12/2026) : « J'ai l'impression ces dernières semaines qu'on rame […] Analyse tout le projet depuis le début
 […] mets en place un plan d'action concret […] moi je ne m'y connais pas en code, tu vas sûrement approuver ce que je dis
-alors qu'au final c'est une très mauvaise solution. » STATUT : PROPOSÉ, attend les trois réponses de NT (fin du fichier).
+alors qu'au final c'est une très mauvaise solution. » STATUT : NT a répondu le 4/12 « Je veux qu'à partir de ton analyse tu choisisses toi-même les actions et comment mener à bien ce projet » → Claude a décidé (CLAUDE.md § 000, docs/projet/CHANTIERS.md) : V1 = meubles du même genre ; fondations d'abord ; API : attend toujours l'accord écrit de NT (dépense).
 
 ## 1. Constat (vérifié)
 
