@@ -965,3 +965,23 @@ Ce qui attend ton accord écrit : l'API de Claude pour lire plans et photos sans
   tableaux 2,0, cuisine 1,5) ; les murs et les sols 5,6 ; les objets mal placés 5,0 ; la couleur 3,4 ; en trop 0,9.
 - **Donc l'ordre des chantiers** : 1. la forme des meubles (ce que tu dis depuis le début) ; 2. les objets absents ;
   3. la couleur des murs et des sols.
+
+## Vendredi 4/12, 13 h 54 — pourquoi des objets manquent : la chaîne en JETTE une vingtaine ; le juge sera révisé une fois
+
+- **Nouvel outil** : une planche des « pires objets », chacun côte à côte, la photo à gauche, la maquette à droite
+  (`jour16\note\pires-formes.jpg` et `pires-absents.jpg`). Je les ai regardés un par un.
+- **Objets absents (100 sur 604)** : une vingtaine sont LUS sur les photos puis JETÉS par Atelya, faute de place libre à
+  moins d'un mètre : la télévision d'app-005 (vue sur 4 photos), les deux cheminées de la maison, trois tables de chevet
+  d'app-004, des radiateurs, un fauteuil, une étagère, un tableau. C'est une cause générale, la même sur tous les logements :
+  elle passe en premier (leur trouver une place un peu plus loin au lieu de les supprimer).
+- **Deuxième cause** : l'appareil de certaines photos est au mauvais endroit (maison app-006, photos 02 et 04) : la maquette
+  regarde ailleurs, tout y est compté absent.
+- **Forme des meubles** : la planche montre trois choses mêlées : le bon genre mais un autre style (chaises, tables, lits sans
+  linge : le plus gros) ; des vues bouchées par un meuble posé devant l'appareil (réfrigérateur d'app-002, cloison bleue
+  d'app-001) ; une commode de la maison peinte en rouge d'après un livre posé devant elle. En version 1 (« du même genre »),
+  ce poste ne se regagne qu'en partie : il passe après les objets jetés.
+- **Encore une erreur du juge, trouvée et pas cachée** : sur une photo, des rideaux sont lus pan par pan (gauche, droite) ;
+  le juge ne connaissait qu'UN rideau par fenêtre, donc un pan sur deux était compté « absent » (9 sur 10 l'étaient à tort).
+  J'avais écrit « juge figé » à 13 h 41 : je le révise UNE fois (version 0.5, déjà écrite et testée à part), quand la nuit de
+  contrôle « n1 » sera finie, et je renote aussitôt l'essai de référence avec lui. Deux notes de juges différents ne se
+  comparent jamais.
