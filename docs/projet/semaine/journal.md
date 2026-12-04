@@ -1053,3 +1053,21 @@ Ce qui attend ton accord écrit : l'API de Claude pour lire plans et photos sans
   vérifierai que la note penche comme toi au moins 8 fois sur 10.
 - **En cours** : la nuit complète « n3 » qui mesure la correction des places de photos (passage ouvert, autres places
   essayées quand les lignes de la photo refusent la place choisie), contre la nouvelle référence. Résultat vers 17 h 50.
+
+## Vendredi 4/12, 17 h 30 — la correction des places de photos n'est PAS gardée (64,0 → 63,7)
+
+- **Ce qui est faux d'abord** : la nuit « n3 » fait BAISSER la note d'ensemble de 64,0 à 63,7. Je retire donc la correction
+  de la chaîne, comme le veut la règle (on ne garde que ce qui fait monter la note). La référence reste 64,0.
+- **Ce qui s'est passé** : quatre logements ne bougent pas du tout (+0,0). Seule la maison change : la photo 02 gagne 9
+  points (la porte-fenêtre et le voilage apparaissent enfin : l'appareil est bien revenu dans la salle à manger), mais la
+  photo 03 en perd 8 (une bibliothèque, un fauteuil, une chaise et des rideaux disparaissent, trois objets sont en trop).
+- **Pourquoi** : les photos 02 et 03 montrent la même salle à manger. Or la photo 03 est elle aussi mal placée, d'environ
+  2,5 m (elle l'était déjà avant). Tant que la photo 02 était rangée à tort dans le séjour, ses meubles ne gênaient pas
+  ceux de la 03 ; remise au bon endroit, les deux photos se contredisent : le même fauteuil est posé deux fois à deux
+  endroits, et Atelya en retire un.
+- **Ce que j'en garde** : la correction de la photo 02 est juste, mais elle ne paiera que quand la photo 03 sera placée
+  juste elle aussi. Le travail est rangé de côté (rien n'est perdu) ; la suite est de comprendre pourquoi la photo 03 est
+  acceptée à une fausse place, puis de remesurer la maison avec les deux corrections ensemble. Limite que je me fixe :
+  si la maison n'a pas monté le 6/12 au soir, j'arrête ce chantier et je passe au suivant.
+- **Lancé maintenant** : la mesure de « la photo recollée » (un essai éteint depuis des semaines, à trancher par la note :
+  gardé s'il fait monter, retiré du code sinon). Résultat dans 40 minutes environ.
