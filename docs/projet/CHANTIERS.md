@@ -97,7 +97,7 @@ chantier ci-dessus, ou la section E, ou est rayé.
 
 ## Journal de la liste (une ligne par décision)
 
-- 4/12/2026 (13 h 55) : planches des pires objets regardées. Ordre changé : le chantier 9a (objets lus puis jetés par la chaîne) passe DEVANT le 10 (forme) : il est général, court, et entièrement regagnable en version 1 ; la forme ne l'est qu'en partie. Deux erreurs du juge notées (rideaux par pan, vantail des portes) : révision 0.5 après n1.
+- 4/12/2026 (13 h 49) : planches des pires objets regardées. Ordre changé : le chantier 9a (objets lus puis jetés par la chaîne) passe DEVANT le 10 (forme) : il est général, court, et entièrement regagnable en version 1 ; la forme ne l'est qu'en partie. Deux erreurs du juge notées (rideaux par pan, vantail des portes) : révision 0.5 après n1.
 - 4/12/2026 : juge corrigé deux fois dans l'après-midi (0.3 : présent mais décalé ; 0.4 : en trop jugé sur le logement) puis FIGÉ : jour16 = 62,8. Le chantier « meubles en trop » (86 annoncés à NT) est RAYÉ : c'était le juge, il en reste 14. Premier poste : la forme des meubles.
 - 4/12/2026 : première note d'ensemble 54,6 (juge 0.2) ; section B reclassée par points perdus (meubles 19, accrochés 7,4, ouvertures 6,1, cuisine 4,4, murs 3,1, décor 2,5, sol 2,0, salle d'eau 0,9).
 - 4/12/2026 : liste ouverte ; cible V1 « meubles du même genre » décidée par Claude (délégation de NT du 4/12) ; examens
