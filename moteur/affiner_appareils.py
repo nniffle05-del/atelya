@@ -331,6 +331,8 @@ def affiner(cam0, scene: Scene, jon: dict, reperes: list[dict] | None, rappels: 
     # les seuils de la pièce : ses portes et (côtés ouverts, 28/11/2026) ses côtés sans mur — une photo de cuisine prise depuis
     # l'entrée ouverte : sans cela l'appareil que le calage y a trouvé était refusé d'office, et jamais affiné (app-004, photo 05)
     seuils = (plan["face_piece"] == piece) & cp._passages(plan) if piece is not None else None
+    # … jusqu'à PORTE_M d'une porte, et jusqu'à cp.COTE_OUVERT_M d'un côté ouvert (comme au calage : on photographie une pièce de loin par un grand passage)
+    portee = np.where(plan.get("ouverte", np.zeros(len(plan["A"]), bool))[seuils], cp.COTE_OUVERT_M, PORTE_M) if piece is not None else None
     murs = (scene.A[~scene.portes], scene.B[~scene.portes])  # les murs pleins (pas les portes : on se tient sur un seuil)
     contact = min(CONTACT_MUR, float(cp._dist_seg(cam0[None, :2], murs[0], murs[1]).min())) - 1e-6 if len(murs[0]) else 0.0
 
@@ -344,7 +346,7 @@ def affiner(cam0, scene: Scene, jon: dict, reperes: list[dict] | None, rappels: 
         ou = cp.piece_de(plan, c[None, :2])[0]
         if ou < 0:
             return 1e9
-        if piece is not None and ou != piece and not (seuils.any() and cp._dist_seg(c[None, :2], plan["A"][seuils], plan["B"][seuils]).min() < PORTE_M):
+        if piece is not None and ou != piece and not (seuils.any() and (cp._dist_seg(c[None, :2], plan["A"][seuils], plan["B"][seuils])[0] < portee).any()):
             return 1e9
         v = cout(c, scene, j, reperes, borne=borne) + RAPPEL_PX_M * math.hypot(c[0] - cam0[0], c[1] - cam0[1])
         if len(murs[0]):
@@ -512,10 +514,25 @@ def affiner_les_appareils(logement: dict, photos: dict[str, np.ndarray], cameras
             rappels[5] = (zoom_du_lot * rgb.shape[1], RAPPEL_ZOOM)
         reps = (lus or {}).get(n) or None
         cam, comment = affiner_une_photo(cam0, scene, jon, reps, rappels, piece, z_vu)
+        calage = None
+        if comment == "depart":  # les lignes refusent la place du calage : ses autres places, de la meilleure à la moins bonne
+            for autre in d.get("autres_places") or ():
+                c1 = cam0.copy()
+                c1[0], c1[1], c1[3] = float(autre["x"]), float(autre["y"]), float(autre["cap"])
+                cam1, comment1 = affiner_une_photo(c1, scene, jon, reps, rappels, piece, z_vu)
+                if comment1 != "depart":
+                    journal(f"  {n} : les lignes de la photo refusent la place du calage ({cout(cam0, scene, jon, reps):.0f} px) et collent à une autre "
+                            f"de ses places, à {math.hypot(c1[0] - cam0[0], c1[1] - cam0[1]):.1f} m ({autre.get('part', 0):.2f} de sa note) : appareil déplacé là")
+                    calage = dict(c)
+                    c.update(x=round(float(c1[0]), 3), y=round(float(c1[1]), 3), cap=round(float((c1[3] + 180) % 360 - 180), 2))
+                    cam0, cam, comment = c1, cam1, comment1
+                    break
         bilan[n] = comment
         avant, apres = cout(cam0, scene, jon, reps, detail=True), cout(cam, scene, jon, reps, detail=True)
         d["affine"] = {"comment": comment, "avant": dict(c), "points": {"plafond": int(len(jon["plafond"])), "sol": int(len(jon["sol"])), "lus": len(reps or [])},
                        "ecart": {k: [round(avant[k], 1), round(apres[k], 1)] for k in avant}}
+        if calage is not None:
+            d["affine"]["place_du_calage"] = calage  # (« avant » = l'autre place d'où l'affinage est parti : la suite repart d'elle)
         if comment != "depart":
             c.update(x=round(float(cam[0]), 3), y=round(float(cam[1]), 3), z=round(float(cam[2]), 3), cap=round(float((cam[3] + 180) % 360 - 180), 2),
                      f=round(float(cam[5]), 2), v0=round(float(cam[7]), 2))
