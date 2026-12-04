@@ -195,7 +195,9 @@ def noter(essai: Path, logements: list[str], a) -> int:
         photos = {}
         for nom, photo, rendu, cam, lus, surs in vues:
             photos[nom] = ne.juger_une_photo(lus, logement, cam, photo, rendu, surs, oeil.cosinus if oeil else None, elements, murs)
-            photos[nom]["bilan"] = ne.bilan([photos[nom]])
+        ne.en_trop_du_logement(list(photos.values()))
+        for ph in photos.values():
+            ph["bilan"] = ne.bilan([ph])
         b = ne.bilan(list(photos.values()))
         resultat["logements"][L] = {"bilan": b, "photos": photos}
         print(f"{L} : {b['note']}/100 sur {len(photos)} photo(s) ({time.time() - debut:.0f} s)", flush=True)

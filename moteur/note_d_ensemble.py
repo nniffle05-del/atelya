@@ -30,7 +30,7 @@ import numpy as np
 
 from moteur import fidelite_photos as fp
 
-VERSION = "0.2.0"
+VERSION = "0.4.0"
 
 PRESENT = fp.PRESENT  # recouvrement à partir duquel la maquette « a » l'objet
 PLACE_PLEINE = 0.6  # recouvrement à partir duquel la place et la taille sont justes
@@ -115,6 +115,7 @@ def elements_de_la_maquette(logement: dict) -> list[dict]:
 
 DEVANT_MIN = 0.12  # part des points d'un volume qui doit tomber dans le cadre pour qu'il compte
 COUVERT_MIN = 0.3  # part d'un rectangle de cuisine couverte par ceux de l'autre côté pour qu'il soit « présent »
+PROCHE = 1.0  # un objet « présent mais décalé » : son centre est à moins d'une taille d'objet de celui de la photo
 EN_BLOC = ("cuisine",)  # sortes jugées en bloc : les meubles de cuisine se touchent, leurs rectangles ne vont pas par paires
 
 
@@ -178,6 +179,23 @@ def apparier(photo: list[dict], maquette: list[dict], forme: tuple[int, int] = (
         if photo[i]["paire"] is None and maquette[j]["paire"] is None:
             photo[i]["paire"], maquette[j]["paire"] = j, i
             photo[i]["recouvrement"] = maquette[j]["recouvrement"] = round(r, 3)
+    # PRÉSENT MAIS DÉCALÉ (0.3.0) : le miroir posé 50 cm à côté de sa place était compté « absent » ET « en trop » ; l'œil
+    # voit « le miroir est là, mal placé ». Les restants de même sorte, de taille comparable, dont les centres sont à moins
+    # d'une taille d'objet, forment une paire : présence acquise, note de place 0 (le recouvrement reste sous PRESENT).
+    def ecart(a, b):
+        ta, tb = (math.sqrt(max(1e-9, (c[2] - c[0]) * (c[3] - c[1]))) for c in (a, b))
+        if not 1 / 3 <= ta / tb <= 3:
+            return None
+        return math.hypot((a[0] + a[2] - b[0] - b[2]) / 2, (a[1] + a[3] - b[1] - b[3]) / 2) / max(ta, tb)
+
+    proches = sorted((e, i, j) for i, p in enumerate(photo) for j, m in enumerate(maquette)
+                     if p["paire"] is None and m["paire"] is None and fam(p["sorte"]) == fam(m["sorte"]) and p["sorte"] not in EN_BLOC
+                     and (e := ecart(p["boite"], m["boite"])) is not None and e <= PROCHE)
+    for e, i, j in proches:
+        if photo[i]["paire"] is None and maquette[j]["paire"] is None:
+            photo[i]["paire"], maquette[j]["paire"] = j, i
+            photo[i]["recouvrement"] = maquette[j]["recouvrement"] = round(fp.recouvrement(photo[i]["boite"], maquette[j]["boite"]), 3)
+            photo[i]["decale"] = maquette[j]["decale"] = True
     for sorte in EN_BLOC:
         vus, poses = [p for p in photo if p["sorte"] == sorte], [m for m in maquette if m["sorte"] == sorte]
         for groupe, autres in ((vus, poses), (poses, vus)):
@@ -366,7 +384,22 @@ def juger_une_photo(lus: list[dict], logement: dict, cam, photo: np.ndarray, ren
                for m in maquette if m["paire"] is None and m["sorte"] not in ("baie", "porte", "rideaux")]
     carte = carte_du_fond(logement, cam, w, h)
     fond = juger_le_fond(photo, rendu, carte, [o["boite"] for o in reference] + [m["boite"] for m in maquette])
-    return {"largeur": w, "hauteur": h, "objets": reference, "en_trop": en_trop, "fond": fond}
+    return {"largeur": w, "hauteur": h, "objets": reference, "en_trop": en_trop, "fond": fond,
+            "confirmes": [m["id"] for m in maquette if m["paire"] is not None]}
+
+
+def en_trop_du_logement(photos: list[dict]) -> None:
+    """EN TROP SE JUGE SUR LE LOGEMENT, PAS SUR UNE PHOTO (0.4.0) : une chaise cachée derrière la table sur une photo, mais que
+    la photo d'à côté montre, n'est pas en trop. Un objet de la maquette n'est gardé « en trop » que si AUCUNE photo ne le
+    confirme, et il n'est compté qu'une fois (sur la photo où il tient le plus de place). Modifie les photos."""
+    confirmes = {i for ph in photos for i in ph.get("confirmes", [])}
+    meilleur: dict[str, tuple[float, int]] = {}
+    for k, ph in enumerate(photos):
+        for o in ph["en_trop"]:
+            if o["id"] not in confirmes and o["poids"] > meilleur.get(o["id"], (0.0, -1))[0]:
+                meilleur[o["id"]] = (o["poids"], k)
+    for k, ph in enumerate(photos):
+        ph["en_trop"] = [o for o in ph["en_trop"] if meilleur.get(o["id"], (0.0, -1))[1] == k]
 
 
 def famille(sorte: str) -> str:
@@ -383,13 +416,14 @@ def bilan(photos: list[dict]) -> dict:
             s = somme.setdefault(f, [0.0, 0.0])
             s[0] += o["poids"] * o["note"]
             s[1] += o["poids"]
-            c = comptes.setdefault(f, {"vus": 0, "presents": 0, "en_trop": 0})
+            c = comptes.setdefault(f, {"vus": 0, "presents": 0, "decales": 0, "en_trop": 0})
             c["vus"] += 1
             c["presents"] += o["paire"] is not None
+            c["decales"] += bool(o.get("decale"))
         for o in ph["en_trop"]:
             f = famille(o["sorte"])
             somme.setdefault(f, [0.0, 0.0])[1] += o["poids"]
-            comptes.setdefault(f, {"vus": 0, "presents": 0, "en_trop": 0})["en_trop"] += 1
+            comptes.setdefault(f, {"vus": 0, "presents": 0, "decales": 0, "en_trop": 0})["en_trop"] += 1
         for o in ph["fond"]:
             s = somme.setdefault(o["sorte"], [0.0, 0.0])
             s[0] += o["poids"] * o["note"]

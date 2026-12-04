@@ -9,42 +9,45 @@ GELÉ (pas avant la version 1).
 meubles du même genre (sorte, place, taille, couleur, forme proche). **Seuil pour proposer à NT le retour du film** (provisoire,
 à fixer à la première mesure) : note d'ensemble ≥ 75 sur les logements de travail ET ≥ 65 sur un logement jamais vu.
 
-**Dernière note d'ensemble : 54,6/100** (essai jour16, juge 0.2.0, 4/12/2026) : app-001 57,2 ; app-002 59,1 ; app-004 66,6 ;
-app-005 48,9 ; app-006 41,2. Stabilité de la note d'un calcul à l'autre : mesure en cours (nuit « n1 »).
+**Dernière note d'ensemble : 62,8/100** (essai jour16, juge 0.4.0 FIGÉ le 4/12/2026) : app-001 66,1 ; app-002 67,1 ;
+app-004 72,0 ; app-005 59,7 ; app-006 48,9. (Le même essai valait 54,6 puis 58,6 avec les juges 0.2 et 0.3, trop sévères : un
+objet présent mais décalé comptait « absent » ET « en trop » ; un meuble caché sur une photo mais montré par une autre comptait
+« en trop ». On ne compare jamais deux notes de juges différents.) Stabilité d'un calcul à l'autre : mesure en cours (nuit « n1 »).
 
-**Où partent les 45 points perdus** (moyenne des cinq logements ; détail dans le bilan de la note de l'essai jour16) :
+**Où partent les 37 points perdus** (moyenne des cinq logements, 604 objets lus sur 52 photos : 504 présents dont 52 décalés,
+100 absents, 14 en trop) :
 
-| Famille | Points perdus | dont absent | dont en trop | dont présent mais pas pareil (place, couleur, forme) |
-|---|---|---|---|---|
-| Meubles | 19,0 | 3,7 | 5,9 | 9,4 |
-| Accrochés (luminaires, tableaux, miroirs, télévisions, lampes) | 7,4 | 3,2 | 2,1 | 2,1 |
-| Ouvertures (fenêtres, portes, rideaux) | 6,1 | 4,8 | 0 | 1,2 |
-| Cuisine | 4,4 | 1,9 | 0,7 | 1,8 |
-| Murs | 3,1 | | | 3,1 |
-| Décor (tapis, plantes, cheminée, radiateurs) | 2,5 | 1,2 | 0,6 | 0,8 |
-| Sol | 2,0 | | | 2,0 |
-| Salle d'eau | 0,9 | 0,4 | 0,2 | 0,3 |
+| Famille | Total | absent | en trop | mal placé | couleur | forme (ressemblance) | fond |
+|---|---|---|---|---|---|---|---|
+| Meubles | 14,2 | 2,8 | 0,4 | 1,7 | 2,0 | **7,3** | |
+| Ouvertures (fenêtres, portes, rideaux) | 5,4 | 3,1 | | 2,0 | 0,4 | | |
+| Accrochés (luminaires, tableaux, miroirs, télévisions) | 5,0 | 2,0 | 0,1 | 0,7 | 0,5 | 1,7 | |
+| Cuisine | 4,0 | 1,5 | 0,2 | 0,4 | 0,4 | 1,5 | |
+| Murs | 3,4 | | | | | | 3,4 |
+| Sol | 2,2 | | | | | | 2,2 |
+| Décor (tapis, plantes, cheminée, radiateurs) | 2,1 | 1,1 | 0,1 | 0,1 | 0,1 | 0,7 | |
+| Salle d'eau | 0,9 | 0,4 | 0,1 | 0,1 | | 0,2 | |
+| **Total** | **37,2** | **10,9** | **0,9** | **5,0** | **3,4** | **11,4** | **5,6** |
 
-Plafond actuel : avec la photo elle-même à la place de l'image de la maquette (aspect parfait), la note serait 58 à 80 selon
-le logement : le reste se perd en objets absents, en trop ou déplacés. Les pires photos : app-002 08 (25), app-006 02 (19),
-app-005 09 (18), app-001 10 et 03 (37-38).
+Plafond actuel : avec la photo elle-même à la place de l'image de la maquette (aspect parfait), la note serait 68 à 86 selon
+le logement. Les pires photos : app-006 02 (19), app-005 09 (35), app-002 08 (40), app-005 08 (40), app-001 10 (43).
+Planches annotées : `<essai>/note/planche-<logement>.jpg` (`outils/atelya/planche_de_la_note.py`).
 
 ## A. Les fondations (d'abord : sans elles on ne sait pas si on avance)
 
 | n° | Chantier | Fini quand | Coût | État |
 |---|---|---|---|---|
-| 1 | **La note d'ensemble** : par photo, chaque objet LU sur la photo comparé à la maquette vue du même endroit (présent, place, taille, couleur, ressemblance de la découpe), + sol, murs, fenêtres, + objets en trop ; par famille et /100 par logement | elle tourne sur les 5 logements, et elle penche comme NT sur ≥ 8 paires avant / après connues sur 10 | 3-4 j | EN COURS (4/12 : juge 0.2.0 écrit, testé, première mesure 54,6 ; contrôles sûrs réussis sur les 5 logements : photo parfaite > maquette > image d'une autre photo > maquette vide ; RESTE : stabilité d'un calcul à l'autre, paires au verdict connu de NT, planche annotée par photo) |
+| 1 | **La note d'ensemble** : par photo, chaque objet LU sur la photo comparé à la maquette vue du même endroit (présent, place, taille, couleur, ressemblance de la découpe), + sol, murs, fenêtres, + objets en trop ; par famille et /100 par logement | elle tourne sur les 5 logements, et elle penche comme NT sur ≥ 8 paires avant / après connues sur 10 | 3-4 j | EN COURS (4/12 : juge 0.2.0 écrit, testé, juge 0.4.0 figé : jour16 = 62,8 ; contrôles sûrs réussis sur les 5 logements : photo parfaite > maquette > image d'une autre photo > maquette vide ; planche annotée faite ; RESTE : stabilité d'un calcul à l'autre (n1), paires au verdict connu de NT) |
 | 2 | **La nuit automatique** : chaque nuit chaîne + planches + note sur tous les logements ; le matin un tableau (note, familles, ce qui a monté ou baissé) | un tableau par matin sans geste | 0,5 j | EN COURS (4/12 : `pc/semaine/nuit.sh <essai> <essai d'avant>` écrit, première nuit « n1 » lancée ; reste le tableau du matin et le lancement sans geste) |
 | 3 | **Une seule chaîne** : trancher par la note puis RETIRER du code les essais éteints (photo recollée, cuisine neuve, meubles fabriqués → V2) ; ranger à part les outils de mesure qui ne servent plus (`pc/verification/`, plus de 100) | plus aucun interrupteur d'essai dans la chaîne ; liste courte des outils gardés | 1 j | À FAIRE (après 1) |
 | 4 | **La mémoire rangée** : CLAUDE.md court (320 000 → 46 000 caractères), histoire en archive, restes extraits de l'histoire et versés ici | fait + restes triés dans cette liste | 0,5 j | EN COURS (4/12 : CLAUDE.md fait ; 169 restes ouverts et 42 inconnus extraits dans `historique/restes-extraits-2026-12-04.md` ; RESTE : les verser ici, § F) |
 
-## B. La maquette (reclassée le 4/12 d'après les points perdus ; les n° 8 et 9 sont nouveaux, trouvés par la note)
+## B. La maquette (reclassée le 4/12 d'après les points perdus, juge 0.4.0 ; premier : le n° 10, puis le 9, puis murs et sols)
 
 | n° | Chantier | Ce qu'on voit de faux | État |
 |---|---|---|---|
-| 8 | **Meubles en trop** (5,9 points) : meubles de la maquette que la photo ne montre pas (doublons d'une photo à l'autre, meubles vus à travers un mur, appareil mal placé) : d'abord comprendre lesquels, sur les cinq logements | 86 meubles en trop pour 198 présents | À FAIRE (premier) |
-| 9 | **Ouvertures absentes** (4,8 points) : fenêtres, portes et rideaux lus sur la photo et pas retrouvés à leur place dans la maquette (place de l'appareil ? portes ouvertes ? rideaux non posés ?) : comprendre d'abord | 64 présentes sur 106 lues | À FAIRE |
-| 10 | **Meubles du même genre** (9,4 points) : le modèle du catalogue le plus proche en FORME (pas seulement la sorte), à la taille mesurée, à la couleur de la photo ; là où le catalogue est maigre (lits, chevets, tables, chaises simples), meubles dessinés par Atelya d'après la forme dite par la lecture | ~32 vues sur 39 (30/11) ; lit à cadre métallique noir (app-002 photo 14) ; lampes, chevets | À FAIRE |
+| 10 | **Meubles du même genre : la FORME** (7,3 points + 1,7 accrochés + 1,5 cuisine = le premier poste) : le modèle du catalogue le plus proche en FORME (pas seulement la sorte), à la taille mesurée, à la couleur de la photo ; là où le catalogue est maigre (lits, chevets, tables, chaises simples), meubles dessinés par Atelya d'après la forme dite par la lecture | ~32 vues sur 39 (30/11) ; lit à cadre métallique noir (app-002 photo 14) ; lampes, chevets | À FAIRE |
+| 9 | **Objets absents** (10,9 points : ouvertures 3,1, meubles 2,8, accrochés 2,0, cuisine 1,5, décor 1,1) : d'abord comprendre, sur les planches annotées, pourquoi chacun manque (pas posé ? posé ailleurs ? appareil ?) | 100 absents sur 604 | À FAIRE |
 | 11 | **Vues bouchées, petites pièces** : appareil ou meuble mal placé qui bouche la vue | app-002 photos 02 (panneaux gris) et 08 (réfrigérateur), app-004 photo 06 | À FAIRE |
 | 12 | **Cuisines** : une recette cohérente (linéaires, façades d'une seule matière, plan de travail, crédence, four et plaque encastrés, hotte) | cuisines pauvres ou fausses sur tous les logements ; app-001 grise | À FAIRE (essai « cuisine neuve » à trancher : chantier 3) |
 | 13 | **Salles de bains** : meuble vasque, lavabo arrondi, tablier de baignoire, paroi, faïence à motif | toutes les salles d'eau | À FAIRE |
@@ -80,6 +83,7 @@ chantier ci-dessus, ou la section E, ou est rayé.
 
 ## Journal de la liste (une ligne par décision)
 
-- 4/12/2026 : première note d'ensemble 54,6 ; section B reclassée par points perdus (meubles 19, accrochés 7,4, ouvertures 6,1, cuisine 4,4, murs 3,1, décor 2,5, sol 2,0, salle d'eau 0,9).
+- 4/12/2026 : juge corrigé deux fois dans l'après-midi (0.3 : présent mais décalé ; 0.4 : en trop jugé sur le logement) puis FIGÉ : jour16 = 62,8. Le chantier « meubles en trop » (86 annoncés à NT) est RAYÉ : c'était le juge, il en reste 14. Premier poste : la forme des meubles.
+- 4/12/2026 : première note d'ensemble 54,6 (juge 0.2) ; section B reclassée par points perdus (meubles 19, accrochés 7,4, ouvertures 6,1, cuisine 4,4, murs 3,1, décor 2,5, sol 2,0, salle d'eau 0,9).
 - 4/12/2026 : liste ouverte ; cible V1 « meubles du même genre » décidée par Claude (délégation de NT du 4/12) ; examens
   app-007 à 009 repoussés après les fondations (sans note d'ensemble, un logement jamais vu serait dépensé pour rien).

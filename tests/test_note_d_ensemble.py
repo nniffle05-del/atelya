@@ -58,3 +58,18 @@ def test_la_couleur_et_le_fond():
     autre = ne.juger_le_fond(photo, rouge, ne.carte_du_fond(PIECE, CAM, 800, 600), [])
     assert {d["sorte"] for d in pareil} == {"sol", "murs"} and all(d["note"] > 0.99 for d in pareil)
     assert all(d["note"] < 0.3 for d in autre)
+
+
+def test_un_objet_decale_est_present_mais_mal_place():
+    vus = [{"sorte": "miroir", "boite": [300, 100, 500, 250]}]
+    poses = [{"id": "m1", "sorte": "miroir", "boite": [470, 100, 670, 250]}, {"id": "m2", "sorte": "miroir", "boite": [50, 500, 90, 540]}]
+    ne.apparier(vus, poses, (600, 800))
+    assert vus[0]["paire"] == 0 and vus[0].get("decale") and vus[0]["recouvrement"] < ne.PRESENT
+    assert poses[1]["paire"] is None  # trop loin, trop petit : toujours en trop
+
+
+def test_un_objet_confirme_par_une_autre_photo_n_est_pas_en_trop():
+    a = {"en_trop": [{"id": "c1", "poids": 0.2}, {"id": "x", "poids": 0.1}], "confirmes": []}
+    b = {"en_trop": [{"id": "x", "poids": 0.3}], "confirmes": ["c1"]}
+    ne.en_trop_du_logement([a, b])
+    assert a["en_trop"] == [] and [o["id"] for o in b["en_trop"]] == ["x"]  # c1 confirmé ; x compté une fois, là où il est le plus gros

@@ -950,3 +950,18 @@ Ce qui attend ton accord écrit : l'API de Claude pour lire plans et photos sans
 - **Ce que la note apprend déjà** : deux défauts dont on ne parlait pas pèsent plus que les cuisines : les meubles EN TROP
   (86 dans les maquettes, que les photos ne montrent pas) et les fenêtres et portes pas retrouvées à leur place (42 sur 106).
   Ce seront les deux premiers chantiers, avant les meubles « du même genre ».
+
+## Vendredi 4/12, 13 h 41 — ERREUR de ma part, corrigée : les « 86 meubles en trop » n'existent pas ; la note vaut 62,8
+
+- **Ce que j'avais annoncé trop vite** : « 86 meubles en trop », et une note de 54,6. En regardant les planches annotées
+  (la photo à gauche, la maquette à droite, chaque objet encadré), j'ai vu que le juge se trompait de deux façons :
+  un objet présent mais décalé (le miroir de la salle d'eau d'app-002, posé un peu à côté) comptait « absent » ET « en trop » ;
+  et un meuble caché derrière un autre sur une photo, mais bien montré par la photo voisine, comptait « en trop ».
+- **Corrigé, puis juge FIGÉ** (je ne le touche plus : on ne peut pas mesurer avec une règle qui change). Les quatre contrôles
+  sûrs restent bons sur les cinq logements. **Note du dernier essai : 62,8** (app-004 72,0 ; app-002 67,1 ; app-001 66,1 ;
+  app-005 59,7 ; maison app-006 48,9). Il reste 14 objets vraiment en trop, pas 86.
+- **Où partent les 37 points perdus, cette fois pour de bon** : la FORME des objets (ils sont là, mais pas « du même genre »)
+  11,4 points, dont 7,3 pour les seuls meubles ; les objets ABSENTS 10,9 (fenêtres et portes 3,1, meubles 2,8, luminaires et
+  tableaux 2,0, cuisine 1,5) ; les murs et les sols 5,6 ; les objets mal placés 5,0 ; la couleur 3,4 ; en trop 0,9.
+- **Donc l'ordre des chantiers** : 1. la forme des meubles (ce que tu dis depuis le début) ; 2. les objets absents ;
+  3. la couleur des murs et des sols.
