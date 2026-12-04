@@ -985,3 +985,23 @@ Ce qui attend ton accord écrit : l'API de Claude pour lire plans et photos sans
   J'avais écrit « juge figé » à 13 h 41 : je le révise UNE fois (version 0.5, déjà écrite et testée à part), quand la nuit de
   contrôle « n1 » sera finie, et je renote aussitôt l'essai de référence avec lui. Deux notes de juges différents ne se
   comparent jamais.
+
+## Vendredi 4/12, 15 h 14 — la note de référence est 63,3 ; elle est répétable ; l'essai « ne plus jeter un objet lu » tourne
+
+- **Note de référence : 63,3 sur 100** (app-004 72,2 ; app-002 66,9 ; app-001 65,8 ; app-005 61,9 ; maison app-006 49,5),
+  par la chaîne seule, réglages normaux, avec la mesure révisée (rideaux comptés pan par pan). C'est la seule à retenir.
+- **Deux erreurs de ma part trouvées en route, corrigées** : (1) mon outil faisait les images de contrôle sans l'éclairage du
+  produit (plus sombres, sans la vue par les fenêtres) : la première nuit donnait 60,9 pour cette seule raison ; (2) l'essai
+  d'hier soir (« jour16 ») que je prenais pour référence avait été lancé avec deux essais allumés (meubles fabriqués d'après
+  photo, photo recollée sur les cuisines) : ce n'était pas « Atelya par défaut ».
+- **La note est fiable d'un calcul à l'autre** : les mêmes maquettes rendues et notées deux fois donnent la même note à 0,1
+  près, et la chaîne redonne les mêmes meubles aux mêmes places. Un écart de 0,3 point est donc un vrai écart.
+- **Ce que la note dit déjà des essais éteints** : avec eux, +0,7 point ; les cuisines montent sur les cinq logements (+2,0
+  dans leur famille : façades à la matière de la photo), les meubles d'app-001 de 2,8. À trancher proprement, un essai à la fois.
+- **En cours** : l'essai « n2 » = la référence refaite depuis l'étape des meubles avec la nouvelle règle (un objet lu sur les
+  photos n'est plus jeté : la télévision d'app-005 est posée sur son meuble, les cheminées et les radiateurs sont posés,
+  fauteuils, étagère, tableau gardés ; zéro collision nouvelle). Gardé seulement si la note monte sans recul d'une famille.
+- **Compris aussi** : la pire photo de la maison (20 sur 100) montre le séjour mais est prise depuis la salle à manger ;
+  rangée « séjour », son appareil est enfermé dans une pièce étroite. Règle générale à essayer ensuite : essayer aussi
+  l'appareil dans les pièces qui communiquent par un passage ouvert.
+- Tests : 1 399 réussis ; 1 échec sans lien (l'écran de vérification dans Edge ne se lance pas aujourd'hui, pareil sur le code d'avant).

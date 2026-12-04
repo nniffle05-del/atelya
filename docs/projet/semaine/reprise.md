@@ -16,32 +16,33 @@
 - Dans l'outil Bash, une barre oblique inverse dans un texte Python est mangée : écrire les fichiers avec Write.
 - Journal pour NT : `docs/projet/semaine/journal.md`, court. Un point par semaine à NT (note, trois images, décisions).
 
-## État au 04/12/2026 14:25
+## État au 04/12/2026 15:15
 
-NT a délégué le choix des actions et de la méthode (4/12). La note d'ensemble existe (juge 0.4.0) : **jour16 = 62,8/100**.
-Outils : outils/atelya/note_d_ensemble.py (rendre | noter | comparer | etalonner), planche_de_la_note.py (planche annotée),
-**pires_objets.py** (photo | maquette des pires objets : `<essai>\note\pires-formes.jpg`, `pires-absents.jpg`).
-Ce que les planches ont montré (écrit dans CHANTIERS.md) : ~20 objets LUS puis JETÉS par la chaîne (« retiré », « non posé ») ;
-appareils mal placés d'app-006 ; DEUX erreurs du juge (rideaux lus pan par pan, vantail des portes).
+NT a délégué le choix des actions et de la méthode (4/12). **RÉFÉRENCE : essai n1 = 63,3/100, juge 0.5.0, réglages par
+défaut** (app-001 65,8 ; app-002 66,9 ; app-004 72,2 ; app-005 61,9 ; app-006 49,5). jour16 N'EST PAS la référence (lancé
+le 3/12 avec ATELYA_MEUBLES_FABRIQUES et ATELYA_PHOTO_RECOLLEE=1 : 63,9). La note est répétable à 0,1 près (n1bis).
+Outils (outils/atelya/) : note_d_ensemble.py rendre | noter | comparer (écrit le VERDICT) | etalonner ; le tableau « où
+partent les points » est dans note\bilan.txt ; planche_de_la_note.py ; pires_objets.py. Nuits : pc/semaine/nuit.sh (tout,
+~1 h 15) ; **pc/semaine/nuit_depuis.sh <essai> <source> <étape | images>** (depuis une étape, ~40 min ; « images » = refaire
+images et note d'un essai déjà là). Lancer par pc\verification\lancer_detache.ps1 … -BesoinGo 8 -Relances 1 ; le vrai journal
+est `<journal>.essai`.
+Dans le code depuis cet après-midi : juge 0.5 (rideaux par pan, vantail des portes) ; chantier 9a (un objet lu n'est plus
+jeté : moteur/ranger_meubles.py LOIN, equipements.py LOIN_MUR_M, collisions.py LOIN_M et TV_PRES_M).
 
-**CALCUL EN COURS : la nuit « n1 »** (lancée 13 h 30, détachée ; vrai journal : ..\atelya\b2\semaine\n1-nuit.log.essai ;
-fin vers 15 h : « nuit finie »). Même code que jour16 : mesure la STABILITÉ. NE PAS toucher moteur/ ni les .sh avant sa fin.
-
-**DEUX CORRECTIONS PRÊTES, PAS ENCORE APPLIQUÉES** (branches locales, faites dans une copie à part ; tests réussis) :
-- `juge-0-5` (67ea892) : juge 0.5.0 = rideaux jugés pan par pan + voilage, vantail des portes ouvertes. Essai à blanc sur
-  jour16 : 9 rideaux « absents » sur 10 retrouvés, 1 porte sur 7.
-- `chantier-9a` (b586f6b, posée sur juge-0-5) : un objet lu n'est plus jeté (meuble cherché jusqu'à 2 m, équipement jusqu'à
-  4 m, accroché jusqu'à 2,5 m, télévision sur le meuble porteur le plus proche à 1,5 m).
+**CALCUL EN COURS : n2** (lancé 15 h 13, détaché ; journal ..\atelya\b2\semaine\n2-images.log.essai ; fin ~15 h 50) =
+n1 refait depuis « meubles » avec le chantier 9a, puis images, note, comparaison à n1.
 
 ## Prochaine action
 
-1. n1 finie : lire n1\note\bilan.txt et la comparaison avec jour16 (même juge 0.4.0) = le bruit de fond de la note ; l'écrire
-   dans CHANTIERS.md. Au-delà de 1,5 point par logement : en chercher la cause avant tout.
-2. `git merge --ff-only juge-0-5` ; tests ; renoter jour16 ET n1 avec le juge 0.5 (jour16 : options --rendus / --fiches vers
-   tmp-blender, voir journal) : nouvelle référence ; mettre à jour CLAUDE.md § 5, CHANTIERS.md, journal (dire à NT que la
-   règle a changé une fois).
-3. `git merge --ff-only chantier-9a` ; essai « n2 » = copie de n1 refaite DEPUIS l'étape meubles (12 s par logement :
-   --depuis meubles) puis rendre + noter + comparer à n1. Lire dans les journaux quels objets sont maintenant gardés. Gardé
-   seulement si la note monte sans recul d'une famille ; sinon retirer le changement.
-4. Chantier 11 (appareils mal placés : app-006 photos 02 et 04 d'abord), puis chantier 10 (forme des meubles).
-5. Chantier 1, fin : paires au verdict connu de NT. Chantier 3 : interrupteurs recensés dans CHANTIERS.md.
+1. n2 fini : lire le VERDICT (fin du journal). Monte sans recul d'une famille → 9a GARDÉ, n2 devient la référence
+   (CLAUDE.md § 5, CHANTIERS.md, planches : planche_de_la_note.py n2, pires_objets.py n2). Sinon : comprendre sur
+   pires-absents.jpg quel objet « posé loin » coûte, restreindre (par ex. ne garder que télévision et équipements), ou
+   retirer le changement du code.
+2. Chantier 3, trancher par la note, UN essai à la fois, depuis la référence : n3 = photo recollée seule
+   (ATELYA_PHOTO_RECOLLEE=1 bash pc/semaine/nuit_depuis.sh n3 <référence> meubles) : si elle monte sans recul, elle devient le
+   défaut et son interrupteur est retiré. Les meubles fabriqués restent gelés (version 2). Puis retirer les interrupteurs.
+3. Chantier 11 : l'appareil essayé aussi dans les pièces qui communiquent par un passage ouvert (app-006 photo 02) ; vues
+   bouchées (app-002 photo 08, app-001 photo 03).
+4. Chantier 10 (forme des meubles), en relisant d'abord n1\note\pires-formes.jpg.
+5. Chantier 1, fin : paires au verdict connu de NT. À dire à NT au prochain point : référence 63,3 ; les erreurs corrigées
+   (journal du 4/12) ; l'API de Claude attend toujours son accord écrit.
