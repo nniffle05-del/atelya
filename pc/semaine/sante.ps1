@@ -48,7 +48,7 @@ $editeur = Get-Process UnrealEditor -ErrorAction SilentlyContinue | Sort-Object 
 # les calculs detaches de la semaine
 $enCours = 0
 if (Test-Path -LiteralPath $Calculs) {
-    $journaux = Get-ChildItem -LiteralPath $Calculs -Recurse -Filter *.log -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt (Get-Date).AddHours(-36) -and $_.Name -notmatch "chaine\.log$" }
+    $journaux = Get-ChildItem -LiteralPath $Calculs -Recurse -Filter *.log -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt (Get-Date).AddHours(-36) -and $_.Name -notmatch "(chaine|construction)\.log$" }  # construction.log = journal de Blender, sans ligne code= : pas un calcul detache
     foreach ($j in $journaux) {
         $queue = @(Get-Content -LiteralPath $j.FullName -Tail 3 -Encoding UTF8 -ErrorAction SilentlyContinue)  # @() : une seule ligne resterait un texte, et « -match » rendrait vrai / faux au lieu des lignes
         $derniere = ($queue | Select-Object -Last 1)
