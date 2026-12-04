@@ -28,10 +28,8 @@ def poser_meubles(scene, meubles: list[dict]) -> int:
     if not meubles:
         return 0
     _MODELES.clear()
-    import os
-    if os.environ.get("ATELYA_CUISINE_NEUVE", "0") == "1":  # fours encastrés logés dans la niche de leur meuble (niches.py)
-        from niches import rattacher
-        print(f"   fours logés dans une niche : {rattacher(meubles)}")
+    from niches import rattacher  # fours encastrés logés dans la niche de leur meuble (niches.py)
+    print(f"   fours logés dans une niche : {rattacher(meubles)}")
     collection = bpy.data.collections.new("Meubles")
     scene.collection.children.link(collection)
     for m in meubles:

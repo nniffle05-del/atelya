@@ -357,11 +357,13 @@ def main() -> int:
         if fabriques and (Path(fabriques) / sortie.name / "candidats.json").is_file():
             note("fabriques", lancer("fabriques", [py, "outils/habillage/fabriquer_meubles.py", "poser", meuble,
                                                    Path(fabriques) / sortie.name, meuble], journaux))
-        # ESSAI (3/12/2026, idée retenue avec NT après l'essai CGTrader) : LA PHOTO RECOLLÉE SUR LE MEUBLE
+        # LA PHOTO RECOLLÉE SUR LE MEUBLE (3/12/2026, idée retenue avec NT ; EN SERVICE depuis le 4/12/2026)
         # (outils/habillage/vues_des_meubles.py, moteur/recoller_photo.py, moteur/blender/recoller.py) : les faces de chaque
-        # meuble tournées vers l'appareil de sa meilleure photo prennent l'image de cette photo. ÉTEINT par défaut tant qu'il
-        # n'est pas jugé dans le film ; ATELYA_PHOTO_RECOLLEE=1 l'allume.
-        if a.lecture_photos and os.environ.get("ATELYA_PHOTO_RECOLLEE", "0") == "1":
+        # meuble rigide tournées vers l'appareil de sa meilleure photo prennent l'image de cette photo ; les éléments de cuisine
+        # y prennent la matière de leurs façades. Mesuré avec la cuisine neuve (moteur/blender/cuisine.py) : note d'ensemble
+        # 64,0 → 64,4, cuisine +1,9, aucune famille en recul (essais n4 et n5). À REJUGER au retour du film : la lumière de la
+        # photo est peinte dans la matière, et la note ne regarde que depuis la place des photos.
+        if a.lecture_photos:
             note("recollees", lancer("recollees", [py, "outils/habillage/vues_des_meubles.py", meuble, fiche, a.lecture_photos,
                                                    "--planche", sortie / "photos-recollees.jpg"], journaux))
         # LE CONTRÔLE « ZÉRO COLLISION » (NT, 16/11/2026) : mesuré sur le logement meublé, écrit dans le bilan. Les deux outils

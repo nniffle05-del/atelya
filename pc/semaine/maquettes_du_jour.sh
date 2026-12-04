@@ -3,8 +3,8 @@
 # les logements par la chaîne d'Atelya JUSQU'AUX MEUBLES (aucun passage dans Unreal), puis les planches Blender
 # « photo | essai d'avant | essai du jour » de toutes les photos : places ET textures se jugent là.
 #     bash pc/semaine/maquettes_du_jour.sh <essai d'avant> <essai du jour> [logements…]
-# Réglages : ceux de l'environnement (ATELYA_PHOTO_RECOLLEE, ATELYA_MEUBLES_FABRIQUES…) ; ENV_APRES = ceux de la seule maquette
-# Blender du jour (ex. ATELYA_CUISINE_NEUVE=1).
+# Réglages : ceux de l'environnement (ATELYA_MEUBLES_FABRIQUES…) ; ENV_APRES = ceux de la seule maquette
+# Blender du jour.
 set -u
 AVANT="$1"; APRES="$2"; shift 2
 LOGEMENTS="${*:-app-001 app-002 app-004 app-005 app-006}"
