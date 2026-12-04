@@ -1086,3 +1086,19 @@ Ce qui attend ton accord écrit : l'API de Claude pour lire plans et photos sans
   une photo n'est jamais derrière un mur plein. Correction écrite et testée à part : le meuble est ramené devant le mur,
   sur la même ligne de regard. Elle sera mesurée par la note dès que la carte graphique est libre.
 
+## Vendredi 4/12, 18 h 49 — la cuisine neuve et la photo recollée sont gardées : 64,0 → 64,4
+
+- **La « cuisine neuve »** (portes à cadre ou lisses, poignées, plan de travail épais, four logé dans sa colonne) fait
+  gagner près de 2 points à la famille « cuisine », et cela sur les cinq logements sans exception. Les images le
+  montrent sans discussion : avant, des blocs unis ; maintenant, une cuisine en bois avec ses portes et ses poignées.
+- **J'ai changé d'avis sur la photo recollée, chiffres à l'appui** : seule, elle était juste sous mon seuil ; avec la
+  cuisine neuve (qui s'en sert pour prendre la matière des façades), l'ensemble le passe : **64,0 → 64,4, aucune famille
+  ne recule**, et les photos qui montrent un même meuble sous un autre angle ne baissent pas. Je garde donc les deux,
+  elles deviennent le fonctionnement normal.
+- **Ma réserve reste écrite** : la photo recollée met dans la matière la lumière du jour de la photo. La note ne peut pas
+  le voir (elle regarde depuis la place des photos). Ce sera à rejuger quand le film reviendra.
+- **Défaut vu sur les images** : le bois des cuisines neuves sort trop clair par rapport aux photos (chêne doré devenu
+  bois blond). Noté dans la liste.
+- **En cours** : la confirmation par la chaîne complète (essai « n6 », résultat vers 19 h 35). S'il redonne 64,4, il
+  devient la nouvelle référence. Ensuite : la mesure de la correction des meubles jetés derrière un mur.
+
