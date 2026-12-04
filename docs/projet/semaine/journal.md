@@ -1071,3 +1071,18 @@ Ce qui attend ton accord écrit : l'API de Claude pour lire plans et photos sans
   peu derrière un mur. Je compte d'abord combien de meubles sont ainsi jetés sur les cinq logements.
 - **Lancé maintenant** : la mesure de « la photo recollée » (un essai éteint depuis des semaines, à trancher par la note :
   gardé s'il fait monter, retiré du code sinon). Résultat dans 40 minutes environ.
+
+## Vendredi 4/12, 18 h 18 — deux essais éteints mesurés, un défaut général trouvé
+
+- **« La photo recollée » (l'image de la photo du client collée sur le meuble) : 64,0 → 64,3.** C'est juste sous le seuil
+  que je me suis fixé pour dire « ça monte » (0,3 point). Aucune famille ne recule ; sur une image d'app-001 le petit
+  meuble de bois est nettement plus ressemblant. Mais la note regarde la maquette depuis la place exacte de la photo,
+  c'est-à-dire depuis le seul angle où une photo collée tombe juste : dans la visite, vue de côté, elle montrera une
+  lumière et des reflets peints dans la matière, ce que nous nous sommes interdit. Mon penchant : ne pas la garder.
+  Je tranche dès que l'essai lié (la « cuisine neuve », en mesure, résultat vers 18 h 45) a rendu son verdict.
+- **Défaut général trouvé en cherchant la baisse de la maison** : quand le calcul place un meuble vu sur une photo
+  derrière un mur (appareil placé à 30 cm près, pied du meuble caché…), Atelya le jetait sans rien dire. Compté sur les
+  cinq logements : 19 meubles sur 300 lus (fauteuil, chevets, colonne de cuisine, chaises, bureau…). Or ce qu'on voit sur
+  une photo n'est jamais derrière un mur plein. Correction écrite et testée à part : le meuble est ramené devant le mur,
+  sur la même ligne de regard. Elle sera mesurée par la note dès que la carte graphique est libre.
+
