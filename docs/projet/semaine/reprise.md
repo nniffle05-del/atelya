@@ -40,18 +40,31 @@ après DERRIERE_LE_MUR_M = 0,6). O13 : 1,75 m sur le plan lu, ~1,2-1,45 m d'apr�
 Diagnostic prêt : scratchpad diag_jetes.py <essai> [logements] (rejoue l'étape meubles, dit chaque meuble au sol lu et non
 posé, et pourquoi ; demande la carte graphique : pas pendant une nuit).
 
-## Prochaine action
+## Prochaine action (état 18 h 10)
 
-1. **n4 (chantier 3, photo recollée)** : `ATELYA_PHOTO_RECOLLEE=1 bash pc/semaine/nuit_depuis.sh n4 n2b meubles`, lancé
-   détaché (journal ../atelya/b2/semaine/n4-nuit.log.essai). Verdict : monte sans recul d'une famille → devient le défaut
-   (interrupteur retiré, n4 = référence, CLAUDE.md § 5 et CHANTIERS à jour) ; sinon → l'essai est RETIRÉ du code
-   (outils/atelya/de_l_ecran_au_film.py ligne ~364 et ce qui ne sert qu'à lui). Ne pas toucher à moteur/ pendant la nuit.
-2. Après n4 : lancer diag_jetes.py n2b (compte et raisons des meubles lus jetés à la première étape), puis chantier 9d :
-   ne plus les jeter (les ramener dans la pièce le long du regard), mesuré par nuit_depuis.sh <essai> n2b meubles.
+**n4 (photo recollée) FINI : n2b 64,0 → n4 64,3 (+0,28 : sous le seuil 0,3 ; meubles +0,6, aucune famille en recul).**
+Pas encore tranché par écrit : la photo recollée est liée à la cuisine neuve (pc/semaine/preparer_cuisine_neuve.py lance
+vues_des_meubles.py). **CALCUL EN COURS : n5** = cuisine neuve (préparée depuis n4 par preparer_cuisine_neuve.py, puis
+`ATELYA_CUISINE_NEUVE=1 nuit_depuis.sh n5 n4 images`, lancé 18 h 09, journal ../atelya/b2/semaine/n5-nuit.log.essai, fin
+~18 h 45). n5 contre n4 = l'effet de la cuisine neuve seule ; n5 contre n2b = les deux essais ensemble.
+
+1. n5 fini : lire le VERDICT (n4 → n5), puis `note_d_ensemble.py comparer n2b n5`. Décider :
+   - photo recollée : penchant = NE PAS garder (gain sous le seuil, mesuré depuis le seul angle qui l'avantage ; contraire
+     au § 0 : lumière de la photo peinte dans la matière, face vue seulement) ;
+   - cuisine neuve : gardée si n4 → n5 monte d'au moins 0,3 sans recul (alors elle devient le défaut, interrupteur retiré,
+     et il faut voir si elle tient sans la photo recollée : la remesurer sur n2b) ; sinon retirée.
+   Retirer du code ce qui est écarté (de_l_ecran_au_film.py ~l. 360, vues_des_meubles.py, moteur/recoller_photo.py,
+   moteur/blender/recoller.py, tests/test_recoller_photo.py, champ photo_vue de moteur/logement.py et poser_meubles.py ;
+   cuisine neuve : sur_mesure.py `_cuisine_neuve`, poser_meubles.py l. 32, preparer_cuisine_neuve.py, planches_cuisine_neuve.sh).
+2. **Chantier 9d** (écrit à part pendant n5, dans l'arbre `..telya-code-9d`, branche `chantier-9d`) : compté par
+   scratchpad diag_jetes.py n2b : 19 meubles au sol lus sur 300 sont jetés par moteur/photos_lues.py `au_sol_d_une_photo`
+   (pied tombé derrière un mur plein de plus de 0,6 m, ou au-dessus de l'horizon). Règle : ce qu'on voit n'est jamais
+   derrière un mur plein → posé devant le mur que son regard touche. Mesure : `nuit_depuis.sh <essai> n2b meubles`.
+   Après la mesure : `git worktree remove ../atelya-code-9d`.
 3. Ensuite : reprendre la branche chantier-11 (voir plus haut), mesurer app-006 SEUL :
    `bash pc/semaine/nuit.sh c11b n2b app-006` (~12 min) ; ne fusionner que si app-006 monte nettement (> 52,3) et
    lancer alors une nuit complète. Règle d'arrêt : 6/12 au soir.
 4. Ensuite : chantier 3 (retirer les ~20 interrupteurs `ATELYA_…` des essais gardés), puis chantier 10 (forme : chaises
    et rangements ; meuble télé d'app-005).
 5. Au prochain point avec NT : référence 64,0 ; les 10 paires à l'aveugle ; l'API de Claude attend son accord écrit ;
-   dossier vide C:\atelya ; points juridiques avant la vente.
+   dossier vide C:telya ; points juridiques avant la vente.
