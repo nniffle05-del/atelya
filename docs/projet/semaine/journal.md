@@ -1061,13 +1061,13 @@ Ce qui attend ton accord écrit : l'API de Claude pour lire plans et photos sans
 - **Ce qui s'est passé** : quatre logements ne bougent pas du tout (+0,0). Seule la maison change : la photo 02 gagne 9
   points (la porte-fenêtre et le voilage apparaissent enfin : l'appareil est bien revenu dans la salle à manger), mais la
   photo 03 en perd 8 (une bibliothèque, un fauteuil, une chaise et des rideaux disparaissent, trois objets sont en trop).
-- **Pourquoi** : les photos 02 et 03 montrent la même salle à manger. Or la photo 03 est elle aussi mal placée, d'environ
-  2,5 m (elle l'était déjà avant). Tant que la photo 02 était rangée à tort dans le séjour, ses meubles ne gênaient pas
-  ceux de la 03 ; remise au bon endroit, les deux photos se contredisent : le même fauteuil est posé deux fois à deux
-  endroits, et Atelya en retire un.
-- **Ce que j'en garde** : la correction de la photo 02 est juste, mais elle ne paiera que quand la photo 03 sera placée
-  juste elle aussi. Le travail est rangé de côté (rien n'est perdu) ; la suite est de comprendre pourquoi la photo 03 est
-  acceptée à une fausse place, puis de remesurer la maison avec les deux corrections ensemble. Limite que je me fixe :
-  si la maison n'a pas monté le 6/12 au soir, j'arrête ce chantier et je passe au suivant.
+- **Pourquoi (corrigé à 17 h 50 : ma première explication était fausse)** : j'avais écrit que la photo 03 était mal placée
+  de 2,5 m. En regardant de près les trois photos et le plan, non : elle est à moins d'un mètre de sa vraie place, avant
+  comme après. Ce qui se passe vraiment : son appareil a reculé de 25 cm, et les meubles du bord droit de la photo (la
+  bibliothèque de droite, le fauteuil de cuir) tombent alors, par le calcul, juste derrière le mur. Et là, Atelya les
+  JETTE sans rien dire. C'est un défaut général, pas propre à cette maison.
+- **Ce que j'en garde** : la correction de la photo 02 est juste et reste rangée de côté. Mais avant de la remesurer, je
+  corrige ce défaut général : un meuble lu sur une photo ne doit pas disparaître parce que son calcul de place tombe un
+  peu derrière un mur. Je compte d'abord combien de meubles sont ainsi jetés sur les cinq logements.
 - **Lancé maintenant** : la mesure de « la photo recollée » (un essai éteint depuis des semaines, à trancher par la note :
   gardé s'il fait monter, retiré du code sinon). Résultat dans 40 minutes environ.

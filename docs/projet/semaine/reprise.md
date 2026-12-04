@@ -32,9 +32,13 @@ de la photo 02 d'app-006 RETIRÉES de semaine-autonome (deux « Revert ») ; le 
 travail reste sur la branche `chantier-11` (locale et origin). Pour le reprendre : `git checkout chantier-11`,
 `git merge semaine-autonome`, puis `git revert` des deux commits « Revert » (cela remet le code et la lecture O13).
 Ce qu'on sait d'app-006 : photo 02 (rangée sejour_1) est PRISE de la salle à manger (sejour_2), vraie place ≈ x 3,6-4,0,
-y 5,4-6,0, cap 30-36 ; n3 la met à (3,99 ; 6,51 ; cap 23) : presque bon. Photo 03 (sejour_2) : vraie place estimée à la
-main ≈ (3,1 ; 4,5), cap −20 ; n2b la met à (3,29 ; 7,02 ; −56), n3 à (3,04 ; 7,39 ; −50), affinage « lignes » accepté
-dans les deux cas : FAUX de ~2,5 m. Les meubles des photos 02 et 03 (même pièce) se contredisent alors.
+y 5,4-6,0, cap 30-36 ; n3 la met à (3,99 ; 6,51 ; cap 23) : presque bon. Photo 03 (sejour_2) : PAS mal placée de 2,5 m
+(estimation à la main fausse, corrigée à 17 h 50) : vraie place ≈ (3,2 ; 7,9), cap −50, dans l'ouverture du dégagement ;
+n2b (3,29 ; 7,02 ; −56), n3 (3,04 ; 7,39 ; −50). La baisse de la photo 03 dans n3 = meubles du bord droit (bibliothèque
+n° 1, fauteuil n° 7) tombés derrière le mur ouest et JETÉS par moteur/photos_lues.py `au_sol_d_une_photo` (les `continue`
+après DERRIERE_LE_MUR_M = 0,6). O13 : 1,75 m sur le plan lu, ~1,2-1,45 m d'après la photo 03 (lecture du plan à revoir ?).
+Diagnostic prêt : scratchpad diag_jetes.py <essai> [logements] (rejoue l'étape meubles, dit chaque meuble au sol lu et non
+posé, et pourquoi ; demande la carte graphique : pas pendant une nuit).
 
 ## Prochaine action
 
@@ -42,9 +46,9 @@ dans les deux cas : FAUX de ~2,5 m. Les meubles des photos 02 et 03 (même pièc
    détaché (journal ../atelya/b2/semaine/n4-nuit.log.essai). Verdict : monte sans recul d'une famille → devient le défaut
    (interrupteur retiré, n4 = référence, CLAUDE.md § 5 et CHANTIERS à jour) ; sinon → l'essai est RETIRÉ du code
    (outils/atelya/de_l_ecran_au_film.py ligne ~364 et ce qui ne sert qu'à lui). Ne pas toucher à moteur/ pendant la nuit.
-2. Pendant n4 (sans toucher au code ni à la carte graphique) : regarder la photo 03 d'app-006 et le plan, comprendre
-   pourquoi l'affinage accepte la fausse place (scratchpad : diag_affinage.py <essai> photo-03 x,y,cap).
-3. Après n4 : reprendre la branche chantier-11 (voir plus haut), corriger la photo 03, mesurer app-006 SEUL :
+2. Après n4 : lancer diag_jetes.py n2b (compte et raisons des meubles lus jetés à la première étape), puis chantier 9d :
+   ne plus les jeter (les ramener dans la pièce le long du regard), mesuré par nuit_depuis.sh <essai> n2b meubles.
+3. Ensuite : reprendre la branche chantier-11 (voir plus haut), mesurer app-006 SEUL :
    `bash pc/semaine/nuit.sh c11b n2b app-006` (~12 min) ; ne fusionner que si app-006 monte nettement (> 52,3) et
    lancer alors une nuit complète. Règle d'arrêt : 6/12 au soir.
 4. Ensuite : chantier 3 (retirer les ~20 interrupteurs `ATELYA_…` des essais gardés), puis chantier 10 (forme : chaises
