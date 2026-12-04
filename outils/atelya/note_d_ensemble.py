@@ -230,10 +230,28 @@ def noter(essai: Path, logements: list[str], a) -> int:
             return o.item()
         return o
 
+    lignes += ["", *tableau_des_pertes(resultat)]
     (sortie / "bilan.json").write_text(json.dumps(propre(resultat), ensure_ascii=False, indent=1), encoding="utf-8")
     (sortie / "bilan.txt").write_text("\n".join(lignes) + "\n", encoding="utf-8")
     print("\n".join(lignes))
     return 0
+
+
+def tableau_des_pertes(resultat: dict) -> list[str]:
+    """Où partent les points, en moyenne des logements : une ligne par famille, une colonne par cause."""
+    par_logement = [ne.pertes(list(d["photos"].values())) for d in resultat["logements"].values()]
+    if not par_logement:
+        return []
+    moyenne = lambda fam, cause: sum(p.get(fam, {}).get(cause, 0.0) for p in par_logement) / len(par_logement)
+    lignes = [f"Où partent les {sum(moyenne(f, c) for f in ne.ORDRE for c in ne.CAUSES):.1f} points perdus (moyenne des logements) :",
+              f"{'':<12}{'total':>7} " + " ".join(f"{c:>10}" for c in ne.CAUSES)]
+    for fam in ne.ORDRE:
+        v = [moyenne(fam, c) for c in ne.CAUSES]
+        if sum(v) > 0:
+            lignes.append(f"{fam:<12}{sum(v):>7.1f} " + " ".join(f"{x:>10.1f}" if x >= 0.05 else f"{'':>10}" for x in v))
+    tot = [sum(moyenne(f, c) for f in ne.ORDRE) for c in ne.CAUSES]
+    lignes.append(f"{'TOTAL':<12}{sum(tot):>7.1f} " + " ".join(f"{x:>10.1f}" for x in tot))
+    return lignes
 
 
 # ---------------------------------------------------------------- comparer

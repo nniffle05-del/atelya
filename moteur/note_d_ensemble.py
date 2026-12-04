@@ -480,3 +480,38 @@ def bilan(photos: list[dict]) -> dict:
     familles = {f: {"note": round(100 * somme[f][0] / somme[f][1], 1) if somme[f][1] else None, "poids": round(somme[f][1], 2),
                     **comptes.get(f, {})} for f in ORDRE if f in somme}
     return {"note": round(100 * total[0] / total[1], 1) if total[1] else None, "photos": len(photos), "familles": familles}
+
+
+CAUSES = ("absent", "en trop", "mal placé", "couleur", "forme", "fond")
+
+
+def pertes(photos: list[dict]) -> dict[str, dict[str, float]]:
+    """OÙ PARTENT LES POINTS d'un logement : {famille: {cause: points perdus sur 100}}. La somme de toutes les cases vaut
+    100 − la note. Un objet absent perd tout son poids ; un objet présent perd, pour chaque mesure (place, couleur,
+    ressemblance), sa part de la note fois ce qui manque à la mesure ; un objet en trop et un morceau de fond, leur poids."""
+    sortie: dict[str, dict[str, float]] = {}
+    total = 0.0
+
+    def perd(fam: str, cause: str, v: float) -> None:
+        sortie.setdefault(fam, dict.fromkeys(CAUSES, 0.0))[cause] += v
+
+    for ph in photos:
+        for o in ph["objets"]:
+            total += o["poids"]
+            if o["paire"] is None:
+                perd(famille(o["sorte"]), "absent", o["poids"])
+                continue
+            parts = PARTS.get(o["sorte"], PARTS_DEFAUT)
+            mesures = [(parts[0], 1.0, None), (parts[1], o.get("place"), "mal placé"), (parts[2], o.get("couleur"), "couleur"),
+                       (parts[3], o.get("ressemblance"), "forme")]
+            somme = sum(p for p, v, _ in mesures if v is not None and p)
+            for p, v, cause in mesures:
+                if cause and v is not None and p and somme:
+                    perd(famille(o["sorte"]), cause, o["poids"] * p * (1.0 - v) / somme)
+        for o in ph["en_trop"]:
+            total += o["poids"]
+            perd(famille(o["sorte"]), "en trop", o["poids"])
+        for o in ph["fond"]:
+            total += o["poids"]
+            perd(o["sorte"], "fond", o["poids"] * (1.0 - o["note"]))
+    return {fam: {c: 100.0 * v / total for c, v in causes.items()} for fam, causes in sortie.items()} if total else {}

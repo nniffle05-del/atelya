@@ -103,3 +103,18 @@ def test_le_vantail_d_une_porte_ouverte_compte_pour_une_porte():
     sans = ne.juger_une_photo(lus, piece, cam, photo, photo.copy())["objets"][0]
     avec = ne.juger_une_photo(lus, piece, cam, photo, photo.copy(), portes_ouvertes=ouvertes)["objets"][0]
     assert avec["id"] == "O2__vantail" and avec["note"] > 0.9 and avec["note"] > sans["note"]
+
+
+def test_les_points_perdus_font_cent_moins_la_note():
+    maquette = ne.objets_de_la_maquette(PIECE, CAM, 800, 600)
+    canape = next(m for m in maquette if m["id"] == "c1")
+    x0, y0, x1, y1 = canape["boite"]
+    decale = 0.35 * (x1 - x0)  # le canapé lu un tiers plus à droite que celui de la maquette : présent, mal placé
+    lus = [{"numero": 1, "sorte": "canape", "boite": [x0 + decale, y0, x1 + decale, y1]}, {"numero": 2, "sorte": "lit", "boite": [50, 300, 300, 550]}]
+    photo = np.full((600, 800, 3), 200, np.uint8)
+    rendu = photo.copy()
+    rendu[300:] = (150, 120, 90)
+    j = ne.juger_une_photo(lus, PIECE, CAM, photo, rendu)
+    perdus = ne.pertes([j])
+    assert abs(sum(v for causes in perdus.values() for v in causes.values()) - (100 - ne.bilan([j])["note"])) < 0.06
+    assert perdus["meubles"]["absent"] > 0 and perdus["meubles"]["mal placé"] > 0 and perdus["sol"]["fond"] > 0
