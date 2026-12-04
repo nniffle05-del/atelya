@@ -32,6 +32,10 @@ if hasattr(sys.stdout, "reconfigure"):
 PC = RACINE.parent / "atelya"
 SEMAINE = PC / "b2" / "semaine"
 LOGEMENTS = ["app-001", "app-002", "app-004", "app-005", "app-006"]
+# L'éclairage des images jugées : celui du produit et des planches (outils/atelya/banc_ressemblance.py). Sans lui Blender
+# rend la scène par défaut, plus sombre et sans la vue par les fenêtres (4/12/2026 : la nuit « n1 » perdait 1,9 point
+# pour cette seule raison, murs −13 points sur app-001).
+SCENE = "2 Jour voilé"
 
 from moteur import note_d_ensemble as ne  # noqa: E402
 from moteur.images import lire_image  # noqa: E402
@@ -90,7 +94,7 @@ def rendre(essai: Path, logements: list[str], echantillons: int) -> int:
             return 1
         for vieux in (sortie / "rendus").glob("vue-*.png") if (sortie / "rendus").is_dir() else []:
             vieux.unlink()
-        images = rendre_les_vues(libre, d3 / "maquette.blend", sortie, echantillons)
+        images = rendre_les_vues(libre, d3 / "maquette.blend", sortie, echantillons, scene=SCENE)
         for f in sortie.rglob("*.blend*"):  # chaque maquette pèse 0,5 à 1,5 Go : elle se refait
             f.unlink()
         print(f"{L} : {len(images)} vue(s) en {time.time() - debut:.0f} s → {sortie / 'rendus'}", flush=True)
