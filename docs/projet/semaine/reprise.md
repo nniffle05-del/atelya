@@ -16,7 +16,7 @@
 - Dans l'outil Bash, une barre oblique inverse dans un texte Python est mangée : écrire les fichiers avec Write.
 - Journal pour NT : `docs/projet/semaine/journal.md`, court. Un point par semaine à NT (note, trois images, décisions).
 
-## État au 04/12/2026 13:35
+## État au 04/12/2026 13:31
 
 NT a délégué le choix des actions et de la méthode (4/12). Fait ce jour : analyse et plan, CLAUDE.md rangé, CHANTIERS.md
 ouverte, **la note d'ensemble écrite (juge 0.2.0)** : `outils/atelya/note_d_ensemble.py` (rendre | noter | comparer |

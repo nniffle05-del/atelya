@@ -934,7 +934,7 @@ d'une note d'ensemble, d'une seule chaîne et d'une seule liste de travail. Déc
 - la mémoire du projet est rangée (sept fois plus courte ; rien n'est supprimé, l'histoire est en archive).
 Ce qui attend ton accord écrit : l'API de Claude pour lire plans et photos sans moi (une clé, un plafond de dépense).
 
-## Vendredi 4/12, 13 h 35 — la note d'ensemble existe : 54,6 sur 100
+## Vendredi 4/12, 13 h 30 — la note d'ensemble existe : 54,6 sur 100
 
 - **Ce que c'est** : pour chaque photo de chaque logement, Atelya compare ce que la photo montre (meubles, fenêtres, sol,
   murs…) à l'image de sa maquette prise du même endroit : l'objet est-il là, à sa place, de sa couleur, ressemblant ?
