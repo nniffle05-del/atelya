@@ -144,7 +144,7 @@ def lire_un_logement(essai: Path, L: str, a):
 
 
 def photos_d_un_logement(essai: Path, L: str, a):
-    """Pour chaque photo jugeable : (nom, photo RVB, rendu RVB, caméra, objets lus, masques sûrs)."""
+    """Pour chaque photo jugeable : (nom, photo RVB, rendu RVB, caméra, objets lus, masques sûrs, portes ouvertes)."""
     import cv2
 
     from moteur import lecture_photos, masques
@@ -174,7 +174,7 @@ def photos_d_un_logement(essai: Path, L: str, a):
         for n, decoupe in masques.lire(lecture_d / "masques", nom).items():
             if n in boites and masques.sur(decoupe, boites[n]) and decoupe["masque"].shape[:2] == photo.shape[:2]:
                 surs[n] = decoupe["masque"].astype(bool)
-        vues.append((nom, photo, rendu, cam, lus, surs))
+        vues.append((nom, photo, rendu, cam, lus, surs, c.get("portes_ouvertes")))
     return logement, vues
 
 
@@ -193,8 +193,8 @@ def noter(essai: Path, logements: list[str], a) -> int:
         logement, vues = lu
         elements, murs = ne.elements_de_la_maquette(logement), ne.fp._murs_et_trous(logement)
         photos = {}
-        for nom, photo, rendu, cam, lus, surs in vues:
-            photos[nom] = ne.juger_une_photo(lus, logement, cam, photo, rendu, surs, oeil.cosinus if oeil else None, elements, murs)
+        for nom, photo, rendu, cam, lus, surs, portes in vues:
+            photos[nom] = ne.juger_une_photo(lus, logement, cam, photo, rendu, surs, oeil.cosinus if oeil else None, elements, murs, portes)
         ne.en_trop_du_logement(list(photos.values()))
         for ph in photos.values():
             ph["bilan"] = ne.bilan([ph])
@@ -265,8 +265,8 @@ def etalonner(essai: Path, logements: list[str], a) -> int:
         logement, vues = lu
         elements, murs = ne.elements_de_la_maquette(logement), ne.fp._murs_et_trous(logement)
         par_photo = {}
-        for nom, photo, rendu, cam, lus, surs in vues:
-            j = ne.juger_une_photo(lus, logement, cam, photo, rendu, surs, oeil.cosinus, elements, murs)
+        for nom, photo, rendu, cam, lus, surs, portes in vues:
+            j = ne.juger_une_photo(lus, logement, cam, photo, rendu, surs, oeil.cosinus, elements, murs, portes)
             maquette = ne.objets_de_la_maquette(logement, cam, photo.shape[1], photo.shape[0], elements, murs)
             par_photo[nom] = (photo, {o["numero"]: o for o in j["objets"]})
             for o in j["objets"]:

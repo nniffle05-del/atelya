@@ -73,3 +73,33 @@ def test_un_objet_confirme_par_une_autre_photo_n_est_pas_en_trop():
     b = {"en_trop": [{"id": "x", "poids": 0.3}], "confirmes": ["c1"]}
     ne.en_trop_du_logement([a, b])
     assert a["en_trop"] == [] and [o["id"] for o in b["en_trop"]] == ["x"]  # c1 confirmé ; x compté une fois, là où il est le plus gros
+
+
+def test_les_rideaux_sont_juges_pan_par_pan():
+    """Juge 0.5 : la lecture donne un rectangle par pan ; la maquette aussi (avant : un seul par fenêtre, un pan « absent »)."""
+    habillee = {**PIECE, "ouvertures": [{**PIECE["ouvertures"][0], "rideaux": {"rideaux": [160, 130, 100], "pans": [
+        {"cote": "debut", "largeur": 0.4, "recouvre": 0.25}, {"cote": "fin", "largeur": 0.4, "recouvre": 0.25}]}}]}
+    maquette = [m for m in ne.objets_de_la_maquette(habillee, CAM, 800, 600) if m["sorte"] == "rideaux"]
+    assert sorted(m["id"] for m in maquette) == ["O1__rideaux_debut", "O1__rideaux_fin"]
+    lus = [{"numero": k + 1, "sorte": "rideaux", "boite": m["boite"]} for k, m in enumerate(maquette)]
+    photo = np.full((600, 800, 3), 200, np.uint8)
+    j = ne.juger_une_photo(lus, habillee, CAM, photo, photo.copy())
+    assert all(o["paire"] is not None and o["place"] == 1.0 for o in j["objets"])
+    voile = {**PIECE, "ouvertures": [{**PIECE["ouvertures"][0], "rideaux": {"voilage": [240, 240, 235]}}]}
+    assert [m["id"] for m in ne.objets_de_la_maquette(voile, CAM, 800, 600) if m["sorte"] == "rideaux"] == ["O1__rideaux_voilage"]
+
+
+def test_le_vantail_d_une_porte_ouverte_compte_pour_une_porte():
+    """Juge 0.5 : sur la photo, « une porte » est souvent son vantail ouvert ; le passage dans le mur ne le représente pas."""
+    piece = {**PIECE, "ouvertures": [*PIECE["ouvertures"], {"id": "O2", "type": "porte", "mur": "M1", "position": 2.0, "largeur": 0.8,
+                                                            "hauteur": 2.04}]}
+    ouvertes = [{"id": "O2", "gond": [2.8, 0.0], "angle_deg": -90.0, "vers": "ici"}]  # gonds à droite, vantail vers la pièce
+    vantail = ne.battants_ouverts(piece, ouvertes)[0]
+    assert vantail["id"] == "O2__vantail" and abs(vantail["centre"][0] - 2.8) < 0.01 and abs(vantail["centre"][1] - 0.4) < 0.01
+    cam = [2.0, 3.5, 1.4, -90.0, 0.0, 400.0, 400.0, 300.0]  # au nord, tourné vers le sud : la porte en face
+    boite = ne.rectangle_vu(vantail["points"], cam, 800, 600)
+    photo = np.full((600, 800, 3), 200, np.uint8)
+    lus = [{"numero": 1, "sorte": "porte", "boite": boite}]
+    sans = ne.juger_une_photo(lus, piece, cam, photo, photo.copy())["objets"][0]
+    avec = ne.juger_une_photo(lus, piece, cam, photo, photo.copy(), portes_ouvertes=ouvertes)["objets"][0]
+    assert avec["id"] == "O2__vantail" and avec["note"] > 0.9 and avec["note"] > sans["note"]

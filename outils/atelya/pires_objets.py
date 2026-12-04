@@ -89,14 +89,14 @@ def main() -> int:
         logement, vues = lu
         elements, murs = ne.elements_de_la_maquette(logement), ne.fp._murs_et_trous(logement)
         total = sum(o["poids"] for ph in bilan["logements"][L]["photos"].values() for o in ph["objets"])
-        for nom, photo, rendu, cam, lus, surs in vues:
+        for nom, photo, rendu, cam, lus, surs, portes in vues:
             boites = {}
 
             def note_la_boite(_photo, boite_photo, _rendu, boite_rendu, _masque=None, boites=boites):
                 boites[tuple(round(v) for v in boite_photo)] = boite_rendu
                 return {}
 
-            ne.juger_une_photo(lus, logement, cam, photo, rendu, surs, note_la_boite, elements, murs)
+            ne.juger_une_photo(lus, logement, cam, photo, rendu, surs, note_la_boite, elements, murs, portes)
             image_p, image_r = Image.fromarray(photo), Image.fromarray(rendu)
             for o in bilan["logements"][L]["photos"].get(nom, {}).get("objets", []):
                 part = 100 * o["poids"] / total

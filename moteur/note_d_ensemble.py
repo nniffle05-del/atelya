@@ -30,7 +30,7 @@ import numpy as np
 
 from moteur import fidelite_photos as fp
 
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 
 PRESENT = fp.PRESENT  # recouvrement à partir duquel la maquette « a » l'objet
 PLACE_PLEINE = 0.6  # recouvrement à partir duquel la place et la taille sont justes
@@ -85,15 +85,65 @@ def objets_de_reference(lus: list[dict], largeur: int, hauteur: int) -> list[dic
 
 
 # ---------------------------------------------------------------- 2. la maquette vue de la même place
-def _points_des_rideaux(o: dict, mur: dict) -> np.ndarray | None:
+def _pan_de_mur(a, t, s0: float, s1: float, haut: float) -> np.ndarray:
+    """Les points d'un rectangle debout contre un mur : de s0 à s1 le long du mur (départ a, direction t), du sol à `haut`."""
+    return np.array([(*(a + t * s), z) for s in np.linspace(s0, s1, 5) for z in np.linspace(0.0, haut, 5)])
+
+
+def rideaux_de_la_maquette(o: dict, mur: dict, plafond: float) -> list[dict]:
+    """Les rideaux d'une fenêtre habillée, COMME LA LECTURE LES COMPTE (juge 0.5) : un élément par PAN de rideau épais (à
+    gauche, à droite : moteur/pans_rideaux.py) et un pour le VOILAGE (toute la baie). Avant, un seul rectangle par fenêtre : la
+    lecture d'une photo donne un rectangle par pan, un pan sur deux était donc « absent » et l'autre « mal placé »."""
+    from moteur import pans_rideaux as pr
+
     a, b = np.asarray(mur["debut"], float), np.asarray(mur["fin"], float)
     L = float(np.linalg.norm(b - a))
-    if L < 1e-6:
-        return None
+    r = o.get("rideaux")
+    if L < 1e-6 or not r:
+        return []
+    r = r if isinstance(r, dict) else {}
     t = (b - a) / L
-    haut = float(o.get("allege", 0.0) or 0.0) + float(o["hauteur"]) + 0.2
-    s0, s1 = float(o["position"]) - 0.3, float(o["position"]) + float(o["largeur"]) + 0.3
-    return np.array([(*(a + t * s), z) for s in np.linspace(s0, s1, 5) for z in np.linspace(0.0, haut, 5)])
+    demi, milieu = float(o["largeur"]) / 2, float(o["position"]) + float(o["largeur"]) / 2
+    haut = pr.haut_du_tissu(r, plafond, float(o.get("allege", 0.0) or 0.0), float(o["hauteur"]))
+    morceaux = []
+    if r.get("rideaux") or not r.get("voilage"):  # (un voilage seul n'a pas de pans épais)
+        for sens, pan in pr.cotes(r.get("pans")):
+            interieur, exterieur = pr.etendue(demi, pan)
+            morceaux.append(("debut" if sens < 0 else "fin", milieu + sens * interieur, milieu + sens * exterieur))
+    if r.get("voilage"):
+        morceaux.append(("voilage", milieu - demi - pr.DEBORD_RIDEAUX, milieu + demi + pr.DEBORD_RIDEAUX))
+    sortie = []
+    for nom, s0, s1 in morceaux:
+        pts = _pan_de_mur(a, t, min(s0, s1), max(s0, s1), haut)
+        sortie.append({"id": f"{o['id']}__rideaux_{nom}", "sorte": "rideaux", "categorie": "rideaux", "points": pts,
+                       "centre": (float(pts[:, 0].mean()), float(pts[:, 1].mean())), "mur": o["mur"]})
+    return sortie
+
+
+def battants_ouverts(logement: dict, portes_ouvertes: list[dict] | None) -> list[dict]:
+    """Les VANTAUX des portes ouvertes pour cette photo (fiche des appareils : « portes_ouvertes », gonds et angle) : sur une
+    photo, « une porte » est souvent son vantail ouvert, que le passage dans le mur ne représente pas (juge 0.5)."""
+    murs = {m["id"]: m for m in logement.get("murs", [])}
+    ouvertures = {o["id"]: o for o in logement.get("ouvertures", [])}
+    sortie = []
+    for p in portes_ouvertes or []:
+        o = ouvertures.get(p.get("id"))
+        if o is None or o.get("mur") not in murs or "gond" not in p:
+            continue
+        a, b = np.asarray(murs[o["mur"]]["debut"], float), np.asarray(murs[o["mur"]]["fin"], float)
+        t = (b - a) / max(float(np.linalg.norm(b - a)), 1e-9)
+        gond = np.asarray(p["gond"], float)
+        bords = [a + t * float(o["position"]), a + t * (float(o["position"]) + float(o["largeur"]))]
+        ferme = max(bords, key=lambda q: float(np.linalg.norm(q - gond))) - gond  # le vantail fermé : du gond à l'autre bord
+        angle = math.radians(float(p.get("angle_deg") or 0.0))
+        ouvert = np.array([ferme[0] * math.cos(angle) - ferme[1] * math.sin(angle), ferme[0] * math.sin(angle) + ferme[1] * math.cos(angle)])
+        longueur = float(np.linalg.norm(ouvert))
+        if longueur < 1e-6:
+            continue
+        pts = _pan_de_mur(gond, ouvert / longueur, 0.0, longueur, float(o.get("hauteur") or 2.04))
+        sortie.append({"id": f"{o['id']}__vantail", "sorte": "porte", "categorie": "porte", "points": pts,
+                       "centre": (float(pts[:, 0].mean()), float(pts[:, 1].mean())), "mur": o["mur"]})
+    return sortie
 
 
 def elements_de_la_maquette(logement: dict) -> list[dict]:
@@ -106,10 +156,8 @@ def elements_de_la_maquette(logement: dict) -> list[dict]:
     for o in logement.get("ouvertures", []):
         if not o.get("rideaux") or o.get("mur") not in murs:
             continue
-        pts = _points_des_rideaux(o, murs[o["mur"]])
-        if pts is not None:
-            elements.append({"id": o["id"] + "__rideaux", "sorte": "rideaux", "categorie": "rideaux", "points": pts,
-                             "centre": (float(pts[:, 0].mean()), float(pts[:, 1].mean())), "mur": o["mur"]})
+        plafond = float(murs[o["mur"]].get("hauteur") or logement.get("hauteur_sous_plafond") or 2.5)
+        elements.extend(rideaux_de_la_maquette(o, murs[o["mur"]], plafond))
     return elements
 
 
@@ -346,14 +394,14 @@ def juger_le_fond(photo: np.ndarray, rendu: np.ndarray, carte: np.ndarray, boite
 
 # ---------------------------------------------------------------- 5. une photo, puis le bilan
 def juger_une_photo(lus: list[dict], logement: dict, cam, photo: np.ndarray, rendu: np.ndarray, masques: dict | None = None,
-                    cosinus=None, elements=None, murs=None) -> dict:
+                    cosinus=None, elements=None, murs=None, portes_ouvertes: list[dict] | None = None) -> dict:
     """`photo` et `rendu` : images RVB de même taille. `masques` : {numéro: masque de la découpe sûre}. `cosinus(photo, boîte
     de la photo, rendu, boîte du rendu, masque de la photo)` rend {"cosinus", "mode" ("decoupes" ou "rectangles"),
     "couleur_rendu" (celle de l'objet découpé dans le rendu, ou None)}."""
     h, w = photo.shape[:2]
     reference = objets_de_reference(lus, w, h)
     elements = elements_de_la_maquette(logement) if elements is None else elements
-    maquette = objets_de_la_maquette(logement, cam, w, h, elements, murs)
+    maquette = objets_de_la_maquette(logement, cam, w, h, [*elements, *battants_ouverts(logement, portes_ouvertes)], murs)
     apparier(reference, maquette, (h, w))
     for o in reference:
         o["poids"] = fp.poids(o["boite"], w, h)
