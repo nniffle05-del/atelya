@@ -222,9 +222,15 @@ def ranger(meubles: list[dict], logement: dict, journal=None) -> tuple[list[dict
         if journal:
             journal(f"  meubles : {m['categorie']} {m['id']} {action} ({raison})")
 
+    faits = set()
     for i in ordre:
         m = dict(meubles[i])
+        faits.add(i)
         g_m = groupe_de(m["categorie"])
+        # cherché plus LOIN, un meuble ne prend pas la place d'un meuble de la même sorte ENCORE À RANGER : ce serait lui, vu deux
+        # fois, et c'est le mieux placé des deux qui serait retiré (essai n2 du 4/12/2026 : les tables de chevet d'app-004)
+        sans_jumeau = lambda e, m=m: all(recouvrement(e, meubles[j]) <= TOUCHE for j in range(len(meubles))
+                                         if j not in faits and meubles[j]["categorie"] == m["categorie"])
         if _fixe(m) or g_m in A_PLAT or accroche(m) or pose(m):
             gardes[i] = m
             continue
@@ -245,7 +251,7 @@ def ranger(meubles: list[dict], logement: dict, journal=None) -> tuple[list[dict
         if piece is not None and part_dans_la_piece(m, piece) < DANS_LA_PIECE:  # règle 2 : il dépasse dans un mur
             milieu = np.asarray(piece["contour"], float).mean(0) - np.asarray(m["position"], float)
             dedans = _glisser(m, milieu, lambda e: part_dans_la_piece(e, piece) >= DANS_LA_PIECE) \
-                or _glisser(m, milieu, lambda e: part_dans_la_piece(e, piece) >= DANS_LA_PIECE, LOIN)
+                or _glisser(m, milieu, lambda e: part_dans_la_piece(e, piece) >= DANS_LA_PIECE and sans_jumeau(e), LOIN)
             if dedans is None:
                 note(m, "retiré", "il ne tient pas dans sa pièce")
                 continue
@@ -285,7 +291,7 @@ def ranger(meubles: list[dict], logement: dict, journal=None) -> tuple[list[dict
                     if degage is not None:
                         break
             if degage is None:
-                degage = _glisser(m, ecart, bien_place, LOIN)
+                degage = _glisser(m, ecart, lambda e: bien_place(e) and sans_jumeau(e), LOIN)
             if degage is None:
                 note(m, "retiré", f"il traversait {autre['categorie']} {autre['id']}, sans place libre à côté")
                 continue

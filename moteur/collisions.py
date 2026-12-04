@@ -67,6 +67,7 @@ SIEGES_DE_DOUCHE = ("banc", "tabouret_haut", "chaise")  # ce qui peut se tenir d
 REMONTE_MAX = {"television": 1.5, "tableau": 1.9, "miroir": 1.8, "horloge": 2.0, "etagere_murale": 1.6}
 SUPPORTS_TV = ("meuble_tv", "commode", "rangement", "table", "bureau", "table_basse", "etagere_cubes", "banc")  # ce qui peut porter une télévision
 LOIN_M = 2.5  # dernier recours (4/12/2026, chantier 9a) : un objet accroché LU sur les photos n'est pas jeté ; cherché jusque-là
+PAS_PLUS_LOIN = ("meuble_cuisine_haut", "hotte")  # … sauf les éléments de cuisine accrochés
 TV_PRES_M = 1.5  # dernier recours : la télévision va sur le meuble qui peut la porter le plus proche, à 1,5 m au plus
 TV_SUR_MEUBLE = 1.0  # largeur d'une télévision posée sur un meuble : au plus celle du meuble (à 1,25 elle débordait dans un mur : app-004)
 SUSPENSION_MIN = 0.25  # m : hauteur minimale d'un luminaire raccourci
@@ -703,9 +704,13 @@ def reparer(logement: dict, journal=None) -> tuple[dict, list[dict]]:
         siennes = [f for f in faces if f["d"] <= 0.45 and float(f["n"] @ n) > 0.85]
         def plus_loin() -> str | None:
             """Dernier recours (chantier 9a) : la télévision sur le meuble porteur le plus proche ; sinon l'objet sur un mur de sa
-            pièce, à LOIN_M au plus, à sa taille puis rétréci."""
+            pièce, à LOIN_M au plus, à sa taille puis rétréci. Pas un élément de cuisine (meuble haut, hotte) : sa place
+            est celle de sa cuisine ; déplacé de plus d'un mètre, la note d'ensemble le compte « en trop » et toujours absent
+            (essai n2 du 4/12/2026 : app-004 photo 05)."""
             if sur_son_meuble(m, a_venir, large=True):
                 return "sur son meuble"
+            if m.get("categorie") in PAS_PLUS_LOIN:
+                return None
             l0, z = float(m["dimensions"][0]), float(m.get("altitude") or 0.0)
             lointaines = eq.faces_proches(p, piece, lg, rayon=LOIN_M) if piece is not None else []
             for f in lointaines:

@@ -68,8 +68,6 @@ SORTES_LUES = (*AU_MUR, *AU_SOL, *ENCASTRES, *AU_PLAFOND, "lave_linge", "lave_va
 FUSION_M = 1.0  # deux vues de la même sorte (photos différentes) à moins de 1 m sont le même équipement
 MEME_OBJET_M = 0.3  # … et à moins de 30 cm, même sur une seule photo
 RAYON_MUR_M = 1.5  # un équipement adossé cherche son mur à moins de 1,5 m du point mesuré
-LOIN_MUR_M = 4.0  # dernier recours (4/12/2026, chantier 9a) : un équipement LU sur les photos (cheminée, radiateur) n'est pas
-# jeté faute de mur libre à 1,5 m : il va à la place libre la plus proche de sa pièce, jusque-là
 GLISSE_MAX_M = 1.0  # il glisse le long du mur d'au plus 1 m pour trouver sa place
 PAS_M = 0.05
 MARGE_BAIE_M = 0.05
@@ -650,8 +648,7 @@ def _adosser(e: dict, dims, altitude: float, largeur_min: float, logement: dict,
     piece = piece_de(e["point"], logement["pieces"]) or pieces.get(e["piece"])
     if piece is None:
         return None
-    for loin, face in [*((False, f) for f in faces_proches(e["point"], piece, logement)),
-                       *((True, f) for f in faces_proches(e["point"], piece, logement, rayon=LOIN_MUR_M))]:
+    for face in faces_proches(e["point"], piece, logement):
         d, bas = list(dims), altitude
         if face["longueur"] < d[0]:
             if face["longueur"] < largeur_min:
@@ -664,10 +661,9 @@ def _adosser(e: dict, dims, altitude: float, largeur_min: float, logement: dict,
             if dessous and bas + d[2] - (max(dessous) + 0.05) >= 0.3:
                 d[2] = round(bas + d[2] - (max(dessous) + 0.05), 3)
                 bas = max(dessous) + 0.05
-        s = place_libre(face, face["s"], d, bas, logement, obstacles, accroches, **({"glisse": LOIN_MUR_M} if loin else {}))
+        s = place_libre(face, face["s"], d, bas, logement, obstacles, accroches)
         if s is not None:
             return {**_meuble(face, s, d, bas), "piece": piece["id"], "glisse": abs(s - face["s"]), "sur": {**face, "s": s},
-                    **({"loin": round(math.hypot(face["d"], s - face["s"]), 2)} if loin else {}),
                     "accroche": {"mur": face["mur"], "cote": face["cote"], "s0": face["s0"] + s - d[0] / 2, "s1": face["s0"] + s + d[0] / 2,
                                  "z0": bas, "z1": bas + d[2]}}
     return None
@@ -849,8 +845,6 @@ def faire_place(meubles: list[dict], batis: list[dict], logement: dict, journal=
             proche = min(fixes, key=lambda f: math.dist(f["position"], m["position"]))
             degage = rg._glisser(m, np.asarray(m["position"], float) - np.asarray(proche["position"], float), accepte)
             comment = "au plus court"
-        if degage is None:  # (chantier 9a, 4/12/2026) un meuble vu sur les photos n'est pas jeté : cherché plus loin
-            degage = rg._glisser(m, np.asarray(m["position"], float) - np.asarray(proche["position"], float), accepte, rg.LOIN)
         if degage is None:
             journal(f"  meubles : {m['categorie']} {m['id']} retiré (mesuré dans la cheminée, sans place libre à côté)")
             sortie[i] = None
@@ -933,8 +927,6 @@ def poser(vues: list[dict], logement: dict, meubles: list[dict], journal=lambda 
         if pose is None:
             refuse(e, "pas de place contre un mur de sa pièce à moins d'un mètre de l'endroit mesuré")
             return None
-        if pose.pop("loin", None) is not None and journal:
-            journal(f"  équipement posé loin de l'endroit mesuré (aucune place plus près) : {e['sorte']} ({pose['piece']})")
         pose.update(sorte=e["sorte"], vues=e["vues"], note=e["note"], dit=e["dit"], couleur=e["couleur"], ou="mur")
         return pose
 

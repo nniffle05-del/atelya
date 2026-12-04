@@ -114,3 +114,14 @@ def test_un_meuble_sans_place_a_80_cm_est_cherche_plus_loin_avant_d_etre_retire(
     ranges, actions = ranger([table, fauteuil], LOGEMENT)
     assert [m["id"] for m in ranges] == ["t", "f"] and chevauchements(ranges) == []
     assert [a["action"] for a in actions] == ["déplacé"]
+
+
+def test_un_meuble_cherche_plus_loin_ne_prend_pas_la_place_d_un_meuble_de_la_meme_sorte():
+    # essai n2 du 4/12/2026 (tables de chevet d'app-004) : le meuble cherché plus loin se posait sur un autre de la même sorte,
+    # pas encore rangé, et c'est celui-ci, bien placé, qui était retiré comme « vu deux fois »
+    table = _m("t", "table", 2.5, 2.0, (3.0, 3.0, 0.75), vues=3)
+    f1 = _m("f1", "fauteuil", 2.5, 2.0, (0.8, 0.8, 0.9), vues=2)   # seul, il irait à (4,4 ; 2,0)
+    f2 = _m("f2", "fauteuil", 4.4, 2.0, (0.8, 0.8, 0.9))            # … où se trouve déjà celui-ci
+    ranges, _ = ranger([table, f1, f2], LOGEMENT)
+    places = {m["id"]: m["position"] for m in ranges}
+    assert places["f2"] == [4.4, 2.0] and places.get("f1") != [4.4, 2.0] and chevauchements(ranges) == []
