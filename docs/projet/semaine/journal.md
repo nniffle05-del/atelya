@@ -1005,3 +1005,30 @@ Ce qui attend ton accord écrit : l'API de Claude pour lire plans et photos sans
   rangée « séjour », son appareil est enfermé dans une pièce étroite. Règle générale à essayer ensuite : essayer aussi
   l'appareil dans les pièces qui communiquent par un passage ouvert.
 - Tests : 1 399 réussis ; 1 échec sans lien (l'écran de vérification dans Edge ne se lance pas aujourd'hui, pareil sur le code d'avant).
+
+## Vendredi 4/12, 15 h 53 — « ne plus jeter un objet lu » : gardé en partie ; la photo 02 de la maison est comprise
+
+- **L'essai n2 est noté : 63,3 → 63,5.** Les objets absents reculent bien (10,1 → 9,0 points perdus), mais la famille
+  « décor » perd 3 points : selon la règle, le changement n'est PAS gardé tel quel.
+- **Regardé objet par objet.** Ce qui paie : la télévision d'app-005 enfin posée sur son meuble (présente sur quatre
+  photos), une étagère, deux fauteuils, un caisson, un tableau. Ce qui coûte : les radiateurs et les cheminées « posés loin
+  de l'endroit mesuré » (5 cas) : aucun n'est reconnu présent, tous deviennent des objets en trop ; un meuble haut de
+  cuisine déplacé de plus d'un mètre ; et, sur app-004, une table de chevet cherchée plus loin qui prenait la place de
+  l'autre (la mieux placée des deux était alors retirée comme « vue deux fois »).
+- **Décision** : je retire du code la pose « loin » des radiateurs, des cheminées et des éléments de cuisine accrochés ;
+  un meuble cherché plus loin ne prend plus la place d'un meuble de la même sorte ; le reste est gardé. Nouvelle mesure
+  en cours (essai « n2b », résultat vers 16 h 35). Gardé seulement si la note monte sans recul d'une famille.
+- **La pire photo de la maison (photo 02, 22 sur 100, 11 objets absents sur 14) a deux causes**, trouvées cet après-midi :
+  1. le grand passage entre séjour et salle à manger n'existait pas pour Atelya : sur le plan, les deux pièces sont tracées
+     à 9 cm l'une de l'autre, de part et d'autre d'un mur qui s'interrompt, et un passage ouvert n'était reconnu que si les
+     deux contours se touchaient. Corrigé de façon générale (un côté de pièce où le mur manque sur 60 cm ou plus, avec une
+     pièce juste derrière) ; sur les quatre autres logements, rien ne change ;
+  2. même ainsi, Atelya préférait encore, de peu, la fausse place. Mais un second contrôle, indépendant, départage sans
+     hésiter : en posant les murs du plan sur les lignes de plafond et de sol de la photo, la fausse place rate de
+     37 pixels, la vraie tombe à 8. Nouvelle règle générale écrite : quand ces lignes refusent la place choisie, Atelya
+     essaie ses autres places candidates et garde celle où elles collent.
+  Une idée que j'ai écartée, mesure à l'appui : « toutes les photos d'un logement gardent la même taille » (faux : elles
+  varient de 0,72 à 1,04 dans chaque logement).
+- Ces deux corrections attendent leur mesure : une nuit complète (les places des photos sont au début de la chaîne),
+  lancée dès que n2b a rendu son verdict.
+- Contrôle de santé du PC : il signalait à tort quatre calculs immobiles (des journaux de Blender déjà finis) ; corrigé.
