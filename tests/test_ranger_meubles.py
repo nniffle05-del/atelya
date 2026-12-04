@@ -105,3 +105,12 @@ def test_plafond_des_canapes_par_piece_tables_et_rangements_libres():
     # un seul canapé par photo : un seul canapé dans la pièce (le plus vu) ; les deux tables restent (aucune photo ne montre
     # les deux à la fois, mais ce sont deux meubles : les tables ne sont plus plafonnées depuis le 16/11/2026)
     assert [m["groupe"] for m in gardes] == ["canape", "rangement", "rangement", "table", "table"] and gardes[0]["position"] == [1.0, 1.0]
+
+
+def test_un_meuble_sans_place_a_80_cm_est_cherche_plus_loin_avant_d_etre_retire():
+    # chantier 9a (4/12/2026) : un fauteuil vu sur les photos, mesuré au milieu d'une grande table, n'est plus jeté
+    table = _m("t", "table", 2.5, 2.0, (3.0, 3.0, 0.75), vues=3)
+    fauteuil = _m("f", "fauteuil", 2.5, 2.0, (0.8, 0.8, 0.9))
+    ranges, actions = ranger([table, fauteuil], LOGEMENT)
+    assert [m["id"] for m in ranges] == ["t", "f"] and chevauchements(ranges) == []
+    assert [a["action"] for a in actions] == ["déplacé"]

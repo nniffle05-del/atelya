@@ -44,6 +44,8 @@ MEME_OBJET = 0.5  # au-delà de cette part du plus petit : un seul objet pris po
 SOUS_LA_TABLE = 0.35  # part d'une chaise qui peut être sous une table
 DANS_LA_PIECE = 0.9  # part d'un meuble qui doit être dans sa pièce (le reste : quelques centimètres dans l'épaisseur du mur)
 GLISSE_MAX = 0.8  # m : déplacement maximal d'un meuble pour le dégager
+LOIN = 2.0  # m : dernier recours (4/12/2026, chantier 9a) : un meuble vu sur les photos n'est pas jeté faute de place à 80 cm ;
+# il est cherché jusque-là avant d'être retiré (la note d'ensemble : un objet absent coûte plus qu'un objet décalé)
 ACCROCHE_M = 1.2  # un meuble dont le bas est à plus de 1,20 m (suspension, meuble haut, tableau) ne gêne personne au sol
 PAS = 0.05  # m
 GRILLE = 9  # points par côté pour mesurer un recouvrement
@@ -181,13 +183,13 @@ def _sorte_lue(m: dict) -> bool:
     return "lecture" in str(m.get("source", ""))
 
 
-def _glisser(m: dict, direction: np.ndarray, accepte) -> dict | None:
+def _glisser(m: dict, direction: np.ndarray, accepte, portee: float = GLISSE_MAX) -> dict | None:
     """Le meuble déplacé LE MOINS POSSIBLE jusqu'à ce que `accepte(meuble)` soit vrai : de proche en proche, d'abord dans
     `direction`, puis dans les directions voisines (8 en tout) ; None si rien ne convient à moins de GLISSE_MAX."""
     n = float(np.linalg.norm(direction))
     a0 = math.atan2(direction[1], direction[0]) if n > 1e-9 else 0.0
     angles = [a0 + math.radians(d) for d in (0, 45, -45, 90, -90, 135, -135, 180)]
-    for k in range(1, int(GLISSE_MAX / PAS) + 1):
+    for k in range(1, int(portee / PAS) + 1):
         for a in angles:
             essai = {**m, "position": [round(float(m["position"][0] + math.cos(a) * PAS * k), 3),
                                        round(float(m["position"][1] + math.sin(a) * PAS * k), 3)]}
@@ -242,7 +244,8 @@ def ranger(meubles: list[dict], logement: dict, journal=None) -> tuple[list[dict
         bien_place = lambda e: part_dans_la_piece(e, piece) >= DANS_LA_PIECE and gene(e) is None
         if piece is not None and part_dans_la_piece(m, piece) < DANS_LA_PIECE:  # règle 2 : il dépasse dans un mur
             milieu = np.asarray(piece["contour"], float).mean(0) - np.asarray(m["position"], float)
-            dedans = _glisser(m, milieu, lambda e: part_dans_la_piece(e, piece) >= DANS_LA_PIECE)
+            dedans = _glisser(m, milieu, lambda e: part_dans_la_piece(e, piece) >= DANS_LA_PIECE) \
+                or _glisser(m, milieu, lambda e: part_dans_la_piece(e, piece) >= DANS_LA_PIECE, LOIN)
             if dedans is None:
                 note(m, "retiré", "il ne tient pas dans sa pièce")
                 continue
@@ -281,6 +284,8 @@ def ranger(meubles: list[dict], logement: dict, journal=None) -> tuple[list[dict
                     degage = petit if bien_place(petit) else _glisser(petit, ecart, bien_place)
                     if degage is not None:
                         break
+            if degage is None:
+                degage = _glisser(m, ecart, bien_place, LOIN)
             if degage is None:
                 note(m, "retiré", f"il traversait {autre['categorie']} {autre['id']}, sans place libre à côté")
                 continue

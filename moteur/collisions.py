@@ -66,6 +66,8 @@ SIEGES_DE_DOUCHE = ("banc", "tabouret_haut", "chaise")  # ce qui peut se tenir d
 # objets accrochés qu'on peut REMONTER au-dessus d'un meuble : le bas le plus haut permis (m)
 REMONTE_MAX = {"television": 1.5, "tableau": 1.9, "miroir": 1.8, "horloge": 2.0, "etagere_murale": 1.6}
 SUPPORTS_TV = ("meuble_tv", "commode", "rangement", "table", "bureau", "table_basse", "etagere_cubes", "banc")  # ce qui peut porter une télévision
+LOIN_M = 2.5  # dernier recours (4/12/2026, chantier 9a) : un objet accroché LU sur les photos n'est pas jeté ; cherché jusque-là
+TV_PRES_M = 1.5  # dernier recours : la télévision va sur le meuble qui peut la porter le plus proche, à 1,5 m au plus
 TV_SUR_MEUBLE = 1.0  # largeur d'une télévision posée sur un meuble : au plus celle du meuble (à 1,25 elle débordait dans un mur : app-004)
 SUSPENSION_MIN = 0.25  # m : hauteur minimale d'un luminaire raccourci
 LEGERS = ("chaise", "lampe", "plante", "table_d_appoint", "table_de_chevet")  # groupes ou sortes de petits meubles qu'on déplace d'un geste
@@ -655,7 +657,7 @@ def reparer(logement: dict, journal=None) -> tuple[dict, list[dict]]:
         libres.append(face["longueur"] - curseur)
         return sorted({round(v - 0.06, 2) for v in libres if mini <= v - 0.06 < l}, reverse=True)
 
-    def sur_son_meuble(m: dict, a_venir: list[dict]) -> bool:
+    def sur_son_meuble(m: dict, a_venir: list[dict], large: bool = False) -> bool:
         """Une télévision qui n'a pas de mur libre derrière elle est POSÉE sur le meuble qui est sous elle (app-002 : la
         télévision de la chambre est sur son meuble, devant la porte-fenêtre). Elle le suivra s'il bouge."""
         if m["categorie"] != "television":
@@ -664,9 +666,11 @@ def reparer(logement: dict, journal=None) -> tuple[dict, list[dict]]:
         choix = []
         for f in [*a_venir, *(x for x in poses if fam.get(id(x)) == "sol")]:
             dessus = hauteurs(f)[1]
-            if f["categorie"] not in SUPPORTS_TV or not (dessus - 0.15 <= z0 <= dessus + 0.6) or dessus + 0.02 + h > hsp - 0.05:
+            if f["categorie"] not in SUPPORTS_TV or dessus + 0.02 + h > hsp - 0.05:
                 continue
-            r = rect_du_meuble(f, 0.35)
+            if not large and not (dessus - 0.15 <= z0 <= dessus + 0.6):  # (`large` : le dernier recours, la hauteur mesurée ne compte plus)
+                continue
+            r = rect_du_meuble(f, TV_PRES_M if large else 0.35)
             d = np.asarray(m["position"], float) - r.c
             if abs(float(d @ r.e1)) <= r.h1 and abs(float(d @ r.e2)) <= r.h2:
                 choix.append((float(np.linalg.norm(d)), id(f), f))
@@ -697,10 +701,26 @@ def reparer(logement: dict, journal=None) -> tuple[dict, list[dict]]:
         piece = piece_de(p + n * 0.1, pieces) or piece_de(p, pieces) or par_id.get(m.get("piece"))
         faces = eq.faces_proches(p, piece, lg, rayon=1.2) if piece is not None else []
         siennes = [f for f in faces if f["d"] <= 0.45 and float(f["n"] @ n) > 0.85]
+        def plus_loin() -> str | None:
+            """Dernier recours (chantier 9a) : la télévision sur le meuble porteur le plus proche ; sinon l'objet sur un mur de sa
+            pièce, à LOIN_M au plus, à sa taille puis rétréci."""
+            if sur_son_meuble(m, a_venir, large=True):
+                return "sur son meuble"
+            l0, z = float(m["dimensions"][0]), float(m.get("altitude") or 0.0)
+            lointaines = eq.faces_proches(p, piece, lg, rayon=LOIN_M) if piece is not None else []
+            for f in lointaines:
+                if sur_cette_face(m, f, p, l0, [z], glisse=LOIN_M):
+                    return "plus loin"
+            for f in lointaines:
+                for largeur in largeurs_reduites(m, f, z):
+                    if sur_cette_face(m, f, p, largeur, [z], glisse=LOIN_M):
+                        return "plus loin"
+            return None
+
         if not siennes:  # loin de tout mur (une télévision sur une cloison-meuble que le plan n'a pas)
             if sur_son_meuble(m, a_venir):
                 return "sur son meuble"
-            return "posé" if placer_au_sol(m, 0.0) else None
+            return "posé" if placer_au_sol(m, 0.0) else plus_loin()
         face = siennes[0]
         l, ep, h = (float(v) for v in m["dimensions"])
         z0 = float(m.get("altitude") or 0.0)
@@ -731,7 +751,7 @@ def reparer(logement: dict, journal=None) -> tuple[dict, list[dict]]:
                 continue
             if sur_cette_face(m, autre, p, l, niveaux):
                 return "autre mur"
-        return None
+        return plus_loin()
 
     def au_mur(liste: list[dict], a_venir: list[dict]) -> None:
         for m in liste:
@@ -745,6 +765,8 @@ def reparer(logement: dict, journal=None) -> tuple[dict, list[dict]]:
                 note(m, "posé sur son meuble", f"pas de mur libre derrière elle : elle est posée sur {liens[id(m)]['categorie']} {liens[id(m)]['id']}")
             elif comment == "autre mur":
                 note(m, "déplacé", f"sur le mur d'à côté ({ecart * 100:.0f} cm) : le sien n'avait pas de place")
+            elif comment == "plus loin":
+                note(m, "déplacé", f"à {ecart * 100:.0f} cm de l'endroit mesuré : aucune place libre plus près (gardé plutôt que retiré)")
             elif comment == "rétréci":
                 note(m, "rétréci", f"largeur {l_avant:.2f} → {float(m['dimensions'][0]):.2f} m, pour tenir sur son mur")
             elif abs(float(m.get("altitude") or 0.0) - z_avant) > 0.02:

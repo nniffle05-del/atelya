@@ -174,3 +174,15 @@ def test_sans_place_un_objet_est_retire_et_il_ne_reste_aucune_collision():
     repare, actions = co.reparer(logement([ilot, *lits]))
     assert co.mesurer(repare) == [] and [m["id"] for m in repare["meubles"]] == ["ilot"]
     assert sum(a["action"] == "retiré" for a in actions) == 2
+
+
+def test_une_television_sans_place_va_sur_le_meuble_porteur_le_plus_proche_au_lieu_d_etre_retiree():
+    # chantier 9a (4/12/2026), app-005 : télévision lue sur 4 photos, mesurée devant la porte-fenêtre à 1,7 m de son meuble :
+    # ni mur libre à un mètre, ni meuble sous elle ; elle était retirée
+    stand = meuble("stand", "meuble_tv", [1.0, 3.7], -90.0, [1.4, 0.4, 0.5])
+    tele = meuble("tele", "television", [2.7, 3.95], -90.0, [1.2, 0.08, 0.6], 0.9, source="repérage par lecture des photos (4 photo(s))")
+    repare, actions = co.reparer(logement([stand, tele]))
+    assert co.mesurer(repare) == []
+    s, t = par_id(repare)["stand"], par_id(repare)["tele"]
+    assert not any(a["action"] == "retiré" for a in actions)
+    assert abs(t["altitude"] - 0.52) < 1e-6 and math.dist(t["position"], s["position"]) < 0.11
