@@ -35,7 +35,7 @@ LOIN_MUR_M) ; collisions.py PAS_PLUS_LOIN (meuble_cuisine_haut, hotte) ; ranger_
 **CALCUL EN COURS : n2b** (lancé 15 h 53, détaché ; journal ../atelya/b2/semaine/n2b-nuit.log.essai ; fin ~16 h 35) = n1
 refait depuis « meubles » avec le 9a restreint, images, note, comparaison à n1. NE PAS toucher à moteur/ d'ici là.
 
-**Chantier 11, écrit et testé sur la branche locale `chantier-11` (un commit, pas poussé, pas mesuré)** : (1) passage
+**Chantier 11, écrit et testé sur la branche `chantier-11` (un commit, poussée pour sauvegarde, pas mesurée)** : (1) passage
 ouvert là où un mur s'arrête (caler_photos.py : `_morceaux`, SANS_MUR_M 0,6, MUR_ABSENT_M 0,30, COTE_OUVERT_M 4,0 : on
 photographie une pièce jusqu'à 4 m d'un côté ouvert) ; (2) le calage garde pour chaque photo ses « autres_places », et
 l'affinage (affiner_appareils.py) les essaie quand les lignes de la photo refusent la place choisie. Vérifié à la main sur
