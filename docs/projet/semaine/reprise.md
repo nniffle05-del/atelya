@@ -33,7 +33,7 @@ travail reste sur la branche `chantier-11` (locale et origin). Pour le reprendre
 `git merge semaine-autonome`, puis `git revert` des deux commits « Revert » (cela remet le code et la lecture O13).
 Ce qu'on sait d'app-006 : photo 02 (rangée sejour_1) est PRISE de la salle à manger (sejour_2), vraie place ≈ x 3,6-4,0,
 y 5,4-6,0, cap 30-36 ; n3 la met à (3,99 ; 6,51 ; cap 23) : presque bon. Photo 03 (sejour_2) : PAS mal placée de 2,5 m
-(estimation à la main fausse, corrigée à 17 h 50) : vraie place ≈ (3,2 ; 7,9), cap −50, dans l'ouverture du dégagement ;
+(estimation à la main fausse, corrigée à 17 h 40) : vraie place ≈ (3,2 ; 7,9), cap −50, dans l'ouverture du dégagement ;
 n2b (3,29 ; 7,02 ; −56), n3 (3,04 ; 7,39 ; −50). La baisse de la photo 03 dans n3 = meubles du bord droit (bibliothèque
 n° 1, fauteuil n° 7) tombés derrière le mur ouest et JETÉS par moteur/photos_lues.py `au_sol_d_une_photo` (les `continue`
 après DERRIERE_LE_MUR_M = 0,6). O13 : 1,75 m sur le plan lu, ~1,2-1,45 m d'après la photo 03 (lecture du plan à revoir ?).

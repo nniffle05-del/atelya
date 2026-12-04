@@ -1052,7 +1052,7 @@ Ce qui attend ton accord écrit : l'API de Claude pour lire plans et photos sans
   à l'aveugle (la photo, puis deux maquettes numérotées 1 et 2 au hasard) : tu diras « 1 », « 2 » ou « pareil », et je
   vérifierai que la note penche comme toi au moins 8 fois sur 10.
 - **En cours** : la nuit complète « n3 » qui mesure la correction des places de photos (passage ouvert, autres places
-  essayées quand les lignes de la photo refusent la place choisie), contre la nouvelle référence. Résultat vers 17 h 50.
+  essayées quand les lignes de la photo refusent la place choisie), contre la nouvelle référence. Résultat vers 17 h 40.
 
 ## Vendredi 4/12, 17 h 30 — la correction des places de photos n'est PAS gardée (64,0 → 63,7)
 
@@ -1061,7 +1061,7 @@ Ce qui attend ton accord écrit : l'API de Claude pour lire plans et photos sans
 - **Ce qui s'est passé** : quatre logements ne bougent pas du tout (+0,0). Seule la maison change : la photo 02 gagne 9
   points (la porte-fenêtre et le voilage apparaissent enfin : l'appareil est bien revenu dans la salle à manger), mais la
   photo 03 en perd 8 (une bibliothèque, un fauteuil, une chaise et des rideaux disparaissent, trois objets sont en trop).
-- **Pourquoi (corrigé à 17 h 50 : ma première explication était fausse)** : j'avais écrit que la photo 03 était mal placée
+- **Pourquoi (corrigé à 17 h 40 : ma première explication était fausse)** : j'avais écrit que la photo 03 était mal placée
   de 2,5 m. En regardant de près les trois photos et le plan, non : elle est à moins d'un mètre de sa vraie place, avant
   comme après. Ce qui se passe vraiment : son appareil a reculé de 25 cm, et les meubles du bord droit de la photo (la
   bibliothèque de droite, le fauteuil de cuir) tombent alors, par le calcul, juste derrière le mur. Et là, Atelya les
