@@ -16,33 +16,32 @@
 - Dans l'outil Bash, une barre oblique inverse dans un texte Python est mangée : écrire les fichiers avec Write.
 - Journal pour NT : `docs/projet/semaine/journal.md`, court. Un point par semaine à NT (note, trois images, décisions).
 
-## État au 04/12/2026 13:42
+## État au 04/12/2026 14:25
 
-NT a délégué le choix des actions et de la méthode (4/12). Fait ce jour : analyse et plan, CLAUDE.md rangé, CHANTIERS.md
-ouverte, **la note d'ensemble (juge 0.4.0, FIGÉ)** : outils/atelya/note_d_ensemble.py (rendre | noter | comparer |
-etalonner), moteur/note_d_ensemble.py, 7 tests, planche annotée outils/atelya/planche_de_la_note.py.
-**Référence : jour16 = 62,8/100** (points perdus par famille dans CHANTIERS.md : forme 11,4 ; absents 10,9 ; murs et sols
-5,6 ; mal placés 5,0 ; couleur 3,4 ; en trop 0,9). Contrôles sûrs réussis sur les cinq logements. NE PLUS TOUCHER AU JUGE sans
-renoter jour16 (et dire à NT que la règle a changé). Erreur dite au journal : « 86 meubles en trop » annoncés à NT avec le
-juge 0.2 étaient faux (il en reste 14) : À LUI REDIRE au prochain message.
+NT a délégué le choix des actions et de la méthode (4/12). La note d'ensemble existe (juge 0.4.0) : **jour16 = 62,8/100**.
+Outils : outils/atelya/note_d_ensemble.py (rendre | noter | comparer | etalonner), planche_de_la_note.py (planche annotée),
+**pires_objets.py** (photo | maquette des pires objets : `<essai>\note\pires-formes.jpg`, `pires-absents.jpg`).
+Ce que les planches ont montré (écrit dans CHANTIERS.md) : ~20 objets LUS puis JETÉS par la chaîne (« retiré », « non posé ») ;
+appareils mal placés d'app-006 ; DEUX erreurs du juge (rideaux lus pan par pan, vantail des portes).
 
-**CALCUL EN COURS : la nuit « n1 »** lancée à 13 h 30, détachée (pc/semaine/nuit.sh n1 jour16 ; journal
-..\atelya\b2\semaine\n1-nuit.log ; ~1 h 30). Même code que jour16 : elle mesure la STABILITÉ de la note (attendu : moins
-d'un point d'écart par logement). ATTENTION : la note de jour16 a été faite sur les images des planches
-(tmp-blender, options --rendus / --fiches) ; n1 fait ses propres images (n1\<logement>\vues-blender).
+**CALCUL EN COURS : la nuit « n1 »** (lancée 13 h 30, détachée ; vrai journal : ..\atelya\b2\semaine\n1-nuit.log.essai ;
+fin vers 15 h : « nuit finie »). Même code que jour16 : mesure la STABILITÉ. NE PAS toucher moteur/ ni les .sh avant sa fin.
+
+**DEUX CORRECTIONS PRÊTES, PAS ENCORE APPLIQUÉES** (branches locales, faites dans une copie à part ; tests réussis) :
+- `juge-0-5` (67ea892) : juge 0.5.0 = rideaux jugés pan par pan + voilage, vantail des portes ouvertes. Essai à blanc sur
+  jour16 : 9 rideaux « absents » sur 10 retrouvés, 1 porte sur 7.
+- `chantier-9a` (b586f6b, posée sur juge-0-5) : un objet lu n'est plus jeté (meuble cherché jusqu'à 2 m, équipement jusqu'à
+  4 m, accroché jusqu'à 2,5 m, télévision sur le meuble porteur le plus proche à 1,5 m).
 
 ## Prochaine action
 
-1. Quand n1 est finie (dernière ligne du journal : « code=0 ») : lire n1\note\bilan.txt et la comparaison avec jour16.
-   L'écart par logement = le bruit de fond de la note ; l'écrire dans CHANTIERS.md (un gain plus petit que ce bruit ne compte
-   pas). S'il dépasse 1,5 point : chercher d'où il vient (chaîne non répétable ? grain des images ?) avant tout.
-   Faire la planche annotée de n1 (planche_de_la_note.py n1).
-2. Chantier 1, fin : paires au verdict connu de NT (refaire les images de jour10 et jour11 par note_d_ensemble.py rendre,
-   logement app-004 : recul des chaises ; l'état des lieux du 30/11 contre jour16 : doit monter).
-3. Chantier 10 (la FORME des meubles, premier poste : 7,3 points) : D'ABORD comprendre sur les planches annotées et dans
-   bilan.json : quelles sortes perdent le plus (ressemblance basse × poids), sur les cinq logements ; pour les 20 pires
-   objets, regarder photo contre maquette : mauvais modèle du catalogue alors qu'un meilleur existe ? catalogue sans modèle
-   proche ? meuble dessiné trop pauvre ? Puis la correction la plus générale ; gardée seulement si la note monte (nuit).
-4. Chantier 9 (objets absents, 10,9 points) : même méthode (100 objets : pourquoi chacun manque).
-5. Chantier 4, fin : verser dans CHANTIERS.md § F les restes ouverts de
-   docs/projet/historique/restes-extraits-2026-12-04.md. Chantier 3 : trancher par la note puis retirer les essais éteints.
+1. n1 finie : lire n1\note\bilan.txt et la comparaison avec jour16 (même juge 0.4.0) = le bruit de fond de la note ; l'écrire
+   dans CHANTIERS.md. Au-delà de 1,5 point par logement : en chercher la cause avant tout.
+2. `git merge --ff-only juge-0-5` ; tests ; renoter jour16 ET n1 avec le juge 0.5 (jour16 : options --rendus / --fiches vers
+   tmp-blender, voir journal) : nouvelle référence ; mettre à jour CLAUDE.md § 5, CHANTIERS.md, journal (dire à NT que la
+   règle a changé une fois).
+3. `git merge --ff-only chantier-9a` ; essai « n2 » = copie de n1 refaite DEPUIS l'étape meubles (12 s par logement :
+   --depuis meubles) puis rendre + noter + comparer à n1. Lire dans les journaux quels objets sont maintenant gardés. Gardé
+   seulement si la note monte sans recul d'une famille ; sinon retirer le changement.
+4. Chantier 11 (appareils mal placés : app-006 photos 02 et 04 d'abord), puis chantier 10 (forme des meubles).
+5. Chantier 1, fin : paires au verdict connu de NT. Chantier 3 : interrupteurs recensés dans CHANTIERS.md.
