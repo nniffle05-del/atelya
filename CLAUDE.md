@@ -15,7 +15,7 @@ d'action ». Puis, devant l'analyse (`docs/projet/memoire/plan-d-action-2026-12-
 tu choisisses toi-même les actions et comment mener à bien ce projet. »** Donc Claude CHOISIT les actions et la méthode, et en
 répond. Ce qui suit est sa décision ; NT peut tout annuler d'un mot.
 
-1. **UNE NOTE D'ENSEMBLE fait foi** (« la note d'Atelya », `outils/atelya/note_d_ensemble.py`, `moteur/note_d_ensemble.py`, juge 0.4.0 ; ne jamais comparer deux notes de juges différents ; changer le juge = renoter l'essai de référence). Elle est calculée sur TOUS les logements de travail, refaits par la chaîne d'Atelya SEULE, dans Blender, photo par
+1. **UNE NOTE D'ENSEMBLE fait foi** (« la note d'Atelya », `outils/atelya/note_d_ensemble.py`, `moteur/note_d_ensemble.py`, juge 0.5.0 ; ne jamais comparer deux notes de juges différents ; changer le juge = renoter l'essai de référence). Elle est calculée sur TOUS les logements de travail, refaits par la chaîne d'Atelya SEULE, dans Blender, photo par
    photo, objet par objet (présent, à sa place, à sa taille, de sa couleur, ressemblant) + sols, murs, fenêtres. **Un changement
    n'est gardé que si la note d'ensemble monte, sans recul d'une famille.** Un juge particulier (rideaux, tringle…) ne sert plus
    qu'à comprendre un défaut, jamais à déclarer un progrès. Le juge lui-même est contrôlé : sur des paires avant / après dont on
@@ -337,8 +337,8 @@ images fixes de Blender, sans regarder une seule fois le résultat dans Unreal.)
 ## 5. État d'Atelya au 4 décembre 2026 (REMPLACER ce bloc, ne pas l'allonger ; l'histoire : `docs/projet/historique/`)
 
 **Notes honnêtes** : plans fabriqués ~93/100 ; vrais plans ~53/100 (lecteur entraîné ; au lancement c'est Claude qui lit) ;
-**produit entier, par la chaîne seule (30/11/2026, à l'œil) : app-001 ~38, app-002 ~50, app-004 ~58**. **NOTE D'ENSEMBLE (juge 0.4.0 FIGÉ, 4/12/2026, essai jour16) : 62,8/100** (app-001 66,1 ; app-002 67,1 ; app-004 72,0 ; app-005 59,7 ;
-app-006 48,9 ; premier poste de perte : la FORME des meubles, 11 points sur 37) ; où partent les points : CHANTIERS.md. `bash pc/semaine/nuit.sh <essai> <essai d'avant>` refait tout et note.
+**produit entier, par la chaîne seule (30/11/2026, à l'œil) : app-001 ~38, app-002 ~50, app-004 ~58**. **NOTE D'ENSEMBLE DE RÉFÉRENCE (juge 0.5.0, 4/12/2026, essai n1, chaîne seule, réglages par défaut) : 63,3/100** (app-001 65,8 ; app-002 66,9 ; app-004 72,2 ; app-005 61,9 ;
+app-006 49,5 ; premiers postes de perte : la FORME des meubles 11,9 points sur 36,7, les objets ABSENTS 10,1) ; où partent les points : CHANTIERS.md. `bash pc/semaine/nuit.sh <essai> <essai d'avant>` refait tout et note ; `bash pc/semaine/nuit_depuis.sh <essai> <source> <étape>` refait depuis une étape. (jour16 n'est PAS la référence : il avait deux essais allumés.)
 
 **Branche de travail : `semaine-autonome`** (née de `etape-app-004` le 30/11 ; rien dans `main` depuis le 16/11 ; tout poussé).
 
@@ -351,8 +351,8 @@ par Claude dans la conversation ; la chaîne s'arrête et dit lesquelles manquen
 carrelage), sols (parquet et carrelage d'après la photo), équipements, cuisines rangées, meubles (catalogue ABO par
 ressemblance + meubles dessinés, repeints d'après la photo), zéro collision → maquette Blender (vue par les fenêtres comprise) →
 [Unreal : SUSPENDU, § 00]. Tous les logements : `bash pc/semaine/chaine_des_logements.sh <essai> meubles` (26 min pour cinq) ;
-planches photo | avant | jour : `bash pc/semaine/maquettes_du_jour.sh <avant> <jour>` (~1 h 35 en tout). Dernier essai :
-`..\atelya\b2\semaine\jour16\` (planches `planches-blender\comparaison-app-00X.jpg`).
+planches photo | avant | jour : `bash pc/semaine/maquettes_du_jour.sh <avant> <jour>` (~1 h 35 en tout). Essai de référence :
+`..\atelya\b2\semaine\n1\` (note, tableau des points perdus et planches annotées dans `note\` ; images dans `<logement>\vues-blender\rendus\`).
 
 **En service, à savoir** : lecteur de plans entraîné e5 / e7b en secours (inchangé depuis le 8/11) ; lecture des photos PAR
 DÉFAUT dans la chaîne depuis le 30/11 ; essais ÉTEINTS à trancher ou retirer (CHANTIERS.md) : meubles fabriqués TRELLIS.2,

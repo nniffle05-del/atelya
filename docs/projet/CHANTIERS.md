@@ -9,28 +9,33 @@ GELÉ (pas avant la version 1).
 meubles du même genre (sorte, place, taille, couleur, forme proche). **Seuil pour proposer à NT le retour du film** (provisoire,
 à fixer à la première mesure) : note d'ensemble ≥ 75 sur les logements de travail ET ≥ 65 sur un logement jamais vu.
 
-**Dernière note d'ensemble : 62,8/100** (essai jour16, juge 0.4.0 FIGÉ le 4/12/2026) : app-001 66,1 ; app-002 67,1 ;
-app-004 72,0 ; app-005 59,7 ; app-006 48,9. (Le même essai valait 54,6 puis 58,6 avec les juges 0.2 et 0.3, trop sévères : un
-objet présent mais décalé comptait « absent » ET « en trop » ; un meuble caché sur une photo mais montré par une autre comptait
-« en trop ». On ne compare jamais deux notes de juges différents.) Stabilité d'un calcul à l'autre : mesure en cours (nuit « n1 »).
+**NOTE D'ENSEMBLE DE RÉFÉRENCE : 63,3/100** (essai **n1**, 4/12/2026, juge **0.5.0**, chaîne seule, réglages par défaut) :
+app-001 65,8 ; app-002 66,9 ; app-004 72,2 ; app-005 61,9 ; app-006 49,5. Refaire : `bash pc/semaine/nuit.sh <essai> <essai
+d'avant>` (tout, ~1 h 15) ou `bash pc/semaine/nuit_depuis.sh <essai> <essai source> <étape>` (depuis une étape, ~40 min).
+On ne compare jamais deux notes de juges différents. Histoire des chiffres du 4/12, pour ne pas s'y perdre : jour16 a valu 54,6
+(juge 0.2), 58,6 (0.3), 62,8 (0.4) puis 63,9 (0.5) ; MAIS jour16 n'était pas « la chaîne par défaut » : il avait été lancé le
+3/12 avec deux essais allumés (meubles fabriqués d'après photo sur app-001 et app-002 ; photo recollée sur les cuisines).
+La première nuit n1 a d'abord donné 60,9 à cause d'une erreur de l'outil (images rendues sans l'éclairage « jour voilé ») :
+corrigée, images refaites.
 
-**Où partent les 37 points perdus** (moyenne des cinq logements, 604 objets lus sur 52 photos : 504 présents dont 52 décalés,
-100 absents, 14 en trop) :
+**Où partent les 36,7 points perdus** (n1, moyenne des cinq logements ; tableau écrit à chaque note dans `note\bilan.txt`) :
 
 | Famille | Total | absent | en trop | mal placé | couleur | forme (ressemblance) | fond |
 |---|---|---|---|---|---|---|---|
-| Meubles | 14,2 | 2,8 | 0,4 | 1,7 | 2,0 | **7,3** | |
-| Ouvertures (fenêtres, portes, rideaux) | 5,4 | 3,1 | | 2,0 | 0,4 | | |
-| Accrochés (luminaires, tableaux, miroirs, télévisions) | 5,0 | 2,0 | 0,1 | 0,7 | 0,5 | 1,7 | |
-| Cuisine | 4,0 | 1,5 | 0,2 | 0,4 | 0,4 | 1,5 | |
+| Meubles | 14,6 | 2,8 | 0,4 | 1,7 | 2,0 | **7,6** | |
+| Accrochés (luminaires, tableaux, miroirs, télévisions) | 5,0 | 1,9 | 0,1 | 0,7 | 0,5 | 1,7 | |
+| Ouvertures (fenêtres, portes, rideaux) | 4,4 | 2,3 | | 1,7 | 0,4 | | |
+| Cuisine | 4,1 | 1,5 | 0,2 | 0,4 | 0,4 | 1,7 | |
 | Murs | 3,4 | | | | | | 3,4 |
 | Sol | 2,2 | | | | | | 2,2 |
 | Décor (tapis, plantes, cheminée, radiateurs) | 2,1 | 1,1 | 0,1 | 0,1 | 0,1 | 0,7 | |
 | Salle d'eau | 0,9 | 0,4 | 0,1 | 0,1 | | 0,2 | |
-| **Total** | **37,2** | **10,9** | **0,9** | **5,0** | **3,4** | **11,4** | **5,6** |
+| **Total** | **36,7** | **10,1** | **0,9** | **4,7** | **3,5** | **11,9** | **5,7** |
 
-Plafond actuel : avec la photo elle-même à la place de l'image de la maquette (aspect parfait), la note serait 68 à 86 selon
-le logement. Les pires photos : app-006 02 (19), app-005 09 (35), app-002 08 (40), app-005 08 (40), app-001 10 (43).
+**Ce que la note dit déjà des essais éteints** (jour16, essais allumés, contre n1, par défaut ; même juge) : +0,6 point
+d'ensemble ; la cuisine monte sur les CINQ logements (+0,9 à +3,1 dans sa famille : façades à la matière de la photo) ; les
+meubles d'app-001 montent de 2,8 (meubles fabriqués). À trancher au chantier 3, une fois le bruit de la note connu.
+Les pires photos : app-006 02 (20), app-005 09 (35), app-002 08 (40), app-005 08 (40), app-001 10 (48).
 Planches annotées : `<essai>/note/planche-<logement>.jpg` (`outils/atelya/planche_de_la_note.py`).
 Les pires objets côte à côte, photo | maquette : `<essai>/note/pires-formes.jpg` et `pires-absents.jpg` (`outils/atelya/pires_objets.py`).
 
