@@ -849,6 +849,8 @@ def faire_place(meubles: list[dict], batis: list[dict], logement: dict, journal=
             proche = min(fixes, key=lambda f: math.dist(f["position"], m["position"]))
             degage = rg._glisser(m, np.asarray(m["position"], float) - np.asarray(proche["position"], float), accepte)
             comment = "au plus court"
+        if degage is None:  # (chantier 9a, 4/12/2026) un meuble vu sur les photos n'est pas jeté : cherché plus loin
+            degage = rg._glisser(m, np.asarray(m["position"], float) - np.asarray(proche["position"], float), accepte, rg.LOIN)
         if degage is None:
             journal(f"  meubles : {m['categorie']} {m['id']} retiré (mesuré dans la cheminée, sans place libre à côté)")
             sortie[i] = None
