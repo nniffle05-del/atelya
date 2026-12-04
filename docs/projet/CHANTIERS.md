@@ -54,7 +54,7 @@ Les pires objets côte à côte, photo | maquette : `<essai>/note/pires-formes.j
 | 1 | **La note d'ensemble** : par photo, chaque objet LU sur la photo comparé à la maquette vue du même endroit (présent, place, taille, couleur, ressemblance de la découpe), + sol, murs, fenêtres, + objets en trop ; par famille et /100 par logement | elle tourne sur les 5 logements, et elle penche comme NT sur ≥ 8 paires avant / après connues sur 10 | 3-4 j | EN COURS (4/12 : juge 0.2.0 écrit, testé, juge 0.4.0 figé : jour16 = 62,8 ; contrôles sûrs réussis sur les 5 logements : photo parfaite > maquette > image d'une autre photo > maquette vide ; planche annotée faite ; RESTE : stabilité d'un calcul à l'autre (n1), paires au verdict connu de NT ; **juge 0.5 à faire après n1, en une fois, puis renoter jour16 et n1** : rideaux jugés pan par pan, vantail des portes ouvertes) |
 | 2 | **La nuit automatique** : chaque nuit chaîne + planches + note sur tous les logements ; le matin un tableau (note, familles, ce qui a monté ou baissé) | un tableau par matin sans geste | 0,5 j | EN COURS (4/12 : `pc/semaine/nuit.sh <essai> <essai d'avant>` écrit, première nuit « n1 » lancée ; reste le tableau du matin et le lancement sans geste) |
 | 3 | **Une seule chaîne** : trancher par la note puis RETIRER du code les essais éteints (photo recollée, cuisine neuve, meubles fabriqués → V2) ; ranger à part les outils de mesure qui ne servent plus (`pc/verification/`, plus de 100) | plus aucun interrupteur d'essai dans la chaîne ; liste courte des outils gardés | 1 j | À FAIRE (après 1) |
-| 4 | **La mémoire rangée** : CLAUDE.md court (320 000 → 46 000 caractères), histoire en archive, restes extraits de l'histoire et versés ici | fait + restes triés dans cette liste | 0,5 j | EN COURS (4/12 : CLAUDE.md fait ; 169 restes ouverts et 42 inconnus extraits dans `historique/restes-extraits-2026-12-04.md` ; RESTE : les verser ici, § F) |
+| 4 | **La mémoire rangée** : CLAUDE.md court (320 000 → 46 000 caractères), histoire en archive, restes extraits de l'histoire et versés ici | fait + restes triés dans cette liste | 0,5 j | FAIT (4/12 : CLAUDE.md court, histoire en archive, restes rangés par famille au § F) |
 
 ## B. La maquette (reclassée le 4/12 d'après les points perdus, juge 0.4.0, puis d'après les planches des pires objets ; premier : le 9a, puis le 10, puis murs et sols)
 
@@ -62,7 +62,7 @@ Les pires objets côte à côte, photo | maquette : `<essai>/note/pires-formes.j
 |---|---|---|---|
 | 10 | **Meubles du même genre : la FORME** (7,3 points + 1,7 accrochés + 1,5 cuisine = le premier poste) : le modèle du catalogue le plus proche en FORME (pas seulement la sorte), à la taille mesurée, à la couleur de la photo ; là où le catalogue est maigre (lits, chevets, tables, chaises simples), meubles dessinés par Atelya d'après la forme dite par la lecture | ~32 vues sur 39 (30/11) ; lit à cadre métallique noir (app-002 photo 14) ; lampes, chevets | À FAIRE |
 | 9 | **Objets absents** (10,9 points). **9a : ne plus JETER un objet lu** (zéro collision qui « retire », équipement « non posé » faute de mur à moins d'un mètre) : lui trouver la place libre la plus proche, même plus loin ; une cheminée, un radiateur vont au mur le plus proche de leur pièce. 9b : appareils mal placés d'app-006 (photos 02 et 04). 9c : petits objets jamais posés (chantier 17) | une vingtaine d'objets jetés sur les cinq logements (journaux de la chaîne : « retiré », « non posé ») : télévision d'app-005, cheminées d'app-006, chevets d'app-004 | EN COURS (4/12 : causes comprises sur les planches ; 9a d'abord, après la nuit n1) |
-| 11 | **Vues bouchées, petites pièces** : appareil ou meuble mal placé qui bouche la vue | app-002 photos 02 (panneaux gris) et 08 (réfrigérateur), app-004 photo 06 | À FAIRE |
+| 11 | **Appareils mal placés, vues bouchées** : l'appareil d'une photo au mauvais endroit (la maquette regarde ailleurs : tout y devient « absent » ou « mal placé »), ou un meuble posé devant lui | app-006 photos 02 (19/100) et 04 ; app-001 photo 03 (cloison bleue) ; app-002 photos 02 et 08 (réfrigérateur) ; app-004 photo 06 ; app-006 photo 03 (bloc saumon) | À FAIRE (16 restes de l'histoire : famille « Place des photos ») |
 | 12 | **Cuisines** : une recette cohérente (linéaires, façades d'une seule matière, plan de travail, crédence, four et plaque encastrés, hotte) | cuisines pauvres ou fausses sur tous les logements ; app-001 grise | À FAIRE (essai « cuisine neuve » à trancher : chantier 3) |
 | 13 | **Salles de bains** : meuble vasque, lavabo arrondi, tablier de baignoire, paroi, faïence à motif | toutes les salles d'eau | À FAIRE |
 | 14 | **Sols** : petits motifs (hexagones d'app-004), couleur de chaque sol contre sa photo | salle de bains d'app-004 ; parquets pâles | À FAIRE |
@@ -90,10 +90,32 @@ Film et vues Unreal (§ 00), vol de la caméra, visite libre, meubles identiques
 machine louée), lecteur de plans autonome (essai 8, 105 vrais plans, lot 2), pose sur le Mac, plan 2D propre, plusieurs niveaux
 sur une image, restes fins des rideaux et des fenêtres (grain du tissu, imposte, finesse du fer).
 
-## F. Petits restes en attente de tri
+## F. Les restes de l'histoire, rangés (4/12/2026)
 
-À verser ici depuis `docs/projet/historique/restes-extraits-2026-12-04.md` (extraction en cours le 4/12) : chacun rejoint un
-chantier ci-dessus, ou la section E, ou est rayé.
+Les 169 restes ouverts et les 42 inconnus sortis de l'histoire (`docs/projet/historique/restes-extraits-2026-12-04.md`, une
+ligne chacun, par famille) ne sont PAS des chantiers de plus : chaque famille appartient à un chantier ci-dessus. On relit la
+famille quand on ouvre son chantier ; un reste n'est travaillé que s'il fait monter la note d'ensemble ; un « inconnu » se
+tranche en regardant la planche annotée, pas en relisant le journal.
+
+| Famille de restes | ouverts + inconnus | Va dans |
+|---|---|---|
+| Place des photos (appareils) | 16 + 2 | chantier 11 (vues bouchées, appareils mal placés) |
+| Meubles (sorte, taille, place, ressemblance) | 17 + 5 | chantiers 9 et 10 |
+| Objets accrochés, luminaires, petits objets | 6 + 3 | chantiers 9 et 17 |
+| Fenêtres, rideaux, vue par les fenêtres | 17 + 3 | chantier 15 pour les baies ; le fin des rideaux : section E |
+| Murs et bâti | 12 + 6 | chantier 15 |
+| Sols | 9 + 4 | chantier 14 |
+| Cuisines | 9 + 1 | chantier 12 |
+| Salles d'eau | 5 + 2 | chantier 13 |
+| Lecture des photos et des fenêtres (faite à la main) | 7 + 4 | chantiers 20 et 21 |
+| Lecture du plan et échelle | 13 + 3 | chantier 20 ; lecteur entraîné : section E |
+| Écran de vérification | 7 + 2 | chantier 22 |
+| Juges et relevés à la main | 12 + 3 | chantier 1 (la note d'ensemble les remplace ; les anciens juges ne servent plus qu'à comprendre) |
+| Chaîne et outils | 9 + 0 | chantiers 2 et 3 |
+| Lumière et réglages d'image | 4 + 2 | section E (se juge dans le film) |
+| Film, vol de la caméra, Unreal | 8 + 1 | section E |
+| Licences et juridique | 7 + 0 | avant la vente : à redire à NT (CLAUDE.md § 3 et § 5) |
+| Choses à redire ou à demander à NT | 11 + 1 | le point de la semaine |
 
 ## Journal de la liste (une ligne par décision)
 
