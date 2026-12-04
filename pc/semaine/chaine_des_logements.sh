@@ -34,7 +34,7 @@ for cas in $CAS; do
   debut=$(date +%s)
   echo "=== $cas : la chaîne d'Atelya jusqu'à « $JUSQUA » ($(date +%H:%M))"
   $PY outils/atelya/de_l_ecran_au_film.py "$lecture" "$photos" --sans-verification --sortie "$S/$cas" --jusqu-a "$JUSQUA" \
-      > "$S/$cas-chaine.log" 2>&1
+      ${DEPUIS:+--depuis "$DEPUIS"} > "$S/$cas-chaine.log" 2>&1  # DEPUIS=<étape> : reprise (pc/semaine/nuit_depuis.sh)
   code=$?
   grep -E "^=== .* fait en|CHAÎNE TERMINÉE|photos sûres|contrôle :|LECTURES ATTENDUES|à lire|PLANTÉ" "$S/$cas-chaine.log"
   if [ $code -eq 4 ]; then attendent="$attendent $cas"; echo "$cas : des lectures attendent (rien n'est planté)"; continue; fi
