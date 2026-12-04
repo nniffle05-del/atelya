@@ -36,6 +36,7 @@ LOGEMENTS = ["app-001", "app-002", "app-004", "app-005", "app-006"]
 # rend la scène par défaut, plus sombre et sans la vue par les fenêtres (4/12/2026 : la nuit « n1 » perdait 1,9 point
 # pour cette seule raison, murs −13 points sur app-001).
 SCENE = "2 Jour voilé"
+RECUL = 0.3  # point(s) : un écart plus petit ne compte ni comme un gain ni comme un recul
 
 from moteur import note_d_ensemble as ne  # noqa: E402
 from moteur.images import lire_image  # noqa: E402
@@ -257,7 +258,26 @@ def tableau_des_pertes(resultat: dict) -> list[str]:
 # ---------------------------------------------------------------- comparer
 def comparer(a_dossier: Path, b_dossier: Path) -> int:
     A, B = (json.loads((d / "note" / "bilan.json").read_text(encoding="utf-8")) for d in (a_dossier, b_dossier))
-    print(f"NOTE D'ENSEMBLE : {A['essai']} {A['note']} → {B['essai']} {B['note']} ({(B['note'] or 0) - (A['note'] or 0):+.1f})")
+    communs = [L for L in B["logements"] if L in A["logements"]]
+    if not communs:
+        print("aucun logement commun aux deux essais")
+        return 1
+    na, nb = (float(np.mean([X["logements"][L]["bilan"]["note"] for L in communs])) for X in (A, B))
+    if A.get("version") != B.get("version"):
+        print(f"ATTENTION : deux juges différents ({A.get('version')} et {B.get('version')}) : ces notes ne se comparent pas")
+    print(f"NOTE D'ENSEMBLE ({len(communs)} logement(s) communs) : {A['essai']} {na:.1f} → {B['essai']} {nb:.1f} ({nb - na:+.1f})")
+    # la règle (CLAUDE.md § 000) : gardé seulement si la note monte SANS RECUL D'UNE FAMILLE (moyenne des logements communs ;
+    # la note est répétable à 0,1 près : mêmes maquettes rendues deux fois le 4/12/2026, donc 0,3 point est un vrai recul)
+    ecarts = {}
+    for fam in ne.ORDRE:
+        d = [B["logements"][L]["bilan"]["familles"][fam]["note"] - A["logements"][L]["bilan"]["familles"][fam]["note"] for L in communs
+             if all(fam in X["logements"][L]["bilan"]["familles"] and X["logements"][L]["bilan"]["familles"][fam]["note"] is not None for X in (A, B))]
+        if d:
+            ecarts[fam] = float(np.mean(d))
+    print("familles : " + " ; ".join(f"{fam} {v:+.1f}" for fam, v in ecarts.items()))
+    reculs = [fam for fam, v in ecarts.items() if v <= -RECUL]
+    print("VERDICT : " + ("la note ne monte pas" if nb - na < RECUL else "la note monte") +
+          (f", recul de : {', '.join(reculs)}" if reculs else ", sans recul d'une famille"))
     for L in B["logements"]:
         if L not in A["logements"]:
             continue
