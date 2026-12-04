@@ -75,15 +75,9 @@ RAYON_POINTE = 1.0                          # endroit pointé à la vérificatio
                                             # 33 photos pointées à 0,5 m près, à plus de 1 m de la vraie place 8 → 4, écart moyen 0,67 → 0,53 m ; pc/essais-cameras-seules/rayon_pointe.py)
 VERS_PORTE_DEG = 50.0                       # … et regarde alors vers cette porte, à 50° près
 PORTE_M = 1.2                               # pièce donnée par le client : l'appareil peut être sur le seuil, à moins de 1,2 m d'une de ses portes
-SANS_MUR_M = 0.6                            # un côté de pièce sans mur sur 60 cm au moins : un morceau à part (passage ouvert)
-MUR_ABSENT_M = 0.30                         # … et la pièce d'en face peut être tracée à une épaisseur de mur de là
-COTE_OUVERT_M = 4.0                         # … et, par un CÔTÉ OUVERT (grand passage sans mur), jusqu'à 4 m dans la pièce voisine : on photographie
-                                            # un séjour depuis la salle à manger (4/12/2026, chantier 11, app-006 photo 02 : la pièce dite est celle que la photo MONTRE)
 MEUBLES_MIN = 0.3                           # pièce donnée : meubles vus qui ne vont pas avec cette sorte de pièce (un lit dans une « cuisine ») → à vérifier
 COLLE_MIN = 0.6                             # pièce donnée : en dessous de cette part de sa meilleure note ailleurs, la photo « colle mal » → à vérifier
 LOIN_M, TOURNE_DEG = 1.0, 60.0              # « endroit douteux » : une autre place à plus de 1 m, ou le même endroit tourné de plus de 60°
-AUTRES_PLACES, AUTRE_PLACE_MIN, AUTRE_PLACE_LOIN_M = 3, 0.6, 1.5  # les autres places d'une photo gardées pour l'affinage : au plus 3,
-                                            # valant 60 % au moins de la place choisie, à plus de 1,5 m d'elle et entre elles
 AUTRE_POSE_MIN = 0.95                       # … douteux si une autre pose du bloc, ailleurs dans la pièce, vaut au moins 95 % de la pose choisie
 ACCORD_MIN = 0.6                            # … ou si une photo du bloc est à moins de 60 % de sa propre meilleure place
 ECART_POINTE = 0.75                         # photo pointée par NT que son bloc met à plus de 75 cm du point : elle se place seule, près du point
@@ -132,7 +126,6 @@ def plan_du_logement(logement: dict) -> dict:
                     "ep": float(m.get("epaisseur", 0.2)), "porte": o["type"] == "porte", "bas": z0,
                     "haut": min(z0 + float(o.get("hauteur", 2.1)), hsp)})
     A, B, sorte, bas, haut, face_piece = [], [], [], [], [], []
-    portes_de_mur = [(np.array(m["debut"], float), np.array(m["fin"], float), float(m.get("epaisseur", 0.2))) for m in logement["murs"]]
     for num, p in enumerate(logement["pieces"]):
         avant = len(A)
         c = np.array(p["contour"], float)
@@ -158,13 +151,11 @@ def plan_du_logement(logement: dict) -> dict:
                 if s0 < cur - 1e-6:
                     continue
                 if s0 - cur > 0.02:
-                    for u0, u1 in _morceaux(a, t, n, cur, s0, portes_de_mur):
-                        A.append(a + t * u0); B.append(a + t * u1); sorte.append(0); bas.append(0.0); haut.append(hsp)
+                    A.append(a + t * cur); B.append(a + t * s0); sorte.append(0); bas.append(0.0); haut.append(hsp)
                 A.append(a + t * s0); B.append(a + t * s1); sorte.append(1 if o["porte"] else 2); bas.append(o["bas"]); haut.append(o["haut"])
                 cur = s1
             if L - cur > 0.02:
-                for u0, u1 in _morceaux(a, t, n, cur, L, portes_de_mur):
-                    A.append(a + t * u0); B.append(a + t * u1); sorte.append(0); bas.append(0.0); haut.append(hsp)
+                A.append(a + t * cur); B.append(a + t * L); sorte.append(0); bas.append(0.0); haut.append(hsp)
         face_piece += [num] * (len(A) - avant)
     plan = {"hsp": hsp, "A": np.array(A), "B": np.array(B), "sorte": np.array(sorte), "bas": np.array(bas), "haut": np.array(haut),
             "face_piece": np.array(face_piece),
@@ -174,37 +165,10 @@ def plan_du_logement(logement: dict) -> dict:
     return plan
 
 
-def _morceaux(a, t, n, s0: float, s1: float, murs: list) -> list[tuple[float, float]]:
-    """Un côté de pièce sans porte ni fenêtre, de s0 à s1 le long de t depuis a : coupé là où le MUR S'ARRÊTE, quand il manque
-    sur au moins SANS_MUR_M (un séjour ouvert sur la salle à manger par un passage de 1,90 m entre deux bouts de mur : le
-    contour de la pièce, lui, court d'un coin à l'autre). Chaque morceau est ensuite jugé plein ou ouvert pour lui-même
-    (`faces_pleines`). Un côté tout porté par un mur, ou sans aucun mur (plan relevé en partie), reste d'un seul morceau."""
-    couverts = []
-    for d, f, ep in murs:
-        e = f - d
-        if abs(float(e @ n)) > 0.2 * np.linalg.norm(e) or abs(float((d - a) @ n)) > ep / 2 + 0.12:
-            continue  # pas le long de ce côté
-        u0, u1 = sorted((float((d - a) @ t), float((f - a) @ t)))
-        if u1 > s0 and u0 < s1:
-            couverts.append((max(u0, s0), min(u1, s1)))
-    if not couverts:
-        return [(s0, s1)]
-    bornes, cur = [s0], s0
-    for u0, u1 in sorted(couverts):
-        if u0 - cur >= SANS_MUR_M:
-            bornes += [cur, u0]
-        cur = max(cur, u1)
-    if s1 - cur >= SANS_MUR_M:
-        bornes.append(cur)
-    bornes = sorted(set(bornes + [s1]))
-    return [(u0, u1) for u0, u1 in zip(bornes, bornes[1:]) if u1 - u0 > 0.02]
-
-
 def voisines(plan: dict, ecart: float = 0.06) -> np.ndarray:
     """Pour chaque face : la pièce dont le contour la longe de l'autre côté, à moins de `ecart` (deux pièces qui se touchent
     sans mur : leurs contours sont confondus), ou -1. Une façade, ou une face séparée de sa voisine par l'épaisseur d'un
-    mur, n'a pas de voisine. Une face LONGUE (SANS_MUR_M au moins) : jusqu'à MUR_ABSENT_M, car deux pièces tracées de part et
-    d'autre d'un mur qui s'interrompt gardent entre leurs contours l'épaisseur de ce mur (9 cm dans la maison app-006)."""
+    mur, n'a pas de voisine."""
     A, B, fp = plan["A"], plan["B"], plan["face_piece"]
     if not len(A):
         return np.zeros(0, int)
@@ -215,7 +179,7 @@ def voisines(plan: dict, ecart: float = 0.06) -> np.ndarray:
     d = _dist_seg(M, A, B)  # distance du milieu de chaque face à chaque face
     paralleles = np.abs(t @ t.T) > 0.98
     autre = fp[:, None] != fp[None, :]
-    ok = (d < np.where(L >= SANS_MUR_M, max(ecart, MUR_ABSENT_M), ecart)[:, None]) & paralleles & autre
+    ok = (d < ecart) & paralleles & autre
     d = np.where(ok, d, np.inf)
     j = d.argmin(1)
     return np.where(np.isfinite(d[np.arange(len(A)), j]), fp[j], -1)
@@ -702,9 +666,8 @@ def pieces_montrees(plan: dict, G: np.ndarray, pg: np.ndarray, permises: list[in
         if ouv.any():  # au-delà d'un côté ouvert : seulement dans la pièce qui le longe (pas à travers un mur voisin)
             vois = plan["voisine"][portes]
             d = np.where(ouv[None, :] & (pg[:, None] != vois[None, :]), np.inf, d)
-        d = np.where(d < np.where(ouv, COTE_OUVERT_M, PORTE_M)[None, :], d, np.inf)  # trop loin de ce passage : il ne compte pas
         j = d.argmin(1); d = d[np.arange(len(G)), j]; vers = vers[np.arange(len(G)), j]
-        prend = hors & np.isfinite(d) & (d < plus_pres)
+        prend = hors & (d < PORTE_M) & (d < plus_pres)
         r[prend] = q; plus_pres[prend] = d[prend]
         cap_porte[prend] = np.degrees(np.arctan2(vers[prend, 1], vers[prend, 0]))
     ecart = np.abs((np.arange(360.0)[None] - np.nan_to_num(cap_porte)[:, None] + 180) % 360 - 180)
@@ -1292,28 +1255,6 @@ def _caler(logement: dict, photos: dict[str, np.ndarray], outils: Outils | None 
             return {"ici": haut(M[d <= 0.5][:, dk <= 12]), "ailleurs": haut(M[d > LOIN_M]), "tournee": haut(M[d <= LOIN_M][:, dk > TOURNE_DEG]),
                     "meilleure": haut(M)}
 
-        def autres_places(n, cam):
-            """Les meilleures AUTRES places d'une photo dont la pièce est donnée, là où elle a le droit d'être (sa pièce, ou
-            devant un passage de sa pièce) : à plus de AUTRE_PLACE_LOIN_M de la place choisie et les unes des autres, valant
-            au moins AUTRE_PLACE_MIN fois la note d'ici. L'affinage les essaie quand les lignes de la photo REFUSENT la place
-            choisie (4/12/2026, maison app-006 : une photo du séjour prise depuis la salle à manger par un passage ouvert ; la
-            note du calage préférait de peu le séjour, 0,47 contre 0,40 ; les lignes : 37 px là, 8 px à la vraie place)."""
-            M = R[n].copy()
-            h, w, _ = M.shape
-            yy, xx = np.mgrid[:h, :w]
-            pres = lambda x, y: np.hypot(xx - (x - orig[0]) / PAS, yy - (y - orig[1]) / PAS) * PAS <= AUTRE_PLACE_LOIN_M
-            ici = float(M[pres(cam[0], cam[1])].max(initial=0.0))
-            M[pres(cam[0], cam[1])] = 0
-            places = []
-            while ici > 0 and len(places) < AUTRES_PLACES:
-                iy, ix, k = np.unravel_index(M.argmax(), M.shape)
-                if M[iy, ix, k] < AUTRE_PLACE_MIN * ici:
-                    break
-                x, y = float(orig[0] + ix * PAS), float(orig[1] + iy * PAS)
-                places.append({"x": round(x, 3), "y": round(y, 3), "cap": float((int(k) + 180) % 360 - 180), "part": round(float(M[iy, ix, k]) / ici, 3)})
-                M[pres(x, y)] = 0
-            return places
-
         # 1er choix photo par photo → groupes de photos de la même pièce
         seules = {n: par_piece(n, 3) for n in noms}
         piece1 = choisir_les_pieces({n: [{**c["photos"][n]} for c in cs] for n, cs in seules.items()}, {n: {} for n in noms}, sim)  # le type de pièce est déjà dans les notes
@@ -1390,8 +1331,6 @@ def _caler(logement: dict, photos: dict[str, np.ndarray], outils: Outils | None 
                                "v0": round(H / 2 + f * float(haut[2] / max(-haut[1], 0.2)), 2)},
                     "largeur": W, "hauteur": H, "piece": piece, "sure": bool(sure), "marge": round(float(marge), 2), "bloc": list(g),
                     "hesite_avec": [] if sure else [q for q in rivale if q != piece], "endroit": detache(n, cam, piece)}
-                if n in PM:
-                    cameras[n]["autres_places"] = autres_places(n, cam)
                 journal(f"  {n} : {piece}" + ("" if sure else " (pas sûr" + (", hésite avec " + " / ".join(rivale) if rivale else "") + ")"))
         # « endroit douteux » : jugé pour le BLOC entier (ses photos bougent ensemble). autre_pose : la meilleure autre pose du
         # bloc dans les mêmes pièces mais ailleurs (une photo à plus de LOIN_M, ou tournée de plus de TOURNE_DEG), en part de la

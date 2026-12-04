@@ -213,27 +213,3 @@ def test_l_appareil_affine_ne_se_colle_pas_au_mur(scene, jon):
     cam, _ = aa.affiner(VRAI, scene, {**j, "z": 1.3, "largeur": W}, None, {2: (1.3, aa.RAPPEL_Z), 5: (VRAI[5], aa.RAPPEL_ZOOM)}, piece=0)
     from moteur import caler_photos as cp
     assert float(cp._dist_seg(cam[None, :2], scene.A[~scene.portes], scene.B[~scene.portes]).min()) >= aa.CONTACT_MUR - 1e-3
-
-
-def test_les_lignes_refusent_la_place_du_calage_une_autre_de_ses_places_est_prise():
-    # 4/12/2026 (maison app-006, photo 02) : le calage hésite entre deux places ; les lignes de la photo départagent
-    log = logement()
-    faux = VRAI.copy()
-    faux[0], faux[1], faux[3] = 0.6, 2.4, 250.0  # à 1,4 m de la vraie place, tourné vers le mur d en face : les lignes ne collent pas
-    autres = [{"x": 0.7, "y": 2.4, "cap": 250.0, "part": 0.9},                      # une autre fausse place : refusée aussi
-              {"x": float(VRAI[0] - 0.2), "y": float(VRAI[1] + 0.1), "cap": 28.0, "part": 0.8}]  # la vraie, à 20 cm près
-    photos = {"photo-01": np.zeros((H, W, 3), np.uint8)}
-
-    def cameras(avec):
-        d = {"camera": dict(zip(aa.NOMS, (float(v) for v in faux))), "piece": "sejour_1", "sure": True}
-        return {"photo-01": {**d, "autres_places": autres} if avec else d}
-
-    sans = cameras(False)
-    assert aa.affiner_les_appareils(log, photos, sans, {"photo-01": releve(VRAI)}, journal=lambda *a: None) == {"photo-01": "depart"}
-    assert abs(sans["photo-01"]["camera"]["x"] - 0.6) < 1e-9  # sans autre place : l'appareil du calage reste, comme avant
-    avec, lignes = cameras(True), []
-    assert aa.affiner_les_appareils(log, photos, avec, {"photo-01": releve(VRAI)}, journal=lignes.append) == {"photo-01": "lignes"}
-    d = avec["photo-01"]
-    assert math.hypot(d["camera"]["x"] - VRAI[0], d["camera"]["y"] - VRAI[1]) < 0.15 and abs(d["camera"]["cap"] - VRAI[3]) < 1.5
-    assert abs(d["affine"]["place_du_calage"]["x"] - 0.6) < 1e-9 and abs(d["affine"]["avant"]["x"] - (VRAI[0] - 0.2)) < 1e-3
-    assert any("refusent la place du calage" in t for t in lignes)

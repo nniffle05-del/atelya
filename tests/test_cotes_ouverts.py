@@ -51,14 +51,8 @@ def test_photo_de_cuisine_prise_depuis_l_entree_mais_pas_a_travers_un_mur():
     place = lambda x, y: int(np.argmin(np.hypot(G[:, 0] - x, G[:, 1] - y)))
     entree, loin, sde = place(3.8, 1.0), place(5.6, 1.0), place(2.6, 2.6)
     assert montree[entree] == 0 and permis[entree, 180] and not permis[entree, 0]  # dans l'entrée, tourné vers la cuisine
-    assert montree[loin] == 0 and permis[loin, 180]   # du fond de l'entrée aussi (4/12/2026 : jusqu'à COTE_OUVERT_M d'un côté ouvert)
-    assert montree[sde] == -1                         # derrière le mur, à 60 cm : jamais
-    garde = cp.COTE_OUVERT_M
-    cp.COTE_OUVERT_M = 2.0
-    try:
-        assert cp.pieces_montrees(plan, G, pg, [0])[0][loin] == -1  # au-delà de la portée d'un côté ouvert : non
-    finally:
-        cp.COTE_OUVERT_M = garde
+    assert montree[loin] == -1                                                       # au fond de l'entrée : non
+    assert montree[sde] == -1                                                        # derrière le mur, à 60 cm : jamais
     m_ferme, _ = cp.pieces_montrees(_plan(False), G, pg, [0])
     assert m_ferme[entree] == -1  # avant : la cuisine ne se photographiait que de l'intérieur
 
@@ -116,30 +110,3 @@ def test_le_zoom_commun_d_un_logement_et_sa_dispersion():
     assert abs(zoom - 0.449) < 1e-6 and dispersion > cp.ZOOMS_EN_DESACCORD  # ils se contredisent : second calage à 0,449
     # une photo dont l'affinage a échoué ne compte pas ; avec moins de trois photos affinées on ne dit rien
     assert cp.zoom_commun({"a": photo(450), "b": photo(520), "c": photo(600, "depart"), "d": photo(300, "depart")}) == (None, 0.0)
-
-
-def _mur_interrompu():
-    """Séjour 4 × 3 m et salle à manger 4 × 2,9 m, tracés de part et d'autre d'un mur de 10 cm qui s'arrête à x = 1,5 : passage
-    ouvert de 2,5 m (la maison app-006 : les deux contours restent à une épaisseur de mur l'un de l'autre)."""
-    murs = [((0, -0.1), (4, -0.1)), ((-0.1, 0), (-0.1, 6)), ((4.1, 0), (4.1, 6)), ((0, 6.1), (4, 6.1)), ((0, 3.05), (1.5, 3.05))]
-    return {"hauteur_sous_plafond": 2.5,
-            "pieces": [{"id": "sejour_1", "contour": [[0, 0], [4, 0], [4, 3], [0, 3]]},
-                       {"id": "sejour_2", "contour": [[0, 3.1], [4, 3.1], [4, 6], [0, 6]]}],
-            "murs": [{"id": f"m{i}", "debut": list(a), "fin": list(b), "epaisseur": 0.2 if i < 4 else 0.1} for i, (a, b) in enumerate(murs)],
-            "ouvertures": []}
-
-
-def test_un_mur_qui_s_arrete_laisse_un_passage_ouvert():
-    plan = cp.plan_du_logement(_mur_interrompu())
-    ouv = np.where(plan["ouverte"])[0]
-    assert len(ouv) == 2 and {plan["ids"][plan["face_piece"][i]] for i in ouv} == {"sejour_1", "sejour_2"}
-    for i in ouv:  # le morceau sans mur seulement, de x = 1,5 à x = 4
-        assert sorted((round(float(plan["A"][i][0]), 2), round(float(plan["B"][i][0]), 2))) == [1.5, 4.0]
-    d, _, _ = cp.tirs(plan, np.array([[2.5, 4.5], [0.75, 4.5]]), np.array([270.0]))
-    assert abs(d[0, 0] - 4.5) < 1e-6  # par le passage : le regard va jusqu'au fond du séjour
-    assert abs(d[1, 0] - 1.4) < 1e-6  # devant le bout de mur : arrêté
-    assert cp.espaces_ouverts(_mur_interrompu())["sejour_1"] == {"sejour_1", "sejour_2"}
-    G = cp.grille(plan); pg = cp.piece_de(plan, G)
-    montree, permis = cp.pieces_montrees(plan, G, pg, [0])
-    i = int(np.argmin(np.hypot(G[:, 0] - 2.6, G[:, 1] - 4.0)))  # dans la salle à manger, face au passage
-    assert pg[i] == 1 and montree[i] == 0 and permis[i, 270] and not permis[i, 90]
