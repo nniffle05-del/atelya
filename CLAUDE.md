@@ -337,8 +337,8 @@ images fixes de Blender, sans regarder une seule fois le résultat dans Unreal.)
 ## 5. État d'Atelya au 4 décembre 2026 (REMPLACER ce bloc, ne pas l'allonger ; l'histoire : `docs/projet/historique/`)
 
 **Notes honnêtes** : plans fabriqués ~93/100 ; vrais plans ~53/100 (lecteur entraîné ; au lancement c'est Claude qui lit) ;
-**produit entier, par la chaîne seule (30/11/2026, à l'œil) : app-001 ~38, app-002 ~50, app-004 ~58**. **NOTE D'ENSEMBLE DE RÉFÉRENCE (juge 0.5.0, 4/12/2026, essai n1, chaîne seule, réglages par défaut) : 63,3/100** (app-001 65,8 ; app-002 66,9 ; app-004 72,2 ; app-005 61,9 ;
-app-006 49,5 ; premiers postes de perte : la FORME des meubles 11,9 points sur 36,7, les objets ABSENTS 10,1) ; où partent les points : CHANTIERS.md. `bash pc/semaine/nuit.sh <essai> <essai d'avant>` refait tout et note ; `bash pc/semaine/nuit_depuis.sh <essai> <source> <étape>` refait depuis une étape. (jour16 n'est PAS la référence : il avait deux essais allumés.)
+**produit entier, par la chaîne seule (30/11/2026, à l'œil) : app-001 ~38, app-002 ~50, app-004 ~58**. **NOTE D'ENSEMBLE DE RÉFÉRENCE (juge 0.5.0, 4/12/2026, essai n2b, chaîne seule, réglages par défaut) : 64,0/100** (app-001 65,7 ; app-002 66,7 ; app-004 72,3 ; app-005 63,1 ;
+app-006 52,3 ; premiers postes de perte : la FORME 12,5 points sur 36,0, les objets ABSENTS 8,7 ; n1, avant le premier changement gardé, valait 63,3) ; où partent les points : CHANTIERS.md. `bash pc/semaine/nuit.sh <essai> <essai d'avant>` refait tout et note ; `bash pc/semaine/nuit_depuis.sh <essai> <source> <étape>` refait depuis une étape. (jour16 n'est PAS la référence : il avait deux essais allumés.)
 
 **Branche de travail : `semaine-autonome`** (née de `etape-app-004` le 30/11 ; rien dans `main` depuis le 16/11 ; tout poussé).
 
@@ -352,7 +352,7 @@ carrelage), sols (parquet et carrelage d'après la photo), équipements, cuisine
 ressemblance + meubles dessinés, repeints d'après la photo), zéro collision → maquette Blender (vue par les fenêtres comprise) →
 [Unreal : SUSPENDU, § 00]. Tous les logements : `bash pc/semaine/chaine_des_logements.sh <essai> meubles` (26 min pour cinq) ;
 planches photo | avant | jour : `bash pc/semaine/maquettes_du_jour.sh <avant> <jour>` (~1 h 35 en tout). Essai de référence :
-`..\atelya\b2\semaine\n1\` (note, tableau des points perdus et planches annotées dans `note\` ; images dans `<logement>\vues-blender\rendus\`).
+`..\atelya\b2\semaine\n2b\` (note, tableau des points perdus et planches annotées dans `note\` ; images dans `<logement>\vues-blender\rendus\`).
 
 **En service, à savoir** : lecteur de plans entraîné e5 / e7b en secours (inchangé depuis le 8/11) ; lecture des photos PAR
 DÉFAUT dans la chaîne depuis le 30/11 ; essais ÉTEINTS à trancher ou retirer (CHANTIERS.md) : meubles fabriqués TRELLIS.2,

@@ -1032,3 +1032,24 @@ Ce qui attend ton accord écrit : l'API de Claude pour lire plans et photos sans
 - Ces deux corrections attendent leur mesure : une nuit complète (les places des photos sont au début de la chaîne),
   lancée dès que n2b a rendu son verdict.
 - Contrôle de santé du PC : il signalait à tort quatre calculs immobiles (des journaux de Blender déjà finis) ; corrigé.
+
+## Vendredi 4/12, 16 h 31 — premier changement gardé par la note : 63,3 → 64,0
+
+- **« Ne plus jeter un objet lu », version triée : la note d'ensemble monte de 63,3 à 64,0.** La maison gagne 2,8 points
+  (49,5 → 52,3), app-005 1,2 (la télévision, une étagère) ; les objets absents coûtent 8,7 points au lieu de 10,1. Les trois
+  autres logements ne bougent pas (−0,2 à +0,1).
+- Un bémol, dit franchement : la famille « décor » baisse de 0,3, juste au seuil que je me suis fixé. Vérifié objet par
+  objet : aucun objet de décor perdu ni ajouté ; c'est la cheminée d'app-005 qui est un peu cachée par la télévision
+  maintenant posée à côté. Je garde le changement. **La référence devient 64,0 (essai n2b).**
+- **Défaut vu sur une image** : sur app-005, la télévision posée sur son meuble est une barre étroite sur un petit cube :
+  le meuble télé est fait bien trop petit (40 cm au lieu d'un meuble long et bas). Il entre dans le chantier de la forme
+  et de la taille des meubles.
+- **Où part la « forme », sorte par sorte** : chaises 3,1 points, rangements (commodes, armoires, bibliothèques) 2,8,
+  tables 1,9, cuisines 1,7, luminaires 1,0, lits 0,9. Les canapés sont déjà bien choisis. Le chantier de la forme
+  commencera par les chaises et les rangements.
+- **Pour contrôler la note elle-même, j'aurai besoin de toi deux minutes au prochain point** : l'historique ne contient
+  aucune comparaison de deux essais que tu aies jugée toi-même. J'ai donc écrit un outil qui prépare dix paires d'images
+  à l'aveugle (la photo, puis deux maquettes numérotées 1 et 2 au hasard) : tu diras « 1 », « 2 » ou « pareil », et je
+  vérifierai que la note penche comme toi au moins 8 fois sur 10.
+- **En cours** : la nuit complète « n3 » qui mesure la correction des places de photos (passage ouvert, autres places
+  essayées quand les lignes de la photo refusent la place choisie), contre la nouvelle référence. Résultat vers 17 h 50.
