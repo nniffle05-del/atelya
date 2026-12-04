@@ -15,8 +15,7 @@ d'action ». Puis, devant l'analyse (`docs/projet/memoire/plan-d-action-2026-12-
 tu choisisses toi-même les actions et comment mener à bien ce projet. »** Donc Claude CHOISIT les actions et la méthode, et en
 répond. Ce qui suit est sa décision ; NT peut tout annuler d'un mot.
 
-1. **UNE NOTE D'ENSEMBLE fait foi** (« la note d'Atelya », `outils/atelya/note_d_ensemble.py`, en construction : CHANTIERS.md
-   n° 1). Elle est calculée sur TOUS les logements de travail, refaits par la chaîne d'Atelya SEULE, dans Blender, photo par
+1. **UNE NOTE D'ENSEMBLE fait foi** (« la note d'Atelya », `outils/atelya/note_d_ensemble.py`, `moteur/note_d_ensemble.py`, juge 0.2.0). Elle est calculée sur TOUS les logements de travail, refaits par la chaîne d'Atelya SEULE, dans Blender, photo par
    photo, objet par objet (présent, à sa place, à sa taille, de sa couleur, ressemblant) + sols, murs, fenêtres. **Un changement
    n'est gardé que si la note d'ensemble monte, sans recul d'une famille.** Un juge particulier (rideaux, tringle…) ne sert plus
    qu'à comprendre un défaut, jamais à déclarer un progrès. Le juge lui-même est contrôlé : sur des paires avant / après dont on
@@ -338,8 +337,8 @@ images fixes de Blender, sans regarder une seule fois le résultat dans Unreal.)
 ## 5. État d'Atelya au 4 décembre 2026 (REMPLACER ce bloc, ne pas l'allonger ; l'histoire : `docs/projet/historique/`)
 
 **Notes honnêtes** : plans fabriqués ~93/100 ; vrais plans ~53/100 (lecteur entraîné ; au lancement c'est Claude qui lit) ;
-**produit entier, par la chaîne seule (30/11/2026, à l'œil) : app-001 ~38, app-002 ~50, app-004 ~58**. Aucune note d'ensemble
-mesurée depuis : c'est le chantier n° 1.
+**produit entier, par la chaîne seule (30/11/2026, à l'œil) : app-001 ~38, app-002 ~50, app-004 ~58**. **NOTE D'ENSEMBLE (juge 0.2.0, 4/12/2026, essai jour16) : 54,6/100** (app-001 57,2 ; app-002 59,1 ; app-004 66,6 ; app-005 48,9 ;
+app-006 41,2) ; où partent les points : CHANTIERS.md. `bash pc/semaine/nuit.sh <essai> <essai d'avant>` refait tout et note.
 
 **Branche de travail : `semaine-autonome`** (née de `etape-app-004` le 30/11 ; rien dans `main` depuis le 16/11 ; tout poussé).
 

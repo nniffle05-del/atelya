@@ -933,3 +933,20 @@ d'une note d'ensemble, d'une seule chaîne et d'une seule liste de travail. Déc
 - **un point par semaine** avec toi (la note, trois images, les décisions), au lieu d'une validation à chaque étape ;
 - la mémoire du projet est rangée (sept fois plus courte ; rien n'est supprimé, l'histoire est en archive).
 Ce qui attend ton accord écrit : l'API de Claude pour lire plans et photos sans moi (une clé, un plafond de dépense).
+
+## Vendredi 4/12, 13 h 35 — la note d'ensemble existe : 54,6 sur 100
+
+- **Ce que c'est** : pour chaque photo de chaque logement, Atelya compare ce que la photo montre (meubles, fenêtres, sol,
+  murs…) à l'image de sa maquette prise du même endroit : l'objet est-il là, à sa place, de sa couleur, ressemblant ?
+  Les objets en trop comptent aussi. Une note sur 100 par logement, et la moyenne.
+- **Première mesure (dernier essai, jour16)** : 54,6 en moyenne ; app-004 66,6 ; app-002 59,1 ; app-001 57,2 ; app-005 48,9 ;
+  la maison app-006 41,2.
+- **Où partent les 45 points perdus** : meubles 19 (dont 9 « présents mais pas pareils », 6 « en trop », 4 « absents ») ;
+  luminaires, tableaux, miroirs 7 ; fenêtres et portes 6 ; cuisines 4 ; murs 3 ; tapis, plantes, cheminées 2,5 ; sols 2 ;
+  salles d'eau 1.
+- **Le juge est-il fiable ?** Quatre contrôles sûrs, sur les cinq logements : la photo elle-même à la place de la maquette
+  donne la meilleure note, la vraie maquette vient ensuite, puis une image d'une autre pièce, puis une maquette vidée de ses
+  meubles. L'ordre est juste partout. Il reste à mesurer sa stabilité (la nuit « n1 » tourne pour cela).
+- **Ce que la note apprend déjà** : deux défauts dont on ne parlait pas pèsent plus que les cuisines : les meubles EN TROP
+  (86 dans les maquettes, que les photos ne montrent pas) et les fenêtres et portes pas retrouvées à leur place (42 sur 106).
+  Ce seront les deux premiers chantiers, avant les meubles « du même genre ».
