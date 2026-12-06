@@ -54,6 +54,9 @@ vraiment qu'on reprenne les bases »). Décidé ensemble ensuite :
 - **Pas de vérification humaine séparée de la base** (NT : « elle pourra être faite au même moment que la partie des
   meubles ») : une seule étape humaine après le plan, l'atelier, où l'on pose les vrais meubles ET où l'on corrige ce qui
   resterait faux dans la base. L'atelier devra donc savoir corriger la base.
+- **Après l'état des lieux de la base** (52 planches, liste dans CHANTIERS.md § 0), NT a dit oui aux deux points proposés :
+  on commence par LES SOLS, puis LA SORTE DES FENÊTRES ; et les cheminées, placards encastrés, radiateurs et marches
+  (bâtis mais sur aucun plan) FONT PARTIE DE LA BASE.
 - **Façon de travailler** (leçon du soir) : quand NT dit « j'aimerais qu'on discute », on DISCUTE ; « il faudrait mettre ça
   en place » n'est pas un feu vert. Claude propose, attend le « vas-y », puis agit.
 
