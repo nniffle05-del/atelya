@@ -629,10 +629,26 @@ def au_sol_d_une_photo(objets: list[dict], cam, largeur: int, hauteur: int, piec
                 return {"groupe": g, "position": [float(place[0]), float(place[1])], "largeur_vue": float((x1 - x0) / float(cam[5]) * mur),
                         "confiance": float(o["note"]), "poids": float((x1 - x0) * (y1 - y0) / (largeur * hauteur) * 100) * POIDS_PROFONDEUR}
 
+            def devant_le_mur(point) -> np.ndarray | None:
+                """(9d, 4/12/2026) CE QU'ON VOIT N'EST JAMAIS DERRIÈRE UN MUR PLEIN : un meuble dont la place calculée tombe
+                derrière le mur que son regard touche (place de l'appareil, pied caché, plan trop court) est devant ce mur, sur
+                le même regard — il reste donc au même endroit de la photo. Avant : jeté sans rien dire (19 meubles au sol lus
+                sur 300, sur les cinq logements de travail). None si le regard ne touche aucun mur avant lui."""
+                point = np.asarray(point, float)
+                distance = float(np.linalg.norm(point - origine))
+                mur = premier_mur(plan, origine, math.degrees(math.atan2(point[1] - origine[1], point[0] - origine[0])),
+                                  pieces=logement["pieces"])[0]
+                if not math.isfinite(mur) or mur >= distance:
+                    return None
+                recul = max(mur - meubles_photos.taille_courante(o["sorte"])[1] / 2 - JEU_AU_MUR_M, 0.1)
+                return origine + (point - origine) / max(distance, 1e-9) * recul
+
             if o.get("pied_cache") and o["sorte"] in ADOSSES:
                 vu = par_le_regard(lu=True) or vu
             if vu is None:
                 vu = par_le_regard()
+            if vu is None and g != "tapis":  # (9d) le bas du rectangle ne touche pas le sol : devant le mur de son regard
+                vu = par_le_regard(lu=True)
             if vu is None:
                 continue
             centre = np.asarray(vu["position"], float)
@@ -644,10 +660,17 @@ def au_sol_d_une_photo(objets: list[dict], cam, largeur: int, hauteur: int, piec
                     # contre ce mur (un meuble n'est pas dans le mur ; la place de l'appareil et la longueur du plan se trompent de
                     # 0,5 à 1 m le long du regard). Avant : écarté — les meubles du fond de la cuisine d'app-006, évier et plaque
                     # compris, n'étaient pas posés.
-                    vu = par_le_regard(lu=o["sorte"] in ADOSSES and not o.get("approche"))
-                    if vu is None:
-                        continue
-                    centre = np.asarray(vu["position"], float)
+                    au_mur = par_le_regard(lu=o["sorte"] in ADOSSES and not o.get("approche"))
+                    if au_mur is not None:
+                        vu = au_mur
+                        centre = np.asarray(vu["position"], float)
+                    else:  # (9d) tout autre meuble : devant le mur de son regard, plutôt que jeté
+                        ramene = devant_le_mur(centre) if g != "tapis" else None
+                        if ramene is None:
+                            continue
+                        # (la largeur vue était comptée à la distance du pied : elle suit le meuble ramené plus près)
+                        vu["largeur_vue"] *= float(np.linalg.norm(ramene - origine)) / max(float(np.linalg.norm(centre - origine)), 1e-9)
+                        centre = ramene
                 else:
                     centre = m[0] + m[1] * (meubles_photos.taille_courante(o["sorte"])[1] / 2 + 0.03)
                 dans = piece_de(centre, logement["pieces"])
@@ -660,14 +683,16 @@ def au_sol_d_une_photo(objets: list[dict], cam, largeur: int, hauteur: int, piec
                 mur = premier_mur(plan, origine, angle, pieces=logement["pieces"])[0]
                 if mur < distance - CACHE_M:
                     # un mur plein est devant lui : il n'est pas dans l'autre pièce, il a traversé la cloison (place à 30-40 cm
-                    # près). Tombé juste derrière : ramené devant ce mur, dans la pièce de l'appareil. Plus loin : écarté.
-                    if distance - mur > DERRIERE_LE_MUR_M:
+                    # près). Ramené devant ce mur, dans la pièce de l'appareil (9d, 4/12/2026 : même tombé loin derrière).
+                    if distance - mur > DERRIERE_LE_MUR_M and g == "tapis":  # (9d) un meuble n'est plus jeté : ramené devant
                         continue
                     recul = max(mur - meubles_photos.taille_courante(o["sorte"])[1] / 2 - 0.03, 0.1)
                     centre = origine + (centre - origine) / max(distance, 1e-9) * recul
                     devant = piece_de(centre, logement["pieces"])
                     if devant is None or devant["id"] != piece["id"]:
                         continue
+                    if distance - mur > DERRIERE_LE_MUR_M:  # (9d) ramené de loin : sa largeur vue suit
+                        vu["largeur_vue"] *= recul / max(distance, 1e-9)
                     vu["position"] = [float(centre[0]), float(centre[1])]
         if vu is None:
             continue
