@@ -1153,7 +1153,7 @@ J'ai regardé les 52 images « photo | base vide » des cinq logements, une à u
   absents partout. Font-ils partie de la base ?
 - J'attends ton regard sur les images avant de corriger quoi que ce soit.
 
-### 6/12/2026, 23 h 45 : les sols, premières mesures
+### 6/12/2026, 23 h 43 : les sols, premières mesures
 
 - **Mon idée de départ était à moitié fausse.** J'ai retiré l'ancienne correction de couleur des sols (celle qui venait
   de l'ancien film) : la note ne bouge pas (64,4 contre 64,5). Les sols de la maison y gagnent (brun au lieu de blond),
