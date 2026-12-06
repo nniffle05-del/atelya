@@ -1103,7 +1103,7 @@ Ce qui attend ton accord écrit : l'API de Claude pour lire plans et photos sans
   devient la nouvelle référence. Ensuite : la mesure de la correction des meubles jetés derrière un mur.
 
 
-## Dimanche 6/12, 21 h 30 — NT change la chaîne : la structure par Atelya, les vrais meubles à la main
+## Dimanche 6/12, 21 h 15 — NT change la chaîne : la structure par Atelya, les vrais meubles à la main
 
 - **Ta décision** : Atelya refait seul, et juste, tout ce qui n'est pas meuble (dimensions, murs et leur couleur,
   fenêtres, rideaux, parquet, son sens et sa couleur, plinthes, moulures, habillage des murs), puis pose des meubles
@@ -1117,7 +1117,7 @@ Ce qui attend ton accord écrit : l'API de Claude pour lire plans et photos sans
 - **Ce qui est faux, dit d'abord** : la structure n'est pas encore « parfaite ». Sur 100, les fenêtres, portes et
   rideaux valent 55 à 80 selon le logement, les sols 44 à 66, les murs 61 à 86. Les sols sont le point le plus
   faible (quatre logements sur cinq sous 55).
-- **En cours** : la mesure de la correction des 19 meubles lus mais jamais posés (résultat vers 22 h).
+- **En cours** : la mesure de la correction des 19 meubles lus mais jamais posés (résultat vers 21 h 50).
 - **Trois questions pour notre prochain point** (rien n'est bloqué en attendant) : qui fera l'étape à la main et en
   combien de temps au plus par logement ; d'où viendront les vrais meubles (le catalogue libre donne du ressemblant,
   pas de l'identique) ; la cuisine et la salle de bains, à moi ou à la main (en attendant : je pose les éléments à

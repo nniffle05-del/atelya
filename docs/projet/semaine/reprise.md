@@ -23,7 +23,7 @@
   meurent si la session se ferme. Ne pas chercher à contourner ; le dire à NT si cela gêne.
 - Journal pour NT : `docs/projet/semaine/journal.md`, court, sans jargon. Un point par semaine à NT.
 
-## État au 06/12/2026 21:30
+## État au 06/12/2026 21:15
 
 - **RÉFÉRENCE : n6 = 64,5/100, juge 0.5.0** (app-001 66,2 ; app-002 66,9 ; app-004 72,8 ; app-005 63,3 ; app-006 53,1).
   Familles de la structure sur 100 : ouvertures 55 à 79, sol 44 à 66, murs 61 à 86 (tableau : CHANTIERS.md § 0).
@@ -31,8 +31,8 @@
   paires_a_l_aveugle.py. Nuits : pc/semaine/nuit.sh <essai> <avant> [logements] ; pc/semaine/nuit_depuis.sh <essai> <source>
   <étape | images> (~40 min).
 - **Chantier 9d FUSIONNÉ dans semaine-autonome (commit de fusion, PAS encore poussé tant que non mesuré) ; CALCUL EN COURS :
-  n7** = `nuit_depuis.sh n7 n6 meubles`, lancé à 21 h 15 par l'outil Bash en fond, journal
-  `../atelya/b2/semaine/n7-nuit.log.essai` (fin vers 22 h). NE PAS toucher à `moteur/` ni aux .sh d'ici là.
+  n7** = `nuit_depuis.sh n7 n6 meubles`, lancé à 21 h 11 par l'outil Bash en fond, journal
+  `../atelya/b2/semaine/n7-nuit.log.essai` (fin vers 21 h 50). NE PAS toucher à `moteur/` ni aux .sh d'ici là.
 - Branche `chantier-11` (passage ouvert, places par les lignes) : non gardée le 4/12 (n3 63,7), à reprendre au chantier 45
   (`git checkout chantier-11`, `git merge semaine-autonome`, `git revert` des deux « Revert »), à mesurer sur app-006 seul.
 - Ce qui existe déjà pour la structure : plinthes (bois, carrelage, aucune) et corniches (aucune, simple, moulure) lues sur
