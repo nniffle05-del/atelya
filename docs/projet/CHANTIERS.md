@@ -5,11 +5,18 @@ tour ; un chantier qui n'a pas fait monter la note d'ensemble en 2 jours est ARR
 la note d'ensemble monte sans recul d'une famille. États : À FAIRE, EN COURS, FAIT (date, gain mesuré), ARRÊTÉ (date, pourquoi),
 GELÉ (pas avant la version 1).
 
-**Cible : la version 1 vendable** = volumes, ouvertures, sols, murs, fenêtres, rideaux, cuisine et salle de bains justes ;
-meubles du même genre (sorte, place, taille, couleur, forme proche). **Seuil pour proposer à NT le retour du film** (provisoire,
-à fixer à la première mesure) : note d'ensemble ≥ 75 sur les logements de travail ET ≥ 65 sur un logement jamais vu.
+**Cible depuis le 6/12/2026 : LA NOUVELLE CHAÎNE (décision de NT ; ses mots : `memoire/nouvelle-chaine-2026-12-06.md`)** :
+Atelya fait SEUL et JUSTE la STRUCTURE (tout ce qui n'est pas meuble) et pose des MEUBLES DE BASE (bonne sorte, bonne place,
+bonnes dimensions) ; les VRAIS meubles sont posés À LA MAIN dans « l'atelier des meubles » (Blender, outil simple à faire) ;
+puis Unreal, le film, et une vérification humaine du film. **Le travail à faire est au § 0 ci-dessous ; les sections A à F
+restent pour l'histoire et les restes.** Le film revient quand un premier logement a été fini à la main et jugé bon par NT.
+(Cible d'avant, du 4/12, REMPLACÉE : « meubles du même genre par Atelya seul », seuil 75 / 65 pour le film.)
 
-**NOTE D'ENSEMBLE DE RÉFÉRENCE : 64,0/100** (essai **n2b**, 4/12/2026, juge **0.5.0**, chaîne seule, réglages par défaut) :
+**RÉFÉRENCE AU 6/12 : essai n6 = 64,5/100** (juge 0.5.0, chaîne seule, réglages par défaut ; photo recollée et cuisine neuve
+en service) : app-001 66,2 ; app-002 66,9 ; app-004 72,8 ; app-005 63,3 ; app-006 53,1. n2b → n6 : +0,4, aucune famille en
+recul (cuisine +1,9). Le juge 0.5.0 note encore la ressemblance des meubles : à remplacer (chantier 40).
+
+**Référence d'avant : 64,0/100** (essai **n2b**, 4/12/2026, juge **0.5.0**, chaîne seule, réglages par défaut) :
 app-001 65,7 ; app-002 66,7 ; app-004 72,3 ; app-005 63,1 ; app-006 52,3. (Avant le 9a restreint : n1 = 63,3 : app-001
 65,8 ; app-002 66,9 ; app-004 72,2 ; app-005 61,9 ; app-006 49,5.) Points perdus de n2b : 36,0 = absent 8,7 ; en trop 1,1 ;
 mal placé 4,8 ; couleur 3,6 ; forme 12,5 ; fond 5,3 (le tableau ci-dessous est celui de n1). Refaire : `bash pc/semaine/nuit.sh <essai> <essai
@@ -54,6 +61,43 @@ Les pires objets côte à côte, photo | maquette : `<essai>/note/pires-formes.j
   (chaises, tables, lits nus, tables basses : le gros) ; vue bouchée (réfrigérateur d'app-002 photo 08, cloison bleue d'app-001
   photo 03, bloc saumon d'app-006 photo 03 : une commode peinte d'après un livre rouge posé devant) ; sorte fausse (bibliothèque
   ronde, radiateur plat pour un radiateur en fonte). En version 1 (« du même genre ») ce poste ne se regagne qu'en partie.
+
+## 0. LA NOUVELLE CHAÎNE (6/12/2026) : l'ordre de travail
+
+**Où partent les 35,5 points perdus de n6, relus pour la nouvelle chaîne** (moyenne des cinq logements) :
+
+| Qui s'en charge désormais | Points perdus | Détail |
+|---|---|---|
+| **La main** (atelier des meubles) | 15,2 | forme 12,1 ; couleur des meubles et objets 3,1 |
+| **Atelya : la structure** | 9,7 | ouvertures (fenêtres, portes, rideaux) 4,5 dont absentes 2,3 et mal placées 1,7 ; murs 3,1 ; sol 2,1 |
+| **Atelya : les meubles de base** (présents, à leur place) | 10,6 | absents 6,4 ; mal placés 3,1 ; en trop 1,1 |
+
+**Les familles de la structure, sur 100, par logement (n6)** : la structure n'est PAS encore « parfaite ».
+
+| | app-001 | app-002 | app-004 | app-005 | app-006 |
+|---|---|---|---|---|---|
+| Ouvertures | 73,7 | 66,9 | 79,5 | 78,2 | 55,5 |
+| Sol | 66,3 | 54,9 | 44,0 | 46,4 | 45,4 |
+| Murs | 85,7 | 80,2 | 86,2 | 61,3 | 66,7 |
+
+Ouvertures lues → présentes : app-001 20/23 ; app-002 16/20 ; app-004 19/20 ; app-005 28/31 ; app-006 9/12.
+
+| n° | Chantier | Fini quand | État |
+|---|---|---|---|
+| 40 | **La note de la structure et des places** (juge 0.6) : la structure d'abord (fenêtres : sorte, place, taille ; rideaux ; sol : couleur, SENS des lames, motif ; murs : couleur, habillage ; plinthes ; moulures), puis les meubles de base (présent, place, taille). Forme et couleur des meubles ne comptent plus. Renoter n6 | n6 renoté ; un tableau « ce qui est faux dans la structure », logement par logement | À FAIRE (le premier) |
+| 50 | **L'atelier des meubles dans Blender** (étape humaine NOUVELLE) : maquette rangée (structure verrouillée, meubles à part, par pièce) ; panneau « Atelya » en français, peu de boutons : liste des meubles de la pièce, remplacer par un modèle proposé (images), déplacer en glissant au sol, tourner, coller au mur, « voir comme sur la photo » à côté de la photo du client, contrôle « rien dans un mur » en direct, « j'ai fini » ; chaque geste gardé (leçons) ; lancé par un raccourci, rien d'installé dans Windows | NT finit app-004 à la main, chronomètre en main, sans aide | À FAIRE (après 40 ; premier essai avec NT) |
+| 41 | **Fenêtres, portes-fenêtres, portes, rideaux** : aucune ouverture lue absente ; sorte, place, hauteur, largeur justes | 0 absente sur les cinq logements ; famille ≥ 85 partout | À FAIRE (4,5 points ; app-006 55,5) |
+| 42 | **Sols** (ex-14) : couleur de chaque sol contre sa photo, SENS du parquet (« très important », NT), petits motifs (hexagones d'app-004) | famille sol ≥ 80 partout | À FAIRE (2,1 points ; quatre logements sous 55) |
+| 43 | **Murs, plinthes, moulures, habillages** (ex-15) : couleurs restantes ; cloisons et placards bâtis absents du plan ; habillages LUS mais pas encore posés (boiserie, papier peint, brique, pierre, miroir : `moteur/murs_photos.py`) ; plinthes et moulures contrôlées photo par photo | famille murs ≥ 85 partout ; chaque habillage lu est posé | À FAIRE (3,1 points ; app-005 61,3) |
+| 45 | **Meubles de base présents et à leur place** (ex-9, 9d, 11) : aucun meuble lu jeté ; appareils des photos bien placés ; vues non bouchées ; taille mesurée | ≥ 95 % des meubles lus présents ; « mal placé » divisé par deux | 9d EN MESURE (n7 contre n6, 6/12 au soir) ; 11 : branche `chantier-11` à reprendre |
+| 46 | **Cuisine et salle de bains en « base »** (ex-12, 13) : éléments à la bonne place et à la bonne taille, que la main finit (décision de Claude, à confirmer par NT) | à trancher au point avec NT | À CONFIRMER |
+| 51 | **L'écran de vérification du plan, plus intuitif** (ex-22 ; demande de NT du 6/12 : « même celles qu'on a déjà faites ») | NT vérifie un plan seul, sans explication | À FAIRE (commencer par lui demander ce qui le gêne) |
+| 52 | **La vérification du film** (étape humaine NOUVELLE) | NT valide ou renvoie un film en quelques clics | À FAIRE (quand le film revient) |
+| 53 | **Le retour du film** (Unreal) sur le premier logement fini à la main | film d'app-004 fini à la main | ATTEND le chantier 50 et le mot de NT (§ 00) |
+
+**Arrêtés par la décision du 6/12** (ne plus y travailler) : 10 (forme des meubles : passée à la main), 16 (faces cachées des
+meubles), 17 (petits objets : à la main), la part « ressemblance » de 12 et 13, les meubles fabriqués d'après la photo.
+**Restent ouverts** : 20 (API de Claude : attend l'accord écrit de NT), 21, 30 (examen sur app-007 : après 40, avec la nouvelle note).
 
 ## A. Les fondations (d'abord : sans elles on ne sait pas si on avance)
 
@@ -127,6 +171,7 @@ tranche en regardant la planche annotée, pas en relisant le journal.
 
 ## Journal de la liste (une ligne par décision)
 
+- 6/12/2026 (21 h 30) : **NOUVELLE CHAÎNE décidée par NT** : structure juste par Atelya seul (murs, fenêtres, rideaux, parquet et son sens, couleurs, plinthes, moulures, habillages), meubles de base posés par Atelya, VRAIS meubles posés à la main dans un atelier Blender simple à construire, puis film et vérification humaine du film ; toutes les étapes humaines doivent être intuitives. Liste refaite (§ 0, chantiers 40 à 53) ; chantiers 10, 16, 17 arrêtés. **n6 = référence : 64,5** (n2b 64,0 ; aucun recul). Chantier 9d fusionné, en mesure (n7 contre n6).
 - 4/12/2026 (18 h 49) : **photo recollée + cuisine neuve GARDÉES ensemble : n2b 64,0 → n5 64,4, aucune famille en recul.** Photo recollée seule (n4) : +0,28 (meubles +0,6 ; 9 photos montent, 3 baissent) ; cuisine neuve en plus (n5) : +0,1, famille cuisine +1,9, positive sur les CINQ logements (+1,1 à +3,1). Chacune seule est sous le seuil de 0,3 ; ensemble elles le passent, et les images le confirment (bois, portes à cadre, poignées, four encastré). Interrupteurs `ATELYA_PHOTO_RECOLLEE` et `ATELYA_CUISINE_NEUVE` RETIRÉS (défaut), outils de l'essai retirés. n5 a été préparé par un script : la confirmation par la chaîne seule = essai n6 (en cours) ; n6 deviendra la référence s'il redonne ~64,4. **Réserves écrites** : (1) la photo recollée peint la lumière de la photo dans la matière et la note ne regarde que depuis la place des photos, donc depuis l'angle qui l'avantage → À REJUGER au retour du film ; (2) le bois des cuisines neuves sort trop clair (app-002, app-004) → chantier couleur. Reste éteint à trancher : « place sans vues coupées » ; meubles fabriqués TRELLIS.2 = gelés (V2).
 - 4/12/2026 (18 h 49) : **chantier 9d ouvert** (branche `chantier-9d`, écrit et testé, 1408 tests) : 19 meubles au sol lus sur 300 étaient jetés par la première étape de pose parce que leur place calculée tombait derrière un mur plein (ou leur pied au-dessus de l'horizon) ; règle : ce qu'on voit n'est jamais derrière un mur plein → ramené devant le mur de son regard. À mesurer après n6 (`nuit_depuis.sh n7 n6 meubles`).
 

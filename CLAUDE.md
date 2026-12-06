@@ -26,13 +26,18 @@ répond. Ce qui suit est sa décision ; NT peut tout annuler d'un mot.
 3. **UNE SEULE LISTE** : `docs/projet/CHANTIERS.md`, classée par gain attendu sur la note. Tout « reste », tout défaut vu, toute
    idée y entre en UNE ligne, dans le même tour ; plus de restes écrits en prose. On travaille le haut de la liste. **Règle
    d'arrêt : un chantier qui n'a pas fait monter la note en 2 jours est arrêté et noté.**
-4. **LA CIBLE = LA VERSION 1 VENDABLE** (décision de Claude, 4/12/2026) : plan lu, volumes, ouvertures, sols, murs, fenêtres et
-   rideaux, cuisine et salle de bains JUSTES ; meubles **« du même genre »** (bonne sorte, bonne place, bonne taille, bonne
-   couleur, forme proche : catalogue, meubles dessinés par Atelya, repeints d'après la photo). Le meuble IDENTIQUE (fabriqué
-   d'après la photo) est la version 2 : ne pas y passer de temps avant que la V1 soit atteinte. La règle 22 (zéro collision)
-   reste entière ; son « le même que sur la photo » devient l'horizon, plus le critère du jour.
-5. **BLENDER SEUL ATELIER** (§ 00). Le film Unreal reviendra quand NT le dira ; Claude le lui proposera quand la note
-   d'ensemble aura passé le seuil écrit dans CHANTIERS.md.
+4. **LA CIBLE = LA NOUVELLE CHAÎNE (décision de NT, 6/12/2026 ; remplace la cible du 4/12 ; ses mots et le détail :
+   `docs/projet/memoire/nouvelle-chaine-2026-12-06.md`)** : Atelya fait SEUL et JUSTE la STRUCTURE = tout ce qui n'est pas
+   meuble (dimensions, murs et leur couleur, fenêtres et portes-fenêtres : sorte, place, taille ; rideaux ; parquet, son SENS,
+   sa couleur ; plinthes ; moulures ; habillage des murs), puis pose des **MEUBLES DE BASE** (bonne sorte, bonne place, bonnes
+   dimensions : « mâcher le travail »). **Les VRAIS meubles sont posés À LA MAIN par NT et les siens**, dans une nouvelle étape
+   dans Blender (« l'atelier des meubles »), puis viennent Unreal, le film, et une nouvelle vérification humaine du film.
+   Donc : ne plus passer de temps sur la RESSEMBLANCE des meubles (forme, couleur, meuble fabriqué d'après la photo) ; le
+   temps va à la structure, à la présence et à la place des meubles, et aux OUTILS HUMAINS, qui doivent être INTUITIFS (NT :
+   Blender nu est pour les spécialistes ; cela vaut pour toutes les étapes de vérification, l'écran du plan compris). La
+   règle 22 (zéro collision) reste entière ; la règle 21 et « NT ne choisit rien » ne valent plus que pour la structure.
+5. **BLENDER SEUL ATELIER** (§ 00). Le film Unreal reviendra quand NT le dira ; depuis le 6/12, Claude le lui proposera
+   quand un premier logement aura été fini À LA MAIN dans l'atelier des meubles et jugé bon par NT.
 6. **EXAMEN** sur un logement jamais vu (app-007, puis 008, puis 009, fermés jusque-là) seulement quand la note d'ensemble
    existe et que la chaîne est unique ; sa note est la seule vraie note. Ne rien régler dessus.
 7. **AVEC NT** : il décide du QUOI (cible, dépenses, accords) ; Claude du COMMENT. Une idée de méthode de NT est un ESSAI
@@ -336,9 +341,13 @@ images fixes de Blender, sans regarder une seule fois le résultat dans Unreal.)
 
 ## 5. État d'Atelya au 4 décembre 2026 (REMPLACER ce bloc, ne pas l'allonger ; l'histoire : `docs/projet/historique/`)
 
+**DEPUIS LE 6/12/2026 : NOUVELLE CHAÎNE décidée par NT** (§ 000 point 4) : structure par Atelya, vrais meubles à la main dans
+un atelier Blender à construire, film ensuite. Le juge 0.5.0 ci-dessous note encore la ressemblance des meubles : il est à
+remplacer par une note de la STRUCTURE et des PLACES (chantier 40).
+
 **Notes honnêtes** : plans fabriqués ~93/100 ; vrais plans ~53/100 (lecteur entraîné ; au lancement c'est Claude qui lit) ;
-**produit entier, par la chaîne seule (30/11/2026, à l'œil) : app-001 ~38, app-002 ~50, app-004 ~58**. **NOTE D'ENSEMBLE DE RÉFÉRENCE (juge 0.5.0, 4/12/2026, essai n2b, chaîne seule, réglages par défaut) : 64,0/100** (app-001 65,7 ; app-002 66,7 ; app-004 72,3 ; app-005 63,1 ;
-app-006 52,3 ; premiers postes de perte : la FORME 12,5 points sur 36,0, les objets ABSENTS 8,7 ; n1, avant le premier changement gardé, valait 63,3) ; où partent les points : CHANTIERS.md. `bash pc/semaine/nuit.sh <essai> <essai d'avant>` refait tout et note ; `bash pc/semaine/nuit_depuis.sh <essai> <source> <étape>` refait depuis une étape. (jour16 n'est PAS la référence : il avait deux essais allumés.)
+**produit entier, par la chaîne seule (30/11/2026, à l'œil) : app-001 ~38, app-002 ~50, app-004 ~58**. **NOTE D'ENSEMBLE DE RÉFÉRENCE (juge 0.5.0, essai n6 du 4/12/2026, chaîne seule, réglages par défaut) : 64,5/100** (app-001 66,2 ; app-002 66,9 ; app-004 72,8 ; app-005 63,3 ;
+app-006 53,1 ; points perdus 35,5 : forme 12,1, absents 8,7, mal placé 4,8, couleur 3,5, sols et murs 5,3 ; **familles de la STRUCTURE, sur 100 : ouvertures 55 à 79, sol 44 à 66, murs 61 à 86** : pas encore « parfaite » ; n2b valait 64,0, n1 63,3) ; où partent les points : CHANTIERS.md. `bash pc/semaine/nuit.sh <essai> <essai d'avant>` refait tout et note ; `bash pc/semaine/nuit_depuis.sh <essai> <source> <étape>` refait depuis une étape. (jour16 n'est PAS la référence : il avait deux essais allumés.)
 
 **Branche de travail : `semaine-autonome`** (née de `etape-app-004` le 30/11 ; rien dans `main` depuis le 16/11 ; tout poussé).
 
@@ -352,15 +361,17 @@ carrelage), sols (parquet et carrelage d'après la photo), équipements, cuisine
 ressemblance + meubles dessinés, repeints d'après la photo), zéro collision → maquette Blender (vue par les fenêtres comprise) →
 [Unreal : SUSPENDU, § 00]. Tous les logements : `bash pc/semaine/chaine_des_logements.sh <essai> meubles` (26 min pour cinq) ;
 planches photo | avant | jour : `bash pc/semaine/maquettes_du_jour.sh <avant> <jour>` (~1 h 35 en tout). Essai de référence :
-`..\atelya\b2\semaine\n2b\` (note, tableau des points perdus et planches annotées dans `note\` ; images dans `<logement>\vues-blender\rendus\`).
+`..\atelya\b2\semaine\n6\` (note, tableau des points perdus et planches annotées dans `note\` ; images dans `<logement>\vues-blender\rendus\`).
 
 **En service, à savoir** : lecteur de plans entraîné e5 / e7b en secours (inchangé depuis le 8/11) ; lecture des photos PAR
-DÉFAUT dans la chaîne depuis le 30/11 ; essais ÉTEINTS à trancher ou retirer (CHANTIERS.md) : meubles fabriqués TRELLIS.2,
-photo recollée, cuisine neuve.
+DÉFAUT dans la chaîne depuis le 30/11 ; photo recollée et cuisine neuve EN SERVICE depuis le 4/12 (interrupteurs retirés) ;
+meubles fabriqués TRELLIS.2 : gelés (la ressemblance des meubles est passée à la main, 6/12).
 
-**Ce que la dernière planche (jour16) montre de faux** : meubles pas du même genre (défaut n° 1 depuis l'état des lieux du
-30/11 : ~32 vues sur 39) ; vues bouchées (app-002 photos 02 et 08, app-004 photo 06) ; sol à petits hexagones d'app-004 non
-retrouvé ; cuisines et salles de bains pauvres. Détail et ordre : CHANTIERS.md.
+**Ce qui est faux aujourd'hui, dans l'ordre de la nouvelle chaîne** : STRUCTURE : fenêtres, portes et rideaux lus mais absents
+ou décalés (4,5 points), sols (2,1 : parquets pâles, sol à petits hexagones d'app-004, sens des lames à contrôler), murs (3,1 :
+cloisons et placards bâtis absents du plan, boiserie, papier peint, brique, pierre et miroir lus mais pas encore posés) ;
+MEUBLES DE BASE : 8,7 points d'objets absents, 4,8 de mal placés, vues bouchées (app-002 photos 02 et 08, app-004 photo 06) ;
+OUTILS HUMAINS : l'atelier des meubles n'existe pas encore. Détail et ordre : CHANTIERS.md.
 
 **À redire à NT** : supprimer le dossier vide `C:\atelya` ; points juridiques avant la vente (licence DINOv3 de Meta si TRELLIS.2
 sert un jour, CLUF Unreal : zones grises) ; l'API de Claude attend son accord (§ 000, point 8).
@@ -459,6 +470,7 @@ sert un jour, CLUF Unreal : zones grises) ; l'API de Claude attend son accord (�
 | **La semaine en autonomie (30/11/2026)** : les six accords écrits de NT, les limites, les gestes sur le PC | `semaine-autonome-2026-12.md` |
 | **L'histoire d'Atelya du 3/11 au 3/12/2026 (ancienne section 5, mot pour mot)**, les restes qui en sont extraits | `../historique/etat-d-atelya-2026-11-03--2026-12-03.md`, `../historique/restes-extraits-2026-12-04.md`, `../historique/reprise-semaine-2026-11-30--12-03.md` |
 | **Analyse du projet et plan d'action (4/12/2026)**, la méthode du § 000 | `plan-d-action-2026-12-04.md`, `../CHANTIERS.md` |
+| **LA NOUVELLE CHAÎNE (décision de NT, 6/12/2026)** : structure par Atelya, vrais meubles à la main, outils humains intuitifs | `nouvelle-chaine-2026-12-06.md` |
 | Façon de parler à NT, note /100 | `preference-explications-simples.md`, `preference-note-realiste.md` |
 
 Règle inchangée : tout ce que tu apprends d'important (décision de NT, règle, chiffre, piège, état d'une étape) s'écrit dans le fichier de `docs/projet/memoire/` qui couvre le sujet (ou un nouveau, ajouté à ce tableau et à `MEMORY.md`), dans le même tour, puis se pousse sur GitHub avec le reste.

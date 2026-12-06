@@ -1102,3 +1102,23 @@ Ce qui attend ton accord écrit : l'API de Claude pour lire plans et photos sans
 - **En cours** : la confirmation par la chaîne complète (essai « n6 », résultat vers 19 h 35). S'il redonne 64,4, il
   devient la nouvelle référence. Ensuite : la mesure de la correction des meubles jetés derrière un mur.
 
+
+## Dimanche 6/12, 21 h 30 — NT change la chaîne : la structure par Atelya, les vrais meubles à la main
+
+- **Ta décision** : Atelya refait seul, et juste, tout ce qui n'est pas meuble (dimensions, murs et leur couleur,
+  fenêtres, rideaux, parquet, son sens et sa couleur, plinthes, moulures, habillage des murs), puis pose des meubles
+  de base à la bonne place et aux bonnes dimensions. Les vrais meubles, c'est vous qui les posez, dans une nouvelle
+  étape dans Blender, avec un outil simple que je dois construire. Ensuite le film, puis une vérification du film par
+  vous. Tes mots sont gardés dans `docs/projet/memoire/nouvelle-chaine-2026-12-06.md`.
+- **Ce que j'ai fait ce soir** : la décision est écrite dans les règles du projet ; la liste de travail est refaite
+  dans cet ordre (d'abord une note qui juge la structure, puis l'atelier des meubles, puis fenêtres, sols, murs) ;
+  le travail sur la ressemblance des meubles est arrêté.
+- **La mesure restée en attente pendant l'arrêt** : 64,5 sur 100, aucun recul. C'est la référence.
+- **Ce qui est faux, dit d'abord** : la structure n'est pas encore « parfaite ». Sur 100, les fenêtres, portes et
+  rideaux valent 55 à 80 selon le logement, les sols 44 à 66, les murs 61 à 86. Les sols sont le point le plus
+  faible (quatre logements sur cinq sous 55).
+- **En cours** : la mesure de la correction des 19 meubles lus mais jamais posés (résultat vers 22 h).
+- **Trois questions pour notre prochain point** (rien n'est bloqué en attendant) : qui fera l'étape à la main et en
+  combien de temps au plus par logement ; d'où viendront les vrais meubles (le catalogue libre donne du ressemblant,
+  pas de l'identique) ; la cuisine et la salle de bains, à moi ou à la main (en attendant : je pose les éléments à
+  leur place et à leur taille, la main finit).

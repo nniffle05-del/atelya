@@ -1,0 +1,80 @@
+# La nouvelle chaîne d'Atelya (décision de NT, 6/12/2026) : la structure par Atelya, les vrais meubles à la main
+
+Ce fichier dit CE QUE NT A DÉCIDÉ le 6/12/2026 et ce que Claude en a tiré (le comment). Le travail est dans
+`docs/projet/CHANTIERS.md` (chantiers 40 et suivants). Tant que NT ne dit pas le contraire, ceci PRIME sur la cible écrite le
+4/12 (« meubles du même genre »), sur la règle 21 pour ce qui est des MEUBLES, et sur la mémoire « NT ne choisit rien ».
+
+## Ce que NT a dit (ses mots)
+
+- « en l'état actuel, pouvoir faire tout ça automatiquement, même toi, serait une limite technique qui n'a pas été encore
+  franchie […] on le simplifie pour Atelya dans le sens où nous, on se chargerait nous-mêmes en tant qu'humains de plein de
+  choses. »
+- « je voudrais qu'Atelya puisse reconstruire le non meublé parfaitement. C'est-à-dire les murs de la bonne couleur, les bonnes
+  dimensions, vraiment le gros de la maison. »
+- « Atelya ne devrait plus, vu qu'elle n'y arrive pas, placer les meubles sur mesure, exactement les mêmes à chaque fois. Ça
+  serait à nous de le faire. […] il faudrait que quand même tu puisses placer des meubles de base aux bonnes dimensions pour
+  chaque place, vraiment que ça soit très bien fait. […] Atelya devra quand même savoir où les placer et nous les placer de
+  base, nous mâcher le travail. »
+- « dans Blender, donc ça serait une nouvelle étape, nous, on puisse justement se charger nous-mêmes de placer les vrais
+  meubles. »
+- « Quand le film sera tourné, une autre étape de vérification humaine devra être présente après. »
+- Puis, après la réponse de Claude : « il faudrait mettre tout ça en place, et je pense sincèrement que c'est la bonne
+  solution. Quand je veux dire mâcher le travail, je te parle de toute la structure, tout ce qui n'est pas meuble : les murs,
+  les fenêtres, type de fenêtres, placement des fenêtres, les rideaux qui peuvent être faits de base, ça on l'avait bien
+  travaillé, le parquet et le sens du parquet, très important, la couleur du parquet, la couleur des murs, les plinthes, les
+  moulures s'il y en a et l'habillage des murs s'il y en a. »
+- Sur les outils : « Blender n'est absolument pas un outil à prendre à la légère, c'est quelque chose fait de base pour les
+  spécialistes. […] pour toutes les prochaines étapes de vérification, et même celles qu'on a déjà faites, vraiment
+  travailler ça, de sorte à ce que ce soit le plus intuitif et développé pour nous. »
+
+## La chaîne, du dépôt du client au produit envoyé
+
+| n° | Étape | Qui |
+|---|---|---|
+| 1 | Lecture du plan (inchangée) | Claude aujourd'hui (le lecteur entraîné plus tard) |
+| 2 | Écran de vérification du plan (à rendre plus intuitif) | une personne |
+| 3 | **LA STRUCTURE, juste** = tout ce qui n'est pas meuble : volumes et dimensions, murs et leur couleur, fenêtres et portes-fenêtres (sorte, place, hauteur, largeur), rideaux, sols (parquet, SENS du parquet, couleur), plinthes, moulures, habillage des murs | Atelya seul (les photos sont placées et lues en coulisse, comme avant) |
+| 4 | **Les meubles de base** : pour chaque meuble vu sur les photos, un meuble simple de la bonne sorte, à la bonne place, aux bonnes dimensions | Atelya seul |
+| 5 | **L'atelier des meubles, dans Blender** (NOUVEAU) : remplacer les meubles de base par les vrais, corriger | une personne, avec un outil simple à faire |
+| 6 | Passage dans Unreal et film | Atelya |
+| 7 | **Vérification du film** (NOUVEAU), avant l'envoi au client | une personne |
+
+## Ce que Claude en a tiré (le comment, 6/12/2026 ; NT peut l'annuler d'un mot)
+
+1. **La note d'ensemble change de cible** (juge 0.6 à écrire, chantier 40) : elle doit dire d'abord si la STRUCTURE est juste
+   (fenêtres, rideaux, sols, murs, plinthes, moulures, habillages), puis si les meubles de base sont PRÉSENTS, À LEUR PLACE et
+   À LEUR TAILLE. La forme et la couleur des meubles ne comptent plus : c'est le travail de la main. Référence au 6/12, ancien
+   juge 0.5.0 : n6 = 64,5 ; les familles de la structure y valent seulement : ouvertures 55 à 79 sur 100, sol 44 à 66, murs 61
+   à 86. La structure n'est donc PAS encore « parfaite » : c'est le premier travail.
+2. **Les meubles de base = ce que la chaîne pose déjà** (modèle du catalogue de la bonne sorte ou meuble dessiné, à la taille
+   mesurée) : c'est un meilleur point de départ pour la main qu'une boîte grise, et c'est fait. On n'y passe plus de temps pour
+   la RESSEMBLANCE (chantier 10 arrêté ; meubles fabriqués d'après la photo : toujours gelés). On continue pour la PRÉSENCE et
+   la PLACE (meubles lus puis jetés, appareils mal placés).
+3. **Cuisine et salle de bains** (NT ne l'a pas tranché) : Claude les traite comme des meubles de base (éléments posés à la
+   bonne place et à la bonne taille, que la main finit). À confirmer au prochain point.
+4. **L'atelier des meubles** (chantier 50) : pas le Blender nu. Une maquette RANGÉE (la structure verrouillée, les meubles à
+   part, pièce par pièce) et un panneau « Atelya » en français, avec peu de boutons : la liste des meubles de la pièce,
+   remplacer par un des modèles proposés (images), déplacer en glissant sur le sol, tourner, coller au mur, « voir comme sur la
+   photo » à côté de la photo du client, contrôle « rien dans un mur » en direct, « j'ai fini ». Lancé par un raccourci, sans
+   rien installer dans Windows. Le premier essai se fait avec NT, chronomètre en main, sur un logement (app-004).
+5. **Chaque geste de la main est gardé** (meuble remplacé, déplacé, ajouté, retiré) : ce sont les leçons d'Atelya pour plus
+   tard, et la mesure de ce que la chaîne prépare mal.
+6. **Le film** reste suspendu (CLAUDE.md § 00) jusqu'au premier logement fini à la main et jugé bon par NT ; il revient alors,
+   suivi de la nouvelle vérification du film (chantiers 52 et 53).
+7. **Toutes les étapes humaines doivent être intuitives** (demande de NT) : l'écran de vérification du plan est à reprendre
+   aussi (chantier 51) ; commencer par demander à NT ce qui le gêne aujourd'hui dessus.
+
+## Ce qui reste à décider par NT (noté, non bloquant)
+
+- Qui est « nous » (NT, l'associé, des personnes payées plus tard) et combien de temps par logement est acceptable pour
+  l'étape 5 ? À mesurer au premier essai.
+- D'où viennent les « vrais meubles » ? Aujourd'hui : le catalogue libre déjà sur le PC (ABO, environ 7 900 modèles : du
+  ressemblant, pas de l'identique). L'identique = acheter des modèles (dépense, licences à lire) ou les faire à la main.
+- Cuisine et salle de bains : structure (Atelya seul) ou main ? (point 3 ci-dessus).
+
+## Ce que cette décision renverse
+
+- La cible du 4/12 « meubles du même genre, forme proche, couleur de la photo, par Atelya seul » : remplacée.
+- « NT ne choisit rien » (3/12) et la règle 21 (« le bon résultat doit sortir seul ») : elles valent toujours pour la
+  STRUCTURE ; pour les meubles, la main est désormais une étape voulue de la chaîne, à condition que l'outil soit simple.
+- L'objectif de fond (Atelya autonome à terme) n'est pas abandonné : les gestes gardés de l'étape 5 y préparent.
