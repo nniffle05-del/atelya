@@ -36,6 +36,10 @@ répond. Ce qui suit est sa décision ; NT peut tout annuler d'un mot.
    temps va à la structure, à la présence et à la place des meubles, et aux OUTILS HUMAINS, qui doivent être INTUITIFS (NT :
    Blender nu est pour les spécialistes ; cela vaut pour toutes les étapes de vérification, l'écran du plan compris). La
    règle 22 (zéro collision) reste entière ; la règle 21 et « NT ne choisit rien » ne valent plus que pour la structure.
+   **ORDRE décidé avec NT (6/12 au soir) : LA BASE D'ABORD** (murs, sols, fenêtres et leurs mesures, rideaux, vues), jugée
+   VIDE (la maquette sans meubles à côté de chaque photo : `note_d_ensemble.py base <essai>`) et PAR NT ; les meubles et
+   l'atelier ne commencent qu'ensuite. Pas de vérification humaine séparée de la base : elle se corrige dans l'atelier.
+   **Quand NT dit « discutons », on discute : proposer, attendre son « vas-y », puis agir.**
 5. **BLENDER SEUL ATELIER** (§ 00). Le film Unreal reviendra quand NT le dira ; depuis le 6/12, Claude le lui proposera
    quand un premier logement aura été fini À LA MAIN dans l'atelier des meubles et jugé bon par NT.
 6. **EXAMEN** sur un logement jamais vu (app-007, puis 008, puis 009, fermés jusque-là) seulement quand la note d'ensemble

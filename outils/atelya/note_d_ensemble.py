@@ -7,6 +7,10 @@ de la maquette prises du même endroit (moteur/note_d_ensemble.py ; CLAUDE.md §
     PY outils\atelya\note_d_ensemble.py noter <essai> [logements…]       la note (écrit <essai>\note\bilan.json et bilan.txt)
     PY outils\atelya\note_d_ensemble.py comparer <essai A> <essai B>     ce qui a monté ou baissé, par logement et par famille
     PY outils\atelya\note_d_ensemble.py etalonner <essai> [logements…]   les cosinus de l'œil (pour régler COS_BAS, COS_HAUT)
+    PY outils\atelya\note_d_ensemble.py base <essai> [logements…]        LA BASE VIDE (NT, 6/12/2026) : la même maquette SANS
+                                                                         AUCUN MEUBLE vue depuis chaque photo, et une planche
+                                                                         photo | base par photo (<essai>\base\ ; images dans
+                                                                         <essai>\<logement>\base-vide\)
 
 <essai> : un dossier de ..\atelya\b2\semaine (ou son nom) fait par pc\semaine\chaine_des_logements.sh : <logement>\
 logement-meuble.json et cameras-photos-affinees.json. Les images vont dans <essai>\<logement>\vues-blender\ (fiche.json = les
@@ -60,7 +64,7 @@ def _chemins(essai: Path, logement: str, a) -> tuple[Path, Path]:
 
 
 # ---------------------------------------------------------------- rendre
-def rendre(essai: Path, logements: list[str], echantillons: int) -> int:
+def rendre(essai: Path, logements: list[str], echantillons: int, base: bool = False) -> int:
     """La maquette Blender de chaque logement (code du jour) et une image depuis la place de chaque photo, portes ouvertes et
     caméra jamais dans un meuble, comme sur les planches (pc/verification/planches_avant_apres.py)."""
     sys.path.insert(0, str(RACINE / "outils" / "habillage"))
@@ -76,9 +80,13 @@ def rendre(essai: Path, logements: list[str], echantillons: int) -> int:
             print(f"{L} : pas dans cet essai, passé")
             continue
         debut = time.time()
-        sortie = d / "vues-blender"
+        sortie = d / ("base-vide" if base else "vues-blender")
         sortie.mkdir(parents=True, exist_ok=True)
         logement = json.loads(logement_f.read_text(encoding="utf-8"))
+        if base:  # LA BASE VIDE (NT, 6/12/2026) : la même maquette SANS AUCUN MEUBLE, pour juger murs, sols, fenêtres, rideaux
+            logement["meubles"] = []  # et vue dehors sans rien devant ; le fichier reste à côté de la fiche des photos
+            logement_f = d / "logement-base.json"
+            logement_f.write_text(json.dumps(logement, ensure_ascii=False), encoding="utf-8")
         libre, raisons = appareil_libre.liberer_la_fiche(json.loads(fiche_f.read_text(encoding="utf-8")), logement)
         for c in libre["cameras"].values():
             cam = c["camera"]
@@ -99,6 +107,41 @@ def rendre(essai: Path, logements: list[str], echantillons: int) -> int:
         for f in sortie.rglob("*.blend*"):  # chaque maquette pèse 0,5 à 1,5 Go : elle se refait
             f.unlink()
         print(f"{L} : {len(images)} vue(s) en {time.time() - debut:.0f} s → {sortie / 'rendus'}", flush=True)
+    return 0
+
+
+# ---------------------------------------------------------------- la base vide à côté des photos
+def planches_de_la_base(essai: Path, logements: list[str], largeur: int = 1100) -> int:
+    """Pour chaque photo : la photo du client | la base vide vue du même endroit → <essai>/base/<logement>-<photo>.jpg."""
+    from PIL import Image, ImageDraw, ImageFont
+
+    sortie = essai / "base"
+    sortie.mkdir(parents=True, exist_ok=True)
+    try:
+        police = ImageFont.truetype("arial.ttf", 26)
+    except OSError:
+        police = ImageFont.load_default()
+    faites = 0
+    for L in logements:
+        fiche_f = essai / L / "base-vide" / "fiche.json"
+        if not fiche_f.is_file():
+            continue
+        fiche = json.loads(fiche_f.read_text(encoding="utf-8"))
+        dossier, modele = RACINE / fiche["photos"], fiche.get("fichier", "{nom}.png")
+        for nom in sorted(fiche["cameras"]):
+            rendu_f = essai / L / "base-vide" / "rendus" / f"vue-{nom}.png"
+            if not rendu_f.is_file():
+                continue
+            photo, rendu = Image.fromarray(_rgb(dossier / modele.format(nom=nom))), Image.fromarray(_rgb(rendu_f))
+            h = int(photo.height * largeur / photo.width)
+            planche = Image.new("RGB", (2 * largeur + 12, h + 44), "white")
+            ImageDraw.Draw(planche).text((10, 8), f"{L}, {nom.replace('photo-', 'photo ')} : à gauche la photo du client, à droite la base vide faite par Atelya",
+                                         fill="black", font=police)
+            planche.paste(photo.resize((largeur, h)), (0, 44))
+            planche.paste(rendu.resize((largeur, h)), (largeur + 12, 44))
+            planche.save(sortie / f"{L}-{nom}.jpg", quality=88)
+            faites += 1
+    print(f"{faites} planche(s) de la base vide → {sortie}")
     return 0
 
 
@@ -336,7 +379,7 @@ def etalonner(essai: Path, logements: list[str], a) -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("commande", choices=("rendre", "noter", "comparer", "etalonner"))
+    ap.add_argument("commande", choices=("rendre", "noter", "comparer", "etalonner", "base"))
     ap.add_argument("essai")
     ap.add_argument("reste", nargs="*")
     ap.add_argument("--rendus")
@@ -351,6 +394,8 @@ def main() -> int:
     logements = a.reste or LOGEMENTS
     if a.commande == "rendre":
         return rendre(essai, logements, a.echantillons)
+    if a.commande == "base":  # la base vide de chaque logement à côté des photos (état des lieux de la structure)
+        return rendre(essai, logements, a.echantillons, base=True) or planches_de_la_base(essai, logements)
     if a.commande == "etalonner":
         return etalonner(essai, logements, a)
     return noter(essai, logements, a)

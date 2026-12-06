@@ -39,7 +39,25 @@ Ce fichier dit CE QUE NT A DÉCIDÉ le 6/12/2026 et ce que Claude en a tiré (le
 | 6 | Passage dans Unreal et film | Atelya |
 | 7 | **Vérification du film** (NOUVEAU), avant l'envoi au client | une personne |
 
-## Ce que Claude en a tiré (le comment, 6/12/2026 ; NT peut l'annuler d'un mot)
+## Ce qui a été décidé AVEC NT le 6/12 au soir (PRIME sur la section suivante)
+
+NT a arrêté Claude, parti seul sur un ordre de travail (« on ne discute même plus, tu as déjà commencé quelque chose. Il faut
+vraiment qu'on reprenne les bases »). Décidé ensemble ensuite :
+
+- **L'ORDRE** (NT) : « les bases d'un logement, mur, sol, et tout ce qu'on a cité, fenêtres, comment elles sont, mesures de
+  fenêtres, etc., vues, soit très bien fait pour qu'on ait la meilleure des bases pour travailler. Une fois que ça c'est bien
+  fait, on peut commencer à s'occuper de tout ce qui est meubles, l'atelier des meubles, etc. » Donc : LA BASE D'ABORD ;
+  l'atelier et les meubles ne commencent pas avant que NT ait dit que la base est bonne.
+- **Comment on juge la base** (proposé par Claude, accepté par NT) : VIDE. Pour chaque photo du client, la maquette sans aucun
+  meuble vue du même endroit, à côté de la photo. C'est NT qui dit « la base de ce logement est bonne » ; la note ne sert
+  qu'à avancer entre deux de ses regards.
+- **Pas de vérification humaine séparée de la base** (NT : « elle pourra être faite au même moment que la partie des
+  meubles ») : une seule étape humaine après le plan, l'atelier, où l'on pose les vrais meubles ET où l'on corrige ce qui
+  resterait faux dans la base. L'atelier devra donc savoir corriger la base.
+- **Façon de travailler** (leçon du soir) : quand NT dit « j'aimerais qu'on discute », on DISCUTE ; « il faudrait mettre ça
+  en place » n'est pas un feu vert. Claude propose, attend le « vas-y », puis agit.
+
+## Ce que Claude en avait tiré seul (6/12/2026, avant la discussion ; l'ORDRE y est corrigé par la section ci-dessus)
 
 1. **La note d'ensemble change de cible** (juge 0.6 à écrire, chantier 40) : elle doit dire d'abord si la STRUCTURE est juste
    (fenêtres, rideaux, sols, murs, plinthes, moulures, habillages), puis si les meubles de base sont PRÉSENTS, À LEUR PLACE et
