@@ -41,32 +41,46 @@
   photos et posées pièce par pièce (`moteur/habillage.py`, `moteur/murs_photos.py`) ; faïence et carrelage de mur posés ;
   boiserie, papier peint, brique, pierre, miroir : LUS mais pas encore posés ; sens des lames : `moteur/sens_des_lames.py`.
 
-## Prochaine action (état 22 h 40)
+## Prochaine action (état 6/12, 23 h 45)
 
 **NT a dit OUI (6/12, 22 h) : les SOLS d'abord (chantier 42), puis la SORTE DES FENÊTRES (41) ; cheminées, placards
 encastrés, radiateurs, marches = dans la base (chantier 44).** L'état des lieux : CHANTIERS.md § 0 ; planches
 `../atelya/b2/semaine/n6/base/`. Rien sur les meubles ni sur l'atelier tant que NT n'a pas dit que la base est bonne.
 
-**CALCUL EN COURS : n8** = `ATELYA_CALIBRAGE_SOLS=0 bash pc/semaine/nuit_depuis.sh n8 n6 sols` puis
-`note_d_ensemble.py base n8`, lancé à 22 h 37 par l'outil Bash en fond (journaux `../atelya/b2/semaine/n8-nuit.log.essai`
-et `n8-base.log` ; fin vers 23 h 40). NE PAS toucher à `moteur/` ni aux .sh d'ici là.
+**CALCUL EN COURS : n9** = `bash pc/semaine/nuit_depuis.sh n9 n6 sols` puis `note_d_ensemble.py base n9`, lancé à 23 h 42
+par l'outil Bash en fond (journaux `../atelya/b2/semaine/n9-nuit.log.essai` et `n9-base.log` ; fin vers 0 h 45).
+NE PAS toucher à `moteur/` ni aux .sh d'ici là.
 
-Ce qu'on sait des sols (trouvé le 6/12 au soir) :
-- **Cause 1 (en mesure par n8)** : `moteur/calibrage_sols.py` multiplie la teinte du sol de chaque pièce par un facteur
-  mesuré dans un ANCIEN FILM UNREAL (`<lecture>/calibrage-sols.json`, jusqu'à ×1,8 ou ×0,6 par canal ; seulement les pièces
-  vues par ce film). Dans Blender, où tout se juge depuis le § 00, cela fausse la couleur et la rend différente d'une pièce à
-  l'autre (app-002 chambre_1 ×[0,86 ; 0,94 ; 1,56] = violacé ; app-006 séjours ×1,3 à 1,8 = blond ; cuisine d'app-006 ×0,6).
-- **Cause 2** : un carrelage lu « carreaux, uniforme » sans « motif net » ne reçoit AUCUN sol (`sol: null` dans
-  logement-sols.json : cuisine et salle de bains d'app-004, salles d'eau d'app-002) → sol par défaut de `moteur/habillage.py`
-  (beige à cabochons), sans la couleur de la photo. À suivre : `moteur/reconnaitre_sols.py` vers les lignes 500-520 et
-  860-905, `moteur/motif_photo.py`.
+Ce qu'on sait des sols (6/12 au soir) :
+- **n8 (sans le réglage d'après l'ancien film) = 64,4 contre 64,5 : RÉFUTÉ tel quel.** Sol : app-001 −10,4 ; app-005 −6,1 ;
+  app-006 +11,0 ; app-004 +1,3 ; app-002 −0,4. Vu sur les planches : sans réglage, le parquet d'app-001 est trop pâle, celui
+  d'app-005 trop foncé, celui de la maison plus juste (brun au lieu de blond). Le réglage du film aide là où la lumière du
+  film ressemblait à celle de Blender, et nuit ailleurs.
+- **Un réglage général « images plus vives / plus chaudes » : RÉFUTÉ** (prévision sur les images de n8 : 64,3 ; 63,6 ; 64,4).
+  Mesuré sur la BASE VIDE (juge de la lumière, 46 vues) : en moyenne le sol a la même vivacité et le même rapport au blanc
+  des murs que sur les photos ; l'erreur est PROPRE À CHAQUE PARQUET, dans les deux sens.
+- **n9 = l'essai en cours** : le même mécanisme (`moteur/calibrage_sols.py`, fichier `calibrage-sols.json` du dossier
+  `../atelya/lectures-photos/<logement>/`), mais mesuré dans BLENDER sur la base vide de n8 (photo contre image, mêmes
+  pixels de sol), UN facteur par PARQUET (même matière et même teinte de départ = même facteur dans toutes les pièces),
+  puissance 0,8, bornes 0,55 à 1,8. Les anciens fichiers (d'après le film) sont gardés à côté :
+  `calibrage-sols.film-2026-12-02.json`. Scripts d'essai dans le scratchpad (`vues_pour_reglage_vide.py`, puis
+  `outils/unreal/juger_lumiere.py <n8>/reglage-sols-vide …`, puis calcul des facteurs par parquet).
+- Attention : mesurer sur les images MEUBLÉES ne vaut rien (les meubles de la maquette tombent là où la photo montre du sol).
+- **Cause 2** : un carrelage lu « carreaux, uniforme » sans « motif net » ne reçoit AUCUN sol (`sol: null` : cuisine et salle
+  de bains d'app-004, salles d'eau d'app-002) → sol par défaut de `moteur/habillage.py` (beige à cabochons), sans la couleur
+  de la photo. Les pièces sans photo (dégagements, WC, entrées) n'ont pas de sol non plus. À suivre :
+  `moteur/reconnaitre_sols.py` vers les lignes 500-520 et 860-905, `moteur/motif_photo.py`.
 - **Cause 3** : matière de carrelage mal choisie (tomettes de la cuisine d'app-006 → « pierre_damier_claire » ; cuisine
-  d'app-002 → « pierre_beige »). Les hexagones blancs d'app-004 sont LUS « carreaux, uniforme » (la lecture n'a pas le mot).
+  d'app-002 → « pierre_beige »). Les hexagones blancs d'app-004 sont LUS « carreaux, uniforme ».
 - **Cause 4** : veinage du bois artificiel (parquet sur mesure : grosses veines, lames en damier de teintes).
+- Le juge 0.5.0 note mal les sols quand un TAPIS couvre le sol de la photo (app-004 photo 07, app-002 photo 10) : à
+  corriger dans le juge 0.6 (chantier 40).
 
-1. **n8 fini** : lire le VERDICT (famille « sol » surtout) et REGARDER les planches `../atelya/b2/semaine/n8/base/` contre
-   celles de n6, pièce par pièce. Si les sols montent sans recul : retirer le calibrage d'après le film de la chaîne
-   (`outils/atelya/de_l_ecran_au_film.py` vers la ligne 320 ; noter au chantier 53 que la couleur des sols sera à régler côté
-   Unreal quand le film reviendra), n8 = référence, pousser. Sinon comprendre.
-2. Puis la cause 2 (carrelages unis sans sol), mesurée de la même façon (`nuit_depuis.sh <essai> <référence> sols`).
+1. **n9 fini** : lire le VERDICT contre n6 (famille « sol ») et REGARDER les planches `../atelya/b2/semaine/n9/base/` contre
+   n6 et n8. Si la note monte sans recul ET que les planches sont meilleures : faire de ce réglage une ÉTAPE DE LA CHAÎNE
+   (règle 21 : il doit sortir seul pour un logement neuf : une petite image de la base vide depuis chaque photo, la mesure,
+   le facteur par parquet ; point d'accroche existant : `moteur/blender/regler_teintes.py`, éteint depuis le 17/11), retirer
+   le réglage d'après le film, noter au chantier 53 que la couleur des sols sera à régler côté Unreal au retour du film.
+   Sinon : remettre les fichiers `calibrage-sols.film-2026-12-02.json` à leur place et le noter.
+2. Puis la cause 2 (carrelages unis et pièces sans photo), mesurée de la même façon (`nuit_depuis.sh <essai> <référence> sols`).
 3. Montrer à NT les sols avant / après (planches), et attendre son regard avant de passer aux fenêtres.

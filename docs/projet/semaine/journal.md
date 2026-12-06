@@ -1152,3 +1152,14 @@ J'ai regardé les 52 images « photo | base vide » des cinq logements, une à u
 - **Une question pour toi** : les cheminées, placards encastrés, radiateurs et marches ne sont sur aucun plan, donc
   absents partout. Font-ils partie de la base ?
 - J'attends ton regard sur les images avant de corriger quoi que ce soit.
+
+### 6/12/2026, 23 h 45 : les sols, premières mesures
+
+- **Mon idée de départ était à moitié fausse.** J'ai retiré l'ancienne correction de couleur des sols (celle qui venait
+  de l'ancien film) : la note ne bouge pas (64,4 contre 64,5). Les sols de la maison y gagnent (brun au lieu de blond),
+  mais ceux d'app-001 (trop pâles) et d'app-005 (trop foncés) y perdent. Je ne retire donc pas cette correction telle quelle.
+- **Une autre idée essayée et écartée** : rendre toutes les images de Blender plus vives. La note ne monte pas.
+- **Ce que la mesure montre** : en moyenne, les sols de la base vide ont la bonne couleur ; c'est parquet par parquet que
+  cela se trompe, tantôt trop clair, tantôt trop foncé.
+- **Essai en cours (fin vers 0 h 45)** : régler la couleur de chaque parquet d'après l'image de Blender elle-même, posée
+  à côté de la photo, avec UN seul réglage par parquet (le même dans toutes les pièces qui ont ce parquet).
