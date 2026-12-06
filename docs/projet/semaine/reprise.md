@@ -41,7 +41,7 @@
   photos et posées pièce par pièce (`moteur/habillage.py`, `moteur/murs_photos.py`) ; faïence et carrelage de mur posés ;
   boiserie, papier peint, brique, pierre, miroir : LUS mais pas encore posés ; sens des lames : `moteur/sens_des_lames.py`.
 
-## Prochaine action (état 21 h 55)
+## Prochaine action (état 21 h 50)
 
 **L'état des lieux est FAIT et MONTRÉ à NT** (liste dans CHANTIERS.md § 0, sous le tableau ; 52 planches dans
 `../atelya/b2/semaine/n6/base/`). Dans l'ordre : sols (couleur du parquet, carrelages), sorte des fenêtres (portes-fenêtres

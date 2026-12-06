@@ -1135,7 +1135,7 @@ Ce qui attend ton accord écrit : l'API de Claude pour lire plans et photos sans
   ajoutée sans la mesurer est retirée (gardée à part pour plus tard) ; l'état des lieux tourne (la base vide des cinq
   logements à côté des photos, résultat vers 22 h 15).
 
-## Dimanche 6/12, 21 h 55 — l'état des lieux de la base : les sols d'abord, puis la sorte des fenêtres
+## Dimanche 6/12, 21 h 50 — l'état des lieux de la base : les sols d'abord, puis la sorte des fenêtres
 
 J'ai regardé les 52 images « photo | base vide » des cinq logements, une à une.
 
