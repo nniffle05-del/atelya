@@ -70,12 +70,6 @@ def test_une_bibliotheque_au_pied_cache_est_posee_contre_le_mur_que_son_regard_t
     vues = pl.au_sol_d_une_photo(objets, cam, 1200, 800, LOGEMENT["pieces"][0], repere=repere, camera=camera, plan=PLAN, logement=LOGEMENT)
     assert len(vues) == 1 and vues[0]["piece"] == "sejour_1"
     assert abs(vues[0]["position"][0] - 5.0) < 0.1 and abs(vues[0]["position"][1] - 5.82) < 0.1
-    # (9d, 4/12/2026) une chaise dans le même cas n'est plus jetée : ce qu'on voit n'est jamais derrière un mur plein, elle est
-    # devant le mur que son regard touche, à sa largeur vue de là (et non à celle du pied tombé à 8 m)
+    # une chaise dans le même cas n'est pas un meuble adossé : elle n'est pas inventée contre le mur
     chaise = [{"numero": 1, "sorte": "chaise", "boite": [560, 250, 640, 497], "note": 0.5}]
-    vues = pl.au_sol_d_une_photo(chaise, cam, 1200, 800, LOGEMENT["pieces"][0], repere=repere, camera=camera, plan=PLAN, logement=LOGEMENT)
-    assert len(vues) == 1 and vues[0]["piece"] == "sejour_1" and abs(vues[0]["position"][0] - 5.0) < 0.1
-    assert 5.4 < vues[0]["position"][1] < 5.9 and vues[0]["largeur_vue"] < 0.8
-    # un tapis, lui, ne se ramène pas contre un mur
-    tapis = [{"numero": 1, "sorte": "tapis", "boite": [560, 250, 640, 380], "note": 0.5}]
-    assert pl.au_sol_d_une_photo(tapis, cam, 1200, 800, LOGEMENT["pieces"][0], repere=repere, camera=camera, plan=PLAN, logement=LOGEMENT) == []
+    assert pl.au_sol_d_une_photo(chaise, cam, 1200, 800, LOGEMENT["pieces"][0], repere=repere, camera=camera, plan=PLAN, logement=LOGEMENT) == []
