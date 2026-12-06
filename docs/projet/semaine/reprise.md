@@ -41,16 +41,17 @@
   photos et posées pièce par pièce (`moteur/habillage.py`, `moteur/murs_photos.py`) ; faïence et carrelage de mur posés ;
   boiserie, papier peint, brique, pierre, miroir : LUS mais pas encore posés ; sens des lames : `moteur/sens_des_lames.py`.
 
-## Prochaine action
+## Prochaine action (état 21 h 55)
 
-1. **État des lieux fini** (`code=0` à la fin du journal) : REGARDER chaque planche de `../atelya/b2/semaine/n6/base/`, une à
-   une, et écrire dans CHANTIERS.md (chantier 39) la liste de ce qui est faux dans la base, logement par logement : fenêtres
-   (sorte, place, taille), rideaux, vue dehors, sols (matière, sens, couleur), murs (couleur, habillage), plinthes, moulures.
-   Dire d'abord ce qui est faux. Journal pour NT.
-2. **MONTRER À NT** (c'est lui qui juge la base) : les planches les plus parlantes et la liste. **S'ARRÊTER LÀ et attendre
-   ce qu'il en dit** : l'ordre des corrections se décide avec lui. Ne pas commencer les chantiers 40 à 43 de son propre chef.
-   (Un réveil automatique qui arrive à ce stade : ne rien lancer de plus, redire à NT que les images l'attendent.)
-3. Rien sur les meubles ni sur l'atelier (chantiers 45, 50) tant que NT n'a pas dit que la base est bonne.
-4. À demander à NT quand il regardera : cuisine et salle de bains, dans la base ou à la main ? Ce qui le gêne dans l'écran
-   de vérification du plan ? (Plus tard : qui fait l'atelier et en combien de temps, d'où viennent les vrais meubles ; l'API
-   de Claude attend toujours son accord écrit ; dossier vide C:/atelya ; points juridiques.)
+**L'état des lieux est FAIT et MONTRÉ à NT** (liste dans CHANTIERS.md § 0, sous le tableau ; 52 planches dans
+`../atelya/b2/semaine/n6/base/`). Dans l'ordre : sols (couleur du parquet, carrelages), sorte des fenêtres (portes-fenêtres
+faites en fenêtres), murs (couleurs fortes pâles ou absentes), portes d'app-002, bâti hors plan, appareils mal placés.
+
+1. **ATTENDRE CE QUE NT EN DIT.** Ne commencer aucune correction de son propre chef : l'ordre des corrections se décide
+   avec lui. Questions posées : par quoi commencer (ma proposition : les sols, puis la sorte des fenêtres) ; cheminées,
+   placards encastrés, radiateurs, marches : dans la base ou non ?
+   (Un réveil automatique à ce stade : ne rien lancer, redire à NT que les images l'attendent.)
+2. Après son « vas-y » sur les sols : comprendre d'abord POURQUOI la couleur du parquet diffère d'une pièce à l'autre
+   (`moteur/` : sols d'après la photo, `calibrage-sols.json`), mesurer la couleur du sol photo contre base vide, pièce par
+   pièce (le juge le fait déjà : `juger_le_fond`), puis corriger par la règle la plus générale.
+3. Rien sur les meubles ni sur l'atelier tant que NT n'a pas dit que la base est bonne.

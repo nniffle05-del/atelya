@@ -1134,3 +1134,21 @@ Ce qui attend ton accord écrit : l'API de Claude pour lire plans et photos sans
 - **Fait après ton « vas-y »** : la liste de travail est corrigée dans cet ordre ; la correction des meubles que j'avais
   ajoutée sans la mesurer est retirée (gardée à part pour plus tard) ; l'état des lieux tourne (la base vide des cinq
   logements à côté des photos, résultat vers 22 h 15).
+
+## Dimanche 6/12, 21 h 55 — l'état des lieux de la base : les sols d'abord, puis la sorte des fenêtres
+
+J'ai regardé les 52 images « photo | base vide » des cinq logements, une à une.
+
+- **Les sols sont ce qu'il y a de plus faux.** La couleur du parquet est fausse dans la majorité des pièces, et elle
+  change d'une pièce à l'autre d'un même logement alors que le vrai parquet est le même partout : trop pâle dans la
+  maison, trop rouge dans les chambres d'app-001, brun violacé dans une chambre d'app-002. Plusieurs carrelages sont
+  faux (tomettes de la cuisine de la maison faites en gris, hexagones blancs d'app-004 faits en beige).
+- **La sorte des fenêtres est souvent fausse** : des portes-fenêtres, vitrées jusqu'au sol, sont faites en fenêtres
+  posées sur un muret (séjours d'app-002 et d'app-005, salle de bains d'app-004).
+- **Murs** : plusieurs couleurs fortes sont justes, d'autres trop pâles ou absentes (cloison bleue d'app-001, mur
+  saumon du salon de la maison).
+- **Ce qui est juste** : les fenêtres, garde-corps, rideaux et la vue d'app-004 ; les parquets en chevrons là où il y
+  en a ; les moulures de plafond ; les crédences de cuisine.
+- **Une question pour toi** : les cheminées, placards encastrés, radiateurs et marches ne sont sur aucun plan, donc
+  absents partout. Font-ils partie de la base ?
+- J'attends ton regard sur les images avant de corriger quoi que ce soit.

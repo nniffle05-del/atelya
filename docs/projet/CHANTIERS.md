@@ -91,7 +91,7 @@ ce qui en resterait faux se corrige dans l'atelier, en même temps que les meubl
 
 | n° | Chantier | Fini quand | État |
 |---|---|---|---|
-| 39 | **L'état des lieux de la base** : la base vide des cinq logements à côté des photos, regardée image par image ; la liste de ce qui est faux, par logement | la liste est écrite ici et montrée à NT | EN COURS (6/12 : calcul lancé sur n6) |
+| 39 | **L'état des lieux de la base** : la base vide des cinq logements à côté des photos, regardée image par image ; la liste de ce qui est faux, par logement | la liste est écrite ici et montrée à NT | FAIT (6/12 : liste ci-dessous ; montrée à NT ; ATTEND ce qu'il en dit) |
 | 40 | **La note de la base** (juge 0.6) : fenêtres (sorte, place, taille), rideaux, sol (couleur, SENS des lames, motif), murs (couleur, habillage), plinthes, moulures ; jugée sur la base vide. Les meubles n'y comptent plus que pour « présent, place, taille », à part | n6 renoté ; la note penche comme NT sur la base | À FAIRE (après 39 : d'après ce que les images montrent) |
 | 41 | **Fenêtres, portes-fenêtres, portes, rideaux, vue** : aucune ouverture lue absente ; sorte, place, hauteur, largeur justes | NT dit bon sur les cinq logements | À FAIRE (4,5 points ; app-006 55,5) |
 | 42 | **Sols** (ex-14) : couleur de chaque sol contre sa photo, SENS du parquet (« très important », NT), petits motifs (hexagones d'app-004) | NT dit bon sur les cinq logements | À FAIRE (2,1 points ; quatre logements sous 55) |
@@ -103,6 +103,35 @@ ce qui en resterait faux se corrige dans l'atelier, en même temps que les meubl
 | 51 | **L'écran de vérification du plan, plus intuitif** (demande de NT du 6/12 : « même celles qu'on a déjà faites ») | NT vérifie un plan seul, sans explication | À FAIRE (lui demander ce qui le gêne) |
 | 52 | **La vérification du film** (étape humaine NOUVELLE) | NT valide ou renvoie un film en quelques clics | quand le film revient |
 | 53 | **Le retour du film** (Unreal) sur le premier logement fini à la main | | ATTEND 50 et le mot de NT (§ 00) |
+
+**ÉTAT DES LIEUX DE LA BASE (chantier 39, 6/12/2026 au soir : les 52 planches « photo | base vide » de n6 regardées une à
+une ; `..\atelya\b2\semaine\n6\base\`). Ce qui est FAUX, du plus répandu au moins répandu :**
+
+1. **SOLS, le plus faux.** (a) *Couleur du parquet* fausse dans la majorité des pièces, et DIFFÉRENTE d'une pièce à l'autre
+   d'un même logement alors que le vrai parquet est le même partout : trop pâle (app-006 tout le rez-de-chaussée : blond pour
+   un chêne brun ; app-004 chambre ; app-002 chambre 2), trop rouge ou rosé (app-001 chambres ; app-005 chambre), brun violacé
+   (app-002 chambre 1). (b) *Veinage* artificiel (grosses veines, lames en damier de teintes). (c) *Carrelages* faux : app-004
+   cuisine et salle de bains (beige à cabochons pour du gris clair et des hexagones blancs), app-006 cuisine (gris pour des
+   tomettes rouge-brun), app-002 cuisine (rosé pour du gris clair) et salle d'eau (cabochons), app-001 salle de bains.
+   (d) JUSTE : les chevrons là où il y en a (app-001 séjour et salle à manger, app-004 chambre) ; le sens des lames paraît
+   bon sur les vues regardées (à mesurer).
+2. **FENÊTRES : la SORTE est souvent fausse.** Des PORTES-FENÊTRES (vitrage jusqu'au sol) sont faites en fenêtres sur un
+   muret : app-002 baies coulissantes du séjour et de la chambre 1 ; app-005 les trois portes-fenêtres du séjour (faites en
+   châssis fixes à traverse) et celle de la chambre ; app-004 salle de bains (et sans son garde-corps). JUSTE : app-004
+   séjour et chambre (fenêtres, garde-corps en fer, rideaux, vue), app-001 ; la vue dehors est là presque partout.
+3. **MURS.** Couleurs fortes : justes pour le mur gris de l'entrée d'app-001 et le mur vert sombre de la chambre d'app-005 ;
+   trop pâles pour le rouge de la salle de bains d'app-001 (rose) et le bleu pétrole de la salle d'eau d'app-005 (bleu
+   clair, plafond bleu oublié) ; ABSENTES pour la cloison bleue d'app-001 (blanche), le mur saumon du salon d'app-006, le
+   mur gris à relief de la salle de bains d'app-004. Carrelages de mur : crédences justes (app-001, app-004) ; faux dans
+   la cuisine d'app-002 (mur entier carrelé au lieu de la seule crédence) et la salle de bains d'app-001 (blanc uni pour un
+   beige à motif). Moulures de plafond : justes là où il y en a (app-002, app-004).
+4. **PORTES.** app-002 : deux portes gris anthracite dans le séjour (fausses) et la porte d'entrée acajou faite grise ;
+   des battants ouverts devant l'appareil bouchent la vue (app-002 photos 02, 03, 06).
+5. **CE QUI EST BÂTI MAIS PAS SUR LE PLAN (absent partout ; à NT de dire si c'est « la base »)** : cheminées (app-004,
+   app-005, app-006), placards et bibliothèques encastrés (app-001 chambre, app-002 entrée et chambre, app-004 niches),
+   radiateurs, les deux marches du salon d'app-006, les poutres du plafond d'app-001.
+6. **APPAREILS MAL PLACÉS (la vue ne montre pas la pièce)** : app-005 photo 09 (image NOIRE), app-006 photo 02, app-002
+   photos 12 et 13 (salle d'eau), app-004 photo 06, app-005 photo 08.
 
 **Arrêtés par la décision du 6/12** (ne plus y travailler) : 10 (forme des meubles : passée à la main), 16 (faces cachées des
 meubles), 17 (petits objets : à la main), la part « ressemblance » de 12 et 13, les meubles fabriqués d'après la photo.
