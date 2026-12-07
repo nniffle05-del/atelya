@@ -41,7 +41,23 @@
   photos et posées pièce par pièce (`moteur/habillage.py`, `moteur/murs_photos.py`) ; faïence et carrelage de mur posés ;
   boiserie, papier peint, brique, pierre, miroir : LUS mais pas encore posés ; sens des lames : `moteur/sens_des_lames.py`.
 
-## Prochaine action (état 7/12, 10 h 05)
+## Prochaine action (état 7/12, 11 h 42)
+
+**n15 EST FINI ET GARDÉ (11 h 21 : note 64,7 contre 64,4 ; app-005 +1,6 ; famille « ouvertures » du juge −0,7, écart dit au
+journal).** Base vide faite, planches n14 | n15 dans `../atelya/b2/semaine/n15/base-avant-apres/` ; MONTRÉ À NT à 11 h 41 :
+app-005 (feuille et photo 02), app-001 photo 07. Son regard est attendu sur n14 et n15 (fenêtres ouvertes, lames de n13).
+**L'ESSAI DE CLARTÉ TOURNE (chantier 51 ; lancé à 11 h 41, tâche de fond, ~20 min ; journal
+`../atelya/b2/semaine/essai-clarte.log`)** : la base vide d'app-005 et d'app-001 (logements de n14) rendue à 50 % avec
+(A) AgX clarté 1,0 ; (B) « AgX - Medium High Contrast » clarté 0,8 ; (C) « AgX - High Contrast » clarté 0,7 →
+`../atelya/b2/semaine/essai-clarte/<A|B|C>/<logement>/rendus/vue-photo-XX.png`. À LA FIN : planche « photo | n15 | A | B | C »
+de 3 ou 4 vues (app-005 photos 02, 05, 07 ; app-001 photos 03, 07), mesurer la clarté des murs, CHOISIR, écrire le réglage
+par défaut (clarté dans `moteur/eclairages.py` ; contraste : `scene.view_settings.look` dans `moteur/blender/rendre.py`,
+là où est le crochet d'essai), RETIRER les crochets d'essai (`git checkout moteur/blender/rendre.py` dans
+`../atelya-code-carrelage` avant d'écrire le vrai réglage), tests, fusion, puis n16 = `bash pc/semaine/nuit_depuis.sh n16
+n15 sols` ; gardé si « murs » et « sol » montent et si c'est mieux à l'œil. Ensuite relire les couleurs de sol dites trop
+sombres (app-001).
+
+## (ancien) état 7/12, 10 h 05
 
 **n15 TOURNE (lancé à 10 h 04, tâche de fond : `bash pc/semaine/nuit_depuis.sh n15 n14 baies`, journal
 `../atelya/b2/semaine/n15-nuit.log.essai`, ~80 min).** n15 = n14 + la branche `fenetres` fusionnée (a141ffa) : fenêtres
