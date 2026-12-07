@@ -171,10 +171,10 @@ def reglage_de_photographe(scene, dossier: Path) -> tuple[float, tuple[float, fl
 
     blancs = {"Murs", "Plafonds"}
     decoupes = [o for c in scene.collection.children if c.name not in blancs for o in c.objects if o.type == "MESH"]
-    pixels = _photo_d_essai(scene, dossier, decoupes)
+    pixels = _photo_d_essai(scene, dossier, decoupes, par_carres=True)
     murs = pixels[pixels[:, 3] > 0.5, :3]
     poids = np.array([0.2126, 0.7152, 0.0722])
-    if len(murs) < 20:
+    if len(murs) < MURS_MIN:
         return 0.0, (1.0, 1.0, 1.0)
     luminance = murs @ poids
     milieu = float(np.median(luminance))
@@ -192,7 +192,7 @@ def reglage_de_photographe(scene, dossier: Path) -> tuple[float, tuple[float, fl
 
     teinte = teinte_de(murs, luminance)
     if part < PART_DE_BLANC_SURE:  # trop peu de blanc : on regarde aussi l'image ENTIÈRE, comme le fait un appareil photo
-        entiere = _photo_d_essai(scene, dossier, [])
+        entiere = _photo_d_essai(scene, dossier, [], par_carres=True)
         tout = entiere[entiere[:, 3] > 0.5, :3]
         if len(tout) >= 20:
             clartes = tout @ poids
@@ -251,9 +251,37 @@ def _photo_de_la_carte_grise(scene, dossier: Path):
     return pixels[pixels[:, 3] > 0.5, :3]
 
 
-def _photo_d_essai(scene, dossier: Path, decoupes: list):
+# LA PHOTO D'ESSAI SE LIT PAR PETITS CARRÉS (7/12/2026). Elle est petite et granuleuse (peu de rayons, pas de débruiteur) :
+# dans une pièce éclairée à travers des rideaux, la plupart de ses points n'ont reçu AUCUN rayon de lumière (noir pur) et
+# quelques-uns en ont reçu beaucoup. La médiane des POINTS valait alors presque zéro (chambre meublée d'app-001 : 0,0008
+# quand le quart le plus clair valait 0,02) et l'exposition partait au plafond : image brûlée dès que le plafond a été
+# relevé (essai n17), image trop claire de façon cachée avant (plafond à 6). On fait donc d'abord la MOYENNE de chaque
+# carré de COTE_CARRE points (elle ne dépend pas du grain), puis on raisonne sur les carrés comme avant sur les points.
+COTE_CARRE = 6
+RAYONS_D_ESSAI = 64  # (avant : 16)
+MURS_MIN = 6  # carrés de mur en dessous desquels on ne règle rien
+
+
+def en_carres(pixels, largeur: int, cote: int = COTE_CARRE):
+    """Les pixels (N, 4 : rouge, vert, bleu, transparence) d'une image de `largeur` colonnes → un point par carré de `cote`
+    pixels : la moyenne de ses pixels opaques, transparence 1 si la moitié au moins du carré est opaque, 0 sinon."""
+    import numpy as np
+
+    hauteur = len(pixels) // max(largeur, 1)
+    if largeur < cote or hauteur < cote:
+        return pixels
+    image = pixels[:hauteur * largeur].reshape(hauteur, largeur, 4)[:hauteur // cote * cote, :largeur // cote * cote]
+    blocs = image.reshape(hauteur // cote, cote, largeur // cote, cote, 4).swapaxes(1, 2).reshape(-1, cote * cote, 4)
+    opaque = blocs[..., 3] > 0.5
+    nombre = opaque.sum(axis=1)
+    moyenne = (blocs[..., :3] * opaque[..., None]).sum(axis=1) / np.maximum(nombre, 1)[:, None]
+    return np.column_stack([moyenne, (nombre >= cote * cote / 2).astype(float)])
+
+
+def _photo_d_essai(scene, dossier: Path, decoupes: list, par_carres: bool = False):
     """Une petite photo d'essai (valeurs brutes, avant tout réglage de couleur), les objets `decoupes` découpés de l'image
-    (ils éclairent toujours) : ses pixels (rouge, vert, bleu, transparence ; 0 = découpé ou fond)."""
+    (ils éclairent toujours) : ses pixels (rouge, vert, bleu, transparence ; 0 = découpé ou fond). `par_carres` : un point
+    par carré de COTE_CARRE pixels (voir plus haut)."""
     import numpy as np
 
     reglages = (scene.render.resolution_percentage, scene.cycles.samples, scene.cycles.use_denoising,
@@ -263,7 +291,7 @@ def _photo_d_essai(scene, dossier: Path, decoupes: list):
         o.is_holdout = True
     scene.render.film_transparent = True  # le fond et les objets découpés ne comptent pas
     scene.render.resolution_percentage = max(5, reglages[0] // 5)
-    scene.cycles.samples = 16
+    scene.cycles.samples = RAYONS_D_ESSAI
     scene.cycles.use_denoising = False
     scene.render.image_settings.file_format = "OPEN_EXR"  # valeurs brutes, avant tout réglage de couleur
     scene.render.image_settings.color_mode = "RGBA"  # la transparence repère les murs (sans elle : tout compterait, image brûlée)
@@ -274,6 +302,8 @@ def _photo_d_essai(scene, dossier: Path, decoupes: list):
         bpy.ops.render.render(write_still=True, scene=scene.name)
         image = bpy.data.images.load(str(essai))
         pixels = np.array(image.pixels[:], dtype=float).reshape(-1, 4)
+        if par_carres:
+            pixels = en_carres(pixels, int(image.size[0]))
         bpy.data.images.remove(image)
     finally:
         essai.unlink(missing_ok=True)
