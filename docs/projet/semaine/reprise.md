@@ -55,8 +55,8 @@ en avant, idée : le battant de porte lu au bord de l'image comme repère) : l'o
 SOURCE n21 = 64,9 (64,7 tous deux avec le 0.5.0 ; anciennes notes : `<essai>/note-avant-cadres`). Ne comparer que des notes 0.5.1 :
 renoter un ancien essai avant de le comparer (`note_d_ensemble.py noter <essai>`, 1 minute, sans refaire les images).
 n22 FINI (21 h 59) : 64,9 = n21 (aucun recul), battant gris foncé devenu blanc (vu à l'œil) → GARDÉ comme réparation, fusionné
-(4568cf2). **SOURCE pour la suite : n22** (`nuit_depuis.sh <essai> n22 <étape>`). Base vide de n22 lancée (21 h 59) :
-`../atelya/b2/semaine/n22/base/` ; à sa fin, regarder app-002 photos 03, 05, 06 et app-006, puis choisir 2 ou 3 planches pour NT.
+(4568cf2). **SOURCE pour la suite : n22** (`nuit_depuis.sh <essai> n22 <étape>`). Base vide de n22 FAITE (22 h 22) : `../atelya/b2/semaine/n22/base/` et `n22/base-avant-apres/` (n15 | n22). Deux planches envoyées
+à NT (app-002 photos 06 et 03). Aucun calcul en cours. PROCHAINE ACTION : ce qui ne dépend pas de NT, plus bas.
 RESTES vus sur app-002 photo 06 : battant ouvert en plein dans l'image (portes ouvertes par défaut dans chaque vue : à fermer
 quand la photo ne montre aucun battant ?), vue par la baie pâle, dessin du bois trop marqué.
 APPAREILS (chantier 11, ATTEND LE MOT DE NT, rien changé dans la chaîne) : mesure faite et écrite dans CHANTIERS 11 ; la

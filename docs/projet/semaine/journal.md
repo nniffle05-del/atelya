@@ -1739,3 +1739,16 @@ montre pas ; la vue par la baie est pâle, comme derrière un verre dépoli ; le
 **Tests** : 1 427 verts ; 2 en échec, les deux déjà connus et sans rapport (chantier 47 : un meuble haut de cuisine,
 et le navigateur Edge qui ne rend rien).
 **En cours** : la base vide de n22 (sans meubles, à côté de chaque photo), environ 20 minutes.
+
+### Lundi 7/12, 22 h 22 : base vide de n22 faite ; deux planches envoyées dans la discussion
+
+**Envoyé** : le séjour d'app-002, photos 06 et 03, « photo | base vide de ce matin | base vide de ce soir ».
+- photo 06 : la porte du dégagement n'est plus gris foncé ;
+- photo 03 : la double porte de l'entrée se rabat contre le mur (le sens des portes lu ce soir sur les photos), au lieu
+  de se dresser dans la pièce.
+**Ce qui reste faux sur ces deux vues, vu en les regardant** : un battant ouvert en plein dans l'image là où la photo
+n'en montre pas ; la vue par la baie pâle, comme derrière un verre dépoli ; deux petits blocs noirs derrière la vitre de
+gauche de la grande baie (ce sont les tranches des planchers de l'immeuble, au bout de l'aile voisine : sur la photo on
+voit la façade qui continue) ; le dessin du bois du parquet trop marqué.
+**Les 52 planches** : `..telya2\semaine
+22ase\` (photo | base vide) et `n22ase-avant-apres\` (avec ce matin).
