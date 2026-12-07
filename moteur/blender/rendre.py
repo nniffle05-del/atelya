@@ -121,6 +121,11 @@ FORCE_BALANCE = 0.7  # la balance des blancs corrige 70 % de la teinte des murs 
 # de quelques pour cent, rosie par le mur d'en face) : la balance valait (1,85 ; 0,79 ; 0,61) contre (1,13 à 1,26 ; 0,95 ;
 # 0,71 à 0,89) dans les autres pièces, et toute l'image sortait BLEUE (faïence bleu pâle, mur rouge devenu rose).
 PART_DE_BLANC_SURE = 0.20
+# … et l'EXPOSITION non plus ne se règle pas sur ce peu de blanc seul (7/12/2026) : dans la même salle d'eau, VIDE, le seul
+# mur blanc visible est celui de la fenêtre, à contre-jour ; réglée sur lui, l'exposition partait au maximum et tout ce que
+# la fenêtre éclaire sortait délavé (mur rouge devenu rose). L'exposition ne dépasse alors pas celle qui amène les parties
+# CLAIRES de l'image entière (ce centile de sa clarté) à la clarté voulue pour les murs blancs.
+CLAIR_DE_L_IMAGE = 75
 
 
 def reglage_de_photographe(scene, dossier: Path) -> tuple[float, tuple[float, float, float]]:
@@ -130,14 +135,49 @@ def reglage_de_photographe(scene, dossier: Path) -> tuple[float, tuple[float, fl
       fenêtre ne compte pas plus qu'un coin d'ombre) ;
     - la BALANCE DES BLANCS : la lumière qui rebondit sur un parquet orangé teinte les murs en rose ; on mesure leur couleur
       et on la ramène presque au blanc, sans toucher au reste (le parquet garde sa couleur, à peu près).
-    Pour ne mesurer que les murs et plafonds, tout le reste est « découpé » de la photo d'essai (il éclaire toujours)."""
+    Pour ne mesurer que les murs et plafonds, tout le reste est « découpé » de la photo d'essai (il éclaire toujours).
+    Quand on voit trop peu de blanc (moins de PART_DE_BLANC_SURE de l'image), une seconde photo d'essai, entière, borne
+    l'exposition (voir CLAIR_DE_L_IMAGE)."""
+    import numpy as np
+
+    blancs = {"Murs", "Plafonds"}
+    decoupes = [o for c in scene.collection.children if c.name not in blancs for o in c.objects if o.type == "MESH"]
+    pixels = _photo_d_essai(scene, dossier, decoupes)
+    murs = pixels[pixels[:, 3] > 0.5, :3]
+    poids = np.array([0.2126, 0.7152, 0.0722])
+    if len(murs) < 20:
+        return 0.0, (1.0, 1.0, 1.0)
+    luminance = murs @ poids
+    milieu = float(np.median(luminance))
+    clarte = float(scene.get("clarte_murs", CLARTE_MURS))  # chaque éclairage a sa clarté visée (poser_eclairages.py)
+    exposition = float(np.log2(clarte / max(milieu, 1e-9)))
+    part = len(murs) / max(len(pixels), 1)  # la part de l'image où l'on voit du mur ou du plafond blanc
+    if part < PART_DE_BLANC_SURE:
+        entiere = _photo_d_essai(scene, dossier, [])
+        tout = entiere[entiere[:, 3] > 0.5, :3] @ poids
+        if len(tout) >= 20:
+            clair = float(np.percentile(tout, CLAIR_DE_L_IMAGE))
+            exposition = min(exposition, float(np.log2(clarte / max(clair, 1e-9))))
+    exposition = float(np.clip(exposition, EXPOSITION_MIN, EXPOSITION_MAX))
+    # couleur des murs « ordinaires » (entre le 20e et le 90e centile de clarté : ni coins sombres ni taches de soleil)
+    bas, haut = np.percentile(luminance, [20, 90])
+    ordinaires = murs[(luminance >= bas) & (luminance <= haut)]
+    couleur = ordinaires.mean(axis=0) if len(ordinaires) else murs.mean(axis=0)
+    teinte = couleur / max(float(couleur @ poids), 1e-9)  # (1, 1, 1) pour des murs parfaitement blancs
+    blanc = 1 + float(scene.get("force_balance", FORCE_BALANCE)) * min(1.0, part / PART_DE_BLANC_SURE) * (teinte - 1)
+    scene["part_de_blanc"] = part  # rangé avec les réglages de la vue (reglages-des-vues.json) : moteur/calibrage_sols.py
+    blanc = blanc / float(blanc @ poids)
+    return exposition, tuple(float(v) for v in blanc)
+
+
+def _photo_d_essai(scene, dossier: Path, decoupes: list):
+    """Une petite photo d'essai (valeurs brutes, avant tout réglage de couleur), les objets `decoupes` découpés de l'image
+    (ils éclairent toujours) : ses pixels (rouge, vert, bleu, transparence ; 0 = découpé ou fond)."""
     import numpy as np
 
     reglages = (scene.render.resolution_percentage, scene.cycles.samples, scene.cycles.use_denoising,
                 scene.render.image_settings.file_format, scene.view_settings.exposure, scene.render.film_transparent)
     mode_avant = scene.render.image_settings.color_mode
-    blancs = {"Murs", "Plafonds"}
-    decoupes = [o for c in scene.collection.children if c.name not in blancs for o in c.objects if o.type == "MESH"]
     for o in decoupes:
         o.is_holdout = True
     scene.render.film_transparent = True  # le fond et les objets découpés ne comptent pas
@@ -161,24 +201,7 @@ def reglage_de_photographe(scene, dossier: Path) -> tuple[float, tuple[float, fl
         (scene.render.resolution_percentage, scene.cycles.samples, scene.cycles.use_denoising,
          scene.render.image_settings.file_format, _, scene.render.film_transparent) = reglages
         scene.render.image_settings.color_mode = mode_avant
-    murs = pixels[pixels[:, 3] > 0.5, :3]
-    poids = np.array([0.2126, 0.7152, 0.0722])
-    if len(murs) < 20:
-        return 0.0, (1.0, 1.0, 1.0)
-    luminance = murs @ poids
-    milieu = float(np.median(luminance))
-    clarte = float(scene.get("clarte_murs", CLARTE_MURS))  # chaque éclairage a sa clarté visée (poser_eclairages.py)
-    exposition = float(np.clip(np.log2(clarte / max(milieu, 1e-9)), EXPOSITION_MIN, EXPOSITION_MAX))
-    # couleur des murs « ordinaires » (entre le 20e et le 90e centile de clarté : ni coins sombres ni taches de soleil)
-    bas, haut = np.percentile(luminance, [20, 90])
-    ordinaires = murs[(luminance >= bas) & (luminance <= haut)]
-    couleur = ordinaires.mean(axis=0) if len(ordinaires) else murs.mean(axis=0)
-    teinte = couleur / max(float(couleur @ poids), 1e-9)  # (1, 1, 1) pour des murs parfaitement blancs
-    part = len(murs) / max(len(pixels), 1)  # la part de l'image où l'on voit du mur ou du plafond blanc
-    blanc = 1 + float(scene.get("force_balance", FORCE_BALANCE)) * min(1.0, part / PART_DE_BLANC_SURE) * (teinte - 1)
-    scene["part_de_blanc"] = part  # rangé avec les réglages de la vue (reglages-des-vues.json) : moteur/calibrage_sols.py
-    blanc = blanc / float(blanc @ poids)
-    return exposition, tuple(float(v) for v in blanc)
+    return pixels
 
 
 def choisir_processeur(scene) -> str:
