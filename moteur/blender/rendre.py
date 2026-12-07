@@ -104,8 +104,18 @@ def regler_la_vue(scene) -> int:
     return n
 
 
+# Le CONTRASTE de la pellicule (7/12/2026) : avec la pellicule AgX nue, éclaircir les murs jusqu'à la clarté des photos des
+# clients relevait aussi les sombres (image délavée). Ce contraste garde les sombres en bas et les clairs en haut, comme un
+# appareil photo. Essayés sur six photos : sans (délavé), celui-ci (gardé), « AgX - High Contrast » (couleurs trop vives).
+CONTRASTE = "AgX - Medium High Contrast"
+
+
 def appliquer_reglage(scene, exposition: float, blanc) -> None:
-    """Exposition et balance des blancs (la couleur des murs devient le blanc) enregistrées dans la scène."""
+    """Exposition, balance des blancs (la couleur des murs devient le blanc) et contraste enregistrés dans la scène."""
+    try:
+        scene.view_settings.look = CONTRASTE
+    except TypeError:  # une autre pellicule que AgX (elle n'a pas ce contraste) : rien
+        pass
     scene.view_settings.exposure = exposition
     scene.view_settings.use_curve_mapping = True
     courbes = scene.view_settings.curve_mapping
@@ -113,7 +123,8 @@ def appliquer_reglage(scene, exposition: float, blanc) -> None:
     courbes.update()
 
 
-CLARTE_MURS = 0.55  # clarté (linéaire) visée pour les murs et plafonds blancs : une pièce claire, comme sur une photo d'annonce
+CLARTE_MURS = 0.80  # clarté (linéaire) visée pour les murs et plafonds blancs, sans éclairage posé : celle du jour voilé
+# (moteur/eclairages.py : des murs aussi clairs que sur les photos des clients ; 0,55 jusqu'au 7/12/2026)
 EXPOSITION_MIN, EXPOSITION_MAX = -12.0, 6.0
 FORCE_BALANCE = 0.7  # la balance des blancs corrige 70 % de la teinte des murs : il reste un peu de la chaleur de la lumière
 # (7/12/2026) MOINS ON VOIT DE BLANC, MOINS ON S'Y FIE : quand les murs et plafonds blancs couvrent moins que cette part de
