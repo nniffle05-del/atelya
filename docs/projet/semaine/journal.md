@@ -1804,7 +1804,8 @@ rangé sur sa branche à part, et la copie de travail est revenue sur sa branche
   un rideau n'est plus vu ; le sol est noté plus bas (en partie parce que le juge mesure mal les sols, déjà noté).
 
 **Ce que j'en retire** : bien placer l'appareil sur la fenêtre ne suffit pas quand le photographe se tenait sur le pas
-de la porte. Atelya oblige l'appareil à rester DANS la pièce ; pour coller à la fenêtre il le pousse alors contre le mur,
+de la porte (c'est mon explication la plus probable, pas encore prouvée : dans les deux cas une porte du plan est à moins
+de 70 cm de l'appareil). Atelya oblige l'appareil à rester DANS la pièce ; pour coller à la fenêtre il le pousse alors contre le mur,
 alors que le vrai endroit est dans l'ouverture de la porte, un pas en arrière. C'est la même cause que pour les photos
 d'app-002 notées « appareil 30 à 50 cm trop en avant ». La bonne réparation est donc là (laisser l'appareil reculer dans
 une porte ouverte), pas dans la règle essayée ce soir. Elle reste rangée avec le sujet de la place des appareils, qui
