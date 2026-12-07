@@ -56,7 +56,7 @@ photo 05), doute app-005 O9, rideaux de la cuisine d'app-006 ; (b) chantier 43 (
 pierre, miroir lus mais pas posés) ; (c) chantier 40 (note de la base : le juge 0.5.0 mesure mal les sols, tapis et
 linge pris pour du sol) ; (d) faire la base vide de n21 seulement si une planche est à montrer.
 Une expérience SANS fusion est possible en lançant la chaîne depuis la copie de travail à part
-(`D:\Modélisation immobilièretelya-code-carrelage`, branche `fenetres`) : elle écrit dans `../atelya/b2/semaine/<essai>`.
+(`../atelya-code-carrelage`, branche `fenetres`) : elle écrit dans `../atelya/b2/semaine/<essai>`.
 CHANTIER 55 (clarté) ARRÊTÉ à 19 h 30 : code remis comme pour n15, n15 = RÉFÉRENCE (64,7). Ne pas toucher à la clarté
 avant que les couleurs de sol soient relues (42).
 **PROCHAINE ACTION : la suite du chantier 41 (fenêtres)**, dans cet ordre : (a) sorte « coulissante » pour une baie
