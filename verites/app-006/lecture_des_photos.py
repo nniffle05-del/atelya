@@ -55,7 +55,10 @@ NOTES = {
                            "7 chaise blanche, filaire, coussin bleu ; 8 plafonnier spots sur rail, blancs ; 9 rideaux beiges ; 10 rideaux beiges ; "
                            "11 fenetre ; 12 fenetre ; 13 meuble_cuisine_haut blanc ; 14 meuble_cuisine_haut blanc, vitré ; 15 = 14 ; 16 = 4 ; "
                            "17 lave_vaisselle inox ; 18 micro_ondes",
-                 "sol": "carreaux", "sol_couleur": [196, 170, 158], "sol_carreaux": "carres 16 nuances",
+                 # couleur des tomettes HORS REFLETS (7/12/2026 : [196, 170, 158] était prise dans le reflet du premier plan,
+                 # le sol sortait rose pâle) : médiane de trois sondes sans reflet (fond de la cuisine [138, 92, 65], sous la
+                 # chaise [152, 116, 100], à droite du muret [188, 156, 140])
+                 "sol": "carreaux", "sol_couleur": [152, 116, 100], "sol_carreaux": "carres 16 nuances",
                  "manquants": "evier 430,362,490,402 ; muret 300,405,620,720 blanc, tablette bois ; fenetre 660,155,745,430",
                  "murs": [{"point": [470, 355], "sorte": "faience", "couleur": "blanche", "etendue": "credence"}],
                  "blanc": [900, 250]},
