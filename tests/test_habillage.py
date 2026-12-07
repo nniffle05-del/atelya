@@ -440,6 +440,28 @@ def test_un_portail_devant_chaque_fenetre_qui_donne_dehors():
     assert portails["Portail_pf"]["direction"] == [0.0, -1.0, 0.0]  # mur nord : vers le sud
 
 
+def test_une_porte_entre_deux_pieces_ne_donne_pas_dehors_meme_si_un_contour_est_en_retrait():
+    """7/12/2026 (app-002) : le contour d'une pièce lue sur un plan peut s'arrêter à 12 cm de l'axe d'une cloison de 9 cm ;
+    la porte reste une porte intérieure (battant clair), et une pièce à plus de 35 cm de la face du mur n'est pas « derrière »."""
+    from moteur.habillage import _cotes_dans_une_piece, _donne_dehors
+
+    def avec_une_piece_au_sud(y_haut):
+        lg = _piece_simple().model_dump(by_alias=True, mode="json")
+        lg["pieces"].append({"id": "entree", "nom": "Entrée", "contour": [[0, -3], [4, -3], [4, y_haut], [0, y_haut]],
+                             "statut": "mesure", "source": "test"})
+        l = Logement.model_validate(lg)
+        return l, next(o for o in l.ouvertures if o.id == "porte"), next(m for m in l.murs if m.id == "S")
+
+    seul = _piece_simple()
+    porte, sud = next(o for o in seul.ouvertures if o.id == "porte"), next(m for m in seul.murs if m.id == "S")
+    assert _donne_dehors(porte, sud, seul)  # une seule pièce : la porte donne dehors
+    l, porte, sud = avec_une_piece_au_sud(-0.32)  # contour à 22 cm de l'axe du mur (face du mur à 10 cm) : c'est bien la pièce d'à côté
+    assert _cotes_dans_une_piece(porte, sud, l) == (True, True) and not _donne_dehors(porte, sud, l)
+    assert all(b.materiau != "porte_entree" for b in menuiseries(l) if b.element == "porte")
+    l, porte, sud = avec_une_piece_au_sud(-0.60)  # à 50 cm de la face du mur : pas la pièce d'à côté
+    assert _donne_dehors(porte, sud, l)
+
+
 def test_sens_d_ouverture_d_une_porte():
     """10/11/2026 : gonds et côté d'ouverture réglables (écran de vérification) : la poignée passe du côté opposé aux gonds,
     le battant affleure la face du mur vers laquelle la porte s'ouvre ; sans réglage, rien ne change."""
