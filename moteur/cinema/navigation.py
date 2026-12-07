@@ -99,6 +99,13 @@ def _portes(logement: dict, visitees: set | None, choisis: dict) -> list[dict]:
 DEBLOQUE_M2 = 2.0
 
 
+def sol_atteignable(logement: dict, portes: list[dict], hauteur_camera: float | None = None) -> float:
+    """La plus grande surface de sol d'un seul tenant (m²) quand les portes sont ouvertes ainsi (leurs battants gênent)."""
+    carte = Carte(logement, portes, hauteur_camera=hauteur_camera)
+    tailles = np.bincount(carte.zones[carte.libre].ravel()) if carte.libre.any() else np.zeros(1)
+    return float(tailles.max()) * PAS_M ** 2
+
+
 def sens_des_battants(logement: dict, hauteur_camera: float | None = None) -> dict:
     """{id de la porte: (gauche, au_debut)} pour les portes dont le sens habituel barrerait un passage. Calculé toutes portes
     intérieures ouvertes : le résultat ne dépend pas des pièces visitées (le contrôleur et le planificateur ont les mêmes)."""
@@ -107,9 +114,7 @@ def sens_des_battants(logement: dict, hauteur_camera: float | None = None) -> di
         return {}
 
     def plus_grande_zone(ps) -> float:
-        carte = Carte(logement, ps, hauteur_camera=hauteur_camera)
-        tailles = np.bincount(carte.zones[carte.libre].ravel()) if carte.libre.any() else np.zeros(1)
-        return float(tailles.max()) * PAS_M ** 2
+        return sol_atteignable(logement, ps, hauteur_camera)
 
     par_id = {o["id"]: o for o in logement.get("ouvertures", [])}
     choisis, base = {}, plus_grande_zone(toutes)

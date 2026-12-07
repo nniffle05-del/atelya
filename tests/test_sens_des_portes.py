@@ -60,3 +60,34 @@ def test_un_sens_deja_dit_n_est_pas_change():
     dits = []
     neuf, changements = sp.appliquer(logement, voix, journal=dits.append)
     assert changements == [] and neuf["ouvertures"][0]["sens"] == {"charniere": "debut", "ouvre_vers": "droite"} and len(dits) == 1
+
+
+def test_un_battant_que_la_photo_ne_montre_pas_est_retourne():
+    """Aucune porte lue sur la photo : le battant ouvert par défaut (dans la chambre, vu par la porte) tiendrait une part de
+    l'image ; contredit, il prend une façon de s'ouvrir que la photo ne contredit pas."""
+    logement = _logement()
+    logement["pieces"][1]["contour"] = [[4, 0], [7, 0], [7, 4], [4, 4]]  # la chambre, plus petite : la porte s'y ouvre par défaut
+    logement["murs"][1]["debut"], logement["murs"][1]["fin"] = [7, 0], [7, 4]
+    logement["murs"][0]["fin"], logement["murs"][2]["debut"] = [7, 0], [7, 4]
+    camera = {"camera": {**CAMERA["camera"], "x": 6.5, "y": 0.5, "cap": 135.0}, "largeur": 1200, "hauteur": 800}  # dans la chambre
+    fiche, objets = {"cameras": {"photo-01": camera}}, {"photo-01": [{"numero": 1, "sorte": "table", "boite": [0, 0, 600, 400]}]}
+    contres = sp.contre(logement, fiche, objets)
+    assert len(contres) == 4
+    dans_la_chambre = [c for c in contres if c["gauche"] is False]  # M5 monte : sa droite est vers la chambre
+    assert all(c["part"] >= sp.CONTRE_MAX and c["photos"] == ["photo-01"] for c in dans_la_chambre)
+    # dans le séjour, gonds au début : caché par la cloison (gonds au bout, on le verrait par la porte)
+    assert next(c for c in contres if (c["gauche"], c["au_debut"]) == (True, True))["part"] == 0
+    dits = []
+    neuf, changements = sp.appliquer(logement, [], journal=dits.append, contres=contres)
+    assert neuf["ouvertures"][0]["sens"] == {"charniere": "debut", "ouvre_vers": "gauche"}
+    assert changements[0]["contre"] == ["photo-01"] and len(dits) == 1
+    # la même photo avec une « porte » lue sur le battant : plus rien contre lui, rien n'est changé
+    boite = next(fp.rectangle_dans_la_photo(k["points"], camera_depuis_dict(camera["camera"]), 1200, 800)
+                 for k in sp.cas_d_une_porte(logement, logement["ouvertures"][0]) if (k["gauche"], k["au_debut"]) == (False, True))
+    lus = {"photo-01": [{"numero": 1, "sorte": "porte", "boite": boite}]}
+    contres = sp.contre(logement, fiche, lus)
+    assert next(c for c in contres if (c["gauche"], c["au_debut"]) == (False, True))["part"] == 0
+    # … et un sens déjà dit n'est jamais retourné
+    logement["ouvertures"][0]["sens"] = {"charniere": "debut", "ouvre_vers": "droite"}
+    neuf, changements = sp.appliquer(logement, [], contres=sp.contre(logement, fiche, objets))
+    assert changements == [] and neuf["ouvertures"][0]["sens"] == {"charniere": "debut", "ouvre_vers": "droite"}
