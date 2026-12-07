@@ -1415,7 +1415,29 @@ que la base se juge par toi, sur les planches que je te montre.
 
 **L'essai des rideaux clairs est gardé** : les rideaux blancs sortent blancs.
 
-**Trouvé en mesurant (chantier 51)** : toute l'image de la maquette est plus grise que les photos (parties claires à 178
+**Trouvé en mesurant (chantier 55)** : toute l'image de la maquette est plus grise que les photos (parties claires à 178
 sur 255 dans la maquette, 200 de médiane sur les 52 photos, jusqu'à 234) : murs gris clair au lieu de blancs, sols qui
 paraissent plus sombres. Un essai de clarté (trois réglages à comparer sur app-005 et app-001) part dès que les images de
 la base de n15 sont finies.
+
+### Lundi 7/12, 12 h 03 : la maquette était trop grise, réglage choisi, n16 lancé
+
+**Ce qui était faux** : à côté des photos, toute la maquette paraissait grise. Mesuré : sur les photos des clients, les
+murs blancs sont clairs (190 à 225 sur une échelle de 255) ; dans la maquette de ce matin ils sortaient à 173 à 187.
+
+**Ce que j'ai essayé** (sur six photos d'app-005 et d'app-001) : trois façons d'éclaircir. Éclaircir seulement donnait
+une image délavée (les ombres devenaient grises aussi). La façon gardée éclaircit les murs ET garde les ombres sombres,
+comme le fait un appareil photo : murs à 207 à 217, dans la fourchette des photos. Une troisième, plus tranchée, rendait
+les couleurs trop vives.
+
+**Ce que j'ai fait** : ce réglage est devenu le réglage normal des images de Blender (de jour). Le film d'Unreal n'est
+pas touché : il a ses propres réglages de clarté. L'essai complet n16 (les cinq logements, depuis les sols : la couleur
+des sols est re-réglée sous la nouvelle clarté) tourne depuis 12 h 01, pour environ 1 h 15.
+
+**Ce que je ne sais pas encore** : si la note monte (ce sera gardé seulement si les murs et les sols montent sans recul
+ailleurs, et si c'est mieux à l'œil) ; si la vue par les fenêtres reste fidèle aux photos avec ce contraste (à regarder
+sur les planches de n16) ; les éclairages du soir et de la nuit n'ont pas été regardés avec ce contraste (aucune image
+jugée aujourd'hui ne s'en sert).
+
+**Petite correction de rangement** : deux lignes de la liste des chantiers portaient un numéro déjà pris (50 et 51) ;
+elles s'appellent maintenant 54 (fenêtres plus larges sur le plan que sur les photos) et 55 (image trop grise).

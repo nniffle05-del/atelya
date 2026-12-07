@@ -41,21 +41,23 @@
   photos et posées pièce par pièce (`moteur/habillage.py`, `moteur/murs_photos.py`) ; faïence et carrelage de mur posés ;
   boiserie, papier peint, brique, pierre, miroir : LUS mais pas encore posés ; sens des lames : `moteur/sens_des_lames.py`.
 
-## Prochaine action (état 7/12, 11 h 42)
+## Prochaine action (état 7/12, 12 h 03)
 
-**n15 EST FINI ET GARDÉ (11 h 21 : note 64,7 contre 64,4 ; app-005 +1,6 ; famille « ouvertures » du juge −0,7, écart dit au
-journal).** Base vide faite, planches n14 | n15 dans `../atelya/b2/semaine/n15/base-avant-apres/` ; MONTRÉ À NT à 11 h 41 :
-app-005 (feuille et photo 02), app-001 photo 07. Son regard est attendu sur n14 et n15 (fenêtres ouvertes, lames de n13).
-**L'ESSAI DE CLARTÉ TOURNE (chantier 51 ; lancé à 11 h 41, tâche de fond, ~20 min ; journal
-`../atelya/b2/semaine/essai-clarte.log`)** : la base vide d'app-005 et d'app-001 (logements de n14) rendue à 50 % avec
-(A) AgX clarté 1,0 ; (B) « AgX - Medium High Contrast » clarté 0,8 ; (C) « AgX - High Contrast » clarté 0,7 →
-`../atelya/b2/semaine/essai-clarte/<A|B|C>/<logement>/rendus/vue-photo-XX.png`. À LA FIN : planche « photo | n15 | A | B | C »
-de 3 ou 4 vues (app-005 photos 02, 05, 07 ; app-001 photos 03, 07), mesurer la clarté des murs, CHOISIR, écrire le réglage
-par défaut (clarté dans `moteur/eclairages.py` ; contraste : `scene.view_settings.look` dans `moteur/blender/rendre.py`,
-là où est le crochet d'essai), RETIRER les crochets d'essai (`git checkout moteur/blender/rendre.py` dans
-`../atelya-code-carrelage` avant d'écrire le vrai réglage), tests, fusion, puis n16 = `bash pc/semaine/nuit_depuis.sh n16
-n15 sols` ; gardé si « murs » et « sol » montent et si c'est mieux à l'œil. Ensuite relire les couleurs de sol dites trop
-sombres (app-001).
+**n16 TOURNE (lancé à 12 h 01, tâche de fond `bribv4dxk`, ~1 h 15 ; journal `../atelya/b2/semaine/n16-lancement.log`)** :
+`bash pc/semaine/nuit_depuis.sh n16 n15 sols` = les cinq logements refaits depuis les sols avec LA NOUVELLE CLARTÉ
+(chantier 55) : murs de jour à la clarté des photos (jour voilé 0,47 → 0,80 dans `moteur/eclairages.py`) et contraste
+moyen-fort de la pellicule (`CONTRASTE` dans `moteur/blender/rendre.py`) ; fusionné et poussé à 12 h 00 (42c44dc). L'essai
+qui a mené au choix (clair des murs sur 255 : photos 190 à 225 ; n15 173 à 187 ; réglage gardé 207 à 217) : planches
+`clarte-005.jpg` et `clarte-001.jpg` du dossier temporaire de la session, images dans `../atelya/b2/semaine/essai-clarte/`.
+NE RIEN MODIFIER dans `moteur/`, les `.sh`, les lectures tant que n16 tourne (préparer dans `../atelya-code-carrelage`).
+À LA FIN DE n16 : 1) lire `../atelya/b2/semaine/n16/note/bilan.txt` et comparer à n15 (64,7) famille par famille :
+GARDÉ si « murs » et « sol » montent, sans recul d'une famille, et si c'est mieux à l'œil ; sinon retirer le réglage du
+code ; 2) `note_d_ensemble.py base n16` (~20 min) puis `python pc/semaine/planches_base_deux_essais.py n15 n16 --titres
+"de ce matin (n15)" "plus claire (n16)"` ; 3) REGARDER les planches (la vue par les fenêtres surtout : le contraste peut
+la rendre plus tranchée que la photo ; les sols : leur couleur a été re-réglée sous la nouvelle clarté) ; 4) montrer à NT
+(dans la discussion), journal, CHANTIERS (ligne 55), ce carnet. ENSUITE : relire les couleurs de sol dites trop sombres ou
+trop orange (app-001 : [160,104,52] dit, [180,123,74] mesuré sur la photo 07), puis la suite du chantier 41 (app-006).
+n15 reste gardé et montré à NT (11 h 41) ; son regard est attendu sur n14 et n15.
 
 ## (ancien) état 7/12, 10 h 05
 
@@ -74,7 +76,7 @@ n15 --titres "n14" "n15"` ; (4) REGARDER app-005 photos 01 à 04 et 07, app-001 
 l'image) ; app-006 photo 02 : la baie ouverte de la photo est derrière un voilage tiré dans la maquette, et les deux niveaux
 du salon (une marche) ne sont pas faits ; vue dehors pâle et floue derrière les portes-fenêtres d'app-006.
 
-**APRÈS n15 : L'ESSAI DE CLARTÉ (chantier 51, préparé à 10 h 27, RIEN de lancé).** Constat mesuré : murs de la maquette à
+**APRÈS n15 : L'ESSAI DE CLARTÉ (chantier 55, préparé à 10 h 27, RIEN de lancé).** Constat mesuré : murs de la maquette à
 178 sur 255 partout (clarté visée `clarte_murs` 0,55, pellicule AgX de Blender), photos à 200 de médiane (jusqu'à 234).
 Table de la pellicule (clarté du mur → valeur d'écran) : AgX seul 0,55 → 174 ; 1,0 → 197 ; 1,5 → 209. AgX « Medium High
 Contrast » 0,55 → 183 ; 0,8 → 199 ; 1,0 → 208. AgX « High Contrast » 0,55 → 191 ; 0,8 → 208. Trois candidats à rendre en
@@ -107,7 +109,7 @@ fusionné ni essayé en image :** (a) 590a76a : une fenêtre qui touche le plafo
 « au-dessus d'elle » (app-001 O7 : dans n14 elle est restée à la hauteur par défaut à cause de ce doute ; lue 1,19 à 2,99 m) ;
 (b) 4ddcb42, ESSAI : un rideau clair laisse passer une part du jour (les rideaux blancs d'app-005 sortent gris-beige à
 contre-jour) : à essayer en image sur app-005 photo 02 et app-006 photo 04 quand la carte graphique est libre, gardé seulement
-si c'est mieux à l'œil. VU ET NOTÉ : chantier 50 (fenêtres du séjour d'app-005 presque 2 fois trop larges, le plan les dessine
+si c'est mieux à l'œil. VU ET NOTÉ : chantier 54 (fenêtres du séjour d'app-005 presque 2 fois trop larges, le plan les dessine
 ainsi : rétrécir d'après les photos = question pour NT) ; app-001 photo 07 : une porte dans le pan coupé absente de la maquette ;
 la mesure de la couleur du sol dans les pixels d'un rectangle : essayée, écartée (chantier 40).
 
