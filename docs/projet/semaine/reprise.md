@@ -55,6 +55,15 @@ NT dans la discussion (les 5 feuilles `app-00x.jpg`, par SendUserFile) avec ce q
 n13 (lames à nuance plafonnée) : note 64,6 contre 64,7 (n12), famille sol -1,3 : gardé pour le regard de NT, écart à la
 règle dit au journal ; s'il préfère avant : `git revert a01ba18` puis essai depuis « sols ».
 
+**PRÉPARÉ PENDANT n14 (8 h 30 à 8 h 45), sur la branche `fenetres` (copie de travail `../atelya-code-carrelage`), PAS encore
+fusionné ni essayé en image :** (a) 590a76a : une fenêtre qui touche le plafond n'est plus mise en doute par le relief lu
+« au-dessus d'elle » (app-001 O7 : dans n14 elle est restée à la hauteur par défaut à cause de ce doute ; lue 1,19 à 2,99 m) ;
+(b) 4ddcb42, ESSAI : un rideau clair laisse passer une part du jour (les rideaux blancs d'app-005 sortent gris-beige à
+contre-jour) : à essayer en image sur app-005 photo 02 et app-006 photo 04 quand la carte graphique est libre, gardé seulement
+si c'est mieux à l'œil. VU ET NOTÉ : chantier 50 (fenêtres du séjour d'app-005 presque 2 fois trop larges, le plan les dessine
+ainsi : rétrécir d'après les photos = question pour NT) ; app-001 photo 07 : une porte dans le pan coupé absente de la maquette ;
+la mesure de la couleur du sol dans les pixels d'un rectangle : essayée, écartée (chantier 40).
+
 ## (ancien) état 7/12, 7 h 02
 
 **n13 TOURNE (lancé à 7 h 01, tâche de fond de la session : `bash pc/semaine/nuit_depuis.sh n13 n12 sols`, journal
