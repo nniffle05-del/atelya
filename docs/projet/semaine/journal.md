@@ -1449,3 +1449,21 @@ que sur la photo (les ciels allaient sortir tout blancs). Vérifié par le calcu
 garder exactement les couleurs de la photo (contrôlé par un test : mêmes couleurs à très peu près). Plutôt que de laisser
 tourner un essai avec ce défaut connu, j'ai arrêté n16 à 12 h 05 et je l'ai relancé à 12 h 07 avec la correction ; fin
 attendue vers 13 h 20.
+
+### Lundi 7/12, 13 h 18 : n16 ne monte pas (64,4 contre 64,7) ; la cause est trouvée, n17 lancé
+
+**Le résultat, dit franchement** : avec la maquette éclaircie, la note d'ensemble ne monte pas : 64,4 contre 64,7 ce
+matin. Les sols montent dans trois logements (+5 à +7) mais chutent dans app-005 (−12,5) ; les murs baissent dans
+app-001 (−5,1). D'après ma règle, n16 n'est pas gardé tel quel.
+
+**Pourquoi, trouvé en lisant les réglages de chaque image** : pour éclaircir une image, Blender règle son « temps de
+pose », et ce réglage avait un plafond. Dans les maquettes meublées (plus sombres que les vides : les meubles absorbent
+la lumière), beaucoup d'images butaient sur ce plafond : elles ne s'éclaircissaient pas du tout et ne recevaient que le
+contraste, donc sortaient plus sombres qu'avant. Et ce défaut existait DÉJÀ ce matin, sans que rien ne le dise : 7
+images sur 11 d'app-001 et 3 sur 9 d'app-005 étaient au plafond dans n15. C'est une des raisons de la maquette « grise ».
+
+**Ce que j'ai fait** : le plafond est relevé (il ne doit arrêter que la pièce sans lumière du tout), et l'essai n17
+(les cinq logements depuis les sols, clarté des photos + plafond relevé) tourne depuis 13 h 18, pour environ 1 h 10.
+
+**La suite selon le résultat** : si n17 monte sans recul et que c'est mieux à l'œil, je le garde et je te montre les
+planches. Sinon je retire la clarté et le contraste du code, et je juge le plafond relevé seul.
