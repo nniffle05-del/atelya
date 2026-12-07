@@ -54,6 +54,11 @@ ces trois logements (base vide à 50 %, dossier `../atelya/b2/semaine/essai-nuan
 NT que les planches à regarder sont celles de n13 (`../atelya/b2/semaine/n13/base-avant-apres/`), ou rester sur n12 si
 n13 est moins bon (alors retirer le plafond : `git revert a01ba18` pour le code).
 
+**ACCORD DE NT (7/12, 7 h 40) : « Tu as mon accord » pour PASSER AUX FENÊTRES (chantier 41, fenêtres ouvertes comprises).
+Les sols ne sont pas « finis » : n14 (lames + carrelage + carte grise) reste à faire et à lui montrer, les restes des sols
+se corrigent au fil de l'eau. Fenêtres : commencer par l'état des lieux (ce que la lecture dit de chaque fenêtre contre ce
+que la maquette pose), dans une copie de travail à part tant qu'un essai tourne.**
+
 **REGARD DE NT SUR n12 (7/12, 7 h 20) : « c'était déjà beaucoup mieux », mais « encore un peu de mal avec le carrelage,
 comme sur la salle de bain de l'app 001 » : les sols ne sont PAS encore validés.** Correction PRÊTE sur la branche
 `carrelage` (copie de travail `../atelya-code-carrelage`, commit 7f1a92d, tests des sols dits et du photographe verts) :

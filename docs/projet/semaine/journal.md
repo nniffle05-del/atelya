@@ -1326,3 +1326,9 @@ oui plus tard pour les carreaux à motifs et les marbres (je proposerai une list
 
 Suite : à la fin de n13 (lames), l'essai n14 ajoute ces deux corrections ; puis nouvelles planches, que je te montrerai ici.
 
+### Lundi 7/12, 7 h 40 : ton accord pour passer aux fenêtres
+
+Tu as dit : « Tu as mon accord ». Je passe donc aux fenêtres (sorte, place, taille, et fenêtres ouvertes quand la photo
+les montre ouvertes). Les sols continuent à côté : l'essai n14 (lames, carrelage, couleurs des pièces carrelées) te sera
+montré dès qu'il est prêt.
+
