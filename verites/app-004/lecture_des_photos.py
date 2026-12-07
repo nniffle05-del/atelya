@@ -47,7 +47,7 @@ NOTES = {
                            "4 rideaux gris ; 5 suspension ; 6 table_de_chevet blanche ; 7 lampe rotin ; 8 table_de_chevet",
                  "sol": "point_de_hongrie", "sol_couleur": [165, 124, 80], "manquants": "porte_fenetre 155,230,330,545", "corniche": "moulure"},
     "photo-11": {"objets": "1 autre paroi vitrée de la baignoire ; 2 baignoire pare-baignoire vitré ; 3 wc ; 4 = 3 ; 5 autre pommeau de douche",
-                 "sol": "carreaux", "sol_couleur": [215, 212, 208], "manquants": "porte_fenetre 285,205,500,600 vitrage dépoli, garde-corps ; radiateur 225,175,270,700 sèche-serviettes",
+                 "sol": "carreaux", "sol_couleur": [215, 212, 208], "sol_carreaux": "hexagones 20", "manquants": "porte_fenetre 285,205,500,600 vitrage dépoli, garde-corps ; radiateur 225,175,270,700 sèche-serviettes",
                  # LU LE 30/11/2026 (point 2 : les murs)
                  "murs": [{"point": [900, 300], "sorte": "faience", "couleur": "marbre blanc veiné, grand format"}],
                  "blanc": [120, 300]},

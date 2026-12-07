@@ -47,7 +47,7 @@ NOTES = {
                            "5 electromenager four encastré ; 6 = 3 ; 7 meuble_cuisine_bas tiroirs, bois {d=g3} ; "
                            "8 electromenager micro-ondes encastré ; 9 meuble_cuisine_bas sous l'évier, bois {g=d10 d=g15} ; 10 meuble_cuisine_bas bois ; "
                            "11 faux ; 12 plafonnier rampe de spots ; 13 = 3 ; 14 electromenager plaque de cuisson ; 15 = 7 ; 16 = 3 ; 17 evier",
-                 "sol": "carreaux", "sol_couleur": [163, 152, 143], "manquants": "fenetre 205,235,465,420",
+                 "sol": "carreaux", "sol_couleur": [163, 152, 143], "sol_carreaux": "carres 60", "manquants": "fenetre 205,235,465,420",
                  # RÉSERVE : PREMIÈRE lecture (coin donné à la rangée de la plaque ; plaque, colonne et réfrigérateur sur un seul mur)
                  # FAUSSE, corrigée APRÈS avoir vu le relevé fait à la main. Ce que la photo montrait et que je n'avais pas compris :
                  # on voit le FLANC de la colonne des fours (rectangle 13) → elle avance, le mur fait un décroché ; le dernier meuble
@@ -60,7 +60,7 @@ NOTES = {
                            "7 porte porte d'entrée, dans le couloir ; 8 meuble_cuisine_bas petit meuble à droite, bois ; "
                            "9 electromenager fours encastrés ; 10 plafonnier rampe de spots ; 11 = 6 ; "
                            "12 electromenager plaque de cuisson ; 13 = 6 ; 14 = 2",
-                 "sol": "carreaux", "sol_couleur": [163, 152, 143], "manquants": "hotte 395,65,775,215 blanche",
+                 "sol": "carreaux", "sol_couleur": [163, 152, 143], "sol_carreaux": "carres 60", "manquants": "hotte 395,65,775,215 blanche",
                  # même réserve ; pan qui avance : colonne, réfrigérateur, petit meuble bas, jusqu'au mur de la porte
                  "rangees": "vers2 : angle bas*(2) coin ; vers4 : coin colonne(6) frigo(4) bas(8) coin ; gauche2 : cadre basx3(1) coin",
                  # LU LE 30/11/2026 (point 2 : les murs)

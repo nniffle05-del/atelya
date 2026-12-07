@@ -34,6 +34,7 @@ def main() -> None:
     print(f"Calcul sur : {choisir_processeur(scene)}")
 
     cameras = sorted((o for o in scene.objects if o.type == "CAMERA"), key=lambda o: o.name)
+    reglages_des_vues = {}  # par vue : l'exposition, la balance des blancs et la part de l'image où l'on voit du blanc
     for camera in cameras:
         debut = time.time()
         scene.camera = camera
@@ -48,6 +49,8 @@ def main() -> None:
             exposition, blanc = reglage_de_photographe(scene, Path(dossier))
             appliquer_reglage(scene, exposition, blanc)
             print(f"Réglage {nom} : exposition {exposition:+.2f}, blanc {tuple(round(v, 3) for v in blanc)}")
+            reglages_des_vues[nom] = {"exposition": round(exposition, 3), "blanc": [round(v, 4) for v in blanc],
+                                      "part_de_blanc": round(float(scene.get("part_de_blanc", 1.0)), 4)}
         regler_la_vue(scene)
         scene.render.filepath = str(Path(dossier).resolve() / f"vue-{nom}.png")
         scene.render.image_settings.file_format = "PNG"
@@ -57,6 +60,7 @@ def main() -> None:
     ouvrir_portes([])
     for collection in scene.collection.children:
         collection.hide_render = False
+    (Path(dossier).resolve() / "reglages-des-vues.json").write_text(json.dumps(reglages_des_vues, indent=1), encoding="utf-8")
 
 
 _ORIGINES: dict = {}  # battants tournés : leur place d'origine (nom de l'objet → matrice)
@@ -112,6 +116,11 @@ def appliquer_reglage(scene, exposition: float, blanc) -> None:
 CLARTE_MURS = 0.55  # clarté (linéaire) visée pour les murs et plafonds blancs : une pièce claire, comme sur une photo d'annonce
 EXPOSITION_MIN, EXPOSITION_MAX = -12.0, 6.0
 FORCE_BALANCE = 0.7  # la balance des blancs corrige 70 % de la teinte des murs : il reste un peu de la chaleur de la lumière
+# (7/12/2026) MOINS ON VOIT DE BLANC, MOINS ON S'Y FIE : quand les murs et plafonds blancs couvrent moins que cette part de
+# l'image, la correction est réduite d'autant. Salle d'eau d'app-001 (faïence partout, un mur rouge, une bande de mur blanc
+# de quelques pour cent, rosie par le mur d'en face) : la balance valait (1,85 ; 0,79 ; 0,61) contre (1,13 à 1,26 ; 0,95 ;
+# 0,71 à 0,89) dans les autres pièces, et toute l'image sortait BLEUE (faïence bleu pâle, mur rouge devenu rose).
+PART_DE_BLANC_SURE = 0.20
 
 
 def reglage_de_photographe(scene, dossier: Path) -> tuple[float, tuple[float, float, float]]:
@@ -165,7 +174,9 @@ def reglage_de_photographe(scene, dossier: Path) -> tuple[float, tuple[float, fl
     ordinaires = murs[(luminance >= bas) & (luminance <= haut)]
     couleur = ordinaires.mean(axis=0) if len(ordinaires) else murs.mean(axis=0)
     teinte = couleur / max(float(couleur @ poids), 1e-9)  # (1, 1, 1) pour des murs parfaitement blancs
-    blanc = 1 + float(scene.get("force_balance", FORCE_BALANCE)) * (teinte - 1)
+    part = len(murs) / max(len(pixels), 1)  # la part de l'image où l'on voit du mur ou du plafond blanc
+    blanc = 1 + float(scene.get("force_balance", FORCE_BALANCE)) * min(1.0, part / PART_DE_BLANC_SURE) * (teinte - 1)
+    scene["part_de_blanc"] = part  # rangé avec les réglages de la vue (reglages-des-vues.json) : moteur/calibrage_sols.py
     blanc = blanc / float(blanc @ poids)
     return exposition, tuple(float(v) for v in blanc)
 
