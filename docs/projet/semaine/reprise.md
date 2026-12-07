@@ -41,7 +41,24 @@
   photos et posées pièce par pièce (`moteur/habillage.py`, `moteur/murs_photos.py`) ; faïence et carrelage de mur posés ;
   boiserie, papier peint, brique, pierre, miroir : LUS mais pas encore posés ; sens des lames : `moteur/sens_des_lames.py`.
 
-## Prochaine action (état 7/12, 8 h 28)
+## Prochaine action (état 7/12, 10 h 15)
+
+**n15 TOURNE (lancé à 10 h 07, tâche de fond : `bash pc/semaine/nuit_depuis.sh n15 n14 baies`, journal
+`../atelya/b2/semaine/n15-nuit.log.essai`, ~80 min).** n15 = n14 + la branche `fenetres` fusionnée (a141ffa) : fenêtres
+RÉTRÉCIES d'après les photos (accord de NT « Ok », 8 h 46 : app-005 O10, O11, O12), fenêtre qui touche le plafond plus mise
+en doute (app-001 O7), ESSAI des rideaux clairs qui laissent passer le jour (4ddcb42 : à garder seulement si c'est mieux à
+l'œil ; sinon `git revert 4ddcb42` et refaire les images). À LA FIN : (1) lire la comparaison à n14 dans le journal de
+l'essai ; vérifier dans `n15/<logement>/chaine.json` (`largeur_des_baies.retrecies`, `hauteur_des_baies`) que SEULES ces
+fenêtres ont changé ; (2) `note_d_ensemble.py base n15` (~20 min) ; (3) `python pc/semaine/planches_base_deux_essais.py n14
+n15 --titres "n14" "n15"` ; (4) REGARDER app-005 photos 01 à 04 et 07, app-001 photo 07, app-006 photos 01, 03, 04 (rideaux) ;
+(5) montrer à NT les planches qui changent ; (6) journal, carnet, CHANTIERS.
+**n14 (fini 9 h 44, note 64,4 contre 64,6 pour n13) : les 5 feuilles de la base vide ont été MONTRÉES À NT dans la discussion
+à 10 h 12** ; son regard est attendu (fenêtres ouvertes, carrelage de la salle d'eau d'app-001, lames). Vu sur ces planches,
+à dire et à traiter : parquets d'app-001 et d'app-006 plus ORANGE que les photos dans n14 (réglage de la couleur à
+l'image) ; app-006 photo 02 : la baie ouverte de la photo est derrière un voilage tiré dans la maquette, et les deux niveaux
+du salon (une marche) ne sont pas faits ; vue dehors pâle et floue derrière les portes-fenêtres d'app-006.
+
+## (ancien) état 7/12, 8 h 28
 
 **n14 TOURNE (lancé à 8 h 28, tâche de fond de la session : `bash pc/semaine/nuit_depuis.sh n14 n13 baies`, journal
 `../atelya/b2/semaine/n14-nuit.log.essai`, ~80 min).** n14 = n13 + la branche `fenetres` fusionnée (commit a6d70d1) :
