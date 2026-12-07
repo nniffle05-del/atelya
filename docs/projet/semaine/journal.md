@@ -1644,3 +1644,23 @@ SOLS. Aujourd'hui j'ai couru après des dixièmes de note sur les sols alors que
 prend parfois un tapis, un lit ou un reflet pour du sol). À l'œil, je vois deux choses : le parquet d'app-001 sort trop
 rouge et trop foncé (la photo est couleur miel), et celui d'app-005 trop orangé (les photos le montrent plus pâle). Si
 tu me dis « oui, c'est ça » ou « non, c'est autre chose », je saurai dans quel sens corriger.
+
+### Lundi 7/12, 20 h 59 : les murs regardés un par un ; encore la place des appareils ; deux planches envoyées pour les sols
+
+**Envoyé dans la discussion** : deux planches de la base vide de ce matin (app-001 photo 08, app-005 photo 02), pour
+avoir ton œil sur les sols.
+
+**Les murs** (le point suivant de la liste) : j'ai classé, mur par mur, ceux dont la couleur s'écarte le plus de la
+photo. Trois causes :
+- la plupart : un mur blanc sort gris clair (175 à 185 sur 255, pour 210 à 235 sur la photo). C'est le sujet de la
+  clarté, arrêté ce soir, à reprendre après les sols ;
+- le mur vert foncé de la chambre d'app-005 : il est bien sur le bon mur, mais décalé d'un bon dixième de l'image par
+  rapport à la photo. Le juge le compte donc deux fois faux (du vert là où la photo est blanche, du blanc là où elle
+  est verte). La cause n'est pas le mur : l'appareil de cette photo est mal réglé (trop près, angle trop large) ;
+- la salle d'eau d'app-005 et la photo 09 : appareil mal placé aussi.
+
+**Ce que cela confirme** : aujourd'hui, pour les portes, pour la porte-fenêtre du jardin d'app-006 et pour les murs,
+je retombe chaque fois sur la même cause : la place et le réglage des appareils photo. C'est ce qui limite la base,
+plus que les fenêtres ou les murs eux-mêmes. Ma proposition de 19 h 38 (la traiter avec la base) en sort renforcée.
+En attendant ton mot, je ne change rien à la chaîne là-dessus ; je mesure seulement, photo par photo, de combien
+chaque appareil est décalé, pour savoir lesquels reprendre.
