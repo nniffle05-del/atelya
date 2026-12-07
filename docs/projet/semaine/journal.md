@@ -1850,3 +1850,23 @@ je la vérifie par une mesure avant d'écrire la moindre ligne de réparation.
 affiner et les 8 où la fenêtre tracée ne tombe pas sur celle du plan, chercher sans aucune contrainte où l'appareil
 collerait le mieux, et regarder où il tombe (dans une porte ? dans la pièce voisine ? dans un mur ?). C'est cette carte
 qui dira quelle réparation essayer.
+
+### Mardi 8/12, 1 h 00 : les battants de porte que la photo ne montre pas : réparé pour trois portes, dans la chaîne ; ARRÊT pour la nuit
+
+**Le chiffre** (essai n25, les cinq logements refaits depuis l'étape des fenêtres) : 64,9 puis 64,9, aucune famille ne
+recule ; la photo 02 d'app-002 gagne 3 points. Dit franchement : la note d'ensemble ne monte pas. Je garde le changement
+comme RÉPARATION d'un défaut visible, comme pour les blocs noirs. **n25 devient l'essai source.**
+**Ce que j'ai vu sur les images** (planches : `atelya/b2/semaine/n25/planches/`) : sur la photo 02 d'app-002 (l'entrée), un
+grand battant blanc bouchait le tiers gauche de l'image ; il n'y est plus, on voit le miroir et le passage comme sur la
+photo. Sur les quatre autres vues regardées (app-002 photos 01, 03, 07 ; app-005 photo 09), presque rien ne change.
+**Ce qui reste faux** : la porte du séjour d'app-002 sur la photo 06 (battant sur 17 % de l'image, pas retourné : les autres
+façons barreraient un passage) ; la porte entre séjour et dégagement d'app-002 (aucune façon de l'ouvrir ne colle aux
+photos : sans battant, ou ouverte à plat contre le mur ?) ; app-005 photo 09 : un grand pan blanc à gauche là où la photo
+montre un couloir (appareil mal placé, à voir avec la place des appareils).
+**Tests** : ceux des portes, des planchers et de la vue par les fenêtres passent ; la série complète tourne en fond depuis
+0 h 58 (résultat dans `atelya/b2/semaine/tests-2026-12-08.log`, à lire demain en premier).
+
+**ARRÊT À TA DEMANDE** (« quand tu auras fini cette tâche, on s'arrêtera et on reprendra demain ») : je ne lance rien
+d'autre cette nuit. Demain, dans l'ordre : lire le résultat des tests ; puis la mesure sur la place des appareils (où
+l'appareil collerait le mieux sans aucune contrainte, pour les 13 photos non affinées et les 8 où la fenêtre tracée ne
+tombe pas sur celle du plan).

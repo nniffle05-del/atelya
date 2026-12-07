@@ -41,15 +41,25 @@
   photos et posées pièce par pièce (`moteur/habillage.py`, `moteur/murs_photos.py`) ; faïence et carrelage de mur posés ;
   boiserie, papier peint, brique, pierre, miroir : LUS mais pas encore posés ; sens des lames : `moteur/sens_des_lames.py`.
 
-## Prochaine action (état 7/12, 23 h 45)
+## Prochaine action (état 8/12, 1 h 00)
 
-**UN CALCUL TOURNE : l'essai n25** (lancé à 23 h 40 depuis la copie de travail `../atelya-code-carrelage`, branche `fenetres`,
-commit « Sens des portes : ce que les photos disent CONTRE », NON fusionné) : `nuit_depuis.sh n25 n24 baies`, journal
-`../atelya/b2/semaine/n25.log`. À la fin : comparer n25 à n24 (juge 0.5.1), regarder app-002 photos 02, 01, 03, 07 et
-app-005 photo 09 (portes O5, O7 d'app-002 et O4 d'app-005 retournées) ; si la note ne recule pas et que les images sont
-meilleures : `git merge --no-ff fenetres` dans le dépôt principal, n25 devient la source ; sinon retirer le commit
-(`git revert`) et le noter. Ne pas toucher au code de la copie de travail tant que n25 tourne.
-**ESSAI SOURCE depuis 23 h 39 : n24 = 64,9** (= n22 + planchers de l'immeuble sans chevauchement, fusionné).
+**ARRÊT DEMANDÉ PAR NT le 8/12 vers 0 h 50 : « quand tu auras fini cette tâche, on s'arrêtera et on reprendra demain ».**
+**AUX RÉVEILS AUTOMATIQUES, tant que NT n'a pas écrit : contrôle de santé SEULEMENT, aucun nouveau travail, aucun calcul.**
+
+Aucun calcul de la chaîne ne tourne. Seule la série complète des tests tourne en fond depuis 0 h 58 (27 minutes), résultat
+dans `../atelya/b2/semaine/tests-2026-12-08.log` (2 échecs connus écartés, chantier 47).
+
+**À LA REPRISE (quand NT revient), dans l'ordre**
+1. Lire `tests-2026-12-08.log` : tout doit être vert ; sinon réparer avant tout.
+2. LA PLACE DES APPAREILS (chantier 11, dans la base depuis la réponse de NT du 7/12 au soir ; ARRÊT le 9/12 au soir si la
+   note n'a pas monté). D'abord une MESURE, sans rien changer : pour les 13 photos restées « depart » et les 8 où le cadre lu
+   ne tombe pas sur la fenêtre du plan, chercher l'appareil sans contrainte de pièce ni de mur (copie jetable de
+   `moteur/affiner_appareils.py` : `total` refuse `piece_de` < 0, moins de `CONTACT_MUR` d'un mur plein, plus de `LOIN_M`
+   du calage, hors de la pièce sauf à moins de `PORTE_M` d'une porte) et regarder où il tombe. Demande la carte graphique
+   (`outils/habillage/affiner_appareils_lus.py`, 30 à 100 s par logement). L'essai « fenêtres lues seules » est ÉCARTÉ (n23).
+
+**ESSAI SOURCE : n25 = 64,9** (= n24 + battants retournés ; fusionné à 0 h 57). Copie de travail `../atelya-code-carrelage`
+sur la branche `fenetres`, à jour avec `semaine-autonome`.
 
 **Où on en est**
 - JUGE 0.5.1 (une fenêtre a pour rectangle son CADRE lu, `moteur/lecture_photos.fenetres_par_leur_cadre`). Ne comparer que
