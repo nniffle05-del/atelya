@@ -6,7 +6,7 @@ logement ».
 
 Les toiles sont les MÊMES que celles du film (outils/unreal/vue_dehors_photos.py, moteur/vue_dehors.py), mêmes places, mêmes
 images remises à la couleur affichée (moteur.vue_dehors.toile_affichee), marquées « AgX Base sRGB » : la vue AgX de Blender
-les rend avec les couleurs de la photo. Comme dans Unreal, elles ne servent qu'à l'image (rayons de la caméra seulement :
+les rend avec les couleurs de la photo (le contraste de la pellicule est annulé d'avance dans l'image : hors_contraste). Comme dans Unreal, elles ne servent qu'à l'image (rayons de la caméra seulement :
 elles n'éclairent pas la pièce) et la toile d'une fenêtre ne se voit qu'à travers SA fenêtre (même formule que
 moteur.vue_dehors.passe_par_la_fenetre). Leur force est réglée à chaque image par rendre.py (exposition et balance des blancs
 de la caméra annulées : la clarté affichée est celle de la photo, comme dans le film).
@@ -19,8 +19,51 @@ from pathlib import Path
 
 import bpy
 
+sys.path.insert(0, str(Path(__file__).parent))
+from rendre import CONTRASTE  # noqa: E402
+
 COLLECTION = "Vue par les fenetres"
 PREFIXE = "Vue_dehors_"
+_HORS_CONTRASTE = []  # le calcul ci-dessous, préparé une seule fois
+
+
+def hors_contraste(image) -> bool:
+    """Annule d'avance, dans l'image d'une toile, le CONTRASTE de la pellicule (rendre.CONTRASTE, 7/12/2026) : marquée
+    « AgX Base sRGB », une image ressort de la vue AgX nue avec ses couleurs, mais le contraste éclaircit encore ses clairs
+    (un ciel à 230 sortait à 241, à 250 brûlé à 255) et fonce ses sombres. On récrit donc l'image : la couleur de la photo
+    → la lumière qui donne cette couleur sous la vue AVEC contraste → cette lumière écrite en « AgX Base sRGB ». Vérifié par
+    le calcul : 230,230,228 → 231,231,228 ; 200,160,120 → 200,160,120 ; 60,80,50 → 60,80,50. L'image récrite est gardée dans
+    la maquette (le fichier de la toile n'est pas touché). Rend False si le calcul de couleurs de Blender n'est pas là."""
+    if image.get("hors_contraste") == CONTRASTE:
+        return True
+    if not _HORS_CONTRASTE:
+        try:
+            import os
+
+            import numpy as np
+            import PyOpenColorIO as OCIO
+
+            reglages = OCIO.Config.CreateFromFile(os.path.join(bpy.utils.system_resource("DATAFILES"), "colormanagement", "config.ocio"))
+            lin = reglages.getColorSpace(OCIO.ROLE_SCENE_LINEAR).getName()
+            vue = OCIO.GroupTransform([OCIO.LookTransform(src=lin, dst=lin, looks=CONTRASTE),
+                                       OCIO.DisplayViewTransform(src=lin, display="sRGB", view="AgX")])
+            vue.setDirection(OCIO.TRANSFORM_DIR_INVERSE)
+            chemin = OCIO.GroupTransform([vue, OCIO.ColorSpaceTransform(src=lin, dst="AgX Base sRGB")])
+            _HORS_CONTRASTE.append((reglages.getProcessor(chemin).getDefaultCPUProcessor(), np))
+        except Exception as e:  # pas de calcul de couleurs (autre Blender) : la vue reste, un peu plus tranchée que la photo
+            print(f"Vue par les fenêtres : contraste non compensé ({type(e).__name__} : {e})")
+            _HORS_CONTRASTE.append(None)
+    if _HORS_CONTRASTE[0] is None:
+        return False
+    calcul, np = _HORS_CONTRASTE[0]
+    points = np.empty(len(image.pixels), dtype=np.float32)
+    image.pixels.foreach_get(points)
+    calcul.applyRGBA(points)  # sur place ; la transparence n'est pas touchée
+    image.pixels.foreach_set(np.clip(points, 0.0, 1.0))
+    image.update()
+    image.pack()  # l'image récrite voyage avec la maquette
+    image["hors_contraste"] = CONTRASTE
+    return True
 
 
 def _noeud(nt, sorte, x, y, **valeurs):
@@ -126,6 +169,7 @@ def toile(vue: dict, dossier: Path, collection) -> bpy.types.Object:
     image = bpy.data.images.load(str((dossier / vue["image"]).resolve()), check_existing=True)
     image.colorspace_settings.name = "AgX Base sRGB"
     image.alpha_mode = "STRAIGHT"
+    hors_contraste(image)
     maillage.materials.append(materiau(vue, image))
     objet = bpy.data.objects.new(PREFIXE + vue["id"], maillage)
     objet.visible_shadow = False  # elle n'arrête pas le soleil
