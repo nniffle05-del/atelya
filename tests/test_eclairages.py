@@ -29,3 +29,16 @@ def test_murs_neutres_de_jour_couleur_gardee_le_soir():
     par_id = {a["id"]: a for a in AMBIANCES}
     assert par_id["jour_soleil"]["balance"] >= 0.8 and par_id["jour_voile"]["balance"] >= 0.9
     assert par_id["fin_de_journee"]["balance"] < 0.5 and par_id["soiree"]["balance"] < 0.5
+
+
+def test_de_jour_les_lampes_des_pieces_sans_fenetre_sont_neutres():
+    """De jour, le plafonnier allumé d'une pièce sans fenêtre éclaire en blanc neutre (salle d'eau orangée d'app-002, 7/12/2026) ;
+    le soir et la nuit, les lampes gardent leur blanc chaud."""
+    from moteur import eclairages
+
+    for a in eclairages.ambiances(None):
+        r, v, b = a["couleur_lampes"]
+        if a["lampes"]:
+            assert r > v > b, a["id"]
+        else:
+            assert r == v == b, a["id"]

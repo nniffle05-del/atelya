@@ -40,6 +40,11 @@ COULEUR_COUVERT = (0.92, 0.95, 1.0)  # ciel couvert : blanc à peine bleuté
 FORCE_COUVERT = 1.2
 COULEUR_NUIT = (0.010, 0.014, 0.030)  # nuit en ville : un fond bleu nuit très sombre
 COULEUR_LAMPES = (1.0, 0.82, 0.62)  # blanc chaud (≈ 2 700 K) des ampoules d'habitation
+# DE JOUR, le plafonnier allumé des pièces SANS FENÊTRE (salle d'eau, entrée) éclaire en blanc NEUTRE, comme le jour des autres
+# pièces (7/12/2026). Avant, il gardait le blanc chaud des ampoules : l'image de ces pièces sortait orangée dès que la balance
+# des blancs n'avait pas assez de mur blanc pour la corriger (salle d'eau toute carrelée d'app-002 : 1 % de blanc), et une
+# entrée vue depuis le séjour était plus jaune que lui. Le soir et la nuit, les lampes restent chaudes.
+COULEUR_LAMPES_DE_JOUR = (1.0, 1.0, 1.0)
 
 
 def ambiances(soleil: dict | None) -> list[dict]:
@@ -58,7 +63,7 @@ def ambiances(soleil: dict | None) -> list[dict]:
         if b["ciel"] == "physique":
             b["rotation_soleil"] = rotation
             b["elevation_soleil"] = math.radians(b["hauteur_soleil"])
-        b["couleur_lampes"] = list(COULEUR_LAMPES)
+        b["couleur_lampes"] = list(COULEUR_LAMPES if b["lampes"] else COULEUR_LAMPES_DE_JOUR)
         b["couleur_couvert"], b["force_couvert"] = list(COULEUR_COUVERT), FORCE_COUVERT
         b["couleur_nuit"] = list(COULEUR_NUIT)
         sortie.append(b)
