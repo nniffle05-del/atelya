@@ -1750,5 +1750,4 @@ et le navigateur Edge qui ne rend rien).
 n'en montre pas ; la vue par la baie pâle, comme derrière un verre dépoli ; deux petits blocs noirs derrière la vitre de
 gauche de la grande baie (ce sont les tranches des planchers de l'immeuble, au bout de l'aile voisine : sur la photo on
 voit la façade qui continue) ; le dessin du bois du parquet trop marqué.
-**Les 52 planches** : `..telya2\semaine
-22ase\` (photo | base vide) et `n22ase-avant-apres\` (avec ce matin).
+**Les 52 planches** : dossier `atelya/b2/semaine/n22/base/` (photo | base vide) et `n22/base-avant-apres/` (avec ce matin).
