@@ -1066,15 +1066,24 @@ def _donne_dehors(o: Ouverture, mur: Mur, logement: Logement) -> bool:
     return gauche != droite
 
 
+# Jusqu'où chercher une pièce de chaque côté d'une ouverture, au-delà de la face du mur (m). Le contour d'une pièce lue sur un
+# plan s'arrête au nu du mur DESSINÉ, souvent plus épais que le mur du logement : à 5 cm seulement (avant le 7/12/2026), le
+# séjour d'app-002 (contour à 12 cm de l'axe d'une cloison de 9 cm) n'était pas trouvé, et quatre portes intérieures passaient
+# pour des portes d'entrée (battant sombre), une grande baie n'avait plus de côté « dehors » (ni portail de lumière).
+SONDES_PIECE = (0.05, 0.15, 0.25, 0.35)
+
+
 def _cotes_dans_une_piece(o: Ouverture, mur: Mur, logement: Logement) -> tuple[bool, bool]:
-    """(gauche, droite) : y a-t-il une pièce juste à gauche du mur, juste à droite, au milieu de l'ouverture ?"""
+    """(gauche, droite) : y a-t-il une pièce à gauche du mur, à droite, au milieu de l'ouverture (à 35 cm au plus de sa face) ?"""
     (x0, y0), (x1, y1) = mur.debut, mur.fin
     ux, uy = (x1 - x0) / mur.longueur, (y1 - y0) / mur.longueur
     t = o.position + o.largeur / 2
     cx, cy = x0 + ux * t, y0 + uy * t
-    d = mur.epaisseur / 2 + 0.05
-    cotes = [(cx - uy * d, cy + ux * d), (cx + uy * d, cy - ux * d)]
-    gauche, droite = (any(_dans(pt, p.contour) for p in logement.pieces) for pt in cotes)
+    gauche = droite = False
+    for plus in SONDES_PIECE:
+        d = mur.epaisseur / 2 + plus
+        gauche = gauche or any(_dans((cx - uy * d, cy + ux * d), p.contour) for p in logement.pieces)
+        droite = droite or any(_dans((cx + uy * d, cy - ux * d), p.contour) for p in logement.pieces)
     return gauche, droite
 
 
