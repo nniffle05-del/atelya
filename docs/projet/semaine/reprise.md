@@ -41,34 +41,28 @@
   photos et posées pièce par pièce (`moteur/habillage.py`, `moteur/murs_photos.py`) ; faïence et carrelage de mur posés ;
   boiserie, papier peint, brique, pierre, miroir : LUS mais pas encore posés ; sens des lames : `moteur/sens_des_lames.py`.
 
-## Prochaine action (état 7/12, 4 h 50)
+## Prochaine action (état 7/12, 6 h 20)
 
-**EN COURS : l'essai n12, lancé à 4 h 49 (tâche de fond ; chaîne depuis « sols » d'après n11, note contre n6, `comparer n11
-n12`, base vide, puis planches `n12/base-avant-apres` contre n6 ; fin vers 6 h 25 ; journaux
-`../atelya/b2/semaine/n12-nuit.log.essai`, `n12-base.log`). NE PAS toucher à `moteur/`, aux `.sh`, à `regler_sols.py`,
-`note_d_ensemble.py`, `planches_base_deux_essais.py` avant sa fin.**
+**RIEN NE TOURNE. ON ATTEND LE REGARD DE NT sur les sols avant / après : planches
+`../atelya/b2/semaine/n12/base-avant-apres/` (une par photo : photo | base vide n6 du 4/12 | base vide n12 du 7/12 ; une
+feuille par logement). Ne PAS passer aux fenêtres (41) avant son mot. Ne rien déclarer « gagné ».**
 
-**n11 (4 h 14) : 64,5 (n6 64,5 ; n10 64,6) ; sol +2,7 ; recul « salle d'eau » (app-002 −9 : pièce sortie ORANGÉE).**
-n12 = n11 + ce qui a été fusionné à 4 h 48 (d384afb), essayé d'abord en petit sur app-001 et app-002
-(`../atelya/b2/semaine/essai-lumiere*`, à supprimer après n12) :
-1. de jour, le plafonnier des pièces sans fenêtre éclaire en blanc neutre et six fois moins fort (`moteur/eclairages.py`) :
-   la cuisine d'app-002 vue depuis l'entrée n'est plus un trou noir ; les chambres d'app-001 ne sont plus éclairées par la
-   lampe du dégagement (leur exposition monte de 1 à 2 diaphragmes : à regarder) ;
-2. peu de mur blanc (moins de 20 % de l'image) : l'exposition est bornée par l'image entière (75e centile + ½ diaphragme) et
-   le blanc se règle pour le reste sur l'image entière, à moitié (`moteur/blender/rendre.py`) : mur rouge de la salle d'eau
-   d'app-001 rouge au lieu de rose (faïence encore un peu bleutée), salle d'eau d'app-002 beige gris au lieu d'orangée ;
-3. vue noire d'app-005 photo 09 : porte dont le battant ouvert boucherait la vue laissée fermée (`navigation.py`) ;
-4. réglage des sols : une image à l'exposition au bout de sa course ne sert pas.
-5. lecture d'app-006 corrigée à 4 h 51 (avant que n12 n'arrive à ce logement) : couleur des tomettes de la cuisine prise
-   HORS REFLETS ([152, 116, 100] au lieu de [196, 170, 158] : dans n11 le sol sortait rose pâle). À ajouter à la consigne
-   de lecture quand rien ne tourne (`moteur/lecture_photos.py`) : « la couleur du sol se lit hors des reflets ».
-Vu sur la base vide de n11 (bon) : hexagones blancs de la salle de bains d'app-004 ; grands carreaux gris-beige de la
-cuisine d'app-002.
-**À la fin de n12 :** lire le verdict (`$TEMP/sols3.py n6 n11 n12`, familles) ; regarder les planches
-`n12/base-avant-apres/` (salles d'eau d'app-001, 002, 004, 005 ; entrées ; cuisine de la maison ; chambres d'app-001) ;
-journal + CHANTIERS + ce carnet ; ménage (`essai-lumiere*`, worktree `../atelya-code-sols`, branche `sols-dits`) ;
-**puis présenter à NT les sols avant / après (d'abord ce qui est faux) et ATTENDRE son regard avant les fenêtres (41).**
-Si n12 recule nettement à l'image : revenir à d384afb^ pour `moteur/eclairages.py`, `poser_eclairages.py`, `rendre.py`.
+**n12 (5 h 58) : 64,7 (n6 64,5 ; n10 64,6 ; n11 64,5) ; sol +4,4 contre n6 (app-001 68,9 ; 002 50,8 ; 004 47,1 ; 005 51,1 ;
+006 61,2) ; le juge dit un recul « salle d'eau » (−1,7) et « murs » (−0,7), non vus à l'image.** n12 = la chaîne du jour
+(d384afb + lecture d'app-006 relue) : couleur des sols dite par la lecture et réglée à l'image dans la maquette vide ;
+sols dits par la lecture là où l'œil ne mesure pas ; lampes de jour des pièces sans fenêtre neutres et six fois moins
+fortes ; exposition et blanc réglés aussi sur l'image entière quand on voit moins de 20 % de mur blanc ; porte dont le
+battant boucherait la vue laissée fermée. Détail de chaque point : journal du 7/12 et CHANTIERS 42, 48, 49.
+
+Restes vus sur les planches (dans CHANTIERS) : chambre 1 d'app-001 trop rouge-orangé (la chambre 2 est juste) ; tomettes de
+la maison trop petites et trop régulières ; faïence de la salle d'eau vide d'app-001 un peu bleutée ; appareil de la photo
+09 d'app-005 pas à sa place ; veinage des parquets ; sens des lames à mesurer.
+
+**En attendant NT, ce qui peut se faire sans lui (dans l'ordre) :** (a) le juge de la BASE (chantier 40 : noter la base
+vide, sol hors tapis et hors meubles, murs, ouvertures) ; (b) alléger le réglage des sols (ne changer que la teinte au
+lieu de reconstruire la maquette à chaque tour) ; (c) ménage : `../atelya-code-9d`, branches `chantier-9d`, `chantier-11`,
+dossiers d'essai n8 et n9. Si un changement touche aux images : nouvel essai et nouvelles planches contre n12.
+Si NT juge n12 mauvais : revenir à 64968fb pour le réglage des sols, à d384afb^ pour la lumière.
 
 (Ci-dessous : l'état d'avant, 2 h 48, gardé pour le détail de n10.)
 

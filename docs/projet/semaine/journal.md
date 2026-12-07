@@ -1240,3 +1240,37 @@ pièces de vie ; la salle de bains d'app-004 a ses hexagones ; la cuisine d'app-
 pierre beige (là, la note monte : 0,56 → 0,73) ; le sol de la salle d'eau d'app-001 n'est plus brun.
 
 Suite : un essai n12 avec ces corrections de lumière, puis les planches « photo | sol avant | sol après » pour toi.
+
+### Lundi 7/12, 6 h 20 : essai n12 fini, les planches des sols avant / après sont prêtes pour toi
+
+Les planches : `..telya2\semaine
+12ase-avant-apres\` (une par photo : la photo | la base vide du 4/12 | la base vide
+du 7/12 ; et une feuille par logement, `app-00x.jpg`).
+
+D'abord ce qui est faux :
+- La note d'ensemble ne prouve toujours rien : 64,7 contre 64,5 (il faut +0,3). Les sols gagnent 4,4 points (la maison +16,
+  app-005 +5, app-004 +3, app-001 +3), app-002 recule de 4 points ; la note signale un recul des « salles d'eau » et des
+  « murs ». Sur les images, je ne vois pas ces reculs (la salle d'eau d'app-002 est la plus proche de sa photo depuis le
+  début) ; mais c'est mon œil, pas une preuve. Le juge actuel voit mal les sols (tapis, dessus-de-lit, salles d'eau où le
+  sol est trop peu visible) : il est à refaire pour la base (chantier 40). C'est donc ton regard qui tranche.
+- Chambre 1 d'app-001 : le parquet est maintenant trop rouge-orangé à côté de sa photo (miel doré). La chambre 2, elle, est
+  devenue juste.
+- Cuisine de la maison : les tomettes ont la bonne couleur, mais leurs carreaux sont trop petits et trop réguliers à côté
+  de la photo.
+- Salle d'eau vide d'app-001 : le mur rouge est redevenu rouge (il était rose), mais la faïence reste un peu bleutée.
+- Entrée d'app-005 : l'image n'est plus noire, mais elle n'est pas prise du même endroit que la photo (appareil mal placé
+  dans cette petite pièce : hors du sujet des sols).
+- Partout : les fenêtres (portes-fenêtres faites en fenêtres), les cheminées, les placards : c'est la suite prévue.
+
+Ce qui a changé depuis le 4/12, sur les planches :
+- la couleur des parquets est celle que la lecture des photos a dite, réglée à l'image (app-005 blond, app-002 doré, chambre
+  d'app-004 miel, la maison brun clair) ;
+- les entrées, dégagements et placards ont le parquet des pièces de vie ;
+- des carrelages dessinés d'après la lecture : hexagones blancs (salle de bains d'app-004), grands carreaux gris-beige
+  (cuisine d'app-002), carrelage clair (cuisine d'app-004), tomettes (cuisine de la maison) ;
+- la lumière des pièces sans fenêtre : plus de salle d'eau orangée, plus de pièce « trou noir » vue par une porte ;
+- le bleu pétrole de la salle d'eau d'app-005 est plus juste (il était bleu clair).
+
+Ménage : trois petits essais de lumière supprimés (120 Mo), la copie de travail à part et sa branche (déjà fusionnée) rangées.
+
+J'attends ton regard sur ces planches avant de passer aux fenêtres, comme convenu.
