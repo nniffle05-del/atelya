@@ -123,7 +123,8 @@ def appliquer_reglage(scene, exposition: float, blanc) -> None:
     courbes.update()
 
 
-CLARTE_MURS = 0.55  # clarté (linéaire) visée pour les murs et plafonds blancs : une pièce claire, comme sur une photo d'annonce
+CLARTE_MURS = 0.80  # clarté (linéaire) visée pour les murs et plafonds blancs, sans éclairage posé : celle du jour voilé
+# (moteur/eclairages.py : des murs aussi clairs que sur les photos des clients ; 0,55 jusqu'au 7/12/2026)
 EXPOSITION_MIN, EXPOSITION_MAX = -12.0, 6.0
 FORCE_BALANCE = 0.7  # la balance des blancs corrige 70 % de la teinte des murs : il reste un peu de la chaleur de la lumière
 # (7/12/2026) MOINS ON VOIT DE BLANC, MOINS ON S'Y FIE : quand les murs et plafonds blancs couvrent moins que cette part de

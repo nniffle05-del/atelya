@@ -16,8 +16,10 @@ RACINE = Path(__file__).resolve().parents[1]
 
 def test_memes_chiffres_que_blender():
     texte = (RACINE / "moteur" / "blender" / "rendre.py").read_text(encoding="utf-8")
-    for nom in ("CLARTE_MURS", "FORCE_BALANCE"):
-        assert float(re.search(rf"^{nom} = ([\d.]+)", texte, re.M).group(1)) == getattr(ph, nom)
+    assert float(re.search(r"^FORCE_BALANCE = ([\d.]+)", texte, re.M).group(1)) == ph.FORCE_BALANCE
+    # la clarté des murs n'est plus commune (7/12/2026) : Blender sans éclairage posé vise celle de son jour voilé, plus claire
+    from moteur.eclairages import AMBIANCES
+    assert float(re.search(r"^CLARTE_MURS = ([\d.]+)", texte, re.M).group(1)) == {a["id"]: a for a in AMBIANCES}["jour_voile"]["clarte_murs"]
     assert "EXPOSITION_MIN, EXPOSITION_MAX = -12.0, 6.0" in texte
     assert "np.percentile(clartes, [20, 90])" in texte  # les murs « ordinaires »
 
