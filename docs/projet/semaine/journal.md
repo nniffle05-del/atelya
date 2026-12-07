@@ -1549,3 +1549,25 @@ ce stade. Mais la base se juge VIDE et par toi, pas meublée : je fais donc en c
 n19 (20 minutes) pour comparer, photo par photo, ce matin et ce soir. Je tranche juste après : soit c'est nettement
 mieux à l'œil sur la base vide et je te le montre en te disant que c'est un choix fait à l'œil et non par la note ;
 soit ça ne l'est pas, et je retire la clarté et le contraste en ne gardant que la réparation de la mesure.
+
+### Lundi 7/12, 18 h 13 : la base vide de n19 n'est pas mieux à l'œil ; contraste retiré ; dernier essai n20 lancé à 18 h 13
+
+**Ce que j'ai regardé** : la base VIDE de n19 à côté de celle de ce matin, pour app-005 et app-001, photo par photo.
+Les murs sont un peu plus blancs ce soir, mais la différence est faible. Et ce qui est faux : les parquets d'app-001
+sortent plus foncés et plus rouges qu'avant, alors que la photo montre un parquet couleur miel. Donc ni la note ni
+l'œil ne disent « mieux » : le réglage de n19 n'est pas gardé.
+
+**La cause** : le contraste que j'avais ajouté ce midi. Il blanchit les murs mais fonce tout ce qui est moyen ou sombre
+(les sols, l'ombre des meubles). Or les photos des clients sont claires ET douces. Je l'ai retiré du code, avec la
+correction de la vue par les fenêtres qui n'existait qu'à cause de lui (code plus simple).
+
+**Le dernier essai (n20, lancé à 18 h 13, environ 1 h 15)** : je garde la réparation de la mesure (elle rend la clarté
+régulière d'un logement à l'autre) et j'éclaircis seulement, sans contraste, jusqu'à la clarté des murs des photos.
+D'après le calcul, les murs restent comme dans n19 et les sols remontent (app-001 : de 97 vers 120, pour 121 sur les
+photos). J'avais écrit que n19 serait le dernier essai : je reviens dessus une seule fois, parce que n19 a montré
+précisément d'où venait le recul des sols.
+
+**Ce que je ferai du résultat, décidé d'avance** : si la note monte sans recul d'une famille, je garde et je te montre.
+Si elle est égale sans recul d'une famille, je garde comme une réparation, sans parler de progrès. Sinon, j'arrête ce
+sujet : je remets tout comme ce matin (n15), je note le défaut de mesure dans la liste des chantiers, et je passe à la
+suite des fenêtres.

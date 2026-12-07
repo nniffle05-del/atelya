@@ -41,7 +41,23 @@
   photos et posées pièce par pièce (`moteur/habillage.py`, `moteur/murs_photos.py`) ; faïence et carrelage de mur posés ;
   boiserie, papier peint, brique, pierre, miroir : LUS mais pas encore posés ; sens des lames : `moteur/sens_des_lames.py`.
 
-## Prochaine action (état 7/12, 17 h 50)
+## Prochaine action (état 7/12, 18 h 13)
+
+**n20 TOURNE (lancé à 18 h 13, tâche de fond `bxsaxff36`, ~1 h 15 ; journal `../atelya/b2/semaine/n20-lancement.log`)** :
+`bash pc/semaine/nuit_depuis.sh n20 n15 sols` = réparation de la mesure d'exposition (photo d'essai par carrés, plafond 9,
+image sans mur blanc) + clarté des murs 0,80 SANS contraste ajouté (fusion b0c8bcc ; `hors_contraste` retiré aussi).
+n19 (contraste + 0,62) : 64,7 = égale à n15, sol −0,5, base vide pas mieux à l'œil → PAS GARDÉ (journal de 18 h 13).
+NE RIEN MODIFIER dans `moteur/`, les `.sh`, les lectures tant que n20 tourne.
+À LA FIN DE n20 (DERNIER essai du chantier 55, décidé d'avance) : note contre n15, famille par famille
+(`mesures_du_juge.py n15 n20`) ; (1) EN HAUSSE (≥ 65,0) sans recul d'une famille → gardé : `note_d_ensemble.py base n20`,
+planches n15 | n20, regarder, montrer à NT, n20 devient la référence (CLAUDE.md § 5) ; (2) ÉGALE sans famille en recul de
+plus de 0,3 → gardé comme réparation (le dire : pas un progrès de note), base vide et planches quand même ; (3) SINON →
+ARRÊT : remettre `moteur/` et les tests comme en n15 (`git revert` des fusions du 7/12 après-midi : 42c44dc, c069f46,
+965b643, f988e32, 6cc1506, 72f7db4, b0c8bcc ; garder `pc/semaine/mesures_du_juge.py`), tests, pousser, noter le défaut de
+mesure (photo d'essai granuleuse, plafond 6) en une ligne dans CHANTIERS, et passer à la suite du chantier 41 (app-006).
+VU AU PASSAGE (pour le chantier 42, sols) : le parquet d'app-001 sort trop rouge (photo : miel) dans n15 comme dans n19.
+
+## (ancien) état 7/12, 17 h 50
 
 **n19 FINI (17 h 44) : 64,7 contre 64,7 (n15) = ÉGALE** (murs +1,2 ; sol −0,5 ; meubles −0,3). Détail : CHANTIERS 55 et
 journal de 17 h 50. Le code de `semaine-autonome` est toujours celui de n19 (clarté 0,62, contraste, vue dehors compensée,
