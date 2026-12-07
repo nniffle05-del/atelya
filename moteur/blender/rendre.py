@@ -126,6 +126,11 @@ PART_DE_BLANC_SURE = 0.20
 # la fenêtre éclaire sortait délavé (mur rouge devenu rose). L'exposition ne dépasse alors pas celle qui amène les parties
 # CLAIRES de l'image entière (ce centile de sa clarté) à la clarté voulue pour les murs blancs.
 CLAIR_DE_L_IMAGE = 75
+MARGE_DE_L_IMAGE = 0.5  # … à un demi-diaphragme près (essai du 7/12 : sans marge, la salle d'eau sortait terne à côté de sa photo)
+# … et la BALANCE DES BLANCS, là où le blanc manque, se règle pour le reste sur la couleur moyenne de l'image entière, à
+# moitié (un appareil photo fait de même : « en moyenne, une image est grise »). Salle d'eau toute carrelée d'app-002 (1 % de
+# blanc) : sans cela, la lumière qui rebondit de carreau beige en carreau beige donnait une pièce rose orangé.
+FORCE_IMAGE_ENTIERE = 0.5
 
 
 def reglage_de_photographe(scene, dossier: Path) -> tuple[float, tuple[float, float, float]]:
@@ -152,19 +157,29 @@ def reglage_de_photographe(scene, dossier: Path) -> tuple[float, tuple[float, fl
     clarte = float(scene.get("clarte_murs", CLARTE_MURS))  # chaque éclairage a sa clarté visée (poser_eclairages.py)
     exposition = float(np.log2(clarte / max(milieu, 1e-9)))
     part = len(murs) / max(len(pixels), 1)  # la part de l'image où l'on voit du mur ou du plafond blanc
-    if part < PART_DE_BLANC_SURE:
+
+    def teinte_de(points, clartes):
+        """La couleur des points « ordinaires » (entre le 20e et le 90e centile de clarté : ni coins sombres ni taches de
+        soleil), ramenée à une clarté de 1 : (1, 1, 1) pour du blanc pur."""
+        bas, haut = np.percentile(clartes, [20, 90])
+        ordinaires = points[(clartes >= bas) & (clartes <= haut)]
+        couleur = ordinaires.mean(axis=0) if len(ordinaires) else points.mean(axis=0)
+        return couleur / max(float(couleur @ poids), 1e-9)
+
+    teinte = teinte_de(murs, luminance)
+    if part < PART_DE_BLANC_SURE:  # trop peu de blanc : on regarde aussi l'image ENTIÈRE, comme le fait un appareil photo
         entiere = _photo_d_essai(scene, dossier, [])
-        tout = entiere[entiere[:, 3] > 0.5, :3] @ poids
+        tout = entiere[entiere[:, 3] > 0.5, :3]
         if len(tout) >= 20:
-            clair = float(np.percentile(tout, CLAIR_DE_L_IMAGE))
-            exposition = min(exposition, float(np.log2(clarte / max(clair, 1e-9))))
+            clartes = tout @ poids
+            clair = float(np.percentile(clartes, CLAIR_DE_L_IMAGE))
+            exposition = min(exposition, float(np.log2(clarte / max(clair, 1e-9))) + MARGE_DE_L_IMAGE)
+            confiance = part / PART_DE_BLANC_SURE
+            teinte = confiance * teinte + (1 - confiance) * (1 + FORCE_IMAGE_ENTIERE * (teinte_de(tout, clartes) - 1))
+        else:
+            teinte = 1 + (part / PART_DE_BLANC_SURE) * (teinte - 1)
     exposition = float(np.clip(exposition, EXPOSITION_MIN, EXPOSITION_MAX))
-    # couleur des murs « ordinaires » (entre le 20e et le 90e centile de clarté : ni coins sombres ni taches de soleil)
-    bas, haut = np.percentile(luminance, [20, 90])
-    ordinaires = murs[(luminance >= bas) & (luminance <= haut)]
-    couleur = ordinaires.mean(axis=0) if len(ordinaires) else murs.mean(axis=0)
-    teinte = couleur / max(float(couleur @ poids), 1e-9)  # (1, 1, 1) pour des murs parfaitement blancs
-    blanc = 1 + float(scene.get("force_balance", FORCE_BALANCE)) * min(1.0, part / PART_DE_BLANC_SURE) * (teinte - 1)
+    blanc = 1 + float(scene.get("force_balance", FORCE_BALANCE)) * (teinte - 1)
     scene["part_de_blanc"] = part  # rangé avec les réglages de la vue (reglages-des-vues.json) : moteur/calibrage_sols.py
     blanc = blanc / float(blanc @ poids)
     return exposition, tuple(float(v) for v in blanc)
