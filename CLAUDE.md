@@ -15,7 +15,7 @@ d'action ». Puis, devant l'analyse (`docs/projet/memoire/plan-d-action-2026-12-
 tu choisisses toi-même les actions et comment mener à bien ce projet. »** Donc Claude CHOISIT les actions et la méthode, et en
 répond. Ce qui suit est sa décision ; NT peut tout annuler d'un mot.
 
-1. **UNE NOTE D'ENSEMBLE fait foi** (« la note d'Atelya », `outils/atelya/note_d_ensemble.py`, `moteur/note_d_ensemble.py`, juge 0.5.0 ; ne jamais comparer deux notes de juges différents ; changer le juge = renoter l'essai de référence). Elle est calculée sur TOUS les logements de travail, refaits par la chaîne d'Atelya SEULE, dans Blender, photo par
+1. **UNE NOTE D'ENSEMBLE fait foi** (« la note d'Atelya », `outils/atelya/note_d_ensemble.py`, `moteur/note_d_ensemble.py`, juge 0.5.1 ; ne jamais comparer deux notes de juges différents ; changer le juge = renoter l'essai de référence). Elle est calculée sur TOUS les logements de travail, refaits par la chaîne d'Atelya SEULE, dans Blender, photo par
    photo, objet par objet (présent, à sa place, à sa taille, de sa couleur, ressemblant) + sols, murs, fenêtres. **Un changement
    n'est gardé que si la note d'ensemble monte, sans recul d'une famille.** Un juge particulier (rideaux, tringle…) ne sert plus
    qu'à comprendre un défaut, jamais à déclarer un progrès. Le juge lui-même est contrôlé : sur des paires avant / après dont on
@@ -346,12 +346,12 @@ images fixes de Blender, sans regarder une seule fois le résultat dans Unreal.)
 ## 5. État d'Atelya au 4 décembre 2026 (REMPLACER ce bloc, ne pas l'allonger ; l'histoire : `docs/projet/historique/`)
 
 **DEPUIS LE 6/12/2026 : NOUVELLE CHAÎNE décidée par NT** (§ 000 point 4) : structure par Atelya, vrais meubles à la main dans
-un atelier Blender à construire, film ensuite. Le juge 0.5.0 ci-dessous note encore la ressemblance des meubles : il est à
+un atelier Blender à construire, film ensuite. Le juge 0.5.1 ci-dessous note encore la ressemblance des meubles : il est à
 remplacer par une note de la STRUCTURE et des PLACES (chantier 40).
 
 **Notes honnêtes** : plans fabriqués ~93/100 ; vrais plans ~53/100 (lecteur entraîné ; au lancement c'est Claude qui lit) ;
-**produit entier, par la chaîne seule (30/11/2026, à l'œil) : app-001 ~38, app-002 ~50, app-004 ~58**. **NOTE D'ENSEMBLE DE RÉFÉRENCE (juge 0.5.0, essai n15 du 7/12/2026, chaîne seule, réglages par défaut) : 64,7/100** (app-001 66,0 ; app-002 66,3 ; app-004 72,7 ; app-005 64,9 ;
-app-006 53,4 ; points perdus 35,3 : forme 12,3, absents 8,4, mal placé 4,9, couleur 3,5, sols et murs 5,3 ; **familles de la STRUCTURE, sur 100 : ouvertures 55 à 80, sol 46 à 66, murs 63 à 85** : pas encore « parfaite » ; n6, du 4/12, valait 64,5 ; essais n16 à n20 du 7/12 sur la clarté : NON gardés, CHANTIERS 55) ; où partent les points : CHANTIERS.md. `bash pc/semaine/nuit.sh <essai> <essai d'avant>` refait tout et note ; `bash pc/semaine/nuit_depuis.sh <essai> <source> <étape>` refait depuis une étape. (jour16 n'est PAS la référence : il avait deux essais allumés.)
+**produit entier, par la chaîne seule (30/11/2026, à l'œil) : app-001 ~38, app-002 ~50, app-004 ~58**. **NOTE D'ENSEMBLE DE RÉFÉRENCE (juge 0.5.1, essai n15 du 7/12/2026, chaîne seule, réglages par défaut) : 64,9/100** (app-001 66,5 ; app-002 66,6 ; app-004 73,0 ; app-005 65,0 ;
+app-006 53,4 ; points perdus 35,1 : forme 12,2, absents 8,4, mal placé 4,7, couleur 3,5, sols et murs 5,3 ; **familles de la STRUCTURE, sur 100 : ouvertures 55 à 82, sol 46 à 66, murs 63 à 85** : pas encore « parfaite » ; juge 0.5.1 depuis le 7/12 au soir = le 0.5.0 où une fenêtre a pour rectangle son CADRE lu : la même maquette valait 64,7 avec le 0.5.0, notes d'avant gardées dans `note-avant-cadres` ; essai SOURCE pour la suite : n21 = n15 + sens des portes, 64,9 aussi ; essais n16 à n20 du 7/12 sur la clarté : NON gardés, CHANTIERS 55) ; où partent les points : CHANTIERS.md. `bash pc/semaine/nuit.sh <essai> <essai d'avant>` refait tout et note ; `bash pc/semaine/nuit_depuis.sh <essai> <source> <étape>` refait depuis une étape. (jour16 n'est PAS la référence : il avait deux essais allumés.)
 
 **Branche de travail : `semaine-autonome`** (née de `etape-app-004` le 30/11 ; rien dans `main` depuis le 16/11 ; tout poussé).
 

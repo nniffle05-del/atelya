@@ -1664,3 +1664,29 @@ je retombe chaque fois sur la même cause : la place et le réglage des appareil
 plus que les fenêtres ou les murs eux-mêmes. Ma proposition de 19 h 38 (la traiter avec la base) en sort renforcée.
 En attendant ton mot, je ne change rien à la chaîne là-dessus ; je mesure seulement, photo par photo, de combien
 chaque appareil est décalé, pour savoir lesquels reprendre.
+
+### Lundi 7/12,  : le juge se trompait sur 7 fenêtres ; corrigé ; la note passe de 64,7 à 64,9 SANS que la maquette ait changé
+
+**Ce qui était faux** : pour dire si une fenêtre de la maquette est à sa place, le juge la compare au rectangle de cette
+fenêtre sur la photo. Ce rectangle venait le plus souvent du détecteur automatique, qui n'encadre parfois qu'un morceau
+(un seul battant, la vitre entre deux rideaux). Exemple : la chambre d'app-004 (photo 12), rectangle de 87 points de
+large pour une fenêtre de 228 ; la fenêtre de la maquette, juste, était notée « mal placée ». Or j'avais une meilleure
+lecture de la même fenêtre : son cadre, tracé à la main coin par coin (il sert déjà à régler les appareils). Sur 29
+fenêtres qui ont les deux lectures, 11 ne s'accordaient pas ; regardées à l'œil sur 8 photos : chaque fois le cadre a raison.
+
+**Corrigé** (fusionné, 3 tests de plus) : une fenêtre dont le cadre est tracé prend ce cadre pour rectangle, dans la
+chaîne et dans le juge. Rien n'est ajouté ni inventé. Vérifié à blanc : la chaîne décide les mêmes largeurs de fenêtres
+qu'avant, donc la maquette ne change pas ; seule la mesure change.
+
+**Dit franchement** : ce n'est PAS un progrès de la maquette. Le juge porte maintenant le numéro 0.5.1 ; l'essai de
+référence (n15) et celui de ce soir (n21) renotés valent 64,9 tous les deux (64,7 avant). Fenêtres mieux notées :
+app-001 73 → 77, app-002 68 → 70, app-004 81 → 83. Les anciennes notes sont gardées à côté. Un effet de bord vu : le sol
+de la chambre d'app-005 change de note parce que la zone où le juge mesure le sol a bougé avec le rectangle (ombre →
+soleil) : c'est une preuve de plus que le juge mesure mal les sols (chantier 40).
+
+**Les appareils photo (toujours en attente de ton mot, rien changé dans la chaîne)** : j'ai chiffré la proposition.
+Sur les 52 photos, 13 gardent l'appareil de départ, non réglé. Dans 8 photos, une fenêtre a son cadre lu et l'appareil
+ne s'en sert pas. Essai à blanc (calcul seul, sans rien écrire) : régler ces appareils sur leurs fenêtres lues est
+accepté pour 6 photos sur 8 ; la fenêtre du plan tombe alors mieux sur son cadre (accord de 0,51 → 0,63 en moyenne ;
+la porte-fenêtre du jardin d'app-006, photo 03 : 0,16 → 0,87). Les 2 refus : chambres d'app-001 (photos 08 et 10),
+où un des deux montants reste à 140 et 220 points : là c'est la fenêtre du plan qui n'a pas la bonne largeur ou la bonne place.

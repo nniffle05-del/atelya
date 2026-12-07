@@ -51,11 +51,12 @@ CE QUI ATTEND NT (ne pas le faire sans son mot) : (1) traiter la PLACE DES APPAR
 4/12 = commit 6afdaf8, retiré par 8600687 ; app-006 photo 02 ; app-002 photos 08, 12, 13 où l'appareil est 30 à 50 cm trop
 en avant, idée : le battant de porte lu au bord de l'image comme repère) : l'ordre du 6/12 la range avec les meubles ;
 (2) son regard sur les SOLS de la base vide de n15 (app-001 trop rouge et foncé, app-005 trop orangé, à mon œil).
-CONSTAT DU SOIR (20 h 59) : portes, vue dehors d'app-006, murs (CHANTIERS 43) : chaque fois la cause est LA PLACE ET LE
-RÉGLAGE DES APPAREILS. PROCHAINE ACTION (mesure seulement, RIEN changé à la chaîne tant que NT n'a pas répondu) : classer
-les 52 photos par écart de recalage (coins de murs, fenêtres lues contre fenêtres projetées : champ « affine » de
-`cameras-photos-affinees.json`, « ecart » plafond / sol / lus en px), regarder les pires à l'œil, en commençant par
-app-005 photo 07 (focale 426 après affinage contre 568 avant ; pan vert à u 813–1080 pour 997–1176 sur la photo).
+ÉTAT () : JUGE 0.5.1 (une fenêtre a pour rectangle son cadre lu ; fusion 52593f1 puis version). RÉFÉRENCE n15 = 64,9,
+SOURCE n21 = 64,9 (64,7 tous deux avec le 0.5.0 ; anciennes notes : `<essai>/note-avant-cadres`). Ne comparer que des notes 0.5.1 :
+renoter un ancien essai avant de le comparer (`note_d_ensemble.py noter <essai>`, 1 minute, sans refaire les images).
+APPAREILS (chantier 11, ATTEND LE MOT DE NT, rien changé dans la chaîne) : mesure faite et écrite dans CHANTIERS 11 ; la
+proposition = essayer l'étage « fenêtres lues seules » quand les lignes de plafond et de sol sont refusées
+(`moteur/affiner_appareils.affiner_une_photo`), essai à blanc bon pour 6 photos sur 8.
 Deux planches sur les sols envoyées à NT à 20 h 58 (app-001 photo 08, app-005 photo 02).
 PUIS, ce qui ne dépend pas de lui, dans l'ordre : (a) chantier 41 : sorte « coulissante » pour une baie (app-002
 photo 05), doute app-005 O9, rideaux de la cuisine d'app-006 ; (b) chantier 43 (murs : boiserie, papier peint, brique,
