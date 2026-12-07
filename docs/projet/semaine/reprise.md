@@ -41,7 +41,34 @@
   photos et posées pièce par pièce (`moteur/habillage.py`, `moteur/murs_photos.py`) ; faïence et carrelage de mur posés ;
   boiserie, papier peint, brique, pierre, miroir : LUS mais pas encore posés ; sens des lames : `moteur/sens_des_lames.py`.
 
-## Prochaine action (état 7/12, 2 h 48)
+## Prochaine action (état 7/12, 4 h 22)
+
+**EN COURS À 4 h 22 : la base vide de n11 se termine (tâche de fond, fin vers 4 h 40 ; journal `../atelya/b2/semaine/n11-base.log`).
+NE PAS toucher à `moteur/`, aux `.sh`, à `regler_sols.py`, `note_d_ensemble.py` avant sa fin.**
+
+**n11 FAIT (4 h 14) : 64,5 (n6 64,5 ; n10 64,6) ; sol +2,7 ; recul « salle d'eau » (app-002 −9 : pièce sortie ORANGÉE).**
+Causes trouvées, corrections PRÊTES sur la branche `sols-dits` (copie de travail `../atelya-code-sols`), PAS encore posées
+dans `semaine-autonome` ni mesurées :
+1. lampes de jour des pièces sans fenêtre : blanc neutre, six fois moins fortes (`moteur/eclairages.py`,
+   `moteur/blender/poser_eclairages.py`) ;
+2. vue noire d'app-005 photo 09 : porte dont le battant ouvert bouche la vue laissée fermée (`moteur/cinema/navigation.py`) ;
+3. réglage des sols : image à l'exposition au bout de sa course non utilisée ;
+4. exposition bornée par l'image entière quand on voit moins de 20 % de mur blanc (`moteur/blender/rendre.py`, commit
+   95e4a0e, NON ESSAYÉ : salle d'eau vide d'app-001, mur rouge devenu rose).
+**À faire dans l'ordre, dès que la base de n11 est finie :**
+a. essai rapide de lumière depuis la copie à part (GPU libre) : `cd ../atelya-code-sols` puis
+   `python $TEMP/essai_lumiere.py n11 essai-lumiere app-001 app-002` (base vide à 50 % ; regarder app-001 photo 12,
+   app-002 photos 02, 12, 13 contre `n11/<L>/base-vide/rendus/`) ; si le point 4 n'est pas clairement bon : le retirer
+   (`git revert 95e4a0e` dans la copie à part) ;
+b. fusionner `sols-dits` dans `semaine-autonome`, tests ciblés (`tests/test_promeneur.py test_eclairages.py
+   test_calibrage_sols.py test_sols_dits.py test_blender.py`), pousser ;
+c. lancer n12 : `bash pc/semaine/nuit_depuis.sh n12 n11 sols`, puis `note_d_ensemble.py comparer n11 n12`, puis
+   `note_d_ensemble.py base n12` (~95 min en tout) ;
+d. planches pour NT : `python pc/semaine/planches_base_deux_essais.py n6 n12 --titres "du 4/12 (n6)" "du 7/12 (n12)"` ;
+e. présenter à NT les sols avant / après (d'abord ce qui est faux) et ATTENDRE son regard avant les fenêtres (41).
+
+(Ci-dessous : l'état d'avant, 2 h 48, gardé pour le détail de n10.)
+
 
 **NT a dit OUI (6/12, 22 h) : les SOLS d'abord (chantier 42), puis la SORTE DES FENÊTRES (41) ; cheminées, placards
 encastrés, radiateurs, marches = dans la base (chantier 44).** L'état des lieux : CHANTIERS.md § 0 ; planches
