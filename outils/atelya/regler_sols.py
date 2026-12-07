@@ -71,11 +71,19 @@ def main() -> int:
             print("PLANTÉ : la maquette de réglage n'a pas pu être construite (voir " + str(a.travail / "construction.log") + ")")
             return 1
         libre, images = rendu
+        reglages_f = a.travail / "rendus" / "reglages-des-vues.json"
+        reglages = lire(reglages_f) if reglages_f.is_file() else {}
         vues = []
         for f in images:
-            c = libre["cameras"].get(f.stem.removeprefix("vue-"))
+            nom = f.stem.removeprefix("vue-")
+            c = libre["cameras"].get(nom)
             image = lire_image(f)
             if c is None or image is None:
+                continue
+            part = (reglages.get(nom) or {}).get("part_de_blanc")
+            if part is not None and part < cs.BLANC_SUR:  # trop peu de blanc : exposition et balance de cette image pas sûres
+                if tour == 0:
+                    print(f"   {nom} : image non utilisée (du blanc sur {100 * part:.0f} % seulement)", flush=True)
                 continue
             vues.append((camera_depuis_dict(c["camera"]), int(c["largeur"]), int(c["hauteur"]), image[:, :, 2::-1]))
         mesures = cs.mesurer(logement, vues, groupes)

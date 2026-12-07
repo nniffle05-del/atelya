@@ -23,7 +23,8 @@ Comment :
    murs (un sol plus clair éclaire les murs, l'exposition baisse) et que sa pellicule (AgX) tasse les clairs. Mesuré le
    7/12 sur app-005 : teinte × 1,55 → image × 1,21 seulement. Au premier tour on prend GAIN ; ensuite le gain MESURÉ entre
    les deux derniers tours, couleur par couleur.
-Les pièces du même parquet qu'aucune photo ne montre suivent. Au retour du film (chantier 53), la même cible servira à
+Une image où l'on voit trop peu de blanc (BLANC_SUR) ne sert pas : son développement n'est pas sûr ; un sol vu seulement
+sur de telles images garde sa teinte de départ. Les pièces du même parquet qu'aucune photo ne montre suivent. Au retour du film (chantier 53), la même cible servira à
 régler les sols dans Unreal.
 """
 from __future__ import annotations
@@ -40,6 +41,10 @@ TEINTE = (0.02, 4.0)  # les bornes du format (moteur/logement.py, Sol.teinte)
 TOLERANCE = 0.06  # écart relatif (par couleur) sous lequel un sol est réglé
 POINTS_MIN = 150  # points de sol d'un parquet, toutes vues réunies, en dessous desquels il n'est pas mesuré
 PAS = 4  # un point de l'image tous les 4 pixels
+BLANC_SUR = 0.20  # une image où les murs et plafonds blancs couvrent moins que cette part n'est pas utilisée (même seuil que
+# moteur/blender/rendre.PART_DE_BLANC_SURE) : son exposition et sa balance des blancs, réglées sur ce peu de blanc, ne sont
+# pas sûres. Salle d'eau d'app-001 (7/12, essai n10) : 13 % de blanc rosi par un mur rouge, image bleue, et le carrelage
+# gris « réglé » sur elle sortait BRUN dans la maquette meublée.
 
 
 def lineaire(c) -> np.ndarray:
