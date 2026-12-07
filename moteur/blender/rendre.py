@@ -174,13 +174,13 @@ def reglage_de_photographe(scene, dossier: Path) -> tuple[float, tuple[float, fl
     pixels = _photo_d_essai(scene, dossier, decoupes, par_carres=True)
     murs = pixels[pixels[:, 3] > 0.5, :3]
     poids = np.array([0.2126, 0.7152, 0.0722])
-    if len(murs) < MURS_MIN:
-        return 0.0, (1.0, 1.0, 1.0)
-    luminance = murs @ poids
-    milieu = float(np.median(luminance))
     clarte = float(scene.get("clarte_murs", CLARTE_MURS))  # chaque éclairage a sa clarté visée (poser_eclairages.py)
-    exposition = float(np.log2(clarte / max(milieu, 1e-9)))
-    part = len(murs) / max(len(pixels), 1)  # la part de l'image où l'on voit du mur ou du plafond blanc
+    sans_mur = len(murs) < MURS_MIN  # (presque) aucun mur blanc dans l'image (salle d'eau toute carrelée d'app-002) : l'image
+    # ENTIÈRE règle seule l'exposition, la carte grise la balance des blancs (plus bas) ; essai n18 du 7/12/2026 : sans cela
+    # l'exposition restait à zéro et la pièce sortait sombre
+    luminance = murs @ poids
+    exposition = float(EXPOSITION_MAX) if sans_mur else float(np.log2(clarte / max(float(np.median(luminance)), 1e-9)))
+    part = 0.0 if sans_mur else len(murs) / max(len(pixels), 1)  # la part de l'image où l'on voit du mur ou du plafond blanc
 
     def teinte_de(points, clartes):
         """La couleur des points « ordinaires » (entre le 20e et le 90e centile de clarté : ni coins sombres ni taches de
@@ -190,7 +190,7 @@ def reglage_de_photographe(scene, dossier: Path) -> tuple[float, tuple[float, fl
         couleur = ordinaires.mean(axis=0) if len(ordinaires) else points.mean(axis=0)
         return couleur / max(float(couleur @ poids), 1e-9)
 
-    teinte = teinte_de(murs, luminance)
+    teinte = np.ones(3) if sans_mur else teinte_de(murs, luminance)
     if part < PART_DE_BLANC_SURE:  # trop peu de blanc : on regarde aussi l'image ENTIÈRE, comme le fait un appareil photo
         entiere = _photo_d_essai(scene, dossier, [], par_carres=True)
         tout = entiere[entiere[:, 3] > 0.5, :3]
@@ -204,6 +204,8 @@ def reglage_de_photographe(scene, dossier: Path) -> tuple[float, tuple[float, fl
             else:  # (la boule n'a pas pu être vue : appareil collé à un mur)
                 confiance = part / PART_DE_BLANC_SURE
                 teinte = confiance * teinte + (1 - confiance) * (1 + FORCE_IMAGE_ENTIERE * (teinte_de(tout, clartes) - 1))
+        elif sans_mur:  # ni mur ni rien d'autre dans l'image : aucun réglage
+            return 0.0, (1.0, 1.0, 1.0)
         else:
             teinte = 1 + (part / PART_DE_BLANC_SURE) * (teinte - 1)
     exposition = float(np.clip(exposition, EXPOSITION_MIN, EXPOSITION_MAX))
