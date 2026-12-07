@@ -80,8 +80,8 @@ def test_deux_images_ni_noires_ni_blanches(resultat, tmp_path):
     for image in images:
         pixels = lire_image(str(image))
         assert pixels.shape[:2] == (250, 400)  # 25 % de 1600 × 1000
-        # ni trop sombre, ni brûlée ; 45 et non 60 depuis le contraste de la pellicule (7/12/2026) : la vue de dessus est aux
-        # deux tiers un fond bleu nuit, que le contraste fonce (moyenne 55), le logement lui-même est plus clair qu'avant
+        # ni trop sombre, ni brûlée ; 45 et non 60 depuis le 7/12/2026 : la vue de dessus est aux deux tiers un fond bleu
+        # nuit (moyenne 59 depuis que l'exposition se mesure par carrés ; le logement lui-même n'est pas plus sombre)
         assert 45 < pixels.mean() < 230, image.name
         assert pixels.std() > 10, image.name  # pas une image toute unie
 
