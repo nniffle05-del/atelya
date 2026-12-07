@@ -54,6 +54,7 @@ ALLEGE_FENETRE_M = 0.25  # m : à partir de cette hauteur de mur sous la menuise
 SOUS_PLAFOND_MIN = 0.03  # m : ce qui reste au moins de mur entre le haut d'une baie et le plafond
 HAUTEUR_MIN = 0.35  # m : une menuiserie plus basse n'est pas une fenêtre (lecture douteuse)
 DESACCORD_M = 0.20  # m : au-delà, la mesure par les lignes et le relief de la photo ne disent pas la même chose : doute
+SANS_MUR_AU_DESSUS_M = 0.05  # m : une menuiserie qui monte à moins de 5 cm du plafond n'a pas de mur au-dessus d'elle où lire le relief
 ENTRE_PHOTOS_M = 0.15  # m : au-delà, deux photos de la même baie ne disent pas la même chose : doute
 CONVERGE_MIN = math.radians(1.5)  # deux montants qui se rapprochent de moins : verticales parallèles (photo redressée)
 DEVANT_LE_MUR_M = 0.3  # m : un point du relief plus près de l'appareil que le mur n'est pas sur le mur (un meuble devant)
@@ -330,7 +331,11 @@ def corriger(logement: dict, mesures: dict[str, dict], journal=None, refusees=()
             continue
         relief = m.get("relief") or {}
         if not au_moins:  # DEUX CLÉS : les lignes et le relief de la photo doivent dire la même chose
-            ecarts = [abs(relief[k] - v) for k, v in (("bas", bas), ("haut", haut)) if k in relief]
+            # le relief du haut se lit sur le mur juste AU-DESSUS de la menuiserie : quand les lignes la voient monter jusqu'au
+            # plafond, il n'y a pas de mur là, ce relief est celui d'autre chose et ne contrôle rien (app-001, O7 : le cadre
+            # touche le plafond sur la photo 07, le relief disait 2,71 m sous un plafond de 3,00 m ; le bas, lui, s'accordait)
+            au_plafond = "plafond" in m["par"] and "relief" not in m["par"] and haut >= hsp - SANS_MUR_AU_DESSUS_M
+            ecarts = [abs(relief[k] - v) for k, v in (("bas", bas), ("haut", haut)) if k in relief and not (k == "haut" and au_plafond)]
             if "relief" in m["par"] and len(ecarts) < 2:
                 # la mesure s'appuie sur le relief pour un bout : sans son autre bout pour la contrôler, elle ne vaut rien
                 # (chambre d'app-002 : relief faux, le bas de la baie « sous le sol », la baie aurait été abaissée de 18 cm)
