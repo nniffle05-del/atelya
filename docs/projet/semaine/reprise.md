@@ -51,13 +51,11 @@ meilleures : `git merge --no-ff fenetres` dans le dépôt principal, n25 devient
 (`git revert`) et le noter. Ne pas toucher au code de la copie de travail tant que n25 tourne.
 **ESSAI SOURCE depuis 23 h 39 : n24 = 64,9** (= n22 + planchers de l'immeuble sans chevauchement, fusionné).
 
-**Aucun calcul ne tourne. Tout est sauvegardé et poussé.**
-
 **Où on en est**
 - JUGE 0.5.1 (une fenêtre a pour rectangle son CADRE lu, `moteur/lecture_photos.fenetres_par_leur_cadre`). Ne comparer que
   des notes 0.5.1 : renoter un ancien essai avant de le comparer (`note_d_ensemble.py noter <essai>`, 1 minute, sans refaire
   les images) ; les notes 0.5.0 de n15 et n21 sont gardées dans `<essai>/note-avant-cadres`.
-- RÉFÉRENCE montrée à NT : n15 = 64,9. **ESSAI SOURCE pour la suite : n22 = 64,9** (= n15 + sens des portes + portes
+- RÉFÉRENCE montrée à NT : n15 = 64,9. Essai source jusqu'à 23 h 39 : n22 = 64,9 ; DEPUIS : n24 (voir ci-dessus) (= n15 + sens des portes + portes
   intérieures qui ne passent plus pour des portes d'entrée) : `bash pc/semaine/nuit_depuis.sh <essai> n22 <étape>`, comparer à n22.
   Base vide de n22 : `../atelya/b2/semaine/n22/base/` ; avec celle du matin : `n22/base-avant-apres/`.
 - Tests : 1 427 verts ; 2 échecs connus sans rapport (chantier 47).
