@@ -41,7 +41,23 @@
   photos et posées pièce par pièce (`moteur/habillage.py`, `moteur/murs_photos.py`) ; faïence et carrelage de mur posés ;
   boiserie, papier peint, brique, pierre, miroir : LUS mais pas encore posés ; sens des lames : `moteur/sens_des_lames.py`.
 
-## Prochaine action (état 7/12, 16 h 29)
+## Prochaine action (état 7/12, 17 h 52)
+
+**n19 FINI (17 h 44) : 64,7 contre 64,7 (n15) = ÉGALE** (murs +1,2 ; sol −0,5 ; meubles −0,3). Détail : CHANTIERS 55 et
+journal de 17 h 52. Le code de `semaine-autonome` est toujours celui de n19 (clarté 0,62, contraste, vue dehors compensée,
+photo d'essai par carrés, plafond 9) : EN ESSAI, PAS GARDÉ.
+**EN COURS (lancé à 17 h 49, tâche de fond `bh1gb6bzu`, ~20 min ; journal `../atelya/b2/semaine/n19-base.log`)** :
+`note_d_ensemble.py base n19` puis `planches_base_deux_essais.py n15 n19` → `../atelya/b2/semaine/n19/base-avant-apres/`.
+NE RIEN MODIFIER dans `moteur/`, les `.sh`, les lectures tant que cela tourne.
+À LA FIN : regarder les planches n15 | n19 de la base VIDE (murs, sols, vue par les fenêtres), puis TRANCHER :
+(a) nettement mieux à l'œil sur la base vide → garder, le dire à NT comme un choix fait à l'œil (la note est égale),
+lui montrer 3 ou 4 planches, n19 devient la référence (CLAUDE.md § 5) ; (b) sinon → retirer clarté (retour 0,47 / 0,55),
+contraste et `hors_contraste` (worktree `fenetres`, tests, fusion), garder photo d'essai par carrés + plafond 9 + image
+sans mur blanc, vérifier par `nuit_depuis.sh n20 n15 sols` ; si n20 recule, tout retirer.
+Les couleurs de sol dites ne sont PAS à changer à l'aveugle (app-005 mesuré : médiane 180 pour 171 dit).
+ENSUITE : suite du chantier 41 (app-006), puis sols (42).
+
+## (ancien) état 7/12, 16 h 29
 
 **n19 TOURNE (lancé à 16 h 29, tâche de fond `b0sdmsvgt`, ~1 h 15 ; journal `../atelya/b2/semaine/n19-lancement.log`)** :
 `bash pc/semaine/nuit_depuis.sh n19 n15 sols` = tout le chantier 55 avec la CIBLE DE CLARTÉ RÉGLÉE SUR LES MURS DES PHOTOS

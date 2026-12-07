@@ -1525,3 +1525,27 @@ un progrès de note, et je passerai aux sols.
 
 **Autre chose vue dans ces mesures** : dans les images meublées, les sols sont plus sombres que sur les photos, surtout
 app-005 (166 contre 201) : la couleur que j'ai lue pour ce parquet est trop sombre. C'est le prochain point.
+
+### Lundi 7/12, 17 h 52 : n19 = 64,7, égale à ce matin (murs en hausse, sols en baisse) ; pas encore gardé
+
+**Le chiffre** : n19 fait 64,7, comme n15 ce matin (+0,1 : rien). Dans le détail, les murs montent (+1,2) et les sols
+reculent (−0,5) ; les meubles −0,3, la salle d'eau +0,5. Par logement : app-004 +0,6, app-002 +0,3, app-006 +0,2,
+app-001 −0,1, app-005 −0,6. Le juge dit lui-même « la note ne monte pas, recul des sols et des meubles ».
+
+**Ce qui est réussi** : la clarté des murs est maintenant régulière et proche des photos (sur 255, photo | ce matin |
+ce soir : app-001 191 | 192 | 197 ; app-002 192 | 178 | 195 ; app-004 198 | 182 | 192 ; app-005 176 | 180 | 190 ;
+app-006 202 | 178 | 191). Plus aucune image brûlée ni restée sombre sans le dire.
+
+**Ce qui est faux** : dans les images MEUBLÉES, les sols sont devenus plus sombres que sur les photos (photo | ce matin
+| ce soir : app-001 121 | 133 | 97 ; app-004 137 | 142 | 128 ; app-005 201 | 176 | 159). Deux causes : le contraste
+ajouté fonce les zones à l'ombre des meubles ; et ce matin, les sols meublés tombaient juste par accident (ces images
+étaient trop exposées, à cause du défaut de mesure réparé depuis). J'avais écrit que la couleur lue pour le parquet
+d'app-005 était trop sombre : en la mesurant sur sept zones de sol nu des photos, ce n'est pas net (de 98 à 234 selon
+la lumière, médiane 180, pour 171 lu) ; je ne la change donc pas à l'aveugle.
+
+**Où j'en suis, franchement** : une journée entière sur la clarté, quatre essais, et la note n'a pas bougé. Selon ma
+propre règle (« on ne garde que ce qui fait monter la note, sans recul d'une famille »), ce réglage n'est PAS gardé à
+ce stade. Mais la base se juge VIDE et par toi, pas meublée : je fais donc en ce moment les images de la base vide de
+n19 (20 minutes) pour comparer, photo par photo, ce matin et ce soir. Je tranche juste après : soit c'est nettement
+mieux à l'œil sur la base vide et je te le montre en te disant que c'est un choix fait à l'œil et non par la note ;
+soit ça ne l'est pas, et je retire la clarté et le contraste en ne gardant que la réparation de la mesure.
