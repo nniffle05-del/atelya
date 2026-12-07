@@ -119,3 +119,12 @@ fenêtre garde son milieu ; une fenêtre que le plan dessine pareille sur le mê
 une fenêtre cotée ou posée par une personne ne bouge jamais. Sur les cinq logements, seules les trois fenêtres du séjour
 d'app-005 changent (1,83 → 1,01 m ; 1,21 → 0,89 m deux fois). (Interprétation de Claude : le « Ok » de NT répondait à un
 message qui ne posait que cette question.)
+
+## Ajout du 7/12/2026 au soir : la place des appareils fait partie de la BASE (réponse de NT)
+
+« La place des appareils » = où se tenait le photographe de chaque photo (endroit, direction, zoom), qu'Atelya devine seul.
+Claude l'avait rangée avec les meubles (ordre du 6/12) et avait promis de ne pas y toucher sans NT. Question posée à NT le
+7/12 vers 23 h 45 : « est-ce que je travaille ce sujet maintenant, comme une partie de la base, ou plus tard avec les
+meubles ? Mon avis : maintenant, limité à deux jours. » Réponse écrite de NT : « C'est une base je pense ».
+(Interprétation de Claude : c'est son accord pour le travailler maintenant, dans la base ; la limite de deux jours et la
+règle d'arrêt viennent de Claude, § 000 point 3.) Chantier 11 de `docs/projet/CHANTIERS.md`.

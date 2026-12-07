@@ -61,7 +61,9 @@ meilleures : `git merge --no-ff fenetres` dans le dépôt principal, n25 devient
 - Tests : 1 427 verts ; 2 échecs connus sans rapport (chantier 47).
 
 **Ce qui ATTEND LE MOT DE NT (ne pas le faire sans lui)**
-1. LA PLACE DES APPAREILS (chantier 11, rangé avec les meubles par l'ordre du 6/12). Proposition chiffrée (CHANTIERS 11,
+1. (N'ATTEND PLUS : NT, 7/12 vers 23 h 50, « C'est une base je pense » = la place des appareils fait partie de la base ;
+   à travailler MAINTENANT, 2 jours au plus, jusqu'au 9/12 au soir. Commencer par une MESURE : voir le journal de 23 h 50.)
+   LA PLACE DES APPAREILS (chantier 11). Proposition chiffrée (CHANTIERS 11,
    journal de 21 h 13) : dans `moteur/affiner_appareils.affiner_une_photo`, essayer l'étage « fenêtres lues seules » quand
    les lignes de plafond et de sol sont refusées ; essai à blanc bon pour 6 photos sur 8. Aussi : app-006 photo 02 (prise
    depuis la salle à manger), app-002 photos 08, 12, 13 (appareil 30 à 50 cm trop en avant).

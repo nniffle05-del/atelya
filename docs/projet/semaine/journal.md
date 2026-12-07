@@ -1833,3 +1833,20 @@ bout), à condition de ne pas barrer un passage. À blanc, elle retourne trois p
 porte d'app-005). Deux cas qu'elle ne règle PAS : la porte du séjour d'app-002 vue sur la photo 06 (les autres façons de
 l'ouvrir barreraient un passage) et la porte entre séjour et dégagement d'app-002 (les quatre façons sont contredites par
 les photos : c'est peut-être une porte sans battant, ou ouverte à plat contre le mur ; noté dans la liste).
+
+### Lundi 7/12, 23 h 50 : la place des appareils entre dans la base (ta réponse), et une correction de ma part
+
+**Ta décision** : à ma question « maintenant, dans la base, ou plus tard avec les meubles ? », tu as répondu « C'est une
+base je pense ». Je le lis comme ton accord pour la travailler maintenant. Je me donne deux jours (jusqu'au 9/12 au soir) :
+si la note n'a pas monté, j'arrête et je le note. C'est écrit dans les règles et dans la liste.
+
+**Une correction** : je t'ai écrit ce soir que « Atelya oblige l'appareil à rester dans la pièce ». En relisant le code
+avant d'y toucher, c'est en partie FAUX : Atelya laisse déjà l'appareil sortir de sa pièce quand il reste à moins de 1,2 m
+d'une de ses portes (photo prise du seuil). Ce qu'il refuse vraiment : un appareil dans l'épaisseur même d'une porte ou
+d'un mur, et à moins de 10 cm d'un mur plein. Mon explication du « pas de la porte » reste donc une hypothèse, pas un fait ;
+je la vérifie par une mesure avant d'écrire la moindre ligne de réparation.
+
+**Par où je commence** (dès que l'essai n25 aura libéré la carte graphique) : pour les 13 photos où Atelya n'a pas su
+affiner et les 8 où la fenêtre tracée ne tombe pas sur celle du plan, chercher sans aucune contrainte où l'appareil
+collerait le mieux, et regarder où il tombe (dans une porte ? dans la pièce voisine ? dans un mur ?). C'est cette carte
+qui dira quelle réparation essayer.
