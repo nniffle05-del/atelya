@@ -41,9 +41,9 @@
   photos et posées pièce par pièce (`moteur/habillage.py`, `moteur/murs_photos.py`) ; faïence et carrelage de mur posés ;
   boiserie, papier peint, brique, pierre, miroir : LUS mais pas encore posés ; sens des lames : `moteur/sens_des_lames.py`.
 
-## Prochaine action (état 7/12, 10 h 15)
+## Prochaine action (état 7/12, 10 h 05)
 
-**n15 TOURNE (lancé à 10 h 07, tâche de fond : `bash pc/semaine/nuit_depuis.sh n15 n14 baies`, journal
+**n15 TOURNE (lancé à 10 h 04, tâche de fond : `bash pc/semaine/nuit_depuis.sh n15 n14 baies`, journal
 `../atelya/b2/semaine/n15-nuit.log.essai`, ~80 min).** n15 = n14 + la branche `fenetres` fusionnée (a141ffa) : fenêtres
 RÉTRÉCIES d'après les photos (accord de NT « Ok », 8 h 46 : app-005 O10, O11, O12), fenêtre qui touche le plafond plus mise
 en doute (app-001 O7), ESSAI des rideaux clairs qui laissent passer le jour (4ddcb42 : à garder seulement si c'est mieux à
@@ -53,7 +53,7 @@ fenêtres ont changé ; (2) `note_d_ensemble.py base n15` (~20 min) ; (3) `pytho
 n15 --titres "n14" "n15"` ; (4) REGARDER app-005 photos 01 à 04 et 07, app-001 photo 07, app-006 photos 01, 03, 04 (rideaux) ;
 (5) montrer à NT les planches qui changent ; (6) journal, carnet, CHANTIERS.
 **n14 (fini 9 h 44, note 64,4 contre 64,6 pour n13) : les 5 feuilles de la base vide ont été MONTRÉES À NT dans la discussion
-à 10 h 12** ; son regard est attendu (fenêtres ouvertes, carrelage de la salle d'eau d'app-001, lames). Vu sur ces planches,
+à 10 h 05** ; son regard est attendu (fenêtres ouvertes, carrelage de la salle d'eau d'app-001, lames). Vu sur ces planches,
 à dire et à traiter : parquets d'app-001 et d'app-006 plus ORANGE que les photos dans n14 (réglage de la couleur à
 l'image) ; app-006 photo 02 : la baie ouverte de la photo est derrière un voilage tiré dans la maquette, et les deux niveaux
 du salon (une marche) ne sont pas faits ; vue dehors pâle et floue derrière les portes-fenêtres d'app-006.
