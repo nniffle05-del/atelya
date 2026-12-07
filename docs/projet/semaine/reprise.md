@@ -41,7 +41,7 @@
   photos et posées pièce par pièce (`moteur/habillage.py`, `moteur/murs_photos.py`) ; faïence et carrelage de mur posés ;
   boiserie, papier peint, brique, pierre, miroir : LUS mais pas encore posés ; sens des lames : `moteur/sens_des_lames.py`.
 
-## Prochaine action (état 7/12, 22 h 25)
+## Prochaine action (état 7/12, 23 h 05)
 
 **Aucun calcul ne tourne. Tout est sauvegardé et poussé.**
 
@@ -59,6 +59,10 @@
    journal de 21 h 13) : dans `moteur/affiner_appareils.affiner_une_photo`, essayer l'étage « fenêtres lues seules » quand
    les lignes de plafond et de sol sont refusées ; essai à blanc bon pour 6 photos sur 8. Aussi : app-006 photo 02 (prise
    depuis la salle à manger), app-002 photos 08, 12, 13 (appareil 30 à 50 cm trop en avant).
+   ESSAYÉ À PART le 7/12 à 22 h 33 (branche `appareils-fenetres`, non fusionnée ; essai n23 = app-004 et app-006 seulement) :
+   63,3 → 62,8, ÉCARTÉ tel quel (journal de 23 h 05). Ne pas le refaire. Leçon : l'appareil est tenu dans la pièce alors
+   que la photo est prise sur le pas de la porte ; la vraie réparation = le laisser reculer dans une porte ouverte.
+   n23 n'est PAS un essai source (deux logements seulement) ; la source reste n22.
 2. AJOUTER une porte ou une fenêtre que le plan n'a pas quand une photo la montre (6 cas, environ 1 point ; journal de 21 h 15).
 3. Son regard sur les SOLS (planches de 20 h 58 : app-001 photo 08, app-005 photo 02) et sur les deux planches d'app-002
    envoyées à 22 h 22.
@@ -68,7 +72,9 @@
 **Ce qui ne dépend pas de lui, dans l'ordre**
 (a) chantier 41, restes vus sur la base vide de n22 : battant ouvert en plein dans l'image quand la photo n'en montre pas
     (app-002 photos 03 et 06 ; la règle du 30/11 ouvre toutes les portes entre pièces montrées : NE PAS la retourner sans
-    mesure, une photo sur quatre montre les portes ouvertes) ; tranches de dalles noires vues par une baie (app-002 photo 03) ;
+    mesure, une photo sur quatre montre les portes ouvertes) ; tranches de dalles noires vues par une baie (app-002 photo 03 : CONFIRMÉ par le calcul, ce sont les bouts de
+    `dalle_haut__sejour_1__1/2` et `dalle_bas__…` au bout du mur M10, qui tombent au pixel près sur les deux blocs ; reste à
+    savoir pourquoi elles sortent noires alors que leur matière est le blanc du plafond) ;
     sorte « coulissante » (app-002) ; doute app-005 O9 ; rideaux de la cuisine d'app-006.
 (b) chantier 40 (le juge) : rideaux coupés par le bord de l'image comptés absents (app-004 photo 03, app-005 photos 06, 07) ;
     sol mal mesuré (tapis, linge, ombre ou soleil selon la zone). À faire EN UNE FOIS (un seul changement de numéro du juge).

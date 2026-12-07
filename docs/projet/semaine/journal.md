@@ -1785,5 +1785,27 @@ Les 50 autres appareils ne bougent pas d'un millimètre.
 en répare 2. Les 6 autres (app-001 photos 01, 07, 08, 10 ; app-004 photo 12 ; app-006 photo 04) sont refusées, soit parce
 que la fenêtre du plan elle-même est fausse (trop étroite : app-001), soit parce que les lignes s'en trouveraient plus mal.
 
-**En cours** : l'essai complet n23 (app-004 et app-006 refaits depuis l'étape des fenêtres, images, note), lancé à 22 h 33
-depuis la copie à part. Résultat et planches à suivre ici.
+**L'essai complet n23** (app-004 et app-006 refaits depuis l'étape des fenêtres, images, note), lancé à 22 h 33 depuis la
+copie à part : résultat ci-dessous.
+
+### Lundi 7/12, 23 h 05 : l'essai des appareils (n23) : la note ne monte pas, je ne le garde pas tel quel
+
+**Le chiffre d'abord** : sur les deux logements refaits, 63,3 avec n22, 62,8 avec n23 (note d'ensemble des cinq : 64,9
+puis 64,7). app-004 : 73,1 puis 73,1. app-006 : 53,6 puis 52,5. La règle est claire (un changement n'est gardé que si la
+note monte) : **l'essai n'est pas gardé tel quel.** Il n'était de toute façon pas dans la chaîne en service ; il reste
+rangé sur sa branche à part, et la copie de travail est revenue sur sa branche normale.
+
+**Ce que j'ai vu en regardant les images** (planches : `atelya/b2/semaine/n23/planches/`) :
+- ce qui est MIEUX : les deux fenêtres tombent enfin au bon endroit de l'image (séjour d'app-006, séjour d'app-004), et
+  dans le séjour d'app-006 la table et les chaises aussi (la table : 47 % en commun avec celle de la photo, puis 84 %) ;
+- ce qui est MOINS BIEN : dans le séjour d'app-004, l'appareil recule de 30 cm et se retrouve collé au mur (à 2 cm) : un
+  pan de mur blanc mange le bord gauche de l'image, et la table paraît décalée. Dans app-006, les meubles posés d'après
+  la photo 03 changent de place avec son appareil, et deux d'entre eux se retrouvent devant l'appareil de la photo 01 ;
+  un rideau n'est plus vu ; le sol est noté plus bas (en partie parce que le juge mesure mal les sols, déjà noté).
+
+**Ce que j'en retire** : bien placer l'appareil sur la fenêtre ne suffit pas quand le photographe se tenait sur le pas
+de la porte. Atelya oblige l'appareil à rester DANS la pièce ; pour coller à la fenêtre il le pousse alors contre le mur,
+alors que le vrai endroit est dans l'ouverture de la porte, un pas en arrière. C'est la même cause que pour les photos
+d'app-002 notées « appareil 30 à 50 cm trop en avant ». La bonne réparation est donc là (laisser l'appareil reculer dans
+une porte ouverte), pas dans la règle essayée ce soir. Elle reste rangée avec le sujet de la place des appareils, qui
+attend ton mot ; je ne te demande plus de décider sur la règle de ce soir, elle est écartée.
