@@ -45,7 +45,10 @@ VITRAGES = {
     "photo-07": [
         {"baie": "O8", "vue": "lueur", "coins": [[13, 52], [123, 68], [123, 470], [13, 492]],
          "traverses": [[203, 208, 206, 211], [341, 346, 338, 343]], "garde_corps": [362, 366], "genre_garde_corps": "fer_forge",
-         "cadre": [[3, 40], [290, 98], [290, 478], [3, 500]]},
+         "cadre": [[3, 40], [290, 98], [290, 478], [3, 500]],
+         # 7/12/2026 : sa hauteur n'était pas mesurée (0,95 à 2,20 m par défaut : bien trop petite sur la planche). Le pied du
+         # mur se voit net sous la fenêtre (relu sur la photo agrandie) ; le haut du mur se fond dans le plafond : pas dit
+         "sol": [[10, 594], [310, 522]]},
         {"baie": "O8", "vue": "lueur", "coins": [[150, 75], [262, 95], [262, 452], [150, 465]],
          "traverses": [[210, 215, 214, 219], [336, 341, 333, 338]], "garde_corps": [367, 370]},
         {"baie": "O7", "vue": "non"},  # la seconde fenêtre, loin et derrière un rideau
