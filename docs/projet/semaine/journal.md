@@ -1526,7 +1526,7 @@ un progrès de note, et je passerai aux sols.
 **Autre chose vue dans ces mesures** : dans les images meublées, les sols sont plus sombres que sur les photos, surtout
 app-005 (166 contre 201) : la couleur que j'ai lue pour ce parquet est trop sombre. C'est le prochain point.
 
-### Lundi 7/12, 17 h 52 : n19 = 64,7, égale à ce matin (murs en hausse, sols en baisse) ; pas encore gardé
+### Lundi 7/12, 17 h 50 : n19 = 64,7, égale à ce matin (murs en hausse, sols en baisse) ; pas encore gardé
 
 **Le chiffre** : n19 fait 64,7, comme n15 ce matin (+0,1 : rien). Dans le détail, les murs montent (+1,2) et les sols
 reculent (−0,5) ; les meubles −0,3, la salle d'eau +0,5. Par logement : app-004 +0,6, app-002 +0,3, app-006 +0,2,

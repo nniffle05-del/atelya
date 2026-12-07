@@ -41,10 +41,10 @@
   photos et posées pièce par pièce (`moteur/habillage.py`, `moteur/murs_photos.py`) ; faïence et carrelage de mur posés ;
   boiserie, papier peint, brique, pierre, miroir : LUS mais pas encore posés ; sens des lames : `moteur/sens_des_lames.py`.
 
-## Prochaine action (état 7/12, 17 h 52)
+## Prochaine action (état 7/12, 17 h 50)
 
 **n19 FINI (17 h 44) : 64,7 contre 64,7 (n15) = ÉGALE** (murs +1,2 ; sol −0,5 ; meubles −0,3). Détail : CHANTIERS 55 et
-journal de 17 h 52. Le code de `semaine-autonome` est toujours celui de n19 (clarté 0,62, contraste, vue dehors compensée,
+journal de 17 h 50. Le code de `semaine-autonome` est toujours celui de n19 (clarté 0,62, contraste, vue dehors compensée,
 photo d'essai par carrés, plafond 9) : EN ESSAI, PAS GARDÉ.
 **EN COURS (lancé à 17 h 49, tâche de fond `bh1gb6bzu`, ~20 min ; journal `../atelya/b2/semaine/n19-base.log`)** :
 `note_d_ensemble.py base n19` puis `planches_base_deux_essais.py n15 n19` → `../atelya/b2/semaine/n19/base-avant-apres/`.
