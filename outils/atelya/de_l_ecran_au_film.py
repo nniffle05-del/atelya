@@ -317,16 +317,12 @@ def main() -> int:
     if "sols" in faire:
         commande = [py, "outils/habillage/sols_photos.py", "logement", fiche, depart, MODELE_SOLS, sols]
         note("sols", lancer("sols", commande + (["--lecture", a.lecture_photos / "lecture.json"] if lecture_seule else []), journaux))
-        # (2/12/2026) LA COULEUR DE CHAQUE SOL RÉGLÉE D'APRÈS UN FILM PRÉCÉDENT (moteur/calibrage_sols.py) : si le dossier de la
-        # lecture a un `calibrage-sols.json`, la teinte du sol de chaque pièce mesurée est corrigée. ATELYA_CALIBRAGE_SOLS=0 : sans.
-        if a.lecture_photos and os.environ.get("ATELYA_CALIBRAGE_SOLS", "1") != "0":
-            from moteur import calibrage_sols
-            calib = calibrage_sols.lire(a.lecture_photos)
-            if calib and sols.is_file():
-                lg = json.loads(sols.read_text(encoding="utf-8"))
-                n = calibrage_sols.appliquer(lg, calib, journal=lambda s: dire("   " + s))
-                sols.write_text(json.dumps(lg, ensure_ascii=False, indent=1), encoding="utf-8")
-                dire(f"   couleur des sols réglée d'après le film : {n} sol(s)")
+        # (7/12/2026) LA COULEUR DE CHAQUE SOL RÉGLÉE À L'IMAGE, DANS BLENDER (moteur/calibrage_sols.py) : la lecture des photos
+        # dit la couleur de chaque sol ; la maquette vide est rendue en petit depuis chaque photo et la teinte de chaque parquet
+        # corrigée jusqu'à obtenir cette couleur. Remplace le réglage d'après un film du 2/12.
+        if a.lecture_photos and sols.is_file():
+            note("reglage-sols", lancer("reglage-sols", [py, "outils/atelya/regler_sols.py", fiche, sols, a.lecture_photos / "lecture.json",
+                                                         sortie / "reglage-sols"], journaux))
     if "meubles" in faire:
         if a.lecture_photos:  # essai : les meubles posés d'après la lecture des photos (ou, en référence, la sorte du détecteur)
             # LES DÉCOUPES (30/11/2026) : le contour exact de chaque meuble de chaque photo (SAM 2.1, moteur/sam2.py), rangé dans

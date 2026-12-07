@@ -108,8 +108,10 @@ def planche(photo: Path, rendu: Path, sortie: Path, titre: str) -> None:
     feuille.save(sortie)
 
 
-def rendre(releve: dict, maquette: Path, dossier: Path, echantillons: int = 512, scene: str | None = None) -> list[Path]:
-    """Caméras posées dans une copie de la maquette (dossier/maquette-photos.blend), puis une image par caméra."""
+def rendre(releve: dict, maquette: Path, dossier: Path, echantillons: int = 512, scene: str | None = None,
+           taille: int = 100) -> list[Path]:
+    """Caméras posées dans une copie de la maquette (dossier/maquette-photos.blend), puis une image par caméra, à `taille` %
+    de la taille de la photo (même cadre)."""
     from moteur.construire import DOSSIER_SCRIPTS, lancer_blender
 
     dossier.mkdir(parents=True, exist_ok=True)
@@ -123,7 +125,7 @@ def rendre(releve: dict, maquette: Path, dossier: Path, echantillons: int = 512,
                    str(chemin_reglages), str(copie))
     images = dossier / "rendus"
     images.mkdir(exist_ok=True)
-    lancer_blender(str(copie), "--python", str(DOSSIER_SCRIPTS / "rendre.py"), "--", str(images), str(echantillons), "100",
+    lancer_blender(str(copie), "--python", str(DOSSIER_SCRIPTS / "rendre.py"), "--", str(images), str(echantillons), str(int(taille)),
                    *([scene] if scene else []))
     return sorted(images.glob("vue-*.png"))
 

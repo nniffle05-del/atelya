@@ -67,12 +67,6 @@ def _chemins(essai: Path, logement: str, a) -> tuple[Path, Path]:
 def rendre(essai: Path, logements: list[str], echantillons: int, base: bool = False) -> int:
     """La maquette Blender de chaque logement (code du jour) et une image depuis la place de chaque photo, portes ouvertes et
     caméra jamais dans un meuble, comme sur les planches (pc/verification/planches_avant_apres.py)."""
-    sys.path.insert(0, str(RACINE / "outils" / "habillage"))
-    from caler_photos import rendre as rendre_les_vues
-
-    from moteur import appareil_libre
-    from moteur.cinema import navigation
-
     for L in logements:
         d = essai / L
         logement_f, fiche_f = d / "logement-meuble.json", d / "cameras-photos-affinees.json"
@@ -87,27 +81,46 @@ def rendre(essai: Path, logements: list[str], echantillons: int, base: bool = Fa
             logement["meubles"] = []  # et vue dehors sans rien devant ; le fichier reste à côté de la fiche des photos
             logement_f = d / "logement-base.json"
             logement_f.write_text(json.dumps(logement, ensure_ascii=False), encoding="utf-8")
-        libre, raisons = appareil_libre.liberer_la_fiche(json.loads(fiche_f.read_text(encoding="utf-8")), logement)
-        for c in libre["cameras"].values():
-            cam = c["camera"]
-            c["portes_ouvertes"] = navigation.portes_pour_une_photo(logement, cam["x"], cam["y"], cam.get("cap"))
-        (sortie / "fiche.json").write_text(json.dumps(libre, ensure_ascii=False, indent=1), encoding="utf-8")
-        for photo, raison in raisons.items():
-            print(f"{L} {photo} : la caméra n'est pas à la place de l'appareil : {raison}", flush=True)
-        d3 = sortie / "3d"
-        r = subprocess.run([sys.executable, "-m", "moteur.construire", str(logement_f), str(d3), "--sans-images"], cwd=RACINE,
-                           capture_output=True, text=True, encoding="utf-8", errors="replace")
-        (sortie / "construction.log").write_text(r.stdout + r.stderr, encoding="utf-8")
-        if r.returncode != 0:
-            print(f"PLANTÉ {L} : construction de la maquette (voir {sortie / 'construction.log'})")
+        rendu = maquette_et_vues(logement_f, logement, json.loads(fiche_f.read_text(encoding="utf-8")), sortie, echantillons, nom=L)
+        if rendu is None:
             return 1
-        for vieux in (sortie / "rendus").glob("vue-*.png") if (sortie / "rendus").is_dir() else []:
-            vieux.unlink()
-        images = rendre_les_vues(libre, d3 / "maquette.blend", sortie, echantillons, scene=SCENE)
-        for f in sortie.rglob("*.blend*"):  # chaque maquette pèse 0,5 à 1,5 Go : elle se refait
-            f.unlink()
-        print(f"{L} : {len(images)} vue(s) en {time.time() - debut:.0f} s → {sortie / 'rendus'}", flush=True)
+        print(f"{L} : {len(rendu[1])} vue(s) en {time.time() - debut:.0f} s → {sortie / 'rendus'}", flush=True)
     return 0
+
+
+def maquette_et_vues(logement_f: Path, logement: dict, releve: dict, sortie: Path, echantillons: int, taille: int = 100,
+                     nom: str = ""):
+    """La maquette Blender du logement `logement_f` (déjà lu : `logement`) et une image depuis la place de chaque photo de la
+    fiche `releve`, dans `sortie`\\rendus, à `taille` % de la photo. Rend (la fiche des caméras vraiment utilisées, les images),
+    ou None si la maquette n'a pas pu être construite. Sert à la note, à la base vide et au réglage des sols
+    (outils/atelya/regler_sols.py)."""
+    sys.path.insert(0, str(RACINE / "outils" / "habillage"))
+    from caler_photos import rendre as rendre_les_vues
+
+    from moteur import appareil_libre
+    from moteur.cinema import navigation
+
+    sortie.mkdir(parents=True, exist_ok=True)
+    libre, raisons = appareil_libre.liberer_la_fiche(releve, logement)
+    for c in libre["cameras"].values():
+        cam = c["camera"]
+        c["portes_ouvertes"] = navigation.portes_pour_une_photo(logement, cam["x"], cam["y"], cam.get("cap"))
+    (sortie / "fiche.json").write_text(json.dumps(libre, ensure_ascii=False, indent=1), encoding="utf-8")
+    for photo, raison in raisons.items():
+        print(f"{nom} {photo} : la caméra n'est pas à la place de l'appareil : {raison}".strip(), flush=True)
+    d3 = sortie / "3d"
+    r = subprocess.run([sys.executable, "-m", "moteur.construire", str(logement_f), str(d3), "--sans-images"], cwd=RACINE,
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    (sortie / "construction.log").write_text(r.stdout + r.stderr, encoding="utf-8")
+    if r.returncode != 0:
+        print(f"PLANTÉ {nom} : construction de la maquette (voir {sortie / 'construction.log'})")
+        return None
+    for vieux in (sortie / "rendus").glob("vue-*.png") if (sortie / "rendus").is_dir() else []:
+        vieux.unlink()
+    images = rendre_les_vues(libre, d3 / "maquette.blend", sortie, echantillons, scene=SCENE, taille=taille)
+    for f in sortie.rglob("*.blend*"):  # chaque maquette pèse 0,5 à 1,5 Go : elle se refait
+        f.unlink()
+    return libre, images
 
 
 # ---------------------------------------------------------------- la base vide à côté des photos

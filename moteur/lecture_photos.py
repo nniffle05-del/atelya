@@ -10,7 +10,9 @@ Ce que Claude rend, par photo :
   maquette, ou un équipement qu'elle ne sait pas encore porter, ou « faux » si le rectangle ne montre rien de tel, ou
   « autre ») ; `meme_que` si le rectangle montre le même objet qu'un autre numéro ; `forme` et `couleur` en clair, facultatifs ;
 - `sol` : la famille du sol de la pièce que la photo MONTRE (celle où se tient le photographe, ou celle qu'il photographie depuis le seuil) (lames, point_de_hongrie, batons_rompus, carreaux), s'il est
-  le même partout (`uniforme`) et, sinon, l'autre famille que la pièce montre (`autre_famille`) ;
+  le même partout (`uniforme`) et, sinon, l'autre famille que la pièce montre (`autre_famille`) ; depuis le 7/12/2026, sa
+  COULEUR (`couleur`, et `couleur_autre` pour le second sol) : [r, v, b] de 0 à 255, la couleur du sol tel qu'on le voit sur une
+  image normalement exposée, hors reflets et ombres (moteur/calibrage_sols.py règle le sol de la maquette sur elle) ;
 - `manquants` : ce que la photo montre et qu'aucun rectangle n'encadre (sorte + rectangle approché) ;
 - depuis la 0.3 (17/11/2026), pour un grand meuble adossé dont le rectangle ne montre qu'un morceau : `gauche`, `droite`
   (où il finit vraiment : des repères, voir BOUT plus bas) et `pied_cache`. Règle apprise à l'essai : « coin » seulement si on
@@ -70,7 +72,7 @@ il se trompe souvent sur ce que c'est. Tu remplis une fiche JSON au format {SCHE
 
 {{"objets": {{"<numéro>": {{"sorte": "…", "meme_que": <numéro>, "forme": "…", "couleur": "…", "note": "…",
                           "gauche": "…", "droite": "…", "pied_cache": true}}, …}},
- "sol": {{"famille": "…", "uniforme": true, "autre_famille": "…"}},
+ "sol": {{"famille": "…", "uniforme": true, "autre_famille": "…", "couleur": [r, v, b], "couleur_autre": [r, v, b]}},
  "manquants": [{{"sorte": "…", "boite": [x0, y0, x1, y1]}}]}}
 
 - Pour CHAQUE numéro, « sorte » dit ce que le rectangle montre vraiment, parmi : {", ".join(SORTES)}.
@@ -97,6 +99,10 @@ il se trompe souvent sur ce que c'est. Tu remplis une fiche JSON au format {SCHE
   cannage que si tu le vois : Atelya écarte ces modèles quand la note décrit le meuble sans les nommer.
 - « sol » : la famille du sol de la pièce que la photo MONTRE (celle où se tient le photographe, ou celle qu'il photographie depuis le seuil), parmi {", ".join(FAMILLES_DE_SOL)} ; « uniforme » : faux si
   cette pièce montre deux sols différents (un tapis n'est pas un sol), et alors « autre_famille » dit le second.
+  « couleur » : la couleur de ce sol, [rouge, vert, bleu] de 0 à 255, telle qu'on la verrait sur une image normalement exposée :
+  regarde le sol NU, loin des fenêtres, hors des reflets, des taches de soleil et des ombres, jamais un tapis. Deux pièces qui ont
+  le même parquet reçoivent la même couleur. Si le sol ne se voit pas assez pour le dire, n'écris pas « couleur ».
+  « couleur_autre » : de même pour le second sol.
 - « manquants » : ce que la photo montre d'important et qu'aucun rectangle n'encadre (rectangle approché, en pixels).
 - Pour un GRAND MEUBLE ADOSSÉ à un mur (buffet, armoire, placard, bibliothèque, meuble télé, meubles et colonnes de cuisine) dont
   le rectangle ne montre qu'un morceau : « gauche » et « droite » disent où le meuble finit VRAIMENT de chaque côté de l'image :
@@ -153,6 +159,13 @@ def controler(fiche: dict, numeros: set[int]) -> list[str]:
     for cle in ("famille", "autre_famille"):
         if sol.get(cle) is not None and sol[cle] not in FAMILLES_DE_SOL:
             defauts.append(f"sol : {cle} {sol[cle]!r} inconnue")
+    for cle in ("couleur", "couleur_autre"):
+        c = sol.get(cle)
+        if c is not None and not (isinstance(c, (list, tuple)) and len(c) == 3
+                                  and all(isinstance(v, (int, float)) and not isinstance(v, bool) and 0 <= v <= 255 for v in c)):
+            defauts.append(f"sol : {cle} {c!r} n'est pas [rouge, vert, bleu] de 0 à 255")
+    if sol.get("couleur_autre") is not None and not sol.get("autre_famille"):
+        defauts.append("sol : « couleur_autre » sans « autre_famille »")
     for m in fiche.get("manquants") or []:
         if m.get("sorte") not in SORTES:
             defauts.append(f"manquant : sorte {m.get('sorte')!r} inconnue")
@@ -376,10 +389,12 @@ def defauts_des_murs(fiche: dict) -> list[str]:
 
 def fiche_depuis_notes(objets: str, sol: str | None = None, manquants: str = "", rangees: str = "", murs: list | None = None,
                        blanc: list | None = None, corniche: str | None = None, plinthes: str | None = None,
-                       cuisine: dict | str | None = None) -> dict:
+                       cuisine: dict | str | None = None, sol_couleur: list | None = None,
+                       sol_couleur_autre: list | None = None) -> dict:
     """Une fiche lecture-photos/0.1 depuis des notes courtes (verites/<logement>/lecture_des_photos.py) :
     - objets : « 1 canape bleu ; 2 table ronde, bois ; 3 = 1 ; 4 faux » (numéro, sorte, puis ce qu'on en dit ; « = n » : même objet) ;
-    - sol : « lames », ou « lames + carreaux » si la pièce a deux sols ;
+    - sol : « lames », ou « lames + carreaux » si la pièce a deux sols ; sol_couleur, sol_couleur_autre : [r, v, b] de 0 à 255,
+      la couleur du sol (et du second sol) hors reflets et ombres ;
     - manquants : « radiateur 0,600,215,790 ; canape 0,660,250,803 gris »."""
     fiche: dict = {"objets": {}, "sol": {"famille": None, "uniforme": True}, "manquants": []}
     for morceau in (m.strip() for m in objets.split(";")):
@@ -405,6 +420,10 @@ def fiche_depuis_notes(objets: str, sol: str | None = None, manquants: str = "",
         fiche["sol"] = {"famille": familles[0], "uniforme": len(familles) == 1}
         if len(familles) > 1:
             fiche["sol"]["autre_famille"] = familles[1]
+        if sol_couleur is not None:
+            fiche["sol"]["couleur"] = list(sol_couleur)
+        if sol_couleur_autre is not None:
+            fiche["sol"]["couleur_autre"] = list(sol_couleur_autre)
     for morceau in (m.strip() for m in manquants.split(";")):
         if not morceau:
             continue
@@ -456,5 +475,6 @@ def lecture_depuis_notes(notes: dict[str, dict]) -> dict:
     return {"schema": SCHEMA, "photos": {nom: fiche_depuis_notes(n.get("objets", ""), n.get("sol"), n.get("manquants", ""), n.get("rangees", ""),
                                                                  murs=n.get("murs"), blanc=n.get("blanc"),
                                                                  corniche=n.get("corniche"), plinthes=n.get("plinthes"),
-                                                                 cuisine=n.get("cuisine"))
+                                                                 cuisine=n.get("cuisine"), sol_couleur=n.get("sol_couleur"),
+                                                                 sol_couleur_autre=n.get("sol_couleur_autre"))
                                          for nom, n in notes.items()}}

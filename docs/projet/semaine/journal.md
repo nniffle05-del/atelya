@@ -1163,3 +1163,30 @@ J'ai regardé les 52 images « photo | base vide » des cinq logements, une à u
   cela se trompe, tantôt trop clair, tantôt trop foncé.
 - **Essai en cours (fin vers 0 h 45)** : régler la couleur de chaque parquet d'après l'image de Blender elle-même, posée
   à côté de la photo, avec UN seul réglage par parquet (le même dans toutes les pièces qui ont ce parquet).
+
+### 7/12/2026, 1 h 14 : les sols, la couleur sera réglée dans Blender d'après ce que la lecture des photos dit
+
+D'abord ce qui est faux : la couleur des parquets est encore fausse dans quatre logements sur cinq, et mes deux premières
+idées n'ont pas marché.
+- Retirer l'ancien réglage (fait d'après un film) : la note ne bouge pas (64,4 contre 64,5). Il aidait deux logements et
+  en abîmait deux autres.
+- Régler chaque parquet en comparant les photos et les images de Blender (essai n9) : 64,6. Les sols gagnent 3 points,
+  mais la note d'ensemble ne monte pas assez pour être gardée, et le parquet d'app-002 devient jaune-gris. La raison : sur
+  une photo, la « couleur du sol » est piégée par les reflets des fenêtres, les taches de soleil, les tapis, le linge.
+
+Ce que j'ai compris en cherchant : Atelya calculait la couleur du bois sur les pixels de la photo, et se trompait de
+plusieurs façons (un parquet très clair était pris pour du brun parce qu'il ne gardait que les ombres et les pieds de
+meubles ; le même parquet sortait de deux couleurs dans deux pièces selon la lumière).
+
+Ce que je fais à la place (écrit et testé cette nuit, en cours de mesure) : la lecture des photos dit elle-même la couleur
+du sol (« chêne miel », avec ses trois nombres, la même pour toutes les pièces du même parquet), puis Atelya fabrique la
+maquette vide, la regarde depuis la place de chaque photo, et corrige la couleur du parquet jusqu'à ce qu'elle soit, à
+l'image, celle qui a été lue. C'est fait par la chaîne seule, pour tout logement neuf. Premier essai sur app-005 (le
+parquet blond qui sortait brun) : l'écart de couleur passe de 58 % à 3 %.
+
+Prix : environ 6 minutes de plus par logement. À dire aussi : quand le film reviendra, la même couleur devra être
+réglée de la même façon dans Unreal.
+
+La mesure sur les cinq logements (essai n10) part maintenant ; elle dira si c'est gardé. Les pièces sans photo et les
+carrelages unis (sol passe-partout) viennent juste après. Je te montrerai les sols avant / après avant de toucher aux fenêtres.
+
