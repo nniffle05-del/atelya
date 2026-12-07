@@ -41,12 +41,23 @@
   photos et posées pièce par pièce (`moteur/habillage.py`, `moteur/murs_photos.py`) ; faïence et carrelage de mur posés ;
   boiserie, papier peint, brique, pierre, miroir : LUS mais pas encore posés ; sens des lames : `moteur/sens_des_lames.py`.
 
-## Prochaine action (état 7/12, 19 h 30)
+## Prochaine action (état 7/12, 19 h 38)
 
-**CHANTIER 55 (clarté) ARRÊTÉ.** n20 (19 h 28) : 64,8 contre 64,7, sol −1,2, décor −0,5, murs +1,2 → pas gardé. `moteur/`
-et tests remis comme pour n15 (fusion 7a982d4, vérifié sans écart, tests verts sauf l'échec connu du chantier 47).
-**n15 reste la RÉFÉRENCE (64,7) et l'essai montré à NT.** Aucun calcul ne tourne. Bilan et leçons : CHANTIERS 55 et 42,
-journal de 19 h 30. À ne PAS refaire : toucher à la clarté avant que les couleurs de sol dites soient relues (chantier 42).
+**n21 TOURNE (lancé à 19 h 39, tâche de fond `byrtyvtk0`, ~1 h 30 ; journal `../atelya/b2/semaine/n21-lancement.log`)** :
+`bash pc/semaine/nuit_depuis.sh n21 n15 baies` = n15 + LE SENS DES PORTES lu sur les photos (`moteur/sens_des_portes.py`,
+fusion ace3f90 ; détail : CHANTIERS 41, journal de 19 h 38). NE RIEN MODIFIER dans `moteur/`, `outils/`, les `.sh`, les
+lectures tant que n21 tourne (préparer à part dans le worktree `fenetres`).
+À LA FIN DE n21 : note contre n15 ; gain attendu petit (+0,1). GARDÉ si la note ne baisse pas (à 0,1 près) et qu'aucune
+famille ne recule de plus de 0,3 (le dire comme une réparation) ; sinon RETIRÉ (défaire la fusion ace3f90, tests, pousser).
+Regarder sur les images les portes d'app-001 (O12, photo 02), app-002 (O2 photo 07, O4 photo 09), app-004 (O2, photo 02),
+app-005 (O2, photos 03 et 05) : le battant doit être là où la photo le montre.
+EN ATTENDANT / ENSUITE : (1) app-002 photos 08, 12, 13 : l'appareil est 30 à 50 cm trop en avant (la porte est derrière
+lui) ; idée à essayer : le battant lu au bord de l'image sert de repère pour reculer l'appareil ; (2) question posée à NT
+au journal : traiter la place des appareils (chantier 11, rangé avec les meubles) avec la base ? Le code du 4/12 est le
+commit 6afdaf8 (retiré par 8600687) ; essai possible sur app-006 seul : `nuit_depuis.sh <essai> n15 baies app-006`
+(ATTENTION : le calage des photos est AVANT « baies » : vérifier quelle étape le refait).
+CHANTIER 55 (clarté) ARRÊTÉ à 19 h 30 : code remis comme pour n15, n15 = RÉFÉRENCE (64,7). Ne pas toucher à la clarté
+avant que les couleurs de sol soient relues (42).
 **PROCHAINE ACTION : la suite du chantier 41 (fenêtres)**, dans cet ordre : (a) sorte « coulissante » pour une baie
 (app-002 photo 05 : le modèle ne la connaît que pour les placards) ; (b) doute app-005 O9 ; (c) app-006 : rideaux de la
 cuisine, vue dehors pâle derrière les baies du séjour (panneau verdâtre vu sur la base vide, photos 01 et 03).

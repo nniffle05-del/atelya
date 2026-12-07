@@ -1596,3 +1596,30 @@ C'est le genre de travail que ma règle d'arrêt doit empêcher : j'aurais dû m
    réparation de la clarté, en un seul essai. C'est noté dans la liste des chantiers.
 
 **La suite** : je reprends les fenêtres (ce que tu as demandé ce matin), puis les sols.
+
+### Lundi 7/12, 19 h 38 : retour aux fenêtres et aux portes ; les portes s'ouvrent du côté que montre la photo ; n21 lancé
+
+**Ce que j'ai regardé** : les 15 fenêtres, portes et rideaux que les photos montrent et que la maquette n'a pas (c'est
+la plus grosse perte de la famille « ouvertures »). Je les ai regardés un par un, photo à côté de la maquette.
+
+**Ce qui est faux, par cause** :
+- 5 sont des PORTES OUVERTES dont on voit le battant sur la photo (salle d'eau et cuisine d'app-002, chambre d'app-001).
+  Atelya ne savait pas de quel côté s'ouvre une porte : le plan lu ne le dit pas, il choisissait par une règle.
+- 3 ou 4 viennent d'un appareil photo mal placé (app-006 photo 02 surtout : la photo est prise depuis la salle à manger
+  et montre le salon ; Atelya a mis l'appareil DANS le salon, la maquette regarde donc un autre mur). Ce que j'avais
+  appelé ce matin « voilage tiré devant une baie ouverte » vient de là, pas des rideaux.
+- 2 sont des placards ou une fenêtre absents du plan ; 2 ou 3 sont des objets bien présents dans la maquette, au bord de
+  l'image, que le juge ne compte pas.
+
+**Ce que j'ai fait** : Atelya lit maintenant sur les photos de quel côté s'ouvre chaque porte dont on voit le battant
+ouvert, et l'écrit sur la porte (la maquette et, plus tard, le film l'ouvrent ainsi). Sur les cinq logements, 5 portes
+reçoivent leur sens. Honnêtement, le gain attendu est petit : les trois gros cas d'app-002 ne sont pas réglés par là,
+car l'appareil de ces photos est placé 30 à 50 cm trop en avant dans la pièce et le battant tombe hors de l'image.
+
+**En cours** : n21 (les cinq logements depuis l'étape des fenêtres) tourne depuis 19 h 39, pour environ 1 h 30.
+
+**Une question pour toi, sans urgence (je continue sans attendre)** : la place des appareils photo est rangée dans la
+liste avec les meubles, donc « après la base ». Mais quand un appareil est mal placé, la vue de la base que tu regardes
+à côté de la photo ne montre pas le même endroit (app-006 photo 02, app-005 photo 09). Je propose de la traiter avec la
+base. Un essai existe déjà (4/12) : il corrigeait la photo 02 d'app-006 mais abîmait la photo 03 ; il faudrait le
+reprendre. Dis-moi si tu préfères que cela attende.
