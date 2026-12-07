@@ -43,7 +43,7 @@
 
 ## Prochaine action (état 7/12, 14 h 37)
 
-**n18 TOURNE (lancé à 14 h 37, tâche de fond `bo7r07g2z`, ~1 h 10 ; journal `../atelya/b2/semaine/n18-lancement.log`)** :
+**n18 TOURNE (lancé à 14 h 36, tâche de fond `bo7r07g2z`, ~1 h 10 ; journal `../atelya/b2/semaine/n18-lancement.log`)** :
 `bash pc/semaine/nuit_depuis.sh n18 n15 sols` = les cinq logements depuis les sols avec TOUT le chantier 55 : clarté des
 photos (jour voilé 0,80), contraste moyen-fort, vue par les fenêtres compensée, plafond de l'exposition à 9, et LA PHOTO
 D'ESSAI LUE PAR CARRÉS (`en_carres` de `moteur/blender/rendre.py`, fusionné f988e32).

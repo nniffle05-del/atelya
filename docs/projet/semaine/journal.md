@@ -1484,7 +1484,7 @@ existait, cela se voyait peu ; une fois le plafond relevé, l'image brûle. J'ai
 et avec quatre fois plus de rayons. Vérifié sur app-001 meublé avant de relancer : la chambre et le séjour ne brûlent
 plus, les murs sont blancs comme sur les photos.
 
-**En cours** : n18 (les cinq logements depuis les sols, avec tout cela) tourne depuis 14 h 37, pour environ 1 h 10.
+**En cours** : n18 (les cinq logements depuis les sols, avec tout cela) tourne depuis 14 h 36, pour environ 1 h 10.
 
 **Bilan honnête de l'après-midi** : deux essais complets (n16, n17) n'ont pas fait monter la note. Ils ont servi à
 trouver deux défauts cachés du réglage de clarté de Blender (le plafond, la photo d'essai granuleuse) qui faussaient les
