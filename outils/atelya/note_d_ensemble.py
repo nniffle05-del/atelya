@@ -216,6 +216,8 @@ def photos_d_un_logement(essai: Path, L: str, a):
         return None
     logement, fiche, rendus, lecture, lecture_d = lu
     dossier, modele = RACINE / fiche["photos"], fiche.get("fichier", "{nom}.png")
+    # une fenêtre dont la lecture des fenêtres a tracé le cadre prend ce cadre pour rectangle (comme dans la chaîne)
+    vitrages = json.loads((lecture_d / "vitrages.json").read_text(encoding="utf-8")).get("photos") or {} if (lecture_d / "vitrages.json").is_file() else {}
     vues = []
     for nom, c in sorted(fiche["cameras"].items()):
         rendu_f, envoi_f = rendus / f"vue-{nom}.png", lecture_d / "envoi" / f"{nom}.json"
@@ -229,7 +231,8 @@ def photos_d_un_logement(essai: Path, L: str, a):
             s = photo.shape[1] / c["largeur"]
             cam = cam[:5] + [cam[5] * s, cam[6] * s, cam[7] * s]
         liste = json.loads(envoi_f.read_text(encoding="utf-8"))
-        lus = lecture_photos.objets_lus(lecture["photos"][nom], liste)
+        lus = lecture_photos.fenetres_par_leur_cadre(lecture_photos.objets_lus(lecture["photos"][nom], liste), vitrages.get(nom) or [],
+                                                     photo.shape[1], photo.shape[0])
         boites = {o["numero"]: o["boite"] for o in liste}
         surs = {}
         for n, decoupe in masques.lire(lecture_d / "masques", nom).items():

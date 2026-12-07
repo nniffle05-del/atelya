@@ -57,3 +57,44 @@ def test_sans_lecture_la_sorte_du_detecteur():
 def test_la_consigne_nomme_toutes_les_sortes():
     texte = lp.consigne()
     assert all(s in texte for s in lp.SORTES) and all(f in texte for f in lp.FAMILLES_DE_SOL) and lp.SCHEMA in texte
+
+
+
+# ---------------------------------------------------------------- la fenêtre lue par son cadre (7/12/2026)
+def _fenetre(numero, boite, sorte="fenetre"):
+    return {"numero": numero, "boite": boite, "note": 0.5, "sorte": sorte}
+
+
+def test_une_fenetre_prend_le_rectangle_de_son_cadre():
+    from moteur.lecture_photos import fenetres_par_leur_cadre
+
+    objets = [_fenetre(4, [938.0, 242.0, 1025.0, 550.0], "porte_fenetre"), {"numero": 5, "boite": [100, 100, 300, 300], "sorte": "canape"}]
+    cadre = [{"baie": "O7", "cadre": [[932, 208], [1160, 230], [1160, 584], [932, 560]]}]
+    sortie = fenetres_par_leur_cadre(objets, cadre, 1206, 795)
+    assert [o["numero"] for o in sortie] == [4, 5]
+    assert sortie[0]["boite"] == [932.0, 208.0, 1160.0, 584.0] and sortie[0]["boite_avant_cadre"] == [938.0, 242.0, 1025.0, 550.0]
+    assert sortie[0]["par_le_cadre"] == "O7"
+    assert objets[0]["boite"] == [938.0, 242.0, 1025.0, 550.0]  # la liste reçue n'est pas modifiée
+    assert sortie[1]["boite"] == [100, 100, 300, 300]
+
+
+def test_les_morceaux_d_une_meme_fenetre_n_en_font_qu_une():
+    from moteur.lecture_photos import fenetres_par_leur_cadre
+
+    objets = [_fenetre(6, [221.0, 92.0, 265.0, 339.0]), _fenetre(7, [293.0, 97.0, 334.0, 340.0]), _fenetre(8, [698.0, 82.0, 732.0, 336.0])]
+    cadre = [{"baie": "O6", "cadre": [[203, 79], [352, 81], [352, 351], [203, 349]]}]
+    sortie = fenetres_par_leur_cadre(objets, cadre)
+    assert [o["numero"] for o in sortie] == [6, 8]  # le second vantail est retiré, l'autre fenêtre reste telle quelle
+    assert sortie[0]["boite"] == [203.0, 79.0, 352.0, 351.0] and "par_le_cadre" not in sortie[1]
+
+
+def test_un_cadre_qui_sort_de_l_image_est_borne_et_rien_n_est_ajoute():
+    from moteur.lecture_photos import fenetres_par_leur_cadre
+
+    cadre = [{"baie": "O11", "cadre": [[755, 125], [975, -19], [975, 447], [755, 415]]}]
+    assert fenetres_par_leur_cadre([], cadre, 1206, 804) == []  # pas de fenêtre lue : aucune n'est ajoutée
+    sortie = fenetres_par_leur_cadre([_fenetre(-1, [755.0, 45.0, 1206.0, 432.0])], cadre, 1206, 804)
+    assert sortie[0]["boite"] == [755.0, 0.0, 975.0, 447.0]
+    loin = fenetres_par_leur_cadre([_fenetre(3, [241.0, 150.0, 294.0, 564.0])], [{"baie": "O13", "cadre": [[285, 222], [455, 225], [455, 500], [285, 532]]}])
+    assert loin[0]["boite"] == [241.0, 150.0, 294.0, 564.0]  # un battant ouvert à côté du cadre n'est pas la fenêtre
+    assert fenetres_par_leur_cadre([_fenetre(3, [10, 10, 50, 50])], [{"baie": "O1"}]) == [_fenetre(3, [10, 10, 50, 50])]  # sans cadre : rien

@@ -287,6 +287,53 @@ def objets_lus(fiche: dict, liste: list[dict], manquants: bool = True, reunir: b
     return sortie
 
 
+# ---------------------------------------------------------------- la fenêtre lue par son CADRE
+BAIES = ("fenetre", "porte_fenetre")
+MEME_FENETRE = 0.5  # part de la plus petite des deux surfaces (rectangle de l'objet, cadre lu) qu'elles ont en commun
+
+
+def _surface(b) -> float:
+    return max(0.0, float(b[2]) - float(b[0])) * max(0.0, float(b[3]) - float(b[1]))
+
+
+def fenetres_par_leur_cadre(objets: list[dict], fenetres: list[dict], largeur: float | None = None, hauteur: float | None = None) -> list[dict]:
+    """Les objets d'une photo, où chaque fenêtre dont la lecture des fenêtres (moteur/vitrages.py) a tracé le CADRE prend ce
+    cadre pour rectangle (7/12/2026).
+
+    Pourquoi : le rectangle d'une fenêtre vient le plus souvent du détecteur, qui n'en encadre qu'un morceau (un seul vantail,
+    la vitre entre deux rideaux : 8 fenêtres sur 29 le 7/12/2026, ex. la chambre d'app-004, photo 12 : 87 px de large pour une
+    fenêtre de 228 px). Ce rectangle sert de vérité au juge (la fenêtre de la maquette, juste, était notée « mal placée ») et
+    de témoin à la largeur des baies. Le cadre, lui, est tracé à la main sur le tour de la menuiserie, coin par coin.
+
+    Comment : pour chaque cadre lu, les objets « fenêtre » ou « porte-fenêtre » qui ont en commun avec lui au moins
+    MEME_FENETRE de la plus petite des deux surfaces sont la même fenêtre : celui qui le recouvre le mieux prend le rectangle
+    du cadre (borné à l'image ; l'ancien reste dans `boite_avant_cadre`), les autres, ses morceaux, sont retirés. Aucun objet
+    n'est ajouté : une fenêtre que la lecture des objets n'a pas donnée reste hors de la liste. `objets` n'est pas modifié."""
+    sortie = [dict(o) for o in objets]
+    for f in fenetres or []:
+        if not f.get("cadre"):
+            continue
+        xs, ys = [float(p[0]) for p in f["cadre"]], [float(p[1]) for p in f["cadre"]]
+        r = [max(0.0, min(xs)), max(0.0, min(ys)), max(xs) if largeur is None else min(float(largeur), max(xs)),
+             max(ys) if hauteur is None else min(float(hauteur), max(ys))]
+        if _surface(r) <= 0:
+            continue
+        memes = []
+        for o in sortie:
+            if o.get("sorte") not in BAIES or o.get("par_le_cadre"):
+                continue
+            b = o["boite"]
+            commun = _surface([max(b[0], r[0]), max(b[1], r[1]), min(b[2], r[2]), min(b[3], r[3])])
+            if commun >= MEME_FENETRE * min(_surface(b), _surface(r)) > 0:
+                memes.append((commun, o))
+        if not memes:
+            continue
+        garde = max(memes, key=lambda t: t[0])[1]
+        garde["boite_avant_cadre"], garde["boite"], garde["par_le_cadre"] = list(garde["boite"]), r, f.get("baie") or True
+        sortie = [o for o in sortie if o is garde or not any(o is m for _, m in memes)]
+    return sortie
+
+
 # ---------------------------------------------------------------- sans Claude : ce que le détecteur croit (pour comparer)
 # sorte du banc (moteur/fidelite_photos.VOCABULAIRE) → sorte de la lecture, quand la phrase du détecteur n'en dit pas plus
 SORTE_DU_DETECTEUR = {"canape": "canape", "fauteuil": "fauteuil", "chaise": "chaise", "table": "table", "lit": "lit", "rangement": "rangement",

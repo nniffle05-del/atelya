@@ -32,6 +32,8 @@ from moteur import photos_lues  # noqa: E402
 def objets_des_photos(fiche: dict, dossier: Path, detecteur: bool = False) -> dict[str, list[dict]]:
     """Pour chaque photo placée de la fiche : ses objets avec leur sorte (lue, ou celle du détecteur)."""
     lecture = None if detecteur else json.loads((dossier / "lecture.json").read_text(encoding="utf-8"))
+    # la lecture des fenêtres, quand elle existe : une fenêtre dont le cadre est tracé prend ce cadre pour rectangle
+    vitrages = json.loads((dossier / "vitrages.json").read_text(encoding="utf-8")).get("photos") or {} if not detecteur and (dossier / "vitrages.json").is_file() else {}
     sortie = {}
     for nom in fiche["cameras"]:
         liste_f = dossier / "envoi" / f"{nom}.json"
@@ -41,7 +43,8 @@ def objets_des_photos(fiche: dict, dossier: Path, detecteur: bool = False) -> di
         if detecteur:
             sortie[nom] = lp.objets_du_detecteur(liste)
         elif nom in lecture["photos"]:
-            sortie[nom] = lp.objets_lus(lecture["photos"][nom], liste)
+            c = fiche["cameras"][nom]
+            sortie[nom] = lp.fenetres_par_leur_cadre(lp.objets_lus(lecture["photos"][nom], liste), vitrages.get(nom) or [], c.get("largeur"), c.get("hauteur"))
     return sortie
 
 
