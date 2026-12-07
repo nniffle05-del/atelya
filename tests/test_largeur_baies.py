@@ -1,5 +1,6 @@
 """La largeur d'une fenêtre lue sur les photos (étape F1, 20/11/2026, moteur/largeur_baies.py) : les photos peuvent ÉLARGIR
-une fenêtre du plan quand elles le contredisent nettement (accord de NT), jamais la rétrécir, et dans la limite du mur libre."""
+une fenêtre du plan quand elles le contredisent nettement (accord de NT) dans la limite du mur libre ; depuis le 7/12/2026
+(accord de NT) elles peuvent aussi la RÉTRÉCIR, quand deux photos au moins la voient entière et s'accordent."""
 from moteur import equipements as eq
 from moteur import largeur_baies as lb
 from moteur.camera_photo import projeter
@@ -159,3 +160,46 @@ def test_une_baie_cotee_ou_posee_par_une_personne_n_est_jamais_elargie():
     m = mesures(lg, cam, [objet(cam, baie_du_logement(lg), -1.1, 1.1)])
     apres, changes, doutes = lb.elargir(lg, m, refusees=["baie"])  # refusé à l'écran de vérification
     assert largeur_de(apres) == 1.2 and not changes and not doutes
+
+
+def test_une_baie_vue_entiere_et_plus_etroite_par_deux_photos_est_retrecie_autour_de_son_milieu():
+    """Le séjour d'app-005 (7/12/2026) : 1,83 m sur le plan, deux photos la voient entière à 1 m environ."""
+    lg = logement()
+    o = next(o for o in lg["ouvertures"] if o["id"] == "baie")
+    o.update(position=0.7, largeur=1.8)  # milieu à 1,6 m
+    vue = lambda photo, s0, s1, francs=(True, True): {"baie": "baie", "photo": photo, "s": [s0, s1], "francs": list(francs),  # noqa: E731
+                                                     "par": "fenetre", "distance": 3.5}
+    # une seule photo : rien ; deux photos d'accord : rétrécie à leur moyenne, le milieu gardé
+    assert lb.retrecir(lg, [vue("photo-01", -0.5, 0.5)])[1] == []
+    apres, changes, doutes = lb.retrecir(lg, [vue("photo-01", -0.55, 0.55), vue("photo-02", -0.4, 0.5), vue("photo-03", -1.0, 0.6, (True, False))])
+    b = next(o for o in apres["ouvertures"] if o["id"] == "baie")
+    assert abs(b["largeur"] - 1.0) < 0.01 and abs(b["position"] + b["largeur"] / 2 - 1.6) < 0.01 and not doutes
+    assert b["statut"] == "estime" and b["source"].startswith("photos (largeur") and "1.80" in b["source"]
+    assert changes[0]["avant"] == {"position": 0.7, "largeur": 1.8} and changes[0]["photos"] == ["photo-01", "photo-02"]
+    assert largeur_de(lg) == 1.8
+    Logement.model_validate(apres)
+    # deux photos qui ne s'accordent pas : un doute, rien ne change ; un petit écart au plan : rien
+    apres, changes, doutes = lb.retrecir(lg, [vue("photo-01", -0.5, 0.5), vue("photo-02", -0.25, 0.25)])
+    assert apres == lg and not changes and doutes[0]["id"] == "baie"
+    assert lb.retrecir(lg, [vue("photo-01", -0.8, 0.8), vue("photo-02", -0.8, 0.75)])[1:] == ([], [])
+    # une baie cotée ou posée par une personne ne bouge pas
+    cote = logement()
+    next(o for o in cote["ouvertures"] if o["id"] == "baie").update(position=0.7, largeur=1.8, statut="mesure")
+    assert lb.retrecir(cote, [vue("photo-01", -0.5, 0.5), vue("photo-02", -0.5, 0.5)])[1] == []
+
+
+def test_la_jumelle_d_une_baie_retrecie_prend_la_meme_largeur():
+    """Deux baies que le plan dessine pareilles sur le même mur restent pareilles : l'une est vue entière par deux photos,
+    l'autre seulement en partie."""
+    lg = logement()
+    o = next(o for o in lg["ouvertures"] if o["id"] == "baie")
+    o.update(position=0.2, largeur=1.2)
+    lg["ouvertures"].append({**o, "id": "baie_2", "position": 1.8, "largeur": 1.21})
+    vue = lambda b, photo, s0, s1, francs=(True, True): {"baie": b, "photo": photo, "s": [s0, s1], "francs": list(francs),  # noqa: E731
+                                                        "par": "fenetre", "distance": 3.5}
+    apres, changes, _ = lb.retrecir(lg, [vue("baie", "photo-01", -0.45, 0.45), vue("baie", "photo-02", -0.44, 0.44),
+                                         vue("baie_2", "photo-01", -0.9, 0.6, (False, False))])
+    a, b = (next(o for o in apres["ouvertures"] if o["id"] == i) for i in ("baie", "baie_2"))
+    assert abs(a["largeur"] - 0.89) < 0.01 and b["largeur"] == a["largeur"] and abs(b["position"] + b["largeur"] / 2 - 2.405) < 0.01
+    assert [c["par"] for c in changes] == ["photos", "jumelle de baie"] and "jumelle de baie" in b["source"]
+    Logement.model_validate(apres)

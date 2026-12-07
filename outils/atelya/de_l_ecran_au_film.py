@@ -222,8 +222,12 @@ def main() -> int:
             fiche_lue = json.loads(fiche.read_text(encoding="utf-8"))
             mesures = largeur_baies.lire(logement, fiche_lue, poser_photos_lues.objets_des_photos(fiche_lue, a.lecture_photos))
             logement, elargies, doutes_largeur = largeur_baies.elargir(logement, mesures, journal=lambda s: dire("   " + s))
-            bilan["largeur_des_baies"] = {"mesures": mesures, "changements": elargies, "doutes": doutes_largeur}
-            dire(f"   {len(elargies)} baie(s) élargie(s) d'après les photos, {len(doutes_largeur)} doute(s)")
+            # 7/12/2026 (accord de NT) : et une fenêtre que deux photos au moins voient ENTIÈRE et nettement plus étroite est rétrécie
+            logement, retrecies, doutes_etroites = largeur_baies.retrecir(logement, mesures, journal=lambda s: dire("   " + s))
+            bilan["largeur_des_baies"] = {"mesures": mesures, "changements": elargies, "retrecies": retrecies,
+                                          "doutes": doutes_largeur + doutes_etroites}
+            dire(f"   {len(elargies)} baie(s) élargie(s) et {len(retrecies)} rétrécie(s) d'après les photos, "
+                 f"{len(doutes_largeur) + len(doutes_etroites)} doute(s)")
         votes = ouvertures_photos.lire(logement, json.loads(fiche.read_text(encoding="utf-8")), RACINE, journal=lambda s: dire("   " + s))
         logement, changes = ouvertures_photos.corriger(logement, votes, journal=lambda s: dire("   " + s))
         if a.lecture_photos and not a.sortes_du_detecteur:

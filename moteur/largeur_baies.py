@@ -19,8 +19,17 @@ Comment :
    RAPPORT_MIN fois sa largeur (la mesure vaut 30 à 50 cm : la place de l'appareil est connue à ce près), et si aucune photo
    qui la voit ENTIÈRE (ses deux bords francs) ne la voit comme le plan : dans ce cas rien ne change, c'est un doute. La
    baie est bornée par ce que le mur laisse libre (`portee_libre` : ni coin de la pièce, ni autre ouverture, et dehors de
-   l'autre côté). Elle n'est JAMAIS rétrécie. Statut « estime », source « photos », et la largeur du plan est gardée dans le
-   compte rendu (ce qui a changé) pour l'écran de vérification. Une baie mesurée sur une cote (statut « mesure ») ou qu'une
+   l'autre côté). Statut « estime », source « photos », et la largeur du plan est gardée dans le
+   compte rendu (ce qui a changé) pour l'écran de vérification.
+3. RÉTRÉCIR (`retrecir`, 7/12/2026, accord écrit de NT : « Ok » à la proposition du jour). Le séjour d'app-005 : le plan
+   d'agence, sans cotes, dessine la fenêtre du milieu à 1,83 m et ses deux voisines à 1,21 m ; les photos les montrent toutes
+   les trois pareilles, d'environ 1 m. Une baie n'est rétrécie que si AU MOINS DEUX photos la voient ENTIÈRE (ses deux bords
+   francs), si TOUTES celles qui la voient entière s'accordent à ACCORD_M près, et si elles la voient plus étroite que le plan
+   d'au moins ECART_RETRECIR ET de RAPPORT_MIN fois. Elle garde son MILIEU (la place d'un appareil n'est connue qu'à 30-50 cm)
+   et prend la largeur moyenne vue. Une photo qui ne la voit qu'en partie ne compte pas (vue de biais, battant ouvert, bord
+   caché : sa mesure n'est sûre ni dans un sens ni dans l'autre). LA JUMELLE : une baie que le plan dessine PAREILLE à une
+   baie rétrécie (même mur, même sorte, même largeur à JUMELLE_M près) prend la même largeur, sauf si ses propres photos
+   la voient entière autrement : le plan dit qu'elles sont pareilles, les photos disent leur largeur. Une baie mesurée sur une cote (statut « mesure ») ou qu'une
    personne a posée ou corrigée à l'écran n'est jamais touchée : c'est seulement un doute.
 
 Mesuré le 20/11/2026 sur les 22 baies d'app-001, app-002 et app-004 (pc/verification/sonde_largeur_fenetres.py) : une seule
@@ -43,6 +52,9 @@ ACCORD_M = 0.25  # m : une photo qui voit la baie entière à moins de 25 cm de 
 DISTANCE_MAX = 8.0  # m : au-delà, la baie est trop loin pour être mesurée
 MARGE_VOILAGE = 0.15  # m : ce qu'un voilage déborde de sa baie, de chaque côté
 JAMBAGE = 0.10  # m : ce qui reste de mur entre le bord d'une baie et le coin de la pièce
+ECART_RETRECIR = 0.3  # m : pour rétrécir, les photos doivent voir la baie plus étroite que le plan d'au moins 30 cm
+LARGEUR_MIN = 0.6  # m : une baie n'est jamais rétrécie en dessous
+JUMELLE_M = 0.05  # m : deux baies d'un même mur dessinées à 5 cm près de la même largeur sont « pareilles » sur le plan
 ENTRE_BAIES = 0.25  # m : ce qui reste de mur entre deux ouvertures d'un même mur
 BORD_IMAGE = 0.04  # un bord à moins de 4 % de la largeur de l'image de son cadre est « coupé »
 VOIT_LE_MUR_M = 0.6  # le mur de la baie doit être le premier que le regard rencontre, à 60 cm près
@@ -272,6 +284,64 @@ def elargir(logement: dict, mesures: list[dict], journal=None, refusees=()) -> t
         if journal:
             journal(f"  baie {o['id']} : {largeur:.2f} m sur le plan → {apres['largeur']:.2f} m (vue {changes[-1]['vue']:.2f} m sur "
                     f"{', '.join(photos)} ; le mur laisse {portee[1] - portee[0]:.2f} m)")
+    return lg, changes, doutes
+
+
+
+def retrecir(logement: dict, mesures: list[dict], journal=None, refusees=()) -> tuple[dict, list[dict], list[dict]]:
+    """Le logement dont les fenêtres que les photos voient ENTIÈRES et nettement plus étroites que le plan sont rétrécies
+    (voir l'en-tête, point 3). Rend le logement, ce qui a changé ([{"id", "mur", "avant": {position, largeur}, "apres": {…},
+    "photos", "vue", "par": "photos" | "jumelle de <baie>"}]) et les doutes (rien n'est changé : photos qui ne s'accordent
+    pas). Une baie mesurée sur une cote, posée par une personne, refusée, ou déjà élargie d'après les photos n'est jamais
+    touchée."""
+    lg = copy.deepcopy(logement)
+    changes, doutes = [], []
+    refusees = set(refusees)
+    large = lambda m: m["s"][1] - m["s"][0]  # noqa: E731
+    intouchable = lambda o: (o["type"] == "porte" or o["id"] in refusees or o.get("statut") == "mesure"  # noqa: E731
+                             or "verification" in str(o.get("source", "")) or str(o.get("source", "")).startswith("photos (largeur"))
+    entieres = {o["id"]: [m for m in mesures if m["baie"] == o["id"] and all(m["francs"])] for o in lg.get("ouvertures", [])}
+
+    def changer(o: dict, vue: float, photos: list[str], par: str) -> None:
+        largeur = float(o["largeur"])
+        nouvelle = round(max(vue, LARGEUR_MIN), 3)
+        milieu = float(o["position"]) + largeur / 2
+        avant = {"position": round(float(o["position"]), 3), "largeur": round(largeur, 3)}
+        apres = {"position": round(milieu - nouvelle / 2, 3), "largeur": nouvelle}
+        changes.append({"id": o["id"], "mur": o["mur"], "avant": avant, "apres": apres, "photos": photos, "vue": round(vue, 2), "par": par})
+        o.update(apres, statut="estime",
+                 source=f"photos (largeur vue entière sur {len(photos)} photo(s) du client"
+                        + ("" if par == "photos" else f", {par}") + f" ; plan : {largeur:.2f} m)")
+        if journal:
+            journal(f"  baie {o['id']} : {largeur:.2f} m sur le plan → {nouvelle:.2f} m ({par} ; vue entière sur {', '.join(photos)})")
+
+    d_avant = {o["id"]: float(o["largeur"]) for o in lg.get("ouvertures", [])}
+    for o in lg.get("ouvertures", []):
+        vues = entieres.get(o["id"]) or []
+        largeur = float(o["largeur"])
+        if intouchable(o) or len({m["photo"] for m in vues}) < 2:
+            continue
+        vue = sum(large(m) for m in vues) / len(vues)
+        if not (vue <= largeur - ECART_RETRECIR and largeur >= RAPPORT_MIN * vue):
+            continue
+        if max(large(m) for m in vues) - min(large(m) for m in vues) > ACCORD_M:
+            doutes.append({"id": o["id"], "largeur_du_plan": round(largeur, 3), "plus_etroite": [[m["photo"], round(large(m), 2)] for m in vues],
+                           "raison": "les photos qui la voient entière ne s'accordent pas"})
+            if journal:
+                journal(f"  baie {o['id']} : vue plus étroite que le plan, mais ses photos ne s'accordent pas : rien n'est changé")
+            continue
+        changer(o, vue, sorted({str(m["photo"]) for m in vues}), "photos")
+    # les jumelles : dessinées pareilles sur le plan (même mur, même sorte, même largeur), elles restent pareilles
+    for c in list(changes):
+        modele = next(o for o in lg["ouvertures"] if o["id"] == c["id"])
+        for o in lg.get("ouvertures", []):
+            if (o["id"] == c["id"] or intouchable(o) or o.get("mur") != c["mur"] or o["type"] != modele["type"]
+                    or abs(d_avant[o["id"]] - c["avant"]["largeur"]) > JUMELLE_M or any(k["id"] == o["id"] for k in changes)):
+                continue
+            siennes = entieres.get(o["id"]) or []
+            if len({m["photo"] for m in siennes}) >= 2:
+                continue  # ses propres photos la voient entière : elles ont déjà dit ce qu'elles avaient à dire
+            changer(o, c["apres"]["largeur"], c["photos"], f"jumelle de {c['id']}")
     return lg, changes, doutes
 
 
