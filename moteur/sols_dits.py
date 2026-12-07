@@ -15,7 +15,10 @@ Comment (le partage reste le même : la lecture dit QUEL sol, Atelya dit OÙ) :
    la lecture en dit : la forme des carreaux et leur taille (« carreaux » de la fiche : carres ou hexagones, taille en cm ;
    sans cela des carreaux carrés de 45 cm) et leur couleur (« couleur » de la fiche, sinon un gris clair) ;
 3. un carrelage vu, sans motif net (matière du catalogue choisie par ressemblance), dont la lecture DIT la forme des
-   carreaux : le carrelage dessiné d'après la lecture le remplace ;
+   carreaux : le carrelage dessiné d'après la lecture le remplace ; de même un motif MESURÉ que la lecture CONTREDIT
+   (7/12/2026, salle d'eau d'app-001 : de petits carreaux carrés, crème et gris mêlés, mesurés « rectangles de 8 × 12 cm
+   d'une seule couleur ») : une autre forme que celle lue, ou une seule couleur là où la lecture voit des carreaux
+   nuancés ; le SENS mesuré de la pose est gardé ;
 4. une pièce SÈCHE sans sol et sans photo (entrée, dégagement, placard, chambre, bureau, séjour) prend le sol le plus
    répandu des pièces sèches mesurées (on ne change pas de parquet en passant une porte) ; les pièces d'eau sans photo
    gardent la règle par défaut.
@@ -107,6 +110,20 @@ def fiche_du_carrelage(carreaux: dict | None, couleur=None) -> dict:
             "repetitions": 0.0}
 
 
+def contredit(sol: dict | None, carreaux: dict | None) -> bool:
+    """Vrai pour un carrelage au motif MESURÉ sur la photo (moteur/motif_photo.py) que la lecture contredit : elle dit une
+    autre forme de carreaux, ou des carreaux nuancés là où la mesure n'a gardé qu'une couleur."""
+    from moteur.matieres import CARRELAGE_PHOTO
+
+    motif = (sol or {}).get("motif") or {}
+    if not carreaux or (sol or {}).get("matiere") != CARRELAGE_PHOTO or not motif:
+        return False
+    if carreaux.get("pose") in POSES and motif.get("famille") != carreaux["pose"]:
+        return True
+    couleurs = sum(len(palette) for palette in (motif.get("palettes") or {}).values())
+    return bool(carreaux.get("nuances")) and couleurs <= 1
+
+
 def completer_les_sols(logement: dict, dits: dict[str, dict], journal=None) -> int:
     """Donne un sol aux pièces qui n'en ont pas (voir l'en-tête), en place ; rend le nombre de sols posés ou remplacés."""
     from moteur.matieres import CARRELAGE_PHOTO, SUR_MESURE
@@ -149,15 +166,20 @@ def completer_les_sols(logement: dict, dits: dict[str, dict], journal=None) -> i
                 dire(f"{p['id']} : {p['sol']['source']}")
                 n += 1
         elif dit and dit["famille"] == "carreaux" and (
-                libre(p) or (dit.get("carreaux") and mesure(p) and sol.get("matiere") not in (CARRELAGE_PHOTO, SUR_MESURE)
-                             and _famille(sol) == "carreaux")):
+                libre(p) or (dit.get("carreaux") and mesure(p) and _famille(sol) == "carreaux"
+                             and (sol.get("matiere") not in (CARRELAGE_PHOTO, SUR_MESURE) or contredit(sol, dit["carreaux"])))):
             avant = (sol or {}).get("matiere")
             c = dit.get("carreaux") or {}
+            mesure_contredite = contredit(sol, c)
+            if mesure_contredite:
+                avant = f"motif mesuré « {sol['motif'].get('famille')} »"
             p["sol"] = {"matiere": CARRELAGE_PHOTO, "motif": fiche_du_carrelage(c, dit.get("couleur")), "statut": "ajoute",
                         "confiance": 0.5,
                         "source": "carrelage dit par la lecture des photos (" + (c.get("pose") or "carreaux") + ", "
                                   + ("couleur lue" if dit.get("couleur") else "couleur supposée")
                                   + (f" ; à la place de « {avant} »" if avant else " ; trop peu vu pour être mesuré") + ")"}
+            if mesure_contredite and sol.get("sens") is not None:
+                p["sol"]["sens"] = sol["sens"]  # la direction de la pose, elle, a bien été mesurée
             dire(f"{p['id']} : {p['sol']['source']}")
             n += 1
         elif libre(p) and not dit and seche(p) and sol_des_pieces_seches is not None:

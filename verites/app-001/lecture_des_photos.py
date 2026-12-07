@@ -92,6 +92,8 @@ NOTES = {
                            "4 autre pommeau de douche sur la baignoire ; 5 faux filigrane ; 6 miroir ; 7 autre niche murale ; "
                            "8 faux filigrane ; 9 lavabo ; 10 lavabo ; 11 faux reflet",
                  "sol": "carreaux", "sol_couleur": [158, 148, 137], "manquants": "suspension 808,55,848,125 ampoule nue ; fenetre 0,0,150,300",
+                 # RELU LE 7/12/2026 (agrandi) : petits carreaux CARRÉS d'environ 12 cm, crème pour la plupart, gris-beige pour un sur cinq
+                 "sol_carreaux": "carres 12 nuances",
                  # LU LE 30/11/2026 (point 2 : les murs)
                  "murs": [{"point": [1050, 300], "sorte": "peinture", "couleur": "rouge brique", "corniche": "aucune"},
                           {"point": [640, 300], "sorte": "faience", "couleur": "beige"}],

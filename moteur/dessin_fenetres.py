@@ -279,7 +279,59 @@ def lire(logement: dict, lecture: dict | None) -> dict[str, dict]:
         dessin = pour_la_maquette(d, largeur, hauteur, photos)
         if dessin is not None:
             sortie[o["id"]] = dessin
+    # une fenêtre dite « comme » une autre (7/12/2026 : mal vue sur toutes les photos, du même modèle que sa voisine) prend
+    # le dessin de l'autre, vu de la pièce dans le même sens (le dessin est en parts de la baie : il se recopie tel quel)
+    modeles = {f["baie"]: f["comme"] for fenetres in ((lecture or {}).get("photos") or {}).values() for f in fenetres if f.get("comme")}
+    par_id = {o["id"]: o for o in logement.get("ouvertures", [])}
+    lus = dict(sortie)
+    for baie, modele in modeles.items():
+        if baie in par_id and par_id[baie].get("type") != "porte" and modele in lus and modele not in modeles:
+            d = copy.deepcopy(lus[modele])
+            if gauche_est_le_debut(par_id[baie], logement) != gauche_est_le_debut(par_id[modele], logement):
+                d["vantaux"] = [{**v, "debut": round(1 - v["fin"], 4), "fin": round(1 - v["debut"], 4),
+                                 "montants": sorted([round(1 - b, 4), round(1 - a, 4)] for a, b in v.get("montants") or [])}
+                                for v in reversed(d["vantaux"])]
+            d.pop("garde_corps", None)  # (le garde-corps se lit sur sa propre fenêtre)
+            sortie[baie] = {**d, "source": f"comme {modele} ({d['source']})"}
     return sortie
+
+
+BATTANT_MAX_M = 1.0  # un battant plus large n'existe pas : le dessin est incomplet (un seul vantail lu sur une baie à deux battants)
+
+
+def s_ouvre(ouverture: dict) -> bool:
+    """La maquette construit-elle cette fenêtre OUVERTE ? Il faut qu'elle soit dite ouverte, que son dessin soit connu, qu'il
+    ait un ou deux vantaux et qu'aucun battant ne dépasse BATTANT_MAX_M (même règle que moteur.habillage._s_ouvre)."""
+    vantaux = (ouverture.get("dessin") or {}).get("vantaux") or []
+    if not ouverture.get("ouverte") or ouverture.get("type") == "porte" or len(vantaux) not in (1, 2):
+        return False
+    l = float(ouverture["largeur"])
+    milieu = (float(vantaux[0]["fin"]) + float(vantaux[-1]["debut"])) / 2 * l
+    return max([l] if len(vantaux) == 1 else [milieu, l - milieu]) <= BATTANT_MAX_M
+
+
+def dites_ouvertes(lecture: dict | None) -> dict[str, list[str]]:
+    """Les baies que la lecture des photos dit OUVERTES : {id de la baie : les photos qui la montrent ouverte}. Une seule
+    photo suffit (décision de NT, 7/12/2026 : « ouverte dès qu'une photo la montre ouverte »)."""
+    sortie: dict[str, list[str]] = {}
+    for photo, fenetres in sorted(((lecture or {}).get("photos") or {}).items()):
+        for f in fenetres:
+            if f.get("ouverte") is True and photo not in sortie.setdefault(f["baie"], []):
+                sortie[f["baie"]].append(photo)
+    return sortie
+
+
+def ouvrir(logement: dict, lecture: dict | None, journal=None) -> list[str]:
+    """Marque OUVERTES (champ `ouverte`, en place) les fenêtres et portes-fenêtres que la lecture dit ouvertes ; rend leurs ids."""
+    ouvertes = dites_ouvertes(lecture)
+    faites = []
+    for o in logement.get("ouvertures", []):
+        if o.get("type") != "porte" and o["id"] in ouvertes and not o.get("ouverte"):
+            o["ouverte"] = True
+            faites.append(o["id"])
+            if journal:
+                journal(f"{o['id']} : ouverte (vue ouverte sur {', '.join(ouvertes[o['id']])})")
+    return faites
 
 
 def appliquer(logement: dict, lecture: dict | None, journal=None) -> tuple[dict, list[dict]]:
@@ -287,6 +339,7 @@ def appliquer(logement: dict, lecture: dict | None, journal=None) -> tuple[dict,
     été posé. Une fenêtre dont le dessin a été choisi par une personne (statut « mesure ») n'est pas touchée."""
     logement = copy.deepcopy(logement)
     dessins = lire(logement, lecture)
+    ouvrir(logement, lecture, journal)
     poses = []
     for o in logement.get("ouvertures", []):
         d = dessins.get(o["id"])
@@ -297,7 +350,7 @@ def appliquer(logement: dict, lecture: dict | None, journal=None) -> tuple[dict,
                   "petits_bois": sum(len(v["montants"]) + len(v["traverses"]) for v in d["vantaux"]),
                   "partie_pleine_m": round(d["soubassement"] * float(o["hauteur"]), 2),
                   "garde_corps_m": round(d["garde_corps"]["haut"] * float(o["hauteur"]) + float(o.get("allege", 0.0) or 0.0), 2)
-                  if d.get("garde_corps") else None, "source": d["source"]}
+                  if d.get("garde_corps") else None, "source": d["source"], "ouverte": bool(o.get("ouverte"))}
         poses.append(resume)
         if journal:
             journal(f"{o['id']} : {resume['vantaux']} vantail(aux), {resume['petits_bois']} petit(s) bois"

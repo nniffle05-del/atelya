@@ -131,6 +131,14 @@ MARGE_DE_L_IMAGE = 0.5  # … à un demi-diaphragme près (essai du 7/12 : sans 
 # moitié (un appareil photo fait de même : « en moyenne, une image est grise »). Salle d'eau toute carrelée d'app-002 (1 % de
 # blanc) : sans cela, la lumière qui rebondit de carreau beige en carreau beige donnait une pièce rose orangé.
 FORCE_IMAGE_ENTIERE = 0.5
+# … mais « en moyenne, une image est grise » est FAUX dans une pièce vraiment colorée (7/12/2026, salle d'eau d'app-001 :
+# faïence beige, sol gris chaud, un mur rouge ; le peu de mur blanc visible est le mur de la fenêtre, à contre-jour, éclairé
+# par le seul rebond du mur rouge d'en face : blanc mesuré (1,78 ; 0,81 ; 0,63), image entière (1,92 ; 0,77 ; 0,57), et la
+# faïence beige sortait bleu pâle, le sol gris-bleu). Un photographe, là, sort sa CARTE GRISE : une petite boule blanche mate
+# posée devant l'appareil prend la couleur de la LUMIÈRE qui arrive là (rebonds colorés compris), pas celle des surfaces.
+# Quand on voit trop peu de blanc, c'est elle qui règle la balance des blancs.
+RAYON_CARTE_M = 0.10
+DISTANCE_CARTE_M = 0.8  # devant l'appareil ; à mi-chemin de ce qu'il regarde si c'est plus près
 
 
 def reglage_de_photographe(scene, dossier: Path) -> tuple[float, tuple[float, float, float]]:
@@ -174,8 +182,12 @@ def reglage_de_photographe(scene, dossier: Path) -> tuple[float, tuple[float, fl
             clartes = tout @ poids
             clair = float(np.percentile(clartes, CLAIR_DE_L_IMAGE))
             exposition = min(exposition, float(np.log2(clarte / max(clair, 1e-9))) + MARGE_DE_L_IMAGE)
-            confiance = part / PART_DE_BLANC_SURE
-            teinte = confiance * teinte + (1 - confiance) * (1 + FORCE_IMAGE_ENTIERE * (teinte_de(tout, clartes) - 1))
+            carte = _photo_de_la_carte_grise(scene, dossier)
+            if len(carte) >= 20:
+                teinte = teinte_de(carte, carte @ poids)
+            else:  # (la boule n'a pas pu être vue : appareil collé à un mur)
+                confiance = part / PART_DE_BLANC_SURE
+                teinte = confiance * teinte + (1 - confiance) * (1 + FORCE_IMAGE_ENTIERE * (teinte_de(tout, clartes) - 1))
         else:
             teinte = 1 + (part / PART_DE_BLANC_SURE) * (teinte - 1)
     exposition = float(np.clip(exposition, EXPOSITION_MIN, EXPOSITION_MAX))
@@ -183,6 +195,44 @@ def reglage_de_photographe(scene, dossier: Path) -> tuple[float, tuple[float, fl
     scene["part_de_blanc"] = part  # rangé avec les réglages de la vue (reglages-des-vues.json) : moteur/calibrage_sols.py
     blanc = blanc / float(blanc @ poids)
     return exposition, tuple(float(v) for v in blanc)
+
+
+def _photo_de_la_carte_grise(scene, dossier: Path):
+    """La « carte grise » du photographe : une petite boule blanche mate posée devant l'appareil, photographiée seule (tout
+    le reste est découpé de l'image mais éclaire toujours). Rend ses pixels (rouge, vert, bleu) : la couleur de la lumière
+    qui arrive devant l'appareil. La boule est retirée ensuite."""
+    import bmesh
+    import numpy as np
+    from mathutils import Vector
+
+    camera = scene.camera
+    origine = camera.matrix_world.translation.copy()
+    regard = (camera.matrix_world.to_quaternion() @ Vector((0.0, 0.0, -1.0))).normalized()
+    touche, lieu, *_ = scene.ray_cast(bpy.context.evaluated_depsgraph_get(), origine, regard)
+    distance = min(DISTANCE_CARTE_M, 0.5 * (lieu - origine).length) if touche else DISTANCE_CARTE_M
+    maillage = bpy.data.meshes.new("carte_grise")
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=24, v_segments=12, radius=min(RAYON_CARTE_M, 0.4 * distance))
+    bm.to_mesh(maillage)
+    bm.free()
+    matiere = bpy.data.materials.new("carte_grise")
+    matiere.use_nodes = True
+    peau = next(n for n in matiere.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    for nom, valeur in (("Base Color", (0.8, 0.8, 0.8, 1.0)), ("Roughness", 1.0), ("Specular IOR Level", 0.0)):
+        if nom in peau.inputs:
+            peau.inputs[nom].default_value = valeur
+    maillage.materials.append(matiere)
+    boule = bpy.data.objects.new("carte_grise", maillage)
+    boule.location = origine + regard * distance
+    scene.collection.objects.link(boule)
+    try:
+        autres = [o for c in scene.collection.children for o in c.objects if o.type == "MESH"]
+        pixels = _photo_d_essai(scene, dossier, autres)
+    finally:
+        bpy.data.objects.remove(boule)
+        bpy.data.meshes.remove(maillage)
+        bpy.data.materials.remove(matiere)
+    return pixels[pixels[:, 3] > 0.5, :3]
 
 
 def _photo_d_essai(scene, dossier: Path, decoupes: list):

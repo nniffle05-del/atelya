@@ -20,7 +20,10 @@ VITRAGES = {
         # (corrigé au contrôle en image : le vantail de gauche commence à x = 668, après son montant à poignée, et non à 690)
         {"baie": "O9", "coins": [[668, 282], [762, 266.5], [762, 463.5], [668, 443]],
          "caches": [[[660, 255], [768, 255], [768, 470], [660, 470]]],
-         "cadre": [[652, 274.5], [1163, 172], [1163, 558], [652, 445.5]]},
+         "cadre": [[652, 274.5], [1163, 172], [1163, 558], [652, 445.5]],
+         # 7/12/2026 : le pied du mur (à droite de la baie, sous elle) et le milieu de la corniche, relus sur la photo agrandie :
+         # la baie ne descend pas jusqu'au sol (un seuil d'une quinzaine de centimètres), la maquette la posait à 0
+         "sol": [[1100, 573], [1200, 598]], "plafond": [[650, 252], [1150, 130]]},
         {"baie": "O9", "coins": [[773.5, 264.5], [909.5, 242], [909.5, 495.5], [773.5, 466]], "caches": [[600, 391, 1206, 660]]},
         {"baie": "O9", "coins": [[929, 234], [1154.5, 193.5], [1154.5, 548.5], [929, 500]], "caches": [[600, 391, 1206, 660]]},
         {"baie": "O14", "vue": "non"},  # un filet au bord d'un mur
@@ -38,11 +41,14 @@ VITRAGES = {
     ],
     # photo-07 : là où le plan met ces fenêtres, la photo montre un mur et un coin d'écran
     # LU LE 30/11/2026 (semaine en autonomie, point 1). photo-06 : la baie coulissante du séjour vue du salon, deux grands
-    # vantaux, dehors net (immeubles d'en face, balcon vitré). Le meuble blanc cache le bas du vantail de droite. Sa hauteur
-    # est déjà mesurée par d'autres photos : ni sol ni plafond redits ici.
+    # vantaux, dehors net (immeubles d'en face, balcon vitré). Le meuble blanc cache le bas du vantail de droite. (Le 30/11 : « sa hauteur
+    # est déjà mesurée par d'autres photos » : c'était faux, corrigé le 7/12.)
     "photo-06": [
         {"baie": "O14", "coins": [[812, 290], [926, 272], [926, 506], [812, 497]],
-         "cadre": [[803, 281], [1116, 241], [1116, 528], [803, 500]]},
+         "cadre": [[803, 281], [1116, 241], [1116, 528], [803, 500]],
+         # 7/12/2026 : sa hauteur n'était PAS mesurée (hauteur par défaut, du sol à 2,15 m) : pied du mur sous la baie et
+         # milieu de la corniche relus sur la photo agrandie (un seuil d'une quinzaine de centimètres, comme les autres baies)
+         "sol": [[770, 508], [1000, 546]], "plafond": [[780, 245], [1080, 196]]},
         {"baie": "O14", "coins": [[946, 268], [1110, 246], [1110, 524], [946, 508]], "caches": [[1035, 490, 1120, 540]]},
     ],
     "photo-07": [{"baie": "O8", "vue": "non"}, {"baie": "O10", "vue": "non"}],
