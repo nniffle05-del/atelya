@@ -85,6 +85,10 @@ def main() -> int:
                 if tour == 0:
                     print(f"   {nom} : image non utilisée (du blanc sur {100 * part:.0f} % seulement)", flush=True)
                 continue
+            if (reglages.get(nom) or {}).get("exposition", 0.0) >= cs.EXPOSITION_AU_BOUT:  # image restée trop sombre
+                if tour == 0:
+                    print(f"   {nom} : image non utilisée (trop sombre : l'exposition est au bout de sa course)", flush=True)
+                continue
             vues.append((camera_depuis_dict(c["camera"]), int(c["largeur"]), int(c["hauteur"]), image[:, :, 2::-1]))
         mesures = cs.mesurer(logement, vues, groupes)
         encore = False

@@ -137,6 +137,7 @@ def allumer(scene, a: dict, plafonniers: list, titre: str = "Lampes allumées ")
         copie = o.copy()
         copie.data = o.data.copy()
         copie.data.color = a["couleur_lampes"]
+        copie.data.energy = o.data.energy * float(a.get("force_lampes", 1.0))
         copie.hide_render = False
         copie.hide_viewport = False
         copie.name = o.name + " (" + a["id"] + ")"
