@@ -1442,7 +1442,7 @@ jugée aujourd'hui ne s'en sert).
 **Petite correction de rangement** : deux lignes de la liste des chantiers portaient un numéro déjà pris (50 et 51) ;
 elles s'appellent maintenant 54 (fenêtres plus larges sur le plan que sur les photos) et 55 (image trop grise).
 
-### Lundi 7/12, 12 h 08 : n16 arrêté au bout de 5 minutes et relancé, avec la vue par les fenêtres corrigée
+### Lundi 7/12, 12 h 07 : n16 arrêté au bout de 5 minutes et relancé, avec la vue par les fenêtres corrigée
 
 En regardant de près les images de l'essai, j'ai vu que le nouveau contraste rendait la vue par les fenêtres plus pâle
 que sur la photo (les ciels allaient sortir tout blancs). Vérifié par le calcul, puis corrigé : la vue est préparée pour

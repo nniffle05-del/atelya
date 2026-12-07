@@ -41,7 +41,7 @@
   photos et posées pièce par pièce (`moteur/habillage.py`, `moteur/murs_photos.py`) ; faïence et carrelage de mur posés ;
   boiserie, papier peint, brique, pierre, miroir : LUS mais pas encore posés ; sens des lames : `moteur/sens_des_lames.py`.
 
-## Prochaine action (état 7/12, 12 h 08)
+## Prochaine action (état 7/12, 12 h 07)
 
 **n16 TOURNE (lancé à 12 h 00, arrêté à 12 h 05 pour y inclure la vue par les fenêtres fidèle sous le contraste
 (`hors_contraste` de `moteur/blender/poser_vue_dehors.py`, fusionné c069f46), RELANCÉ à 12 h 07, tâche de fond `bo2v637jb`, ~1 h 15 ; journal `../atelya/b2/semaine/n16-lancement.log`)** :
