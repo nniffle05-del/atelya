@@ -1,0 +1,71 @@
+"""Les sols dits par la lecture, là où l'œil n'a pas pu les mesurer (moteur/sols_dits.py, 7/12/2026)."""
+from moteur import lecture_photos as lp
+from moteur import motif_photo as mp
+from moteur import sols_dits as sd
+
+
+def _carre(x0, y0, x1, y1):
+    return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
+
+
+def _logement():
+    chene = {"matiere": "parquet_sur_mesure", "parquet": {"pose": "lames", "largeur": 0.12, "longueur": 1.2}, "teinte": [1.0, 0.8, 0.6],
+             "statut": "estime", "confiance": 0.8, "source": "brique photos (3 photos pour la couleur)"}
+    hongrie = {"matiere": "point_de_hongrie", "statut": "estime", "confiance": 0.7, "source": "brique photos (1 photos pour la couleur)"}
+    pierre = {"matiere": "pierre_beige", "teinte": [0.8, 0.9, 1.2], "statut": "estime", "confiance": 0.6, "source": "brique photos (1 photos)"}
+    choisi = {"matiere": "tomettes", "statut": "mesure", "confiance": 1.0, "source": "ecran_de_verification"}
+    return {"pieces": [{"id": "sejour_1", "contour": _carre(0, 0, 5, 4), "sol": chene},
+                       {"id": "chambre_1", "contour": _carre(5, 0, 8, 3), "sol": hongrie},
+                       {"id": "entree_1", "contour": _carre(0, 4, 2, 6)},
+                       {"id": "placard_1", "contour": _carre(2, 4, 3, 5), "sol": None},
+                       {"id": "salle_d_eau_1", "contour": _carre(3, 4, 5, 6)},
+                       {"id": "cuisine_1", "contour": _carre(5, 3, 8, 6), "sol": pierre},
+                       {"id": "wc_1", "contour": _carre(8, 0, 9, 1)},
+                       {"id": "bureau_1", "contour": _carre(8, 1, 10, 3), "sol": choisi}]}
+
+
+def test_la_lecture_dit_la_forme_des_carreaux():
+    fiche = lp.fiche_depuis_notes("", "carreaux", sol_couleur=[215, 212, 208], sol_carreaux="hexagones 20")
+    assert fiche["sol"]["carreaux"] == {"pose": "hexagones", "taille_m": 0.2}
+    assert lp.controler(fiche, set()) == []
+    assert lp.carreaux_depuis_notes("carres 16 nuances") == {"pose": "carres", "taille_m": 0.16, "nuances": True}
+    faux = lp.fiche_depuis_notes("", "carreaux", sol_carreaux="losanges 500")
+    assert any("pose de carreaux" in d for d in lp.controler(faux, set()))
+    pas_carrele = lp.fiche_depuis_notes("", "lames", sol_carreaux="carres 30")
+    assert any("pas carrelé" in d for d in lp.controler(pas_carrele, set()))
+
+
+def test_les_sols_dits_par_piece():
+    releve = {"cameras": {"photo-01": {"piece": "salle_d_eau_1"}, "photo-02": {"piece": "salle_d_eau_1"}, "photo-03": {"piece": "entree_1"}}}
+    lecture = {"photos": {"photo-01": {"sol": {"famille": "carreaux", "couleur": [210, 210, 210], "carreaux": {"pose": "hexagones", "taille_m": 0.2}}},
+                          "photo-02": {"sol": {"famille": "carreaux", "couleur": [220, 214, 206]}},
+                          "photo-03": {"sol": {"famille": "lames"}}}}
+    dits = sd.sols_dits(lecture, releve, _logement())
+    assert dits["salle_d_eau_1"] == {"famille": "carreaux", "photos": 2, "couleur": [215, 212, 208], "carreaux": {"pose": "hexagones", "taille_m": 0.2}}
+    assert dits["entree_1"]["famille"] == "lames" and dits["entree_1"]["couleur"] is None
+
+
+def test_chaque_piece_sans_sol_recoit_le_sol_dit():
+    lg = _logement()
+    dits = {"entree_1": {"famille": "lames", "couleur": None, "carreaux": None, "photos": 1},
+            "salle_d_eau_1": {"famille": "carreaux", "couleur": [215, 212, 208], "carreaux": {"pose": "hexagones", "taille_m": 0.2}, "photos": 1},
+            "cuisine_1": {"famille": "carreaux", "couleur": [186, 138, 112], "carreaux": {"pose": "carres", "taille_m": 0.16, "nuances": True}, "photos": 1}}
+    journal = []
+    assert sd.completer_les_sols(lg, dits, journal.append) == 4 and len(journal) == 4
+    p = {q["id"]: q for q in lg["pieces"]}
+    # l'entrée, lue « lames » : le parquet à lames du séjour, pas le point de Hongrie de la chambre
+    assert p["entree_1"]["sol"]["parquet"] == p["sejour_1"]["sol"]["parquet"] and p["entree_1"]["sol"]["statut"] == "ajoute"
+    assert p["entree_1"]["sol"]["source"].startswith("même sol que sejour_1")
+    # le placard, sans photo : le sol le plus répandu des pièces sèches
+    assert p["placard_1"]["sol"]["matiere"] == "parquet_sur_mesure" and "sans photo" in p["placard_1"]["sol"]["source"]
+    # la salle d'eau trop peu vue : des hexagones de 20 cm de la couleur lue
+    motif = p["salle_d_eau_1"]["sol"]["motif"]
+    assert p["salle_d_eau_1"]["sol"]["matiere"] == "carrelage_photo" and motif["famille"] == "hexagones"
+    assert motif["palettes"]["1"] == [[[215, 212, 208], 1.0]] and abs(motif["pas"][0][0] - 0.2) < 1e-6
+    # la cuisine : la pierre du catalogue choisie par ressemblance cède devant la forme dite (tomettes carrées nuancées)
+    cuisine = p["cuisine_1"]["sol"]
+    assert cuisine["matiere"] == "carrelage_photo" and len(cuisine["motif"]["palettes"]["1"]) == 3 and "pierre_beige" in cuisine["source"]
+    # une pièce d'eau sans photo garde la règle par défaut ; un sol choisi par quelqu'un n'est pas touché
+    assert p["wc_1"].get("sol") is None and p["bureau_1"]["sol"]["matiere"] == "tomettes"
+    assert sd.completer_les_sols(lg, dits) == 0  # rejoué : rien ne change
+    assert mp.dessiner(motif)["taille_m"] > 0 and mp.dessiner(cuisine["motif"])["taille_m"] > 0  # les deux carrelages se dessinent

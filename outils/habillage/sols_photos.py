@@ -152,6 +152,12 @@ def commande_logement(args) -> int:
     for pid in choisis:
         resultat["pieces"].pop(pid, None)
     sortie = sols_vers_logement(resultat, logement, bibliotheque, prototypes)
+    if getattr(args, "lecture", None):
+        # (7/12/2026) les pièces restées SANS sol (trop peu vues, ou sans photo) et les carrelages sans motif net : le sol que
+        # la lecture des photos dit (moteur/sols_dits.py), au lieu du sol passe-partout de la règle par défaut
+        from moteur import sols_dits
+        n = sols_dits.completer_les_sols(sortie, sols_dits.sols_dits(lecture, releve, sortie), journal=print)
+        print(f"{n} sol(s) donné(s) d'après la lecture des photos (pièces trop peu vues ou sans photo)")
     Logement.model_validate(sortie)
     args.sortie.parent.mkdir(parents=True, exist_ok=True)
     args.sortie.write_text(json.dumps(sortie, ensure_ascii=False, indent=1), encoding="utf-8")

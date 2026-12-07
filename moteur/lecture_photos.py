@@ -12,7 +12,10 @@ Ce que Claude rend, par photo :
 - `sol` : la famille du sol de la pièce que la photo MONTRE (celle où se tient le photographe, ou celle qu'il photographie depuis le seuil) (lames, point_de_hongrie, batons_rompus, carreaux), s'il est
   le même partout (`uniforme`) et, sinon, l'autre famille que la pièce montre (`autre_famille`) ; depuis le 7/12/2026, sa
   COULEUR (`couleur`, et `couleur_autre` pour le second sol) : [r, v, b] de 0 à 255, la couleur du sol tel qu'on le voit sur une
-  image normalement exposée, hors reflets et ombres (moteur/calibrage_sols.py règle le sol de la maquette sur elle) ;
+  image normalement exposée, hors reflets et ombres (moteur/calibrage_sols.py règle le sol de la maquette sur elle) ; et,
+  pour un sol carrelé, la FORME de ses carreaux (`carreaux` : pose « carres » ou « hexagones », taille en mètres, `nuances`
+  si les carreaux ne sont pas tous de la même clarté) : moteur/sols_dits.py dessine ce carrelage là où Atelya n'a pas pu
+  mesurer le motif (sol trop peu vu) ;
 - `manquants` : ce que la photo montre et qu'aucun rectangle n'encadre (sorte + rectangle approché) ;
 - depuis la 0.3 (17/11/2026), pour un grand meuble adossé dont le rectangle ne montre qu'un morceau : `gauche`, `droite`
   (où il finit vraiment : des repères, voir BOUT plus bas) et `pied_cache`. Règle apprise à l'essai : « coin » seulement si on
@@ -62,6 +65,7 @@ FAMILLES_DE_SOL = ("lames", "point_de_hongrie", "batons_rompus", "carreaux")
 COULEURS_DITES = ("blanc cassé", "bois clair", "bois foncé", "gris clair", "gris anthracite", "blanc", "blanche", "noir", "noire", "gris",
                   "grise", "bleu", "bleue", "jaune", "beige", "crème", "rouge", "vert", "verte", "rose", "mauve", "brun", "marron",
                   "doré", "inox", "bois", "pin", "rotin")
+POSES_DE_CARREAUX = ("carres", "hexagones")  # les formes de carreaux qu'Atelya sait dessiner d'après la lecture (moteur/sols_dits.py)
 FORMES_DITES = ("ronde", "rond", "ovale", "rectangulaire", "carrée", "carré", "d'angle", "octogonal", "une place", "double")
 
 
@@ -72,7 +76,8 @@ il se trompe souvent sur ce que c'est. Tu remplis une fiche JSON au format {SCHE
 
 {{"objets": {{"<numéro>": {{"sorte": "…", "meme_que": <numéro>, "forme": "…", "couleur": "…", "note": "…",
                           "gauche": "…", "droite": "…", "pied_cache": true}}, …}},
- "sol": {{"famille": "…", "uniforme": true, "autre_famille": "…", "couleur": [r, v, b], "couleur_autre": [r, v, b]}},
+ "sol": {{"famille": "…", "uniforme": true, "autre_famille": "…", "couleur": [r, v, b], "couleur_autre": [r, v, b],
+         "carreaux": {{"pose": "…", "taille_m": 0.2, "nuances": false}}}},
  "manquants": [{{"sorte": "…", "boite": [x0, y0, x1, y1]}}]}}
 
 - Pour CHAQUE numéro, « sorte » dit ce que le rectangle montre vraiment, parmi : {", ".join(SORTES)}.
@@ -103,6 +108,10 @@ il se trompe souvent sur ce que c'est. Tu remplis une fiche JSON au format {SCHE
   regarde le sol NU, loin des fenêtres, hors des reflets, des taches de soleil et des ombres, jamais un tapis. Deux pièces qui ont
   le même parquet reçoivent la même couleur. Si le sol ne se voit pas assez pour le dire, n'écris pas « couleur ».
   « couleur_autre » : de même pour le second sol.
+  « carreaux » (seulement si la famille est « carreaux ») : la forme des carreaux, parmi {", ".join(POSES_DE_CARREAUX)} (des
+  tomettes carrées sont des « carres ») ; « taille_m » : la largeur d'un carreau en mètres, estimée d'après un objet voisin
+  (une cuvette de WC fait 0,38 m de large, une porte 0,80 m) ; « nuances » : vrai si les carreaux n'ont pas tous la même
+  clarté (terre cuite, pierre). N'écris que ce que tu vois.
 - « manquants » : ce que la photo montre d'important et qu'aucun rectangle n'encadre (rectangle approché, en pixels).
 - Pour un GRAND MEUBLE ADOSSÉ à un mur (buffet, armoire, placard, bibliothèque, meuble télé, meubles et colonnes de cuisine) dont
   le rectangle ne montre qu'un morceau : « gauche » et « droite » disent où le meuble finit VRAIMENT de chaque côté de l'image :
@@ -166,6 +175,14 @@ def controler(fiche: dict, numeros: set[int]) -> list[str]:
             defauts.append(f"sol : {cle} {c!r} n'est pas [rouge, vert, bleu] de 0 à 255")
     if sol.get("couleur_autre") is not None and not sol.get("autre_famille"):
         defauts.append("sol : « couleur_autre » sans « autre_famille »")
+    if sol.get("carreaux") is not None:
+        c = sol["carreaux"]
+        if sol.get("famille") != "carreaux":
+            defauts.append("sol : « carreaux » dit pour un sol qui n'est pas carrelé")
+        if not isinstance(c, dict) or c.get("pose") not in POSES_DE_CARREAUX:
+            defauts.append(f"sol : pose de carreaux {c.get('pose') if isinstance(c, dict) else c!r} inconnue")
+        elif c.get("taille_m") is not None and not 0.02 <= float(c["taille_m"]) <= 1.2:
+            defauts.append(f"sol : taille de carreau {c['taille_m']} m hors de 0,02 à 1,2 m")
     for m in fiche.get("manquants") or []:
         if m.get("sorte") not in SORTES:
             defauts.append(f"manquant : sorte {m.get('sorte')!r} inconnue")
@@ -390,11 +407,12 @@ def defauts_des_murs(fiche: dict) -> list[str]:
 def fiche_depuis_notes(objets: str, sol: str | None = None, manquants: str = "", rangees: str = "", murs: list | None = None,
                        blanc: list | None = None, corniche: str | None = None, plinthes: str | None = None,
                        cuisine: dict | str | None = None, sol_couleur: list | None = None,
-                       sol_couleur_autre: list | None = None) -> dict:
+                       sol_couleur_autre: list | None = None, sol_carreaux: str | None = None) -> dict:
     """Une fiche lecture-photos/0.1 depuis des notes courtes (verites/<logement>/lecture_des_photos.py) :
     - objets : « 1 canape bleu ; 2 table ronde, bois ; 3 = 1 ; 4 faux » (numéro, sorte, puis ce qu'on en dit ; « = n » : même objet) ;
     - sol : « lames », ou « lames + carreaux » si la pièce a deux sols ; sol_couleur, sol_couleur_autre : [r, v, b] de 0 à 255,
-      la couleur du sol (et du second sol) hors reflets et ombres ;
+      la couleur du sol (et du second sol) hors reflets et ombres ; sol_carreaux : « hexagones 20 », « carres 60 »,
+      « carres 16 nuances » (la forme des carreaux, leur largeur en centimètres, « nuances » s'ils ne sont pas tous pareils) ;
     - manquants : « radiateur 0,600,215,790 ; canape 0,660,250,803 gris »."""
     fiche: dict = {"objets": {}, "sol": {"famille": None, "uniforme": True}, "manquants": []}
     for morceau in (m.strip() for m in objets.split(";")):
@@ -424,6 +442,8 @@ def fiche_depuis_notes(objets: str, sol: str | None = None, manquants: str = "",
             fiche["sol"]["couleur"] = list(sol_couleur)
         if sol_couleur_autre is not None:
             fiche["sol"]["couleur_autre"] = list(sol_couleur_autre)
+        if sol_carreaux:
+            fiche["sol"]["carreaux"] = carreaux_depuis_notes(sol_carreaux)
     for morceau in (m.strip() for m in manquants.split(";")):
         if not morceau:
             continue
@@ -454,6 +474,21 @@ def fiche_depuis_notes(objets: str, sol: str | None = None, manquants: str = "",
     return fiche
 
 
+def carreaux_depuis_notes(texte: str) -> dict:
+    """« hexagones 20 » → {"pose": "hexagones", "taille_m": 0.2} ; « carres 16 nuances » → {…, "nuances": True}."""
+    c: dict = {}
+    for mot in texte.split():
+        if mot in POSES_DE_CARREAUX:
+            c["pose"] = mot
+        elif mot == "nuances":
+            c["nuances"] = True
+        elif mot.replace(",", ".").replace(".", "", 1).isdigit():
+            c["taille_m"] = round(float(mot.replace(",", ".")) / 100.0, 3)
+        else:
+            c.setdefault("pose", mot)  # un mot inconnu : le contrôle le dira
+    return c
+
+
 def cuisine_depuis_notes(texte: str) -> dict:
     """« cadre boutons plan=bois clair » → {"facade": "cadre", "poignees": "boutons", "plan": "bois clair"}."""
     from moteur.style_cuisine import FACADES, POIGNEES
@@ -476,5 +511,6 @@ def lecture_depuis_notes(notes: dict[str, dict]) -> dict:
                                                                  murs=n.get("murs"), blanc=n.get("blanc"),
                                                                  corniche=n.get("corniche"), plinthes=n.get("plinthes"),
                                                                  cuisine=n.get("cuisine"), sol_couleur=n.get("sol_couleur"),
-                                                                 sol_couleur_autre=n.get("sol_couleur_autre"))
+                                                                 sol_couleur_autre=n.get("sol_couleur_autre"),
+                                                                 sol_carreaux=n.get("sol_carreaux"))
                                          for nom, n in notes.items()}}
