@@ -20,7 +20,10 @@ def test_memes_chiffres_que_blender():
     # la clarté des murs n'est plus commune (7/12/2026) : Blender sans éclairage posé vise celle de son jour voilé, plus claire
     from moteur.eclairages import AMBIANCES
     assert float(re.search(r"^CLARTE_MURS = ([\d.]+)", texte, re.M).group(1)) == {a["id"]: a for a in AMBIANCES}["jour_voile"]["clarte_murs"]
-    assert "EXPOSITION_MIN, EXPOSITION_MAX = -12.0, 6.0" in texte
+    assert "EXPOSITION_MIN, EXPOSITION_MAX = -12.0, 9.0" in texte  # Blender : 9 depuis le 7/12/2026 (pièces meublées sombres)
+    assert (ph.EXPOSITION_MIN, ph.EXPOSITION_MAX) == (-12.0, 6.0)  # Unreal : inchangé
+    from moteur import calibrage_sols
+    assert calibrage_sols.EXPOSITION_AU_BOUT == 8.99  # … et le réglage des sols écarte l'image restée au plafond
     assert "np.percentile(clartes, [20, 90])" in texte  # les murs « ordinaires »
 
 

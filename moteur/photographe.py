@@ -29,7 +29,8 @@ import numpy as np
 
 # Les chiffres de moteur/blender/rendre.py (un test vérifie qu'ils restent d'accord), SAUF la clarté des murs : depuis le
 # 7/12/2026 les images de Blender visent plus clair (0,80 : la clarté des photos des clients, à côté desquelles on les juge) ;
-# Unreal garde ses propres chiffres (CLARTE_UNREAL ; ci-dessous le repli pour un éclairage inconnu).
+# Unreal garde ses propres chiffres (CLARTE_UNREAL ; ci-dessous le repli pour un éclairage inconnu). Le plafond de l'exposition
+# non plus n'est plus commun : 9 dans Blender (pièces meublées sombres), 6 ici.
 CLARTE_MURS = 0.55
 EXPOSITION_MIN, EXPOSITION_MAX = -12.0, 6.0
 FORCE_BALANCE = 0.7
