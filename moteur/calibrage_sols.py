@@ -45,7 +45,7 @@ BLANC_SUR = 0.20  # une image où les murs et plafonds blancs couvrent moins que
 # moteur/blender/rendre.PART_DE_BLANC_SURE) : son exposition et sa balance des blancs, réglées sur ce peu de blanc, ne sont
 # pas sûres. Salle d'eau d'app-001 (7/12, essai n10) : 13 % de blanc rosi par un mur rouge, image bleue, et le carrelage
 # gris « réglé » sur elle sortait BRUN dans la maquette meublée.
-EXPOSITION_AU_BOUT = 8.99  # exposition au maximum (moteur/blender/rendre.EXPOSITION_MAX = 9) : l'image est restée trop sombre,
+EXPOSITION_AU_BOUT = 5.99  # exposition au maximum (moteur/blender/rendre.EXPOSITION_MAX = 6) : l'image est restée trop sombre,
 # sa couleur ne se mesure pas (pièce sans fenêtre, 7/12/2026)
 
 
