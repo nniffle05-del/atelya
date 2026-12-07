@@ -41,17 +41,33 @@
   photos et posées pièce par pièce (`moteur/habillage.py`, `moteur/murs_photos.py`) ; faïence et carrelage de mur posés ;
   boiserie, papier peint, brique, pierre, miroir : LUS mais pas encore posés ; sens des lames : `moteur/sens_des_lames.py`.
 
-## Prochaine action (état 7/12, 1 h 14)
+## Prochaine action (état 7/12, 2 h 48)
 
 **NT a dit OUI (6/12, 22 h) : les SOLS d'abord (chantier 42), puis la SORTE DES FENÊTRES (41) ; cheminées, placards
 encastrés, radiateurs, marches = dans la base (chantier 44).** L'état des lieux : CHANTIERS.md § 0 ; planches
 `../atelya/b2/semaine/n6/base/`. Rien sur les meubles ni sur l'atelier tant que NT n'a pas dit que la base est bonne.
 
-**À LANCER / EN COURS : n10** = `bash pc/semaine/nuit_depuis.sh n10 n6 sols` puis `note_d_ensemble.py base n10` (outil Bash
-en fond ; journaux `../atelya/b2/semaine/n10-nuit.log.essai` et `n10-base.log` ; ~1 h 30 : la chaîne a 3 tours de réglage
-des sols de plus, ~6 min par logement). NE PAS toucher à `moteur/` ni aux .sh pendant qu'il tourne.
+**n10 FAIT (2 h 34) : 64,6 contre 64,5 (n6) et 64,4 (n8, la chaîne seule sans réglage) : « la note ne monte pas, sans recul
+d'une famille ».** Sol +2,3 en moyenne : app-006 +15,5 ; app-005 +3,6 ; app-001 −1,8 ; app-002 −3,8 ; app-004 −2,1.
+Le réglage lui-même marche : dans la maquette vide, chaque sol finit à 0–7 % de la couleur lue (app-001 : jusqu'à 24 %).
+Ce que les images montrent (regardées une à une, `scratchpad/n10-*.jpg`) :
+- app-002 chambre (photo 14) : n10 = chêne miel comme la photo, n6 = gris-brun ; le juge note pourtant n10 0,23 et n6 0,74
+  parce que sa « zone de sol » de la photo est couverte par le dessus-de-lit gris. LE JUGE 0.5.0 SE TROMPE ICI ;
+- app-001 salle d'eau (photo 12) : n10 = sol BRUN (faux, −0,44) : VRAI DÉFAUT. Cause : l'image de la pièce vide est
+  BLEUTÉE (elle l'est aussi dans la base vide de n6 et de n9 : faïence bleu pâle, mur rouge devenu rose) ; le réglage du
+  sol a compensé ce bleu. D'où vient le bleu : `moteur/blender/rendre.reglage_de_photographe` règle la balance des blancs
+  sur les murs blancs visibles ; dans une petite pièce à mur rouge il n'en reste presque pas, ils sont rosés par le
+  rebond, et la balance tire toute l'image vers le bleu ;
+- les photos d'un même parquet n'ont pas la même exposition : un seul parquet ne peut pas égaler toutes les médianes.
+**DÉCISION (Claude, 7/12)** : n10 n'est PAS déclaré « gain » (règle du § 000). Il n'est pas retiré non plus : l'autre
+branche de l'alternative (le réglage d'après un film) ne peut pas marcher pour un logement neuf (règle 21). Suite :
+1) corriger la balance des blancs trop forte (défaut de la base que NT verrait : salle d'eau bleue) ; 2) y joindre « les
+sols dits par la lecture » (préparé sur la branche `sols-dits`, copie de travail `../atelya-code-sols`, commit 0f34592 :
+`moteur/sols_dits.py`, `sol_carreaux` dans la lecture, branché dans `outils/habillage/sols_photos.py`, tests verts) ;
+3) mesurer le tout (n11 contre n10 et n6) ; 4) montrer à NT les planches de la base vide avant / après : c'est SON regard
+qui tranche pour la base (décision du 6/12), la note 0.5.0 étant donnée telle quelle, avec ses défauts connus.
 
-**CE QUI A CHANGÉ DANS LE CODE (7/12, pas encore gardé : n10 décide)** : la couleur des sols se règle À L'IMAGE, DANS BLENDER,
+**CE QUI A CHANGÉ DANS LE CODE (7/12 ; ni gardé ni retiré : voir la décision ci-dessus)** : la couleur des sols se règle À L'IMAGE, DANS BLENDER,
 PAR LA CHAÎNE SEULE (règle 21), à la place du réglage d'après un film :
 - la lecture des photos dit la couleur de chaque sol : `sol_couleur` (et `sol_couleur_autre`) dans
   `verites/<logement>/lecture_des_photos.py` → `sol.couleur` dans `lecture.json` (`moteur/lecture_photos.py` ; consigne
