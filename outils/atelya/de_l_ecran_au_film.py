@@ -306,10 +306,13 @@ def main() -> int:
         from moteur import sens_des_portes
         logement = json.loads(depart.read_text(encoding="utf-8"))
         fiche_placee = json.loads(Path(fiche).read_text(encoding="utf-8"))
-        voix = sens_des_portes.lire(logement, fiche_placee, poser_photos_lues.objets_des_photos(fiche_placee, a.lecture_photos))
-        logement, sens_lus = sens_des_portes.appliquer(logement, voix, journal=lambda s: dire("   porte " + s))
+        objets_lus = poser_photos_lues.objets_des_photos(fiche_placee, a.lecture_photos)
+        voix = sens_des_portes.lire(logement, fiche_placee, objets_lus)
+        # … et ce que les photos disent CONTRE : un battant ouvert par défaut en plein dans une photo qui n'en montre pas
+        contres = sens_des_portes.contre(logement, fiche_placee, objets_lus)
+        logement, sens_lus = sens_des_portes.appliquer(logement, voix, journal=lambda s: dire("   porte " + s), contres=contres)
         depart.write_text(json.dumps(logement, ensure_ascii=False, indent=1), encoding="utf-8")
-        bilan["sens_des_portes"] = {"voix": voix, "changements": sens_lus}
+        bilan["sens_des_portes"] = {"voix": voix, "contre": [c for c in contres if c["part"] > 0], "changements": sens_lus}
         dire(f"   {len(sens_lus)} porte(s) au sens d'ouverture lu sur les photos")
     if "murs" in faire and lecture_seule and (a.lecture_photos / "lecture.json").is_file():
         # LES MURS QUI NE SONT PAS BLANCS (30/11/2026, moteur/murs_photos.py) : la lecture montre un point de chaque pan peint
