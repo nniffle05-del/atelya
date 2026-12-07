@@ -69,3 +69,29 @@ def test_chaque_piece_sans_sol_recoit_le_sol_dit():
     assert p["wc_1"].get("sol") is None and p["bureau_1"]["sol"]["matiere"] == "tomettes"
     assert sd.completer_les_sols(lg, dits) == 0  # rejoué : rien ne change
     assert mp.dessiner(motif)["taille_m"] > 0 and mp.dessiner(cuisine["motif"])["taille_m"] > 0  # les deux carrelages se dessinent
+
+
+def test_un_motif_mesure_que_la_lecture_contredit_est_redessine():
+    """Salle d'eau d'app-001 (7/12/2026) : de petits carreaux carrés, clairs et gris mêlés, mesurés « rectangles d'une seule
+    couleur ». La lecture dit la forme : elle l'emporte, le sens mesuré de la pose reste."""
+    mesure = {"matiere": "carrelage_photo", "statut": "estime", "confiance": 0.5, "sens": 90.0,
+              "source": "brique photos (motif « rectangles » recopié de photo-12, 33.3 répétitions vues)",
+              "motif": {"famille": "rectangles", "rapport": 1.475, "pas": [[0.0, 0.0795], [-0.1173, 0.0]], "joint_m": 0.003,
+                        "palettes": {"1": [[[163, 153, 143], 1.0]]}, "joint": [150, 140, 129]}}
+    contour = [[0, 0], [2, 0], [2, 2], [0, 2]]
+    lg = {"pieces": [{"id": "salle_d_eau_1", "contour": contour, "sol": {**mesure, "motif": dict(mesure["motif"])}},
+                     {"id": "cuisine_1", "contour": contour, "sol": {**mesure, "motif": {**mesure["motif"], "famille": "carres"}}}]}
+    dits = {"salle_d_eau_1": {"famille": "carreaux", "couleur": [158, 148, 137], "photos": 1,
+                              "carreaux": {"pose": "carres", "taille_m": 0.12, "nuances": True}},
+            "cuisine_1": {"famille": "carreaux", "couleur": [158, 148, 137], "photos": 1, "carreaux": {"pose": "carres", "taille_m": 0.3}}}
+    assert sd.contredit(lg["pieces"][0]["sol"], dits["salle_d_eau_1"]["carreaux"])
+    assert not sd.contredit(lg["pieces"][1]["sol"], dits["cuisine_1"]["carreaux"])  # même forme, pas de nuances dites
+    assert sd.contredit(lg["pieces"][1]["sol"], {"pose": "carres", "nuances": True})  # une seule couleur mesurée, nuances lues
+    assert not sd.contredit(None, {"pose": "carres"}) and not sd.contredit({"matiere": "tomettes"}, {"pose": "carres"})
+    journal = []
+    assert sd.completer_les_sols(lg, dits, journal.append) == 1
+    sdb, cuisine = (p["sol"] for p in lg["pieces"])
+    assert sdb["motif"]["famille"] == "carres" and abs(sdb["motif"]["pas"][0][0] - 0.12) < 1e-6 and len(sdb["motif"]["palettes"]["1"]) == 3
+    assert sdb["sens"] == 90.0 and "motif mesuré « rectangles »" in sdb["source"] and sdb["statut"] == "ajoute"
+    assert cuisine["source"].startswith("brique photos") and cuisine["motif"]["famille"] == "carres"  # la mesure d'accord reste
+    assert sd.completer_les_sols(lg, dits) == 0  # rejoué : rien ne change
