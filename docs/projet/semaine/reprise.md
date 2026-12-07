@@ -55,9 +55,7 @@ en avant, idée : le battant de porte lu au bord de l'image comme repère) : l'o
 SOURCE n21 = 64,9 (64,7 tous deux avec le 0.5.0 ; anciennes notes : `<essai>/note-avant-cadres`). Ne comparer que des notes 0.5.1 :
 renoter un ancien essai avant de le comparer (`note_d_ensemble.py noter <essai>`, 1 minute, sans refaire les images).
 EN COURS : essai n22 (lancé 21 h 21 depuis `../atelya-code-carrelage`, branche `fenetres`, commit 792aec6 PAS ENCORE FUSIONNÉ ;
-`bash pc/semaine/nuit_depuis.sh n22 n21 images` ; journal `..telya2\semaine
-22
-uit.log`) = n21 + règle « donne dehors »
+`bash pc/semaine/nuit_depuis.sh n22 n21 images` ; journal `../atelya/b2/semaine/n22/nuit.log`) = n21 + règle « donne dehors »
 corrigée (`moteur/habillage._cotes_dans_une_piece`, sondes jusqu'à 35 cm : 6 portes intérieures n'ont plus le battant sombre
 d'une porte d'entrée, la baie O9 d'app-002 retrouve son portail de lumière). À SA FIN : lire `n22/note/bilan.txt`, comparer à
 n21 (juge 0.5.1), regarder app-002 photos 06, 03, 05 ; si pas de recul : `git merge --no-ff fenetres` + push, n22 devient la
