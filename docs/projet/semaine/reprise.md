@@ -43,7 +43,7 @@
 
 ## Prochaine action (état 7/12, 19 h 38)
 
-**n21 TOURNE (lancé à 19 h 39, tâche de fond `byrtyvtk0`, ~1 h 30 ; journal `../atelya/b2/semaine/n21-lancement.log`)** :
+**n21 TOURNE (lancé à 19 h 38, tâche de fond `byrtyvtk0`, ~1 h 30 ; journal `../atelya/b2/semaine/n21-lancement.log`)** :
 `bash pc/semaine/nuit_depuis.sh n21 n15 baies` = n15 + LE SENS DES PORTES lu sur les photos (`moteur/sens_des_portes.py`,
 fusion ace3f90 ; détail : CHANTIERS 41, journal de 19 h 38). NE RIEN MODIFIER dans `moteur/`, `outils/`, les `.sh`, les
 lectures tant que n21 tourne (préparer à part dans le worktree `fenetres`).

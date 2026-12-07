@@ -1616,7 +1616,7 @@ ouvert, et l'écrit sur la porte (la maquette et, plus tard, le film l'ouvrent a
 reçoivent leur sens. Honnêtement, le gain attendu est petit : les trois gros cas d'app-002 ne sont pas réglés par là,
 car l'appareil de ces photos est placé 30 à 50 cm trop en avant dans la pièce et le battant tombe hors de l'image.
 
-**En cours** : n21 (les cinq logements depuis l'étape des fenêtres) tourne depuis 19 h 39, pour environ 1 h 30.
+**En cours** : n21 (les cinq logements depuis l'étape des fenêtres) tourne depuis 19 h 38, pour environ 1 h 30.
 
 **Une question pour toi, sans urgence (je continue sans attendre)** : la place des appareils photo est rangée dans la
 liste avec les meubles, donc « après la base ». Mais quand un appareil est mal placé, la vue de la base que tu regardes
