@@ -60,7 +60,7 @@ proposition = essayer l'étage « fenêtres lues seules » quand les lignes de p
 Deux planches sur les sols envoyées à NT à 20 h 58 (app-001 photo 08, app-005 photo 02).
 PUIS, ce qui ne dépend pas de lui, dans l'ordre : (a) chantier 41 : sorte « coulissante » pour une baie (app-002
 photo 05), doute app-005 O9, rideaux de la cuisine d'app-006 ; (b) chantier 43 (murs : boiserie, papier peint, brique,
-pierre, miroir lus mais pas posés) ; (c) chantier 40 (note de la base : le juge 0.5.0 mesure mal les sols, tapis et
+pierre, miroir lus mais pas posés) ; (c) chantier 40 (note de la base : le juge mesure mal les sols, tapis et
 linge pris pour du sol) ; (d) faire la base vide de n21 seulement si une planche est à montrer.
 Une expérience SANS fusion est possible en lançant la chaîne depuis la copie de travail à part
 (`../atelya-code-carrelage`, branche `fenetres`) : elle écrit dans `../atelya/b2/semaine/<essai>`.
