@@ -107,3 +107,15 @@ même sur la reproduction 3D, cela rajoute le même charme ». Proposition de Cl
 photos dit si chaque fenêtre est ouverte ; la maquette pose les battants ouverts ; ouverte dès qu'une photo la montre
 ouverte ; jamais de collision avec un meuble ou un rideau (sinon elle reste fermée) ; on peut la refermer à la main dans
 l'atelier. Cela fait partie de la BASE (fenêtres) et se fait avec le chantier 41, après le regard de NT sur les sols.
+
+## Ajout du 7/12/2026 : les photos peuvent aussi RÉTRÉCIR une fenêtre du plan (accord de NT)
+
+Vu dans le séjour d'app-005 : le plan d'agence (sans cotes) dessine la fenêtre du milieu à 1,83 m et ses deux voisines à
+1,21 m ; les photos montrent trois fenêtres pareilles, d'environ 1 m. Jusque-là les photos ne pouvaient qu'ÉLARGIR une
+fenêtre (accord du 20/11/2026). Proposition de Claude, 7/12 vers 8 h 45 : rétrécir seulement quand au moins deux photos
+voient la fenêtre entière et sont d'accord entre elles. Réponse écrite de NT : « Ok ». La règle (`moteur/largeur_baies.py`,
+`retrecir`) : deux photos au moins, toutes d'accord à 25 cm près, au moins 30 cm et 1,3 fois plus étroite que le plan ; la
+fenêtre garde son milieu ; une fenêtre que le plan dessine pareille sur le même mur (« jumelle ») prend la même largeur ;
+une fenêtre cotée ou posée par une personne ne bouge jamais. Sur les cinq logements, seules les trois fenêtres du séjour
+d'app-005 changent (1,83 → 1,01 m ; 1,21 → 0,89 m deux fois). (Interprétation de Claude : le « Ok » de NT répondait à un
+message qui ne posait que cette question.)
