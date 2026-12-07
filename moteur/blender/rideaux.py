@@ -6,7 +6,8 @@ un tissu froncé à sa tringle que Blender laisse tomber) donne une longue bande
 largeur ; le pas des plis reste le vrai. Sans la collection : l'ancienne surface ondulée. Une TRINGLE porte le tout.
 - Voilage : un seul pan sur toute la largeur de la fenêtre (+ 15 cm de chaque côté), tissu fin et clair qui LAISSE PASSER la
   lumière en la diffusant (mélange « translucide » + « transparent ») : c'est ce qui donne la lumière douce des photos d'annonce.
-- Rideaux : deux pans épais, ouverts sur les côtés (chacun couvre 45 cm, à cheval sur le bord de la fenêtre), tissu mat ;
+- Rideaux : deux pans épais, ouverts sur les côtés (chacun couvre 45 cm, à cheval sur le bord de la fenêtre), tissu mat
+  (un tissu CLAIR laisse passer une part du jour, depuis le 7/12/2026 : tissus.part_de_jour) ;
   depuis le 19/11/2026, UN seul pan (et de quel côté) quand les photos n'en montrent qu'un (« pans ») ; depuis le 22/11/2026,
   chaque pan à la LARGEUR et à la PLACE vues sur les photos, ramassé sur le côté ou tiré (moteur/pans_rideaux.py).
 Repère : milieu de la fenêtre sur la face intérieure du mur ; x le long du mur, y vers l'intérieur de la pièce.
@@ -60,6 +61,17 @@ def materiau_rideaux(rgb):
         if nom in bsdf.inputs:
             bsdf.inputs[nom].default_value = 0.04
             break
+    jour = tissus.part_de_jour(rgb)
+    if jour > 0:  # un tissu clair laisse passer une part du jour (tissus.part_de_jour) : il ne grise plus à contre-jour
+        arbre = m.node_tree
+        sortie = next(n for n in arbre.nodes if n.type == "OUTPUT_MATERIAL")
+        melange = arbre.nodes.new("ShaderNodeMixShader")
+        translucide = arbre.nodes.new("ShaderNodeBsdfTranslucent")
+        translucide.inputs["Color"].default_value = (*lineaire(rgb), 1.0)
+        melange.inputs[0].default_value = jour
+        arbre.links.new(bsdf.outputs[0], melange.inputs[1])
+        arbre.links.new(translucide.outputs[0], melange.inputs[2])
+        arbre.links.new(melange.outputs[0], sortie.inputs["Surface"])
     return m
 
 

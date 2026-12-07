@@ -97,3 +97,12 @@ def test_sans_voilage_derriere_le_rideau_ne_change_pas():
     avant = pan["y"].copy()
     assert tissus.passer_devant(pan, voilage) == 0 and bool((pan["y"] == avant).all())
     assert tissus.ecart_au_pire(pan, voilage) is None
+
+
+def test_un_rideau_clair_laisse_passer_une_part_du_jour_un_rideau_sombre_rien():
+    """7/12/2026 : les rideaux blancs du séjour d'app-005 sortaient gris-beige à contre-jour. Plus le tissu est clair, plus
+    il laisse passer de jour ; un tissu sombre reste opaque."""
+    blanc, ecru, gris, brun = (tissus.part_de_jour(c) for c in ([240, 240, 236], [232, 215, 191], [153, 144, 137], [113, 82, 91]))
+    assert 0.25 < blanc <= tissus.JOUR_MAX
+    assert 0.0 < ecru < blanc
+    assert gris == 0.0 and brun == 0.0

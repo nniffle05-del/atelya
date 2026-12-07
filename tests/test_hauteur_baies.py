@@ -120,6 +120,11 @@ def test_les_deux_cles_le_relief_doit_dire_la_meme_chose():
     assert hb.corriger(lg, mesure("plafond et relief", relief={"bas": 0.35, "haut": 2.30}))[1]
     assert hb.corriger(lg, mesure("plafond et relief", relief={"bas": 0.35}))[1] == []
     assert hb.corriger(lg, mesure("sol et relief", relief={"bas": -0.5, "haut": 2.38}))[1] == []  # relief faux (bas sous le sol)
+    # une menuiserie qui monte jusqu'au plafond n'a pas de mur au-dessus d'elle : le relief du haut n'y contrôle rien
+    # (app-001, O7), celui du bas contrôle toujours
+    au_plafond = {"O1": {**mesure()["O1"], "bas": 1.19 / HSP, "haut": (HSP - 0.01) / HSP}}
+    assert hb.corriger(lg, {"O1": {**au_plafond["O1"], "relief": {"bas": 1.08, "haut": HSP - 0.29}}})[1]
+    assert hb.corriger(lg, {"O1": {**au_plafond["O1"], "relief": {"bas": 0.80, "haut": HSP - 0.29}}})[1] == []
 
 
 def test_des_photos_qui_ne_s_accordent_pas_ne_changent_rien():

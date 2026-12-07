@@ -30,7 +30,19 @@ JEU_TISSUS = 0.012  # m : le rideau reste au moins à cette distance devant le v
 EVENTAIL = {"rideaux": (0.6, 0.5)}
 GENOU = 0.85  # au-delà de cette part de la demi-profondeur permise, un pli trop profond est arrondi (jamais coupé net)
 RECUL_VOILAGE = 0.45  # derrière un rideau, le voilage ne garde que cette part de sa profondeur, du côté du mur
+# LE JOUR À TRAVERS UN RIDEAU CLAIR (7/12/2026). Un rideau blanc ou écru n'arrête pas tout le jour : devant sa fenêtre il est
+# éclairé par derrière et reste clair ; opaque, il sortait gris-beige à contre-jour (les rideaux blancs du séjour d'app-005).
+# La part du jour qui traverse le tissu (en se diffusant) grandit avec sa clarté : rien pour un tissu plus sombre que
+# CLARTE_OPAQUE (clarté de la couleur, de 0 à 1, en lumière et non en valeur d'écran), JOUR_MAX pour un tissu blanc.
+CLARTE_OPAQUE, JOUR_MAX = 0.30, 0.40
 _bandes = {}
+
+
+def part_de_jour(rgb) -> float:
+    """La part du jour qui traverse un rideau de cette couleur (0 à JOUR_MAX) : voir CLARTE_OPAQUE."""
+    lin = [((v / 255 + 0.055) / 1.055) ** 2.4 if v / 255 > 0.04045 else v / 255 / 12.92 for v in rgb[:3]]
+    clarte = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+    return round(JOUR_MAX * min(1.0, max(0.0, (clarte - CLARTE_OPAQUE) / (1.0 - CLARTE_OPAQUE))), 3)
 
 
 def bande(sorte):
