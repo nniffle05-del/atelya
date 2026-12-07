@@ -55,7 +55,7 @@ NT que les planches à regarder sont celles de n13 (`../atelya/b2/semaine/n13/ba
 n13 est moins bon (alors retirer le plafond : `git revert a01ba18` pour le code).
 
 **FENÊTRES OUVERTES : CODE PRÊT (8 h 01) sur la branche `fenetres` (même copie de travail `../atelya-code-carrelage`, commit
-eb5e99e, née de `carrelage` : la fusionner fusionne les deux).** Essai en image bon (séjour d'app-005, montré à NT). n14 se
+23f8110, née de `carrelage` : la fusionner fusionne les deux).** Aussi : app-006 O13 et O14 dites ouvertes (O14 « comme » O13), donc `ecrire_vitrages.py app-005 app-006`. Essai en image bon (séjour d'app-005, montré à NT). n14 se
 lance donc DEPUIS « baies » (`bash pc/semaine/nuit_depuis.sh n14 n13 baies`), après : `git merge fenetres` dans le dépôt
 principal, `ecrire_lecture.py app-001`, `ecrire_vitrages.py app-005`, tous les tests. Les deux changements touchent des
 logements différents (carrelage et carte grise : app-001, app-002 ; fenêtres ouvertes : app-005) : la note se lit par
