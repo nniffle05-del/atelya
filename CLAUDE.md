@@ -350,8 +350,8 @@ un atelier Blender à construire, film ensuite. Le juge 0.5.0 ci-dessous note en
 remplacer par une note de la STRUCTURE et des PLACES (chantier 40).
 
 **Notes honnêtes** : plans fabriqués ~93/100 ; vrais plans ~53/100 (lecteur entraîné ; au lancement c'est Claude qui lit) ;
-**produit entier, par la chaîne seule (30/11/2026, à l'œil) : app-001 ~38, app-002 ~50, app-004 ~58**. **NOTE D'ENSEMBLE DE RÉFÉRENCE (juge 0.5.0, essai n6 du 4/12/2026, chaîne seule, réglages par défaut) : 64,5/100** (app-001 66,2 ; app-002 66,9 ; app-004 72,8 ; app-005 63,3 ;
-app-006 53,1 ; points perdus 35,5 : forme 12,1, absents 8,7, mal placé 4,8, couleur 3,5, sols et murs 5,3 ; **familles de la STRUCTURE, sur 100 : ouvertures 55 à 79, sol 44 à 66, murs 61 à 86** : pas encore « parfaite » ; n2b valait 64,0, n1 63,3) ; où partent les points : CHANTIERS.md. `bash pc/semaine/nuit.sh <essai> <essai d'avant>` refait tout et note ; `bash pc/semaine/nuit_depuis.sh <essai> <source> <étape>` refait depuis une étape. (jour16 n'est PAS la référence : il avait deux essais allumés.)
+**produit entier, par la chaîne seule (30/11/2026, à l'œil) : app-001 ~38, app-002 ~50, app-004 ~58**. **NOTE D'ENSEMBLE DE RÉFÉRENCE (juge 0.5.0, essai n15 du 7/12/2026, chaîne seule, réglages par défaut) : 64,7/100** (app-001 66,0 ; app-002 66,3 ; app-004 72,7 ; app-005 64,9 ;
+app-006 53,4 ; points perdus 35,3 : forme 12,3, absents 8,4, mal placé 4,9, couleur 3,5, sols et murs 5,3 ; **familles de la STRUCTURE, sur 100 : ouvertures 55 à 80, sol 46 à 66, murs 63 à 85** : pas encore « parfaite » ; n6, du 4/12, valait 64,5 ; essais n16 à n20 du 7/12 sur la clarté : NON gardés, CHANTIERS 55) ; où partent les points : CHANTIERS.md. `bash pc/semaine/nuit.sh <essai> <essai d'avant>` refait tout et note ; `bash pc/semaine/nuit_depuis.sh <essai> <source> <étape>` refait depuis une étape. (jour16 n'est PAS la référence : il avait deux essais allumés.)
 
 **Branche de travail : `semaine-autonome`** (née de `etape-app-004` le 30/11 ; rien dans `main` depuis le 16/11 ; tout poussé).
 
@@ -365,7 +365,7 @@ carrelage), sols (parquet et carrelage d'après la photo), équipements, cuisine
 ressemblance + meubles dessinés, repeints d'après la photo), zéro collision → maquette Blender (vue par les fenêtres comprise) →
 [Unreal : SUSPENDU, § 00]. Tous les logements : `bash pc/semaine/chaine_des_logements.sh <essai> meubles` (26 min pour cinq) ;
 planches photo | avant | jour : `bash pc/semaine/maquettes_du_jour.sh <avant> <jour>` (~1 h 35 en tout). Essai de référence :
-`..\atelya\b2\semaine\n6\` (note, tableau des points perdus et planches annotées dans `note\` ; images dans `<logement>\vues-blender\rendus\`).
+`..\atelya\b2\semaine\n15\` (note, tableau des points perdus et planches annotées dans `note\` ; images dans `<logement>\vues-blender\rendus\` ; base vide dans `<logement>\base-vide\`).
 
 **En service, à savoir** : lecteur de plans entraîné e5 / e7b en secours (inchangé depuis le 8/11) ; lecture des photos PAR
 DÉFAUT dans la chaîne depuis le 30/11 ; photo recollée et cuisine neuve EN SERVICE depuis le 4/12 (interrupteurs retirés) ;
