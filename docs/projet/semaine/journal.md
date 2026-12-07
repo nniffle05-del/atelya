@@ -1751,3 +1751,13 @@ n'en montre pas ; la vue par la baie pâle, comme derrière un verre dépoli ; d
 gauche de la grande baie (ce sont les tranches des planchers de l'immeuble, au bout de l'aile voisine : sur la photo on
 voit la façade qui continue) ; le dessin du bois du parquet trop marqué.
 **Les 52 planches** : dossier `atelya/b2/semaine/n22/base/` (photo | base vide) et `n22/base-avant-apres/` (avec ce matin).
+
+### Lundi 7/12, 22 h 25 : la vue pâle par les fenêtres d'app-002 : mesurée, elle vient surtout de la photo
+
+Je t'ai écrit à 22 h 22 que la vue par la baie du séjour d'app-002 était « pâle, comme derrière un verre dépoli ». Je l'ai
+mesurée avant d'y toucher : sur la photo du client elle-même, le dehors est presque blanc (237 sur 255 au milieu, 178 pour
+les parties les plus sombres). La toile qu'Atelya peint d'après la photo la suit (240), et l'image de la maquette aussi
+(229). Ce qui s'ajoute dans la maquette : le flou voulu aux endroits qu'aucune photo ne montre, et un léger reflet de la
+vitre. Ce n'est donc pas une faute à corriger ; je retire ce point de la liste de ce qui est faux.
+
+Le carnet de reprise est remis au propre (il avait été complété par couches ce soir).

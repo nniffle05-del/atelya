@@ -41,7 +41,49 @@
   photos et posées pièce par pièce (`moteur/habillage.py`, `moteur/murs_photos.py`) ; faïence et carrelage de mur posés ;
   boiserie, papier peint, brique, pierre, miroir : LUS mais pas encore posés ; sens des lames : `moteur/sens_des_lames.py`.
 
-## Prochaine action (état 7/12, 20 h 55)
+## Prochaine action (état 7/12, 22 h 25)
+
+**Aucun calcul ne tourne. Tout est sauvegardé et poussé.**
+
+**Où on en est**
+- JUGE 0.5.1 (une fenêtre a pour rectangle son CADRE lu, `moteur/lecture_photos.fenetres_par_leur_cadre`). Ne comparer que
+  des notes 0.5.1 : renoter un ancien essai avant de le comparer (`note_d_ensemble.py noter <essai>`, 1 minute, sans refaire
+  les images) ; les notes 0.5.0 de n15 et n21 sont gardées dans `<essai>/note-avant-cadres`.
+- RÉFÉRENCE montrée à NT : n15 = 64,9. **ESSAI SOURCE pour la suite : n22 = 64,9** (= n15 + sens des portes + portes
+  intérieures qui ne passent plus pour des portes d'entrée) : `bash pc/semaine/nuit_depuis.sh <essai> n22 <étape>`, comparer à n22.
+  Base vide de n22 : `../atelya/b2/semaine/n22/base/` ; avec celle du matin : `n22/base-avant-apres/`.
+- Tests : 1 427 verts ; 2 échecs connus sans rapport (chantier 47).
+
+**Ce qui ATTEND LE MOT DE NT (ne pas le faire sans lui)**
+1. LA PLACE DES APPAREILS (chantier 11, rangé avec les meubles par l'ordre du 6/12). Proposition chiffrée (CHANTIERS 11,
+   journal de 21 h 13) : dans `moteur/affiner_appareils.affiner_une_photo`, essayer l'étage « fenêtres lues seules » quand
+   les lignes de plafond et de sol sont refusées ; essai à blanc bon pour 6 photos sur 8. Aussi : app-006 photo 02 (prise
+   depuis la salle à manger), app-002 photos 08, 12, 13 (appareil 30 à 50 cm trop en avant).
+2. AJOUTER une porte ou une fenêtre que le plan n'a pas quand une photo la montre (6 cas, environ 1 point ; journal de 21 h 15).
+3. Son regard sur les SOLS (planches de 20 h 58 : app-001 photo 08, app-005 photo 02) et sur les deux planches d'app-002
+   envoyées à 22 h 22.
+À lui redire : le ménage refusé (dossiers n8, n9, n16 à n20, worktree `atelya-code-9d`, branches `chantier-9d`,
+`chantier-11`), l'API de Claude, les points de CLAUDE.md § 5.
+
+**Ce qui ne dépend pas de lui, dans l'ordre**
+(a) chantier 41, restes vus sur la base vide de n22 : battant ouvert en plein dans l'image quand la photo n'en montre pas
+    (app-002 photos 03 et 06 ; la règle du 30/11 ouvre toutes les portes entre pièces montrées : NE PAS la retourner sans
+    mesure, une photo sur quatre montre les portes ouvertes) ; tranches de dalles noires vues par une baie (app-002 photo 03) ;
+    sorte « coulissante » (app-002) ; doute app-005 O9 ; rideaux de la cuisine d'app-006.
+(b) chantier 40 (le juge) : rideaux coupés par le bord de l'image comptés absents (app-004 photo 03, app-005 photos 06, 07) ;
+    sol mal mesuré (tapis, linge, ombre ou soleil selon la zone). À faire EN UNE FOIS (un seul changement de numéro du juge).
+(c) chantier 43 (murs) : rien à gagner avant la clarté et les appareils (classement fait à 20 h 59).
+(d) chantier 42 (sols) : couleurs dites à relire avec une mesure régulière ; parquet d'app-001 trop rouge ; dessin du bois
+    trop marqué, joints et nuances des lames (app-002) ; PUIS la clarté (55, arrêtée) en un seul essai.
+
+**Mesuré, à ne pas refaire** : LA VUE PÂLE PAR LES FENÊTRES d'app-002 (photo 06, baie O14) vient surtout de la PHOTO
+elle-même, dont le dehors est presque blanc (clarté médiane 237 sur 255, les sombres à 178) ; la toile peinte par Atelya la
+suit (médiane 240) et l'image de la maquette aussi (229). Ce qui s'ajoute : le flou voulu là où aucune photo ne voit, et 6 %
+de reflet de la vitre (`moteur/blender/materiaux._verre`). Ce n'est donc pas une faute de clarté à corriger.
+ATTENTION, app-006 photo 02 (« voilage tiré devant une baie ouverte ») n'est pas un défaut de rideau mais d'appareil (chantier 11).
+Une expérience SANS fusion est possible depuis la copie de travail à part (`../atelya-code-carrelage`, branche `fenetres`).
+
+## (ancien) état 7/12, 20 h 55 à 22 h 22 (écrit par couches)
 
 **Aucun calcul ne tourne. Tout est sauvegardé.**
 **n21 (20 h 54) = 64,7, égale à n15 ; sens des portes GARDÉ comme réparation** (CHANTIERS 41, journal de 20 h 55).
