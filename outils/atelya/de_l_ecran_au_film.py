@@ -297,6 +297,20 @@ def main() -> int:
     elif a.lecture_photos and not a.sortes_du_detecteur and (sortie / "cameras-photos-affinees.json").is_file():
         fiche = sortie / "cameras-photos-affinees.json"  # chaîne reprise après l'étape des baies : les appareils déjà repris
     lecture_seule = a.lecture_photos and not a.sortes_du_detecteur
+    if "baies" in faire and lecture_seule and (a.lecture_photos / "lecture.json").is_file():
+        # LE SENS DES PORTES d'après les photos (moteur/sens_des_portes.py, 7/12/2026) : le plan lu ne dit pas de quel côté
+        # s'ouvre une porte ; quand une photo montre son battant ouvert, c'est ce sens qui est écrit sur la porte (la maquette,
+        # le juge et le film ouvrent les portes ainsi). Après les appareils repris : c'est eux qui projettent les battants.
+        sys.path.insert(0, str(RACINE / "outils" / "lecture_photos"))
+        import poser_photos_lues
+        from moteur import sens_des_portes
+        logement = json.loads(depart.read_text(encoding="utf-8"))
+        fiche_placee = json.loads(Path(fiche).read_text(encoding="utf-8"))
+        voix = sens_des_portes.lire(logement, fiche_placee, poser_photos_lues.objets_des_photos(fiche_placee, a.lecture_photos))
+        logement, sens_lus = sens_des_portes.appliquer(logement, voix, journal=lambda s: dire("   porte " + s))
+        depart.write_text(json.dumps(logement, ensure_ascii=False, indent=1), encoding="utf-8")
+        bilan["sens_des_portes"] = {"voix": voix, "changements": sens_lus}
+        dire(f"   {len(sens_lus)} porte(s) au sens d'ouverture lu sur les photos")
     if "murs" in faire and lecture_seule and (a.lecture_photos / "lecture.json").is_file():
         # LES MURS QUI NE SONT PAS BLANCS (30/11/2026, moteur/murs_photos.py) : la lecture montre un point de chaque pan peint
         # et un blanc de la même photo ; Atelya reporte le point sur le plan (avec les appareils repris ci-dessus) et mesure
