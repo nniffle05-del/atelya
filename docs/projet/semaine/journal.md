@@ -1295,8 +1295,10 @@ Autres constats, notés pour la suite :
 - chambre 1 d'app-001 : le parquet paraît trop rouge sur l'image alors que sa teinte est la même que celle de la chambre 2
   (juste) ; cause probable : ses rideaux sont bruns dans la maquette (beiges sur la photo) et colorent la lumière. À
   vérifier avec les rideaux (chantier des fenêtres) ;
-- séjour d'app-004 : les lames de la photo sont plus étroites (6 à 7 cm) que celles de la maquette (9 cm, la largeur par
-  défaut : la mesure n'a pas abouti) ;
+- largeur des lames : dans app-005 et dans la maison, Atelya n'a pas réussi à mesurer les lames sur les photos (parquet
+  clair, joints peu visibles) et pose des lames par défaut (9 cm de large, 70 cm de long) ; sur les photos d'app-005 elles
+  sont nettement plus larges et plus longues. Dans le séjour d'app-004 la largeur est mesurée (10,5 cm) mais me paraît
+  plus étroite sur la photo : à mesurer avant de l'affirmer ;
 - ménage : j'ai voulu supprimer la copie de travail `atelya-code-9d`, les branches `chantier-9d` et `chantier-11` (déjà
   contenues dans la branche de travail) et les essais réfutés n8 et n9 (2,3 Go) ; le contrôle des permissions l'a refusé,
   je n'ai rien supprimé. À faire quand tu le diras (rien ne presse : 84 Go libres).
