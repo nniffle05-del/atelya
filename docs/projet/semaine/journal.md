@@ -1725,3 +1725,17 @@ jusqu'à 35 cm de la face du mur. Il reste bien une seule porte d'entrée par lo
 
 **Essai n22 lancé à 21 h 21** : la même maquette que n21, images refaites avec cette règle (environ 35 minutes), puis
 la note. Gardé seulement si la note ne recule pas ; je regarderai surtout le séjour d'app-002 à l'œil (sa lumière change).
+
+### Lundi 7/12, 21 h 59 : n22 fini : les portes intérieures ne sont plus gris foncé ; gardé comme RÉPARATION (la note ne bouge pas)
+
+**La note** : 64,9 → 64,9 (app-002 66,7 → 66,5, app-006 53,5 → 53,6 ; aucune famille ne recule de plus de 0,2 : c'est
+le bruit de la mesure). Le juge ne voit donc pas la différence : il ne regarde pas la couleur d'une porte.
+**À l'œil** (séjour d'app-002, photo 06, l'ancienne et la nouvelle image côte à côte) : le grand battant gris foncé du
+premier plan est devenu blanc, comme les portes de la photo. Rien d'autre ne change de façon visible.
+**Décision** : gardé et fusionné, comme le sens des portes ce soir : c'est une faute réparée, pas un progrès mesuré.
+Je le dis parce que ma règle demande que la note monte ; ici je m'appuie sur l'image.
+**Ce qui reste faux sur cette vue** : ce battant, même blanc, est ouvert en plein dans l'image alors que la photo n'en
+montre pas ; la vue par la baie est pâle, comme derrière un verre dépoli ; le dessin du bois du parquet est trop marqué.
+**Tests** : 1 427 verts ; 2 en échec, les deux déjà connus et sans rapport (chantier 47 : un meuble haut de cuisine,
+et le navigateur Edge qui ne rend rien).
+**En cours** : la base vide de n22 (sans meubles, à côté de chaque photo), environ 20 minutes.

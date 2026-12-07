@@ -54,12 +54,11 @@ en avant, idée : le battant de porte lu au bord de l'image comme repère) : l'o
 ÉTAT () : JUGE 0.5.1 (une fenêtre a pour rectangle son cadre lu ; fusion 52593f1 puis version). RÉFÉRENCE n15 = 64,9,
 SOURCE n21 = 64,9 (64,7 tous deux avec le 0.5.0 ; anciennes notes : `<essai>/note-avant-cadres`). Ne comparer que des notes 0.5.1 :
 renoter un ancien essai avant de le comparer (`note_d_ensemble.py noter <essai>`, 1 minute, sans refaire les images).
-EN COURS : essai n22 (lancé 21 h 21 depuis `../atelya-code-carrelage`, branche `fenetres`, commit 792aec6 PAS ENCORE FUSIONNÉ ;
-`bash pc/semaine/nuit_depuis.sh n22 n21 images` ; journal `../atelya/b2/semaine/n22/nuit.log`) = n21 + règle « donne dehors »
-corrigée (`moteur/habillage._cotes_dans_une_piece`, sondes jusqu'à 35 cm : 6 portes intérieures n'ont plus le battant sombre
-d'une porte d'entrée, la baie O9 d'app-002 retrouve son portail de lumière). À SA FIN : lire `n22/note/bilan.txt`, comparer à
-n21 (juge 0.5.1), regarder app-002 photos 06, 03, 05 ; si pas de recul : `git merge --no-ff fenetres` + push, n22 devient la
-SOURCE ; sinon retirer le commit de `fenetres`. Puis base vide de n22 (`note_d_ensemble.py base n22`, 20 min) pour NT.
+n22 FINI (21 h 59) : 64,9 = n21 (aucun recul), battant gris foncé devenu blanc (vu à l'œil) → GARDÉ comme réparation, fusionné
+(4568cf2). **SOURCE pour la suite : n22** (`nuit_depuis.sh <essai> n22 <étape>`). Base vide de n22 lancée (21 h 59) :
+`../atelya/b2/semaine/n22/base/` ; à sa fin, regarder app-002 photos 03, 05, 06 et app-006, puis choisir 2 ou 3 planches pour NT.
+RESTES vus sur app-002 photo 06 : battant ouvert en plein dans l'image (portes ouvertes par défaut dans chaque vue : à fermer
+quand la photo ne montre aucun battant ?), vue par la baie pâle, dessin du bois trop marqué.
 APPAREILS (chantier 11, ATTEND LE MOT DE NT, rien changé dans la chaîne) : mesure faite et écrite dans CHANTIERS 11 ; la
 proposition = essayer l'étage « fenêtres lues seules » quand les lignes de plafond et de sol sont refusées
 (`moteur/affiner_appareils.affiner_une_photo`), essai à blanc bon pour 6 photos sur 8.
