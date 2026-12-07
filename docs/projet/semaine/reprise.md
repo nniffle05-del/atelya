@@ -58,6 +58,20 @@ n15 --titres "n14" "n15"` ; (4) REGARDER app-005 photos 01 à 04 et 07, app-001 
 l'image) ; app-006 photo 02 : la baie ouverte de la photo est derrière un voilage tiré dans la maquette, et les deux niveaux
 du salon (une marche) ne sont pas faits ; vue dehors pâle et floue derrière les portes-fenêtres d'app-006.
 
+**APRÈS n15 : L'ESSAI DE CLARTÉ (chantier 51, préparé à 10 h 27, RIEN de lancé).** Constat mesuré : murs de la maquette à
+178 sur 255 partout (clarté visée `clarte_murs` 0,55, pellicule AgX de Blender), photos à 200 de médiane (jusqu'à 234).
+Table de la pellicule (clarté du mur → valeur d'écran) : AgX seul 0,55 → 174 ; 1,0 → 197 ; 1,5 → 209. AgX « Medium High
+Contrast » 0,55 → 183 ; 0,8 → 199 ; 1,0 → 208. AgX « High Contrast » 0,55 → 191 ; 0,8 → 208. Trois candidats à rendre en
+petit sur app-005 et app-001 puis à regarder à côté des photos : (A) AgX, clarté 1,0 ; (B) « AgX - Medium High Contrast »,
+clarté 0,8 ; (C) « AgX - High Contrast », clarté 0,7. Outil : dans la copie de travail `../atelya-code-carrelage`, deux
+crochets NON ENREGISTRÉS dans `moteur/blender/rendre.py` (variables d'environnement ATELYA_ESSAI_CLARTE et
+ATELYA_ESSAI_LOOK : à RETIRER après l'essai, `git checkout moteur/blender/rendre.py`) et le script
+`essai_clarte.py <logement> <nom>` (copie dans le scratchpad de la session ; il rend la base vide de n14 à 50 % dans
+`../atelya/b2/semaine/essai-clarte/<nom>/<logement>/rendus`). Le candidat retenu devient le réglage par défaut
+(`moteur/eclairages.py`, et le contraste dans `rendre.py`), puis essai complet n16 depuis « sols » ; gardé si les familles
+« murs » et « sol » montent et si c'est mieux à l'œil. Ensuite : relire les couleurs de sol dites trop sombres (app-001 :
+[160, 104, 52] dit, [180, 123, 74] mesuré sur la photo 07).
+
 ## (ancien) état 7/12, 8 h 28
 
 **n14 TOURNE (lancé à 8 h 28, tâche de fond de la session : `bash pc/semaine/nuit_depuis.sh n14 n13 baies`, journal
