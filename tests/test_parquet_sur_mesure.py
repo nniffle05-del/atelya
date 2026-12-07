@@ -32,11 +32,13 @@ def comme_une_photo(dessin: dict, resolution: float = pp.RESOLUTION_M) -> np.nda
 
 
 def test_la_fiche_borne_arrondit_et_dit_ce_qui_est_suppose():
-    f = psm.fiche({"largeur_m": 0.1131, "nuance": 0.1373, "creux_mm": 1.03, "chaleur": 0.031, "longueur_m": 0.8})
-    assert f == {"pose": "lames", "largeur": 0.115, "longueur": 0.8, "nuance": 0.14, "chaleur": 0.03, "joint_mm": 1.0, "bois": "chene_clair"}
+    f = psm.fiche({"largeur_m": 0.1131, "nuance": 0.0673, "creux_mm": 1.03, "chaleur": 0.031, "longueur_m": 0.8})
+    assert f == {"pose": "lames", "largeur": 0.115, "longueur": 0.8, "nuance": 0.07, "chaleur": 0.03, "joint_mm": 1.0, "bois": "chene_clair"}
+    # la nuance mesurée sur une photo d'annonce est gonflée par les reflets et les taches de soleil : plafonnée (7/12/2026)
+    assert psm.fiche({"largeur_m": 0.1131, "nuance": 0.19})["nuance"] == psm.BORNES["nuance"][1] == 0.08
     # deux mesures presque égales : le même parquet (même clé, donc même image) ; une autre largeur : un autre parquet
-    assert psm.cle(psm.fiche({"largeur_m": 0.1139, "nuance": 0.141, "creux_mm": 0.98, "chaleur": 0.029, "longueur_m": 0.81})) == psm.cle(f)
-    assert psm.cle(psm.fiche({"largeur_m": 0.075, "nuance": 0.14, "creux_mm": 1.0, "chaleur": 0.03, "longueur_m": 0.8})) != psm.cle(f)
+    assert psm.cle(psm.fiche({"largeur_m": 0.1139, "nuance": 0.071, "creux_mm": 0.98, "chaleur": 0.029, "longueur_m": 0.81})) == psm.cle(f)
+    assert psm.cle(psm.fiche({"largeur_m": 0.075, "nuance": 0.07, "creux_mm": 1.0, "chaleur": 0.03, "longueur_m": 0.8})) != psm.cle(f)
     # rien de mesuré sauf la largeur : le reste est supposé, et dit comme tel ; des lames larges sont supposées longues
     etroit, large = psm.fiche({"largeur_m": 0.07}), psm.fiche({"largeur_m": 0.18})
     assert etroit["supposes"] == ["chaleur", "joint_mm", "longueur", "nuance"] and etroit["longueur"] < large["longueur"]
@@ -76,7 +78,7 @@ LIMITE_CONNUE = pytest.mark.xfail(strict=False, reason="limite connue (18/11/202
                                                               (0.11, 0.8, 0.08, 1.0), (0.16, 1.5, 0.08, 1.0)])
 def test_boucle_dessiner_puis_mesurer(largeur, longueur, nuance, joint):
     """Un parquet dessiné avec des valeurs connues, puis mesuré comme sur une photo : la mesure retrouve ces valeurs."""
-    f = psm.fiche({"largeur_m": largeur, "longueur_m": longueur, "nuance": nuance, "chaleur": 0.0, "creux_mm": joint})
+    f = {**psm.fiche({"largeur_m": largeur, "longueur_m": longueur, "chaleur": 0.0, "creux_mm": joint}), "nuance": nuance}  # (hors plafond)
     photo = comme_une_photo(psm.dessiner(f, bois_d_essai(), 900 / 1.8))
     m = pp.mesurer_parquet([(photo, np.ones(photo.shape[:2], bool))])
     assert m["largeur_m"] == pytest.approx(largeur, rel=0.04)
@@ -105,11 +107,11 @@ def test_trop_peu_de_sol_rien_n_est_dit():
 
 
 def test_le_meme_parquet_dans_les_pieces_qui_montrent_le_meme():
-    mesure = lambda l, **k: {"largeur_m": l, "largeur": {"fenetres": 10}, "rangs_m": 40.0, "nuance": 0.13, "chaleur": 0.02,
+    mesure = lambda l, **k: {"largeur_m": l, "largeur": {"fenetres": 10}, "rangs_m": 40.0, "nuance": 0.05, "chaleur": 0.02,
                                    "creux_mm": 1.0, "longueur_m": 0.8, **k}
     pieces = {
         "entree": {"famille": "lames", "zones": [], "parquet_mesure": mesure(0.113)},
-        "chambre_1": {"famille": "lames", "zones": [], "parquet_mesure": mesure(0.107, nuance=0.15)},
+        "chambre_1": {"famille": "lames", "zones": [], "parquet_mesure": mesure(0.107, nuance=0.07)},
         "chambre_2": {"famille": "lames", "zones": [], "parquet_mesure": {"sol_m2": 0.3, "fenetres": 1}},  # trop peu vue
         "bureau": {"famille": "lames", "zones": [], "parquet_mesure": mesure(0.075, largeur={"fenetres": 5})},  # d'autres lames
         "sejour": {"famille": "point_de_hongrie", "zones": [{"famille": "lames", "contour": [], "largeur_lames": 0.11}]},
@@ -118,7 +120,7 @@ def test_le_meme_parquet_dans_les_pieces_qui_montrent_le_meme():
     rs.memes_parquets(pieces)
     p = {k: v.get("parquet") for k, v in pieces.items()}
     assert p["entree"] == p["chambre_1"] and p["entree"]["largeur"] == 0.11 and "supposes" not in p["entree"]
-    assert p["entree"]["nuance"] == 0.14  # les mesures des deux pièces réunies
+    assert p["entree"]["nuance"] == 0.06  # les mesures des deux pièces réunies
     assert p["bureau"]["largeur"] == 0.075 and psm.cle(p["bureau"]) != psm.cle(p["entree"])
     # la chambre trop peu vue : le parquet le plus appuyé du logement, entièrement SUPPOSÉ ; même image que l'entrée
     assert psm.cle(p["chambre_2"]) == psm.cle(p["entree"]) and len(p["chambre_2"]["supposes"]) == 5
@@ -206,7 +208,7 @@ def test_les_sols_a_lames_ecrits_dans_le_logement_sont_sur_mesure():
     logement = {"pieces": [{"id": "chambre_1", "contour": [[0, 0], [4, 0], [4, 3], [0, 3]]}]}
     sol = rs.sols_vers_logement(resultat, logement, None, None)["pieces"][0]["sol"]
     assert sol["matiere"] == SUR_MESURE and sol["sens"] == 90.0 and sol["statut"] == "estime"
-    assert sol["parquet"] == {"pose": "lames", "largeur": 0.11, "longueur": 0.75, "nuance": 0.12, "chaleur": 0.02, "joint_mm": 1.2, "bois": "chene_clair"}
+    assert sol["parquet"] == {"pose": "lames", "largeur": 0.11, "longueur": 0.75, "nuance": 0.08, "chaleur": 0.02, "joint_mm": 1.2, "bois": "chene_clair"}  # (nuance mesurée 0,12 : plafonnée)
     assert "parquet mesuré sur 2 photos" in sol["source"]
     Sol.model_validate(sol)
 

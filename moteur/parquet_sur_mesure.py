@@ -34,7 +34,11 @@ PX_PAR_M_SORTIE = 2048 / 2.4  # finesse de l'image rendue : 1,2 mm par pixel
 PIXELS_MAX = 4096
 # Les valeurs SUPPOSÉES quand une mesure manque (dites comme telles dans la fiche : champ « supposes »).
 DEFAUTS = {"largeur": 0.09, "nuance": 0.06, "chaleur": 0.02, "joint_mm": 0.8}
-BORNES = {"largeur": (0.04, 0.35), "longueur": (0.25, 2.5), "nuance": (0.0, 0.25), "chaleur": (0.0, 0.12), "joint_mm": (0.0, 3.0)}
+# La nuance est PLAFONNÉE à 8 % (7/12/2026) : mesurée sur une photo d'annonce, elle sort gonflée par les reflets et les taches
+# de soleil (16 à 19 % sur les trois logements mesurés, pour des chênes que leurs photos montrent presque unis) et la base
+# vide montrait alors des lames tour à tour claires et foncées, en « damier ». Essayé sur app-001, 002 et 004 : à 8 %, le
+# parquet est plus proche de chaque photo.
+BORNES = {"largeur": (0.04, 0.35), "longueur": (0.25, 2.5), "nuance": (0.0, 0.08), "chaleur": (0.0, 0.12), "joint_mm": (0.0, 3.0)}
 
 
 def longueur_supposee(largeur: float) -> float:

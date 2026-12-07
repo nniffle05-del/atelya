@@ -19,7 +19,7 @@ def test_memes_chiffres_que_blender():
     for nom in ("CLARTE_MURS", "FORCE_BALANCE"):
         assert float(re.search(rf"^{nom} = ([\d.]+)", texte, re.M).group(1)) == getattr(ph, nom)
     assert "EXPOSITION_MIN, EXPOSITION_MAX = -12.0, 6.0" in texte
-    assert "np.percentile(luminance, [20, 90])" in texte  # les murs « ordinaires »
+    assert "np.percentile(clartes, [20, 90])" in texte  # les murs « ordinaires »
 
 
 def test_meme_pellicule_dans_unreal():

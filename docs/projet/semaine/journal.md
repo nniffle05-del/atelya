@@ -1273,3 +1273,31 @@ Ce qui a changé depuis le 4/12, sur les planches :
 Ménage : trois petits essais de lumière supprimés (120 Mo), la copie de travail à part et sa branche (déjà fusionnée) rangées.
 
 J'attends ton regard sur ces planches avant de passer aux fenêtres, comme convenu.
+
+### Lundi 7/12, 6 h 39 : un défaut des parquets trouvé sur les planches (lames en « damier »), corrigé, essai n13 lancé
+
+En attendant ton regard, j'ai relu les planches de n12 parquet par parquet.
+
+Ce qui est faux, trouvé là : dans trois logements (app-001 chambres, app-002, séjour d'app-004), les lames de la base vide
+sont tour à tour claires et foncées, comme un damier, alors que les photos montrent un chêne presque uni. Cause : Atelya
+mesure sur la photo l'écart de clarté d'une lame à l'autre, et cette mesure sort gonflée par les reflets et les taches de
+soleil (16 à 19 % sur les trois logements, pour 6 % par défaut). Essai rapide sur ces trois logements avec un écart
+plafonné à 8 % : le parquet est plus proche de la photo dans les trois. La règle est maintenant le défaut (écart entre
+lames plafonné à 8 %, tests adaptés). L'essai complet n13 tourne (environ 1 h 30 avec la base vide) ; les planches seront
+refaites dans `..\atelya\b2\semaine\n13\base-avant-apres\` : ce sont elles qu'il faudra regarder, à la place de
+celles de n12 (même chose, plus ce point).
+
+Sens des lames (ce que tu as dit « très important ») : regardé à l'œil, photo par photo, sur app-001, app-002 (photos 1 à
+4 et 13 à 15), app-004 (1 à 4) et la maison : pas d'erreur vue. Pas encore regardé : app-005, le reste d'app-002 et
+d'app-004. C'est un contrôle à l'œil, pas une mesure.
+
+Autres constats, notés pour la suite :
+- chambre 1 d'app-001 : le parquet paraît trop rouge sur l'image alors que sa teinte est la même que celle de la chambre 2
+  (juste) ; cause probable : ses rideaux sont bruns dans la maquette (beiges sur la photo) et colorent la lumière. À
+  vérifier avec les rideaux (chantier des fenêtres) ;
+- séjour d'app-004 : les lames de la photo sont plus étroites (6 à 7 cm) que celles de la maquette (9 cm, la largeur par
+  défaut : la mesure n'a pas abouti) ;
+- ménage : j'ai voulu supprimer la copie de travail `atelya-code-9d`, les branches `chantier-9d` et `chantier-11` (déjà
+  contenues dans la branche de travail) et les essais réfutés n8 et n9 (2,3 Go) ; le contrôle des permissions l'a refusé,
+  je n'ai rien supprimé. À faire quand tu le diras (rien ne presse : 84 Go libres).
+

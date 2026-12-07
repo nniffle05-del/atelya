@@ -830,10 +830,10 @@ def memes_parquets(pieces: dict) -> None:
         if rangs_mesures:
             rang = max(rangs_mesures, key=lambda m: m["rang"]["fenetres"])["rang_m"]
             longueur = rang / math.sin(math.radians(45.0))
-            fiche_h = {**psm.fiche({"pose": "point_de_hongrie", "largeur_m": longueur / 5.5, "longueur_m": longueur, "nuance": 0.10, "chaleur": 0.02,
+            fiche_h = {**psm.fiche({"pose": "point_de_hongrie", "largeur_m": longueur / 5.5, "longueur_m": longueur, "nuance": 0.08, "chaleur": 0.02,
                                     "creux_mm": 0.8}), "supposes": ["chaleur", "joint_mm", "nuance"]}
         else:
-            fiche_h = {**psm.fiche({"pose": "point_de_hongrie", "largeur_m": 0.09, "longueur_m": 0.50, "nuance": 0.10, "chaleur": 0.02, "creux_mm": 0.8}),
+            fiche_h = {**psm.fiche({"pose": "point_de_hongrie", "largeur_m": 0.09, "longueur_m": 0.50, "nuance": 0.08, "chaleur": 0.02, "creux_mm": 0.8}),
                        "supposes": ["chaleur", "joint_mm", "largeur", "longueur", "nuance"]}
         for sol in chevrons:
             sol["parquet"] = fiche_h
