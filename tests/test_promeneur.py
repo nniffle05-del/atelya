@@ -68,6 +68,24 @@ def test_les_vues_des_photos_ouvrent_les_portes_du_film():
     assert "P2" not in {p["id"] for p in nav.portes_pour_une_photo(log, *centre)}
     # sur le seuil de P2 : elle est ouverte quoi qu'il arrive
     assert "P2" in {p["id"] for p in nav.portes_pour_une_photo(log, 6.05, 1.9)}
+    # l'appareil à 50 cm du battant ouvert de P2 et qui le regarde en face : le battant boucherait la vue, la porte reste
+    # fermée (7/12/2026, image noire de l'entrée d'app-005) ; le dos tourné au battant, elle s'ouvre comme dans le film
+    coins = [list(map(float, c)) for c in p2["battant"]]
+    long_ = max(range(4), key=lambda i: (coins[i][0] - coins[(i + 1) % 4][0]) ** 2 + (coins[i][1] - coins[(i + 1) % 4][1]) ** 2)
+    (x0, y0), (x1, y1) = coins[long_], coins[(long_ + 1) % 4]
+    n = [-(y1 - y0), x1 - x0]
+    n = [v / (n[0] ** 2 + n[1] ** 2) ** 0.5 for v in n]
+    import math
+    for signe in (1, -1):
+        place = [centre[0] + signe * 0.5 * n[0], centre[1] + signe * 0.5 * n[1]]
+        vers_le_battant = math.degrees(math.atan2(-signe * n[1], -signe * n[0]))
+        if "P2" in {p["id"] for p in nav.portes_pour_une_photo(log, *place)}:  # une place libre, hors du seuil de P2
+            assert nav.part_de_vue_bouchee(place, vers_le_battant, coins) > 0.5
+            assert "P2" not in {p["id"] for p in nav.portes_pour_une_photo(log, *place, vers_le_battant)}
+            assert "P2" in {p["id"] for p in nav.portes_pour_une_photo(log, *place, vers_le_battant + 180.0)}
+            break
+    else:
+        raise AssertionError("aucune place d'essai devant le battant de P2")
 
 
 def test_balade_praticable_et_complete():

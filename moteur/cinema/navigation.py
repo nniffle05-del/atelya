@@ -177,6 +177,32 @@ def portes_du_seuil(logement: dict, x: float, y: float, seuil: float = SEUIL_PHO
 
 PORTES_FERMEES_SUR = ("placard", "wc", "buanderie", "rangement", "cellier", "dressing")  # ce qu'on ne montre pas porte ouverte
 PRES_DU_BATTANT_M = 0.30  # un battant ouvert à moins de cette distance de l'appareil lui boucherait la vue
+BATTANT_DEVANT_M = 1.2  # … ou un battant ouvert DEVANT l'appareil, à moins de cette distance,
+BATTANT_DEVANT_PART = 0.33  # qui prend plus de cette part de ce qu'il regarde
+DEMI_CHAMP_DEG = 40.0  # ce que l'appareil regarde : de part et d'autre de son cap (une photo d'annonce : 80 à 100° de champ)
+
+
+def part_de_vue_bouchee(c, cap: float, coins, portee: float = BATTANT_DEVANT_M, rayons: int = 41) -> float:
+    """La part de ce que l'appareil regarde (± DEMI_CHAMP_DEG autour de son cap) qu'un battant ouvert, de coins `coins`,
+    bouche à moins de `portee` mètres. Pourquoi (7/12/2026, app-005, vue de l'entrée) : le battant passait à 40 cm DEVANT
+    l'appareil, donc au-delà de PRES_DU_BATTANT_M, et l'image de la base vide était noire (le battant et rien d'autre)."""
+    c, coins = np.asarray(c, float), np.asarray(coins, float)
+    bouches = 0
+    for angle in np.radians(np.linspace(cap - DEMI_CHAMP_DEG, cap + DEMI_CHAMP_DEG, rayons)):
+        r = np.array([math.cos(angle), math.sin(angle)])
+        for i in range(len(coins)):
+            p, q = coins[i], coins[(i + 1) % len(coins)]
+            e = q - p
+            det = r[0] * (-e[1]) - r[1] * (-e[0])
+            if abs(det) < 1e-12:
+                continue
+            w = p - c
+            t = (w[0] * (-e[1]) - w[1] * (-e[0])) / det  # la distance le long du rayon
+            s = (r[0] * w[1] - r[1] * w[0]) / det  # la place le long du côté du battant
+            if 0.0 < t < portee and 0.0 <= s <= 1.0:
+                bouches += 1
+                break
+    return bouches / rayons
 
 
 def portes_pour_une_photo(logement: dict, x: float, y: float, cap: float | None = None) -> list[dict]:
@@ -184,8 +210,9 @@ def portes_pour_une_photo(logement: dict, x: float, y: float, cap: float | None 
     portes entre deux pièces que l'on montre, ouvertes à 90° dans le même sens (portes_ouvertes) — car c'est ainsi que le
     client verra le logement, et c'est presque toujours ainsi que la photo le montre (état des lieux du 29/11 : portes fermées
     dans le film là où la photo les montre ouvertes sur la pièce d'à côté, ~9 vues sur 39). Restent fermées : placards, WC,
-    rangements, la porte palière ; et une porte dont le battant ouvert passerait à moins de PRES_DU_BATTANT_M de l'appareil
-    (il lui boucherait la vue), sauf si l'appareil est sur son seuil (portes_du_seuil : elle est forcément ouverte).
+    rangements, la porte palière ; et une porte dont le battant ouvert passerait à moins de PRES_DU_BATTANT_M de l'appareil,
+    ou juste devant lui (part_de_vue_bouchee, quand le cap est donné) : il lui boucherait la vue ; sauf si l'appareil est sur
+    son seuil (portes_du_seuil : elle est forcément ouverte).
     Même forme que portes_du_seuil (prête pour le réglage « portes_ouvertes » du film)."""
     c = np.array([float(x), float(y)])
     montrees = {p["id"] for p in logement["pieces"] if rz._type(p) not in PORTES_FERMEES_SUR}
@@ -197,6 +224,8 @@ def portes_pour_une_photo(logement: dict, x: float, y: float, cap: float | None 
         coins = np.asarray(p["battant"], float)
         pres = min(_distance_au_segment(c, coins[i], coins[(i + 1) % len(coins)]) for i in range(len(coins)))
         if pres < PRES_DU_BATTANT_M or rz._dedans(tuple(c), [tuple(q) for q in coins]):
+            continue
+        if cap is not None and part_de_vue_bouchee(c, cap, coins) > BATTANT_DEVANT_PART:
             continue
         sortie[p["id"]] = {k: v for k, v in p.items() if k != "battant"}
     return list(sortie.values())
