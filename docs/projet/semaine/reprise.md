@@ -41,25 +41,24 @@
   photos et posées pièce par pièce (`moteur/habillage.py`, `moteur/murs_photos.py`) ; faïence et carrelage de mur posés ;
   boiserie, papier peint, brique, pierre, miroir : LUS mais pas encore posés ; sens des lames : `moteur/sens_des_lames.py`.
 
-## Prochaine action (état 7/12, 14 h 37)
+## Prochaine action (état 7/12, 15 h 54)
 
-**n18 TOURNE (lancé à 14 h 36, tâche de fond `bo7r07g2z`, ~1 h 10 ; journal `../atelya/b2/semaine/n18-lancement.log`)** :
-`bash pc/semaine/nuit_depuis.sh n18 n15 sols` = les cinq logements depuis les sols avec TOUT le chantier 55 : clarté des
-photos (jour voilé 0,80), contraste moyen-fort, vue par les fenêtres compensée, plafond de l'exposition à 9, et LA PHOTO
-D'ESSAI LUE PAR CARRÉS (`en_carres` de `moteur/blender/rendre.py`, fusionné f988e32).
-L'HISTOIRE : n16 (plafond à 6) 64,4 ; n17 (plafond à 9) 63,6 avec des images meublées BRÛLÉES (app-001 chambre et séjour) ;
-cause : la photo d'essai granuleuse (médiane de points presque tous noirs dans une pièce éclairée à travers des rideaux).
-Vérifié avant n18 sur la maquette meublée d'app-001 refaite dans le dossier temporaire (`dbg-001`, planche
-`dbg-carres.jpg`) : expositions 4,8 à 7,0, images ni brûlées ni grises.
-NE RIEN MODIFIER dans `moteur/`, les `.sh`, les lectures tant que n18 tourne (préparer dans `../atelya-code-carrelage`).
-À LA FIN DE n18 : 1) `../atelya/b2/semaine/n18/note/bilan.txt` contre n15 (64,7), famille par famille ; expositions dans
-`<logement>/vues-blender/rendus/reglages-des-vues.json` ; REGARDER des images meublées de chaque logement (aucune brûlée) ;
-2) GARDÉ si la note monte sans recul d'une famille et si c'est mieux à l'œil → `note_d_ensemble.py base n18` (~20 min),
-planches `python pc/semaine/planches_base_deux_essais.py n15 n18 --titres "de ce matin (n15)" "plus claire (n18)"`,
-regarder (vue par les fenêtres, sols), montrer à NT, journal, CHANTIERS 55 ; 3) PAS GARDÉ → retirer du code la clarté
-0,80 / 0,85, `CONTRASTE` et `hors_contraste`, puis juger seuls « plafond à 9 + photo d'essai par carrés » (un essai
-depuis n15, « sols ») : c'est une correction de mesure, à garder si elle ne fait pas reculer la note.
-ENSUITE : relire à l'œil les couleurs de sol dites, puis la suite du chantier 41 (app-006).
+**LES IMAGES ET LA NOTE DE n18 SE REFONT (lancé à 15 h 54, tâche de fond `b1noyeq6m`, ~35 min ; journal
+`../atelya/b2/semaine/n18-images.log`)** : `bash pc/semaine/nuit_depuis.sh n18 n15 images`.
+OÙ ON EN EST (chantier 55, clarté de la maquette) : n16 64,4 (plafond d'exposition à 6) ; n17 63,6 (plafond à 9 : images
+meublées brûlées) ; n18 64,3 (photo d'essai lue par carrés : plus rien de brûlé, murs blancs comme sur les photos, MAIS
+la salle d'eau toute carrelée d'app-002 sortait sombre : une image sans mur blanc restait sans exposition ; corrigé,
+fusionné 6cc1506). Référence : n15 64,7. La première note de n18 : `n18/note/bilan-avant-correction-salle-d-eau.txt`.
+NE RIEN MODIFIER dans `moteur/`, les `.sh`, les lectures tant que cela tourne.
+AU RETOUR : 1) lire `n18/note/bilan.txt` et la comparaison à n15 (fin du journal du calcul), famille par famille ;
+regarder app-002 photos 12 et 13 (plus sombres ?) ; 2) DÉCIDER : (a) note ≥ 65,0 sans recul d'une famille → gardé ;
+(b) note égale à 0,3 près : la règle dit « pas de progrès » ; garder seulement la CORRECTION DE MESURE (photo d'essai par
+carrés, plafond à 9, image sans mur blanc), RETIRER la clarté 0,80 / 0,85, `CONTRASTE`, `hors_contraste` et leurs tests,
+OU garder la clarté parce que les murs ont la clarté mesurée des photos et que c'est mieux à l'œil, en le disant comme un
+écart à la règle et en demandant son regard à NT sur la base vide : trancher d'après les familles « murs » et « sol »
+de la note propre et les images ; (c) note en baisse franche : tout retirer sauf la correction de mesure, à juger seule.
+3) si gardé : `note_d_ensemble.py base n18`, planches n15 | n18, regarder, montrer à NT, journal, CHANTIERS 55.
+ENSUITE : relire à l'œil les couleurs de sol dites (app-005 : sol −7,1 dans n18), puis la suite du chantier 41 (app-006).
 n15 reste gardé et montré à NT (11 h 41) ; son regard est attendu sur n14 et n15.
 
 ## (ancien) état 7/12, 10 h 05

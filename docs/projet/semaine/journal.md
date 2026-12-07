@@ -1490,3 +1490,19 @@ plus, les murs sont blancs comme sur les photos.
 trouver deux défauts cachés du réglage de clarté de Blender (le plafond, la photo d'essai granuleuse) qui faussaient les
 images depuis longtemps. Si n18 ne monte pas non plus, je retire la clarté et le contraste et je ne garde que la
 correction de mesure, jugée à part.
+
+### Lundi 7/12, 15 h 54 : n18 ne brûle plus rien mais ne monte pas (64,3) ; une erreur à moi corrigée, note refaite
+
+**Le résultat** : n18 fait 64,3 contre 64,7 ce matin. Bonne nouvelle : plus aucune image brûlée, et sur les huit vues
+regardées (les cinq logements) les murs sont blancs comme sur les photos. Mauvaise nouvelle : la note ne monte pas.
+
+**Une erreur de ma correction** : dans une salle d'eau toute carrelée (app-002), il n'y a aucun mur blanc à mesurer ; ma
+nouvelle lecture « par carrés » laissait alors l'image sans réglage, donc sombre (−18 points sur cette photo). C'est
+corrigé (l'image entière sert de repère, comme le fait un appareil photo). Je refais les images et la note de n18 pour
+avoir un chiffre propre : environ 35 minutes, depuis 15 h 54.
+
+**Ce que j'attends, honnêtement** : une note à peu près égale à celle de ce matin. Autrement dit, le juge automatique
+ne voit pas de progrès dans une maquette plus claire, alors que la mesure (clarté des murs) et l'œil disent qu'elle
+ressemble plus aux photos. Je trancherai au retour, famille par famille, et je te dirai clairement si je garde la
+clarté malgré la règle (« on ne garde que ce qui fait monter la note ») ou si je la retire. Les deux corrections de
+mesure (photo d'essai granuleuse, plafond) sont, elles, de vraies réparations.
