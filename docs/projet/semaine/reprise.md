@@ -41,24 +41,26 @@
   photos et posées pièce par pièce (`moteur/habillage.py`, `moteur/murs_photos.py`) ; faïence et carrelage de mur posés ;
   boiserie, papier peint, brique, pierre, miroir : LUS mais pas encore posés ; sens des lames : `moteur/sens_des_lames.py`.
 
-## Prochaine action (état 7/12, 15 h 54)
+## Prochaine action (état 7/12, 16 h 29)
 
-**LES IMAGES ET LA NOTE DE n18 SE REFONT (lancé à 15 h 54, tâche de fond `b1noyeq6m`, ~35 min ; journal
-`../atelya/b2/semaine/n18-images.log`)** : `bash pc/semaine/nuit_depuis.sh n18 n15 images`.
-OÙ ON EN EST (chantier 55, clarté de la maquette) : n16 64,4 (plafond d'exposition à 6) ; n17 63,6 (plafond à 9 : images
-meublées brûlées) ; n18 64,3 (photo d'essai lue par carrés : plus rien de brûlé, murs blancs comme sur les photos, MAIS
-la salle d'eau toute carrelée d'app-002 sortait sombre : une image sans mur blanc restait sans exposition ; corrigé,
-fusionné 6cc1506). Référence : n15 64,7. La première note de n18 : `n18/note/bilan-avant-correction-salle-d-eau.txt`.
-NE RIEN MODIFIER dans `moteur/`, les `.sh`, les lectures tant que cela tourne.
-AU RETOUR : 1) lire `n18/note/bilan.txt` et la comparaison à n15 (fin du journal du calcul), famille par famille ;
-regarder app-002 photos 12 et 13 (plus sombres ?) ; 2) DÉCIDER : (a) note ≥ 65,0 sans recul d'une famille → gardé ;
-(b) note égale à 0,3 près : la règle dit « pas de progrès » ; garder seulement la CORRECTION DE MESURE (photo d'essai par
-carrés, plafond à 9, image sans mur blanc), RETIRER la clarté 0,80 / 0,85, `CONTRASTE`, `hors_contraste` et leurs tests,
-OU garder la clarté parce que les murs ont la clarté mesurée des photos et que c'est mieux à l'œil, en le disant comme un
-écart à la règle et en demandant son regard à NT sur la base vide : trancher d'après les familles « murs » et « sol »
-de la note propre et les images ; (c) note en baisse franche : tout retirer sauf la correction de mesure, à juger seule.
-3) si gardé : `note_d_ensemble.py base n18`, planches n15 | n18, regarder, montrer à NT, journal, CHANTIERS 55.
-ENSUITE : relire à l'œil les couleurs de sol dites (app-005 : sol −7,1 dans n18), puis la suite du chantier 41 (app-006).
+**n19 TOURNE (lancé à 16 h 29, tâche de fond `b0sdmsvgt`, ~1 h 15 ; journal `../atelya/b2/semaine/n19-lancement.log`)** :
+`bash pc/semaine/nuit_depuis.sh n19 n15 sols` = tout le chantier 55 avec la CIBLE DE CLARTÉ RÉGLÉE SUR LES MURS DES PHOTOS
+(jour voilé 0,62 ; fusionné 72f7db4).
+L'HISTOIRE DU JOUR (référence n15 = 64,7) : n16 64,4 (clarté 0,80 + contraste, plafond d'exposition à 6) ; n17 63,6
+(plafond à 9 : images meublées brûlées) ; n18 64,3 puis 64,5 une fois corrigée la salle d'eau sans mur blanc (photo
+d'essai lue par carrés : plus rien de brûlé, clarté régulière). Mesures du juge sur les murs des images meublées :
+photos 192 (médiane), n15 178 à 192 au hasard, n18 201 à 207 → cible baissée à 0,62 pour viser 192.
+NE RIEN MODIFIER dans `moteur/`, les `.sh`, les lectures tant que n19 tourne.
+À LA FIN DE n19 : 1) note contre n15, famille par famille ; relancer le petit outil des mesures du juge (clarté des murs
+et des sols, photo / n15 / n19 : `python pc/semaine/mesures_du_juge.py n15 n19` (lit `note/bilan.json`,
+champ « fond » de chaque photo : `couleur_photo`, `couleur_rendu`) ; regarder des images meublées ; 2) GARDÉ si la note
+monte (≥ 65,0) sans recul d'une famille → `note_d_ensemble.py base n19`, planches n15 | n19, regarder, montrer à NT,
+journal, CHANTIERS 55, CLAUDE.md § 5 (note de référence) ; 3) ÉGALE (à 0,3 près) : dernier essai de ce chantier ; garder
+la correction de mesure (photo d'essai par carrés, plafond 9, image sans mur blanc) avec la cible 0,62 si aucune famille
+ne recule de plus de 0,3, le dire comme tel (pas un progrès de note), et PASSER AUX SOLS ; 4) EN BAISSE : retirer
+clarté, contraste et `hors_contraste`, garder la correction de mesure à l'ancienne cible, à vérifier par un essai.
+ENSUITE (sols) : couleurs dites trop sombres d'app-005 ([190,168,140], photos ≈ 201 de clarté) et d'app-006, à relire
+sur les photos ; puis la suite du chantier 41 (app-006).
 n15 reste gardé et montré à NT (11 h 41) ; son regard est attendu sur n14 et n15.
 
 ## (ancien) état 7/12, 10 h 05

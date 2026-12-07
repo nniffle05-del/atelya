@@ -1506,3 +1506,22 @@ ne voit pas de progrès dans une maquette plus claire, alors que la mesure (clar
 ressemble plus aux photos. Je trancherai au retour, famille par famille, et je te dirai clairement si je garde la
 clarté malgré la règle (« on ne garde que ce qui fait monter la note ») ou si je la retire. Les deux corrections de
 mesure (photo d'essai granuleuse, plafond) sont, elles, de vraies réparations.
+
+### Lundi 7/12, 16 h 29 : note propre de n18 = 64,5 (égale à ce matin) ; les murs étaient devenus un peu trop clairs ; n19 lancé
+
+**Le chiffre propre** : une fois la salle d'eau corrigée, n18 fait 64,5 contre 64,7 ce matin. C'est égal : pas de
+progrès de note.
+
+**Ce que j'ai appris en lisant les mesures du juge** (il mesure la clarté des murs sur chaque photo et sur la maquette,
+de 0 à 255) : sur les photos des clients, les murs valent 192. Ce matin (n15), la maquette donnait 178 à 192 selon le
+logement, au hasard : juste pour app-001 et app-005, trop sombre pour les trois autres. Avec mes corrections (n18), elle
+donne 201 à 207 : la même clarté partout, ce qui est le but, mais un peu trop (11 de trop). Ma mesure de ce matin
+(« 200 sur les photos ») était prise sur l'image entière et surestimait les murs. J'ai donc baissé la cible pour viser 192.
+
+**En cours** : n19 (les cinq logements depuis les sols, avec cette cible) tourne depuis 16 h 29, pour environ 1 h 15. Si la
+note monte, je garde et je te montre. Si elle reste égale, ce sera le dernier essai sur ce sujet : je garderai la
+réparation de la mesure (elle rend la clarté régulière d'un logement à l'autre) en te disant clairement que ce n'est pas
+un progrès de note, et je passerai aux sols.
+
+**Autre chose vue dans ces mesures** : dans les images meublées, les sols sont plus sombres que sur les photos, surtout
+app-005 (166 contre 201) : la couleur que j'ai lue pour ce parquet est trop sombre. C'est le prochain point.
