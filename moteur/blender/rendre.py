@@ -125,7 +125,12 @@ def appliquer_reglage(scene, exposition: float, blanc) -> None:
 
 CLARTE_MURS = 0.80  # clarté (linéaire) visée pour les murs et plafonds blancs, sans éclairage posé : celle du jour voilé
 # (moteur/eclairages.py : des murs aussi clairs que sur les photos des clients ; 0,55 jusqu'au 7/12/2026)
-EXPOSITION_MIN, EXPOSITION_MAX = -12.0, 6.0
+# Le plafond de l'exposition : 9 depuis le 7/12/2026 (avant : 6). Mesuré sur les essais n15 et n16 : dans les maquettes MEUBLÉES,
+# l'exposition voulue butait sur 6 pour 7 images sur 11 d'app-001 et 3 sur 9 d'app-005 (n15), puis pour presque toutes avec
+# la clarté des photos (n16 : app-001 8 sur 11, app-005 8 sur 9, app-004 3 sur 13) : ces images restaient plus sombres que
+# voulu, sans rien dire. Une pièce meublée demande environ 1,5 cran de plus que la même pièce vide. Le plafond ne doit
+# arrêter que la pièce sans lumière du tout (l'image reste noire, moteur/calibrage_sols.EXPOSITION_AU_BOUT l'écarte).
+EXPOSITION_MIN, EXPOSITION_MAX = -12.0, 9.0
 FORCE_BALANCE = 0.7  # la balance des blancs corrige 70 % de la teinte des murs : il reste un peu de la chaleur de la lumière
 # (7/12/2026) MOINS ON VOIT DE BLANC, MOINS ON S'Y FIE : quand les murs et plafonds blancs couvrent moins que cette part de
 # l'image, la correction est réduite d'autant. Salle d'eau d'app-001 (faïence partout, un mur rouge, une bande de mur blanc
