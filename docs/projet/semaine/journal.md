@@ -1217,3 +1217,26 @@ un sol passe-partout prennent le sol dit par la lecture des photos (entrées, d�
 pièces de vie ; salle de bains d'app-004 : des hexagones blancs ; cuisine de la maison : des tomettes ; cuisine et salles
 d'eau d'app-002 et d'app-005 : un carrelage de la couleur lue).
 
+### Lundi 7/12, 4 h 20 : verdict de l'essai n11, et deux causes trouvées dans la lumière
+
+D'abord ce qui est faux :
+- La note ne bouge toujours pas : 64,5 (comme l'essai de référence). Les sols gagnent 2,7 points, mais une famille recule :
+  les objets de la salle d'eau d'app-002. En regardant l'image : cette salle d'eau est sortie ORANGÉE.
+- La cause n'est pas dans les sols, elle est dans la lumière. De jour, Atelya allume le plafonnier des pièces sans fenêtre
+  (sinon elles seraient noires). Mais ce plafonnier éclairait en blanc chaud d'ampoule, et 4 à 16 fois plus fort que le jour
+  des autres pièces. Jusqu'ici l'image comptait sur un réglage automatique du « blanc » pour rattraper la couleur ; dans une
+  salle d'eau toute carrelée il n'y a presque pas de mur blanc à mesurer, et ma correction d'hier (se méfier quand on voit
+  peu de blanc) a retiré ce rattrapage. Autre effet du même défaut, visible depuis le début : depuis l'entrée d'app-002, la
+  cuisine pourtant éclairée par sa fenêtre est un trou sombre et bleu, alors que la photo la montre claire.
+- Corrigé (pas encore mesuré) : de jour, ce plafonnier éclaire en blanc neutre et six fois moins fort.
+- L'image noire de l'entrée d'app-005 : cause trouvée et corrigée. Une porte ouverte passait à 40 cm devant l'appareil,
+  on ne voyait que son dos. Une porte dont le battant boucherait la vue reste maintenant fermée.
+- Il reste un défaut que je n'ai pas corrigé : la salle d'eau VIDE d'app-001 (mur rouge). Le seul mur blanc qu'on y voit est
+  à contre-jour ; Atelya règle la clarté de l'image dessus, tout le reste devient trop clair et délavé (le rouge vire au
+  rose). Noté dans la liste.
+
+Ce que n11 apporte, d'après ses journaux et ses images meublées : les entrées, dégagements et placards ont le parquet des
+pièces de vie ; la salle de bains d'app-004 a ses hexagones ; la cuisine d'app-002 a un carrelage gris clair au lieu d'une
+pierre beige (là, la note monte : 0,56 → 0,73) ; le sol de la salle d'eau d'app-001 n'est plus brun.
+
+Suite : un essai n12 avec ces corrections de lumière, puis les planches « photo | sol avant | sol après » pour toi.
