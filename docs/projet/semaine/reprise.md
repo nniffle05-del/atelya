@@ -54,6 +54,21 @@ ces trois logements (base vide à 50 %, dossier `../atelya/b2/semaine/essai-nuan
 NT que les planches à regarder sont celles de n13 (`../atelya/b2/semaine/n13/base-avant-apres/`), ou rester sur n12 si
 n13 est moins bon (alors retirer le plafond : `git revert a01ba18` pour le code).
 
+**REGARD DE NT SUR n12 (7/12, 7 h 20) : « c'était déjà beaucoup mieux », mais « encore un peu de mal avec le carrelage,
+comme sur la salle de bain de l'app 001 » : les sols ne sont PAS encore validés.** Correction PRÊTE sur la branche
+`carrelage` (copie de travail `../atelya-code-carrelage`, commit 7f1a92d, tests des sols dits et du photographe verts) :
+(1) `moteur/sols_dits.contredit` : un motif mesuré que la lecture contredit (autre forme, ou une seule couleur là où elle
+lit des carreaux nuancés) est redessiné d'après la lecture, sens mesuré gardé ; (2) `verites/app-001` photo-12 :
+« carres 12 nuances » ; (3) `moteur/blender/rendre._photo_de_la_carte_grise` : quand on voit moins de 20 % de mur blanc,
+la balance des blancs se règle sur une boule blanche posée devant l'appareil (la couleur de la LUMIÈRE), plus sur la
+couleur moyenne de l'image (fausse dans une pièce colorée : faïence beige d'app-001 sortie bleu pâle). Essayé à 50 % :
+app-001 photo 12 nettement plus proche ; app-002 photos 02, 12, 13 inchangées (`../atelya/b2/semaine/essai-carrelage`).
+**À FAIRE DÈS QUE n13 EST FINI (note comprise) : `git merge carrelage` ; `python outils/lecture_photos/ecrire_lecture.py
+app-001` ; tous les tests ; puis n14 = `bash pc/semaine/nuit_depuis.sh n14 n13 sols` (au lieu de la base de n13) ; à la
+fin : `comparer n6 n14`, `base n14`, planches n6 contre n14, les montrer à NT (SendUserFile : il l'a demandé le 7/12
+« montre-moi directement sur cette discussion » ; les 5 feuilles par logement).** Ne PAS lancer ecrire_lecture ni
+fusionner pendant que n13 tourne (la chaîne et la note lisent lecture.json et moteur/).
+
 **NT, 7/12 vers 7 h 10 : fenêtres OUVERTES dans la maquette quand la photo les montre ouvertes (« Vas y ») : inscrit au
 chantier 41, à faire avec la sorte des fenêtres, PAS avant son regard sur les sols.**
 

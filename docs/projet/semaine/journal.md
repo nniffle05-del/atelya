@@ -1303,3 +1303,26 @@ Autres constats, notés pour la suite :
   contenues dans la branche de travail) et les essais réfutés n8 et n9 (2,3 Go) ; le contrôle des permissions l'a refusé,
   je n'ai rien supprimé. À faire quand tu le diras (rien ne presse : 84 Go libres).
 
+### Lundi 7/12, 7 h 37 : ton regard sur n12, le carrelage de la salle de bains d'app-001, les fenêtres ouvertes
+
+Tu as dit : « c'était déjà beaucoup mieux », mais le carrelage n'est pas encore bon (salle de bains d'app-001). Et tu as
+demandé que les fenêtres ouvertes sur les photos (app-005) soient ouvertes dans la maquette : inscrit au chantier des
+fenêtres, à faire après les sols.
+
+Salle de bains d'app-001, ce qui était faux et ce que j'ai fait (prêt, pas encore dans la chaîne : l'essai n13 tourne) :
+- carreaux tous de la même couleur et un peu rectangulaires : Atelya les avait mal mesurés sur la photo. Règle nouvelle :
+  quand la lecture de la photo dit la forme des carreaux et que la mesure dit autre chose, c'est la lecture qui gagne.
+  Les carreaux sortent maintenant carrés, clairs et gris mêlés, comme sur la photo ;
+- tout tirait sur le bleu : dans une pièce où l'on voit peu de mur blanc, Atelya réglait les couleurs de l'image en
+  supposant qu'« en moyenne, une image est grise ». C'est faux dans une pièce colorée (faïence beige, mur rouge) : la
+  faïence beige devenait bleu pâle. Maintenant Atelya fait comme un photographe avec sa carte grise : il pose une petite
+  boule blanche devant l'appareil (invisible sur l'image finale) et règle les couleurs sur la lumière qu'elle reçoit.
+  Sur l'essai, la faïence redevient beige et le sol gris chaud ; les salles d'eau d'app-002 ne changent pas.
+Reste faux dans cette pièce : la faïence est unie (motifs géométriques sur la photo), le mur rouge est moins vif que sur
+la photo, le sol un peu plus sombre.
+
+Ta question « faut-il plus de sols dans la base ? » : non pour les carrelages unis (ils sont dessinés d'après la photo) ;
+oui plus tard pour les carreaux à motifs et les marbres (je proposerai une liste gratuite, avec taille et licence).
+
+Suite : à la fin de n13 (lames), l'essai n14 ajoute ces deux corrections ; puis nouvelles planches, que je te montrerai ici.
+
