@@ -41,11 +41,25 @@
   photos et posées pièce par pièce (`moteur/habillage.py`, `moteur/murs_photos.py`) ; faïence et carrelage de mur posés ;
   boiserie, papier peint, brique, pierre, miroir : LUS mais pas encore posés ; sens des lames : `moteur/sens_des_lames.py`.
 
-## Prochaine action (état 7/12, 6 h 20)
+## Prochaine action (état 7/12, 7 h 02)
 
-**RIEN NE TOURNE. ON ATTEND LE REGARD DE NT sur les sols avant / après : planches
-`../atelya/b2/semaine/n12/base-avant-apres/` (une par photo : photo | base vide n6 du 4/12 | base vide n12 du 7/12 ; une
-feuille par logement). Ne PAS passer aux fenêtres (41) avant son mot. Ne rien déclarer « gagné ».**
+**n13 TOURNE (lancé à 7 h 01, tâche de fond de la session : `bash pc/semaine/nuit_depuis.sh n13 n12 sols`, journal
+`../atelya/b2/semaine/n13-nuit.log.essai`, ~70 min).** n13 = n12 + UN changement (commit a01ba18) : l'écart de clarté
+entre lames (« nuance ») plafonné à 0,08 (`moteur/parquet_sur_mesure.BORNES`) ; la mesure sur photo sortait 0,16 à 0,19
+(reflets) et les lames de la base vide faisaient un damier (app-001 chambres, app-002, app-004 séjour). Essayé avant sur
+ces trois logements (base vide à 50 %, dossier `../atelya/b2/semaine/essai-nuance`, à supprimer) : plus proche des photos.
+À LA FIN DE n13, dans l'ordre : (1) `note_d_ensemble.py comparer n6 n13` (le script compare à n12) ; (2)
+`note_d_ensemble.py base n13` (~20 min) ; (3) planches `python pc/semaine/planches_base_deux_essais.py n6 n13 --titres
+"du 4/12 (n6)" "du 7/12 (n13)"` ; (4) regarder les planches (lames, couleur) ; (5) journal + carnet + CHANTIERS : dire à
+NT que les planches à regarder sont celles de n13 (`../atelya/b2/semaine/n13/base-avant-apres/`), ou rester sur n12 si
+n13 est moins bon (alors retirer le plafond : `git revert a01ba18` pour le code).
+
+**ON ATTEND TOUJOURS LE REGARD DE NT sur les sols avant / après (planches de n12, bientôt de n13). Ne PAS passer aux
+fenêtres (41) avant son mot. Ne rien déclarer « gagné ».**
+
+Ménage REFUSÉ par le contrôle des permissions (7/12, 6 h 35) : `../atelya-code-9d`, branches `chantier-9d` et
+`chantier-11`, essais n8 et n9 : ne pas réessayer, le demander à NT. Test `test_calculs_de_l_ecran_dans_edge` : échoue
+quand Edge est déjà ouvert sur le PC (Edge ne rend rien) : environnement, pas le code. Test connu en échec : chantier 47.
 
 **n12 (5 h 58) : 64,7 (n6 64,5 ; n10 64,6 ; n11 64,5) ; sol +4,4 contre n6 (app-001 68,9 ; 002 50,8 ; 004 47,1 ; 005 51,1 ;
 006 61,2) ; le juge dit un recul « salle d'eau » (−1,7) et « murs » (−0,7), non vus à l'image.** n12 = la chaîne du jour
