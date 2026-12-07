@@ -123,7 +123,7 @@ def appliquer_reglage(scene, exposition: float, blanc) -> None:
     courbes.update()
 
 
-CLARTE_MURS = 0.80  # clarté (linéaire) visée pour les murs et plafonds blancs, sans éclairage posé : celle du jour voilé
+CLARTE_MURS = 0.62  # clarté (linéaire) visée pour les murs et plafonds blancs, sans éclairage posé : celle du jour voilé
 # (moteur/eclairages.py : des murs aussi clairs que sur les photos des clients ; 0,55 jusqu'au 7/12/2026)
 # Le plafond de l'exposition : 9 depuis le 7/12/2026 (avant : 6). Mesuré sur les essais n15 et n16 : dans les maquettes MEUBLÉES,
 # l'exposition voulue butait sur 6 pour 7 images sur 11 d'app-001 et 3 sur 9 d'app-005 (n15), puis pour presque toutes avec

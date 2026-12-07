@@ -52,7 +52,7 @@ def test_de_jour_les_murs_ont_la_clarte_des_photos_des_clients():
     from moteur import photographe as ph
 
     par_id = {a["id"]: a for a in AMBIANCES}
-    assert par_id["jour_voile"]["clarte_murs"] == 0.80 and par_id["jour_soleil"]["clarte_murs"] >= par_id["jour_voile"]["clarte_murs"]
+    assert par_id["jour_voile"]["clarte_murs"] == 0.62 and par_id["jour_soleil"]["clarte_murs"] >= par_id["jour_voile"]["clarte_murs"]
     assert par_id["nuit"]["clarte_murs"] < par_id["soiree"]["clarte_murs"] < par_id["jour_voile"]["clarte_murs"]
     assert all(a["id"] in ph.CLARTE_UNREAL for a in AMBIANCES)  # Unreal : ses propres clartés, pour chaque éclairage
     texte = (Path(__file__).resolve().parents[1] / "moteur" / "blender" / "rendre.py").read_text(encoding="utf-8")
