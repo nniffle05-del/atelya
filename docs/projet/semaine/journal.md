@@ -1761,3 +1761,29 @@ les parties les plus sombres). La toile qu'Atelya peint d'après la photo la sui
 vitre. Ce n'est donc pas une faute à corriger ; je retire ce point de la liste de ce qui est faux.
 
 Le carnet de reprise est remis au propre (il avait été complété par couches ce soir).
+
+### Lundi 7/12, 22 h 35 : la place des appareils : un essai À PART, pour que tu aies des images (rien dans la chaîne en service)
+
+**Pourquoi** : je t'ai promis à 21 h 13 de ne rien changer à la place des appareils sans ton mot. Je tiens parole : la
+chaîne en service n'a pas bougé. Mais une proposition sans image ne t'aide pas à décider. J'ai donc préparé l'essai dans
+une copie à part (branche `appareils-fenetres`, sauvegardée, NON fusionnée).
+
+**L'idée, en une phrase** : pour placer l'appareil d'une photo, Atelya s'appuie sur les lignes du plafond et du sol qu'il
+trouve seul, et sur le tour des fenêtres que j'ai tracé. Quand les deux ne s'accordent pas, il gardait les lignes et
+oubliait la fenêtre. L'essai : dans ce cas, la fenêtre tracée l'emporte, mais seulement si elle colle bien ET si les
+lignes du plafond et du sol ne s'en trouvent pas plus mal.
+
+**Mesuré à blanc sur les cinq logements (les 52 photos)** : la règle est prudente. Elle ne change que DEUX appareils :
+- app-006, photo 03 (séjour) : l'appareil se déplace de 1 m. La porte-fenêtre du plan tombait à côté de celle de la photo
+  (16 % en commun) ; elle tombe maintenant dessus (85 %) ;
+- app-004, photo 01 (séjour) : l'appareil se déplace de 0,3 m ; 69 % en commun, puis 87 %. Les lignes du plafond et du sol
+  collent mieux aussi.
+J'ai regardé les deux photos avec la fenêtre du plan dessinée dessus : dans les deux cas elle vient se poser sur la vraie.
+Les 50 autres appareils ne bougent pas d'un millimètre.
+
+**Ce que la règle ne répare PAS** (dit franchement) : sur les 8 photos où l'appareil ne suit pas la fenêtre tracée, elle
+en répare 2. Les 6 autres (app-001 photos 01, 07, 08, 10 ; app-004 photo 12 ; app-006 photo 04) sont refusées, soit parce
+que la fenêtre du plan elle-même est fausse (trop étroite : app-001), soit parce que les lignes s'en trouveraient plus mal.
+
+**En cours** : l'essai complet n23 (app-004 et app-006 refaits depuis l'étape des fenêtres, images, note), lancé à 22 h 33
+depuis la copie à part. Résultat et planches à suivre ici.
