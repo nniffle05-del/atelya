@@ -39,6 +39,6 @@ def test_de_jour_les_lampes_des_pieces_sans_fenetre_sont_neutres():
     for a in eclairages.ambiances(None):
         r, v, b = a["couleur_lampes"]
         if a["lampes"]:
-            assert r > v > b, a["id"]
-        else:
-            assert r == v == b, a["id"]
+            assert r > v > b and a["force_lampes"] == 1.0, a["id"]
+        else:  # … et moins fort que le soir : la pièce sans fenêtre n'est pas plus claire que celles qu'éclaire le jour
+            assert r == v == b and 0.05 < a["force_lampes"] < 0.5, a["id"]

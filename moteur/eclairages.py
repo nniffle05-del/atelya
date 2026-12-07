@@ -45,6 +45,11 @@ COULEUR_LAMPES = (1.0, 0.82, 0.62)  # blanc chaud (≈ 2 700 K) des ampoules d'h
 # des blancs n'avait pas assez de mur blanc pour la corriger (salle d'eau toute carrelée d'app-002 : 1 % de blanc), et une
 # entrée vue depuis le séjour était plus jaune que lui. Le soir et la nuit, les lampes restent chaudes.
 COULEUR_LAMPES_DE_JOUR = (1.0, 1.0, 1.0)
+# … et il éclaire SIX FOIS MOINS FORT que le soir : la puissance des plafonniers est faite pour la nuit ; de jour, sous le ciel
+# couvert, elle rendait la pièce sans fenêtre 4 à 16 fois plus claire que les pièces éclairées par le jour (mesuré le 7/12 sur
+# les cinq logements : exposition +0,2 à +1,3 dans ces pièces, +2,4 à +4,3 dans les autres), si bien que, vue depuis l'entrée,
+# la cuisine d'app-002 éclairée par sa fenêtre était un trou noir bleuté alors que la photo la montre claire.
+FORCE_LAMPES_DE_JOUR = 1.0 / 6.0
 
 
 def ambiances(soleil: dict | None) -> list[dict]:
@@ -64,6 +69,7 @@ def ambiances(soleil: dict | None) -> list[dict]:
             b["rotation_soleil"] = rotation
             b["elevation_soleil"] = math.radians(b["hauteur_soleil"])
         b["couleur_lampes"] = list(COULEUR_LAMPES if b["lampes"] else COULEUR_LAMPES_DE_JOUR)
+        b["force_lampes"] = 1.0 if b["lampes"] else FORCE_LAMPES_DE_JOUR
         b["couleur_couvert"], b["force_couvert"] = list(COULEUR_COUVERT), FORCE_COUVERT
         b["couleur_nuit"] = list(COULEUR_NUIT)
         sortie.append(b)
