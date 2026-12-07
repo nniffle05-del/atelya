@@ -1396,3 +1396,26 @@ le même parquet sort du brun foncé au presque blanc selon la lumière : inutil
 
 **Vu et noté** : app-001, photo 07 : une porte dans le pan coupé de l'entrée manque dans la maquette (elle n'est pas sur
 le plan) ; app-005, photo 06 : une petite porte près de la fenêtre, pareil.
+
+### Lundi 7/12, 11 h 25 : n15 fini (fenêtres rétrécies d'app-005, fenêtre haute d'app-001, rideaux clairs)
+
+**n15 : note d'ensemble 64,7 contre 64,4 pour n14 (+0,3) ; app-005 gagne 1,6 point.** Vérifié dans le compte rendu de la
+chaîne : seules les trois fenêtres du séjour d'app-005 ont été rétrécies (1,83 → 1,01 m ; 1,21 → 0,89 m deux fois) ; la
+fenêtre haute de l'entrée d'app-001 est passée de 0,95–2,20 m à 1,19–2,97 m ; rien d'autre n'a bougé.
+
+À l'œil, photo contre maquette (images regardées une par une) : le séjour d'app-005 ressemble nettement plus à ses
+photos (trois fenêtres étroites, les pans de mur et les radiateurs entre elles, rideaux BLANCS et lumineux au lieu de
+gris-beige) ; la fenêtre haute d'app-001 monte jusqu'au plafond comme sur la photo.
+
+Ce qui est moins bon, dit franchement : la famille « fenêtres » du juge automatique BAISSE de 0,7 point (app-005 : −3,2).
+Cause regardée : sur les deux photos prises de biais (01 et 03), le juge trouve une fenêtre et deux rideaux moins bien
+placés qu'avant, alors qu'à l'œil ils sont plus proches de la photo ; sur la photo de face (02), il les trouve mieux
+placés. C'est un écart à ma règle (« pas de recul d'une famille ») : je garde le changement parce que tu l'as accordé et
+que la base se juge par toi, sur les planches que je te montre.
+
+**L'essai des rideaux clairs est gardé** : les rideaux blancs sortent blancs.
+
+**Trouvé en mesurant (chantier 51)** : toute l'image de la maquette est plus grise que les photos (parties claires à 178
+sur 255 dans la maquette, 200 de médiane sur les 52 photos, jusqu'à 234) : murs gris clair au lieu de blancs, sols qui
+paraissent plus sombres. Un essai de clarté (trois réglages à comparer sur app-005 et app-001) part dès que les images de
+la base de n15 sont finies.
