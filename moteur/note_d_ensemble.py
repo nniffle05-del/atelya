@@ -30,7 +30,7 @@ import numpy as np
 
 from moteur import fidelite_photos as fp
 
-VERSION = "0.5.0"
+VERSION = "0.5.1"  # 0.5.1 (7/12/2026) : une fenêtre dont le cadre est lu a ce cadre pour rectangle (moteur/lecture_photos.fenetres_par_leur_cadre)
 
 PRESENT = fp.PRESENT  # recouvrement à partir duquel la maquette « a » l'objet
 PLACE_PLEINE = 0.6  # recouvrement à partir duquel la place et la taille sont justes
