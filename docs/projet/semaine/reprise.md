@@ -58,6 +58,8 @@ APPAREILS (chantier 11, ATTEND LE MOT DE NT, rien changé dans la chaîne) : mes
 proposition = essayer l'étage « fenêtres lues seules » quand les lignes de plafond et de sol sont refusées
 (`moteur/affiner_appareils.affiner_une_photo`), essai à blanc bon pour 6 photos sur 8.
 Deux planches sur les sols envoyées à NT à 20 h 58 (app-001 photo 08, app-005 photo 02).
+QUESTION POSÉE À NT (21 h 15, journal) : les photos peuvent-elles AJOUTER une porte ou une fenêtre que le plan n'a pas (6 cas,
+environ 1 point) ? Ne rien ajouter sans son mot.
 PUIS, ce qui ne dépend pas de lui, dans l'ordre : (a) chantier 41 : sorte « coulissante » pour une baie (app-002
 photo 05), doute app-005 O9, rideaux de la cuisine d'app-006 ; (b) chantier 43 (murs : boiserie, papier peint, brique,
 pierre, miroir lus mais pas posés) ; (c) chantier 40 (note de la base : le juge mesure mal les sols, tapis et

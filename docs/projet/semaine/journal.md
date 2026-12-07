@@ -1690,3 +1690,21 @@ ne s'en sert pas. Essai à blanc (calcul seul, sans rien écrire) : régler ces 
 accepté pour 6 photos sur 8 ; la fenêtre du plan tombe alors mieux sur son cadre (accord de 0,51 → 0,63 en moyenne ;
 la porte-fenêtre du jardin d'app-006, photo 03 : 0,16 → 0,87). Les 2 refus : chambres d'app-001 (photos 08 et 10),
 où un des deux montants reste à 140 et 220 points : là c'est la fenêtre du plan qui n'a pas la bonne largeur ou la bonne place.
+
+### Lundi 7/12, 21 h 15 : ce qui reste faux sur les fenêtres et les portes, et une question pour toi
+
+Avec le juge corrigé, 59 fenêtres, portes et rideaux perdent encore des points (sur environ 150). Les plus gros, dans l'ordre :
+1. trois battants de porte ouverts au bord de l'image (petites pièces d'eau et cuisine d'app-002) : l'appareil est posé
+   30 à 50 cm trop en avant, la porte est dans son dos. C'est la place des appareils (ta réponse attendue) ;
+2. **des portes et des fenêtres que la photo montre et que le plan n'a pas** : dans le séjour d'app-001 (photo 07), une
+   porte fermée entre les deux fenêtres, sur un mur que le plan dessine plein (un placard ou un local dans l'angle) ;
+   une porte de placard dans le séjour d'app-005 (photo 06) ; une fenêtre dans la salle d'eau d'app-001 (photo 12),
+   une dans celle d'app-005 (photo 08), une dans la cuisine d'app-006 (photo 04). Environ 1 point de la note ;
+3. des rideaux coupés par le bord de l'image (app-004 photo 03, app-005 photos 06 et 07) : le juge les compte absents
+   alors qu'on n'en voit qu'une bande ; à corriger dans le juge (chantier 40).
+
+**QUESTION (elle ne bloque rien, je continue sur le reste)** : aujourd'hui les photos peuvent changer une fenêtre du
+plan (plus large, plus étroite, fenêtre → porte-fenêtre), mais pas en AJOUTER une. Est-ce que tu veux qu'Atelya ajoute
+une porte ou une fenêtre quand une photo la montre nettement sur un mur que le plan dessine plein ? Mon avis : oui pour
+une porte fermée de placard (elle ne change pas les pièces, et elle se corrige d'un geste dans l'atelier), à montrer
+comme un doute ; pour une fenêtre, oui seulement si deux photos la montrent, ou une seule de face.
