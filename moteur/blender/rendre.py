@@ -104,18 +104,11 @@ def regler_la_vue(scene) -> int:
     return n
 
 
-# Le CONTRASTE de la pellicule (7/12/2026) : avec la pellicule AgX nue, éclaircir les murs jusqu'à la clarté des photos des
-# clients relevait aussi les sombres (image délavée). Ce contraste garde les sombres en bas et les clairs en haut, comme un
-# appareil photo. Essayés sur six photos : sans (délavé), celui-ci (gardé), « AgX - High Contrast » (couleurs trop vives).
-CONTRASTE = "AgX - Medium High Contrast"
-
-
+# PAS de contraste ajouté à la pellicule (essayé le 7/12/2026, essais n16 à n19, « AgX - Medium High Contrast », retiré) :
+# il rendait les murs blancs, mais fonçait les sols à l'ombre des meubles (famille « sol » −0,5, note égale). Les photos des
+# clients sont claires ET peu contrastées : on éclaircit donc seulement (clarte_murs, moteur/eclairages.py).
 def appliquer_reglage(scene, exposition: float, blanc) -> None:
-    """Exposition, balance des blancs (la couleur des murs devient le blanc) et contraste enregistrés dans la scène."""
-    try:
-        scene.view_settings.look = CONTRASTE
-    except TypeError:  # une autre pellicule que AgX (elle n'a pas ce contraste) : rien
-        pass
+    """Exposition et balance des blancs (la couleur des murs devient le blanc) enregistrées dans la scène."""
     scene.view_settings.exposure = exposition
     scene.view_settings.use_curve_mapping = True
     courbes = scene.view_settings.curve_mapping
@@ -123,7 +116,7 @@ def appliquer_reglage(scene, exposition: float, blanc) -> None:
     courbes.update()
 
 
-CLARTE_MURS = 0.62  # clarté (linéaire) visée pour les murs et plafonds blancs, sans éclairage posé : celle du jour voilé
+CLARTE_MURS = 0.80  # clarté (linéaire) visée pour les murs et plafonds blancs, sans éclairage posé : celle du jour voilé
 # (moteur/eclairages.py : des murs aussi clairs que sur les photos des clients ; 0,55 jusqu'au 7/12/2026)
 # Le plafond de l'exposition : 9 depuis le 7/12/2026 (avant : 6). Mesuré sur les essais n15 et n16 : dans les maquettes MEUBLÉES,
 # l'exposition voulue butait sur 6 pour 7 images sur 11 d'app-001 et 3 sur 9 d'app-005 (n15), puis pour presque toutes avec
