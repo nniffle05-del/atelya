@@ -104,8 +104,18 @@ def regler_la_vue(scene) -> int:
     return n
 
 
+# Le CONTRASTE de la pellicule (7/12/2026) : avec la pellicule AgX nue, éclaircir les murs jusqu'à la clarté des photos des
+# clients relevait aussi les sombres (image délavée). Ce contraste garde les sombres en bas et les clairs en haut, comme un
+# appareil photo. Essayés sur six photos : sans (délavé), celui-ci (gardé), « AgX - High Contrast » (couleurs trop vives).
+CONTRASTE = "AgX - Medium High Contrast"
+
+
 def appliquer_reglage(scene, exposition: float, blanc) -> None:
-    """Exposition et balance des blancs (la couleur des murs devient le blanc) enregistrées dans la scène."""
+    """Exposition, balance des blancs (la couleur des murs devient le blanc) et contraste enregistrés dans la scène."""
+    try:
+        scene.view_settings.look = CONTRASTE
+    except TypeError:  # une autre pellicule que AgX (elle n'a pas ce contraste) : rien
+        pass
     scene.view_settings.exposure = exposition
     scene.view_settings.use_curve_mapping = True
     courbes = scene.view_settings.curve_mapping

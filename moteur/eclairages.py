@@ -18,12 +18,19 @@ from pathlib import Path
 
 # Le ciel : « physique » = ciel de Blender calculé comme l'atmosphère (soleil compris, à la hauteur donnée en degrés ; sous
 # l'horizon c'est le crépuscule) ; « couvert » = ciel gris uniforme plus clair au zénith (ciel couvert de la CIE), sans soleil.
-# clarte_murs : clarté visée des murs blancs (0,55 = pièce claire d'annonce) ; balance : part de la teinte des murs corrigée
-# (1 = murs parfaitement neutres, 0 = la couleur de la lumière est gardée : soirée chaude).
+# clarte_murs : clarté visée des murs blancs DANS LES IMAGES DE BLENDER (le film d'Unreal a ses propres chiffres :
+# moteur/photographe.CLARTE_UNREAL) ; balance : part de la teinte des murs corrigée (1 = murs parfaitement neutres, 0 = la
+# couleur de la lumière est gardée : soirée chaude).
+# Le JOUR, depuis le 7/12/2026 : 0,80 (voilé, avant 0,47) et 0,85 (soleil, avant 0,55). Mesuré : dans la base vide, les murs
+# sortaient à 178 sur 255 quand les photos des clients ont les leurs à 200 (médiane de 52 photos, de 165 à 234) : toute la
+# maquette paraissait grise à côté de la photo, et la couleur des sols était réglée sous cette image trop sombre. Essai sur
+# six photos (app-001, app-005), clair des murs : photos 190 à 225 ; avant 173 à 187 ; à 0,80 avec le contraste de
+# moteur/blender/rendre.CONTRASTE : 207 à 217. Seul le jour voilé a été mesuré (c'est l'éclairage des images qu'on juge) ; le
+# jour ensoleillé est monté d'autant, pour ne pas rester plus sombre que le voilé.
 AMBIANCES = [
     {"id": "jour_soleil", "nom": "1 Jour ensoleillé", "ciel": "physique", "hauteur_soleil": 50.0, "disque_soleil": True,
-     "lampes": False, "clarte_murs": 0.55, "balance": 0.85},
-    {"id": "jour_voile", "nom": "2 Jour voilé", "ciel": "couvert", "lampes": False, "clarte_murs": 0.47, "balance": 0.95},
+     "lampes": False, "clarte_murs": 0.85, "balance": 0.85},
+    {"id": "jour_voile", "nom": "2 Jour voilé", "ciel": "couvert", "lampes": False, "clarte_murs": 0.80, "balance": 0.95},
     {"id": "fin_de_journee", "nom": "3 Fin de journée", "ciel": "physique", "hauteur_soleil": 7.0, "disque_soleil": True,
      "lampes": False, "clarte_murs": 0.50, "balance": 0.25},
     {"id": "soiree", "nom": "4 Soirée lampes allumées", "ciel": "physique", "hauteur_soleil": -3.0, "disque_soleil": False,
