@@ -1571,3 +1571,28 @@ précisément d'où venait le recul des sols.
 Si elle est égale sans recul d'une famille, je garde comme une réparation, sans parler de progrès. Sinon, j'arrête ce
 sujet : je remets tout comme ce matin (n15), je note le défaut de mesure dans la liste des chantiers, et je passe à la
 suite des fenêtres.
+
+### Lundi 7/12, 19 h 30 : n20 = 64,8, les sols reculent encore ; j'arrête le sujet de la clarté et je remets tout comme ce matin
+
+**Le chiffre** : n20 fait 64,8 contre 64,7 ce matin (+0,1 : rien). Les murs montent (+1,2), mais les sols reculent
+encore plus qu'avec n19 (−1,2), et le décor recule (−0,5). Ma prévision était fausse : j'attendais que le sol d'app-001
+remonte vers 120 sur 255 ; il est à 104 (photos : 121).
+
+**Ce que j'ai fait, comme décidé d'avance** : j'arrête ce sujet. Le code est remis exactement comme ce matin (n15, qui
+reste la référence à 64,7) ; c'est vérifié, testé et sauvegardé. Rien de ce que tu as vu ce matin n'a changé.
+
+**Le bilan honnête de l'après-midi** : cinq essais (n16 à n20), environ sept heures de calcul, et aucun progrès de note.
+C'est le genre de travail que ma règle d'arrêt doit empêcher : j'aurais dû m'arrêter après n18.
+
+**Ce que j'ai quand même appris, et qui servira** :
+1. La maquette n'a pas la même clarté d'un logement à l'autre (murs à 178 ou à 192 sur 255 selon le logement). La cause
+   est trouvée : la petite photo d'essai qui règle la clarté de chaque image est trop granuleuse dans les pièces
+   meublées. La réparation existe et marche (murs à 190-196 partout, comme sur les photos).
+2. Mais cette réparation fait reculer les sols, et j'ai enfin compris pourquoi : ce matin, les images meublées sont un
+   peu trop éclairées par accident, et cet accident compense des couleurs de sol que j'ai lues un peu trop sombres sur
+   les photos (app-005 surtout : le parquet des photos est nettement plus clair que dans la maquette). Autrement dit,
+   deux défauts se cachent l'un l'autre.
+3. Donc l'ordre juste est : d'abord les SOLS (relire leurs couleurs sur les photos, proprement), ensuite seulement la
+   réparation de la clarté, en un seul essai. C'est noté dans la liste des chantiers.
+
+**La suite** : je reprends les fenêtres (ce que tu as demandé ce matin), puis les sols.

@@ -41,7 +41,24 @@
   photos et posées pièce par pièce (`moteur/habillage.py`, `moteur/murs_photos.py`) ; faïence et carrelage de mur posés ;
   boiserie, papier peint, brique, pierre, miroir : LUS mais pas encore posés ; sens des lames : `moteur/sens_des_lames.py`.
 
-## Prochaine action (état 7/12, 18 h 13)
+## Prochaine action (état 7/12, 19 h 30)
+
+**CHANTIER 55 (clarté) ARRÊTÉ.** n20 (19 h 28) : 64,8 contre 64,7, sol −1,2, décor −0,5, murs +1,2 → pas gardé. `moteur/`
+et tests remis comme pour n15 (fusion 7a982d4, vérifié sans écart, tests verts sauf l'échec connu du chantier 47).
+**n15 reste la RÉFÉRENCE (64,7) et l'essai montré à NT.** Aucun calcul ne tourne. Bilan et leçons : CHANTIERS 55 et 42,
+journal de 19 h 30. À ne PAS refaire : toucher à la clarté avant que les couleurs de sol dites soient relues (chantier 42).
+**PROCHAINE ACTION : la suite du chantier 41 (fenêtres)**, dans cet ordre : (a) sorte « coulissante » pour une baie
+(app-002 photo 05 : le modèle ne la connaît que pour les placards) ; (b) doute app-005 O9 ; (c) app-006 : rideaux de la
+cuisine, vue dehors pâle derrière les baies du séjour (panneau verdâtre vu sur la base vide, photos 01 et 03).
+ATTENTION, app-006 photo 02 (« voilage tiré devant une baie ouverte ») N'EST PAS un défaut de rideau : l'appareil de la
+photo est mis dans le séjour (x 4,78 ; y 9,71) alors que la photo est prise depuis la salle à manger, vers le salon rose
+et la porte-fenêtre O13 ; le voilage vu de près est celui de O12 (fenêtre du salon). C'est le chantier 11 (essayé le
+4/12, pas gardé : photo 02 +9,1 mais photo 03 −8,2). Plan vu de dessus fait à la main : script `$TEMP/plan006.py`.
+ENSUITE : sols (42), avec la leçon ci-dessus.
+Regard de NT toujours attendu sur n14 et n15. À lui redire : le ménage refusé (dossiers n8, n9, n16 à n20, worktree
+`atelya-code-9d`…), l'API de Claude, les points de CLAUDE.md § 5.
+
+## (ancien) état 7/12, 18 h 13
 
 **n20 TOURNE (lancé à 18 h 13, tâche de fond `bxsaxff36`, ~1 h 15 ; journal `../atelya/b2/semaine/n20-lancement.log`)** :
 `bash pc/semaine/nuit_depuis.sh n20 n15 sols` = réparation de la mesure d'exposition (photo d'essai par carrés, plafond 9,
