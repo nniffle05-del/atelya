@@ -54,6 +54,13 @@ ces trois logements (base vide à 50 %, dossier `../atelya/b2/semaine/essai-nuan
 NT que les planches à regarder sont celles de n13 (`../atelya/b2/semaine/n13/base-avant-apres/`), ou rester sur n12 si
 n13 est moins bon (alors retirer le plafond : `git revert a01ba18` pour le code).
 
+**FENÊTRES OUVERTES : CODE PRÊT (8 h 01) sur la branche `fenetres` (même copie de travail `../atelya-code-carrelage`, commit
+eb5e99e, née de `carrelage` : la fusionner fusionne les deux).** Essai en image bon (séjour d'app-005, montré à NT). n14 se
+lance donc DEPUIS « baies » (`bash pc/semaine/nuit_depuis.sh n14 n13 baies`), après : `git merge fenetres` dans le dépôt
+principal, `ecrire_lecture.py app-001`, `ecrire_vitrages.py app-005`, tous les tests. Les deux changements touchent des
+logements différents (carrelage et carte grise : app-001, app-002 ; fenêtres ouvertes : app-005) : la note se lit par
+logement. Vérifier après l'étape « baies » que seules O10, O11, O12 d'app-005 ont changé par rapport à n13.
+
 **ACCORD DE NT (7/12, 7 h 40) : « Tu as mon accord » pour PASSER AUX FENÊTRES (chantier 41, fenêtres ouvertes comprises).
 Les sols ne sont pas « finis » : n14 (lames + carrelage + carte grise) reste à faire et à lui montrer, les restes des sols
 se corrigent au fil de l'eau. Fenêtres : commencer par l'état des lieux (ce que la lecture dit de chaque fenêtre contre ce

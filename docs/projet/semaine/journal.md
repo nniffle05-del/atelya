@@ -1332,3 +1332,15 @@ Tu as dit : « Tu as mon accord ». Je passe donc aux fenêtres (sorte, place, t
 les montre ouvertes). Les sols continuent à côté : l'essai n14 (lames, carrelage, couleurs des pièces carrelées) te sera
 montré dès qu'il est prêt.
 
+### Lundi 7/12, 8 h 01 : les fenêtres ouvertes marchent sur essai (séjour d'app-005)
+
+Fait : une fenêtre que la photo montre ouverte est maintenant construite ouverte, les deux battants tournés vers la pièce,
+les rideaux écartés sur le mur. Essayé sur le séjour d'app-005 (ses trois fenêtres, photos 01 à 04) : deux images
+envoyées dans la discussion. Zéro collision ; règle tenue : si un meuble fixe est dans la course d'un battant, ou si un
+meuble n'a plus de place à côté, la fenêtre reste fermée (le meuble n'est pas retiré).
+
+Ce qui reste faux ou à voir : (1) sur les photos les fenêtres sont posées plus au fond du mur (mur épais), les battants
+avancent donc moins dans la pièce que dans la maquette ; (2) la vue sans vitre montre mieux ses zones blanches (là où
+aucune photo ne montre le dehors) ; (3) quand le film reviendra, la caméra devra contourner les battants.
+
+Suite : ce changement entre dans le prochain essai complet (n14), avec le carrelage ; les planches te seront montrées ici.
