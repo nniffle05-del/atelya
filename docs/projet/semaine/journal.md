@@ -1344,3 +1344,25 @@ avancent donc moins dans la pièce que dans la maquette ; (2) la vue sans vitre 
 aucune photo ne montre le dehors) ; (3) quand le film reviendra, la caméra devra contourner les battants.
 
 Suite : ce changement entre dans le prochain essai complet (n14), avec le carrelage ; les planches te seront montrées ici.
+
+### Lundi 7/12, 8 h 28 : n13 fini (lames), n14 lancé (carrelage, lumière, fenêtres)
+
+**n13 (les lames moins « en damier ») : la note ne bouge pas, 64,6 contre 64,7 pour n12.** Ce qui est moins bon, dit
+franchement : le juge automatique des sols baisse de 1,3 point sur 100 (app-001, app-002, app-004). Ce juge regarde le
+contraste entre lames, que les reflets des photos gonflent ; à l'œil, sur l'essai d'avant, les lames étaient plus proches
+des photos. Je garde donc ce réglage POUR TON REGARD (la base se juge par toi, à vide), mais c'est un écart à ma règle
+« la note doit monter » : si tu préfères les lames d'avant sur les planches, je reviens en arrière d'un geste.
+
+**n14 est lancé (fin vers 9 h 45, puis les planches).** Il ajoute à n13 :
+- le carrelage de la salle d'eau d'app-001 (petits carreaux carrés nuancés) et la lumière des pièces où l'on voit peu de
+  mur blanc (elles viraient au bleu) ;
+- les fenêtres OUVERTES quand la photo les montre ouvertes : les trois du séjour d'app-005 et les deux portes-fenêtres de
+  la salle à manger d'app-006 ;
+- quatre fenêtres dont la taille était fausse, relues sur leurs photos : les deux grandes baies d'app-002 (séjour et
+  chambre : un seuil de 17 à 20 cm au lieu de descendre au sol), la seconde fenêtre de la cuisine d'app-001 (de 1,19 à
+  2,99 m au lieu de 0,95 à 2,20 m), la fenêtre de la chambre d'app-005 (de 0,35 à 2,39 m au lieu de 0,95 à 2,20 m).
+
+Ce que j'ai trouvé en regardant toutes les fenêtres : aucune fenêtre lue sur les photos ne manque dans les plans ; mais
+22 fenêtres sur 35 gardaient une hauteur « par défaut », faute de lecture du pied et du haut de leur mur ; j'ai relu
+celles que les planches montraient fausses. Reste en doute : la fenêtre de la salle d'eau d'app-005 (dans la douche) :
+mes lignes disent de 0,95 à 2,20 m, la mesure de contrôle dit autre chose ; je n'ai rien changé.

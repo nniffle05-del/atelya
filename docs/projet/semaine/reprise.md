@@ -41,7 +41,21 @@
   photos et posées pièce par pièce (`moteur/habillage.py`, `moteur/murs_photos.py`) ; faïence et carrelage de mur posés ;
   boiserie, papier peint, brique, pierre, miroir : LUS mais pas encore posés ; sens des lames : `moteur/sens_des_lames.py`.
 
-## Prochaine action (état 7/12, 7 h 02)
+## Prochaine action (état 7/12, 8 h 28)
+
+**n14 TOURNE (lancé à 8 h 28, tâche de fond de la session : `bash pc/semaine/nuit_depuis.sh n14 n13 baies`, journal
+`../atelya/b2/semaine/n14-nuit.log.essai`, ~80 min).** n14 = n13 + la branche `fenetres` fusionnée (commit a6d70d1) :
+carrelage dit par la lecture + carte grise (app-001, app-002), fenêtres ouvertes (app-005 O10 à O12, app-006 O13 et O14),
+hauteurs relues (app-002 O9 et O14, app-001 O7, app-005 O8). Lectures récrites : `lecture.json` d'app-001, `vitrages.json`
+d'app-001, 002, 005, 006. À LA FIN, dans l'ordre : (1) `note_d_ensemble.py comparer n6 n14` et lire la comparaison à n13 ;
+vérifier dans `n14/<logement>/chaine.json` que l'étape « baies » n'a changé QUE les fenêtres voulues ; (2)
+`note_d_ensemble.py base n14` (~20 min) ; (3) `python pc/semaine/planches_base_deux_essais.py n6 n14 --titres "du 4/12 (n6)"
+"du 7/12 (n14)"` ; (4) REGARDER les planches (fenêtres ouvertes, seuils, salle d'eau d'app-001, lames) ; (5) les MONTRER À
+NT dans la discussion (les 5 feuilles `app-00x.jpg`, par SendUserFile) avec ce qui reste faux ; (6) journal, carnet, CHANTIERS.
+n13 (lames à nuance plafonnée) : note 64,6 contre 64,7 (n12), famille sol -1,3 : gardé pour le regard de NT, écart à la
+règle dit au journal ; s'il préfère avant : `git revert a01ba18` puis essai depuis « sols ».
+
+## (ancien) état 7/12, 7 h 02
 
 **n13 TOURNE (lancé à 7 h 01, tâche de fond de la session : `bash pc/semaine/nuit_depuis.sh n13 n12 sols`, journal
 `../atelya/b2/semaine/n13-nuit.log.essai`, ~70 min).** n13 = n12 + UN changement (commit a01ba18) : l'écart de clarté
