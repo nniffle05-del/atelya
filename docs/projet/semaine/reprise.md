@@ -41,9 +41,10 @@
   photos et posées pièce par pièce (`moteur/habillage.py`, `moteur/murs_photos.py`) ; faïence et carrelage de mur posés ;
   boiserie, papier peint, brique, pierre, miroir : LUS mais pas encore posés ; sens des lames : `moteur/sens_des_lames.py`.
 
-## Prochaine action (état 7/12, 12 h 02)
+## Prochaine action (état 7/12, 12 h 08)
 
-**n16 TOURNE (lancé à 12 h 00, tâche de fond `bribv4dxk`, ~1 h 15 ; journal `../atelya/b2/semaine/n16-lancement.log`)** :
+**n16 TOURNE (lancé à 12 h 00, arrêté à 12 h 05 pour y inclure la vue par les fenêtres fidèle sous le contraste
+(`hors_contraste` de `moteur/blender/poser_vue_dehors.py`, fusionné c069f46), RELANCÉ à 12 h 07, tâche de fond `bo2v637jb`, ~1 h 15 ; journal `../atelya/b2/semaine/n16-lancement.log`)** :
 `bash pc/semaine/nuit_depuis.sh n16 n15 sols` = les cinq logements refaits depuis les sols avec LA NOUVELLE CLARTÉ
 (chantier 55) : murs de jour à la clarté des photos (jour voilé 0,47 → 0,80 dans `moteur/eclairages.py`) et contraste
 moyen-fort de la pellicule (`CONTRASTE` dans `moteur/blender/rendre.py`) ; fusionné et poussé à 12 h 00 (42c44dc). L'essai
@@ -53,8 +54,8 @@ NE RIEN MODIFIER dans `moteur/`, les `.sh`, les lectures tant que n16 tourne (pr
 À LA FIN DE n16 : 1) lire `../atelya/b2/semaine/n16/note/bilan.txt` et comparer à n15 (64,7) famille par famille :
 GARDÉ si « murs » et « sol » montent, sans recul d'une famille, et si c'est mieux à l'œil ; sinon retirer le réglage du
 code ; 2) `note_d_ensemble.py base n16` (~20 min) puis `python pc/semaine/planches_base_deux_essais.py n15 n16 --titres
-"de ce matin (n15)" "plus claire (n16)"` ; 3) REGARDER les planches (la vue par les fenêtres surtout : le contraste peut
-la rendre plus tranchée que la photo ; les sols : leur couleur a été re-réglée sous la nouvelle clarté) ; 4) montrer à NT
+"de ce matin (n15)" "plus claire (n16)"` ; 3) REGARDER les planches (la vue par les fenêtres surtout : elle doit avoir les couleurs
+de la photo, ni brûlée ni plus tranchée ; les sols : leur couleur a été re-réglée sous la nouvelle clarté) ; 4) montrer à NT
 (dans la discussion), journal, CHANTIERS (ligne 55), ce carnet. ENSUITE : relire les couleurs de sol dites trop sombres ou
 trop orange (app-001 : [160,104,52] dit, [180,123,74] mesuré sur la photo 07), puis la suite du chantier 41 (app-006).
 n15 reste gardé et montré à NT (11 h 41) ; son regard est attendu sur n14 et n15.

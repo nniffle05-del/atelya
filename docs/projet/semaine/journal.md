@@ -1441,3 +1441,11 @@ jugée aujourd'hui ne s'en sert).
 
 **Petite correction de rangement** : deux lignes de la liste des chantiers portaient un numéro déjà pris (50 et 51) ;
 elles s'appellent maintenant 54 (fenêtres plus larges sur le plan que sur les photos) et 55 (image trop grise).
+
+### Lundi 7/12, 12 h 08 : n16 arrêté au bout de 5 minutes et relancé, avec la vue par les fenêtres corrigée
+
+En regardant de près les images de l'essai, j'ai vu que le nouveau contraste rendait la vue par les fenêtres plus pâle
+que sur la photo (les ciels allaient sortir tout blancs). Vérifié par le calcul, puis corrigé : la vue est préparée pour
+garder exactement les couleurs de la photo (contrôlé par un test : mêmes couleurs à très peu près). Plutôt que de laisser
+tourner un essai avec ce défaut connu, j'ai arrêté n16 à 12 h 05 et je l'ai relancé à 12 h 07 avec la correction ; fin
+attendue vers 13 h 20.
