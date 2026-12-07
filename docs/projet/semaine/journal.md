@@ -1623,3 +1623,24 @@ liste avec les meubles, donc « après la base ». Mais quand un appareil est ma
 à côté de la photo ne montre pas le même endroit (app-006 photo 02, app-005 photo 09). Je propose de la traiter avec la
 base. Un essai existe déjà (4/12) : il corrigeait la photo 02 d'app-006 mais abîmait la photo 03 ; il faudrait le
 reprendre. Dis-moi si tu préfères que cela attende.
+
+### Lundi 7/12, 20 h 55 : n21 (portes) = 64,7, égale ; gardé comme une réparation, pas comme un progrès
+
+**Le chiffre** : n21 fait 64,7, comme n15. La famille des fenêtres et portes monte un peu (+0,4), aucune famille ne
+recule vraiment (cuisine −0,3, sols −0,2 : c'est le bruit d'un essai à l'autre). Trois portes sont maintenant mieux
+placées pour le juge (app-002 photos 07 et 09, app-004 photo 02), aucune n'est moins bien.
+
+**Ce que je décide** : je garde, parce que c'est juste (la porte s'ouvre du côté que montre la photo au lieu d'un côté
+choisi par une règle) et que rien ne recule. Mais je le dis clairement : ce n'est pas un progrès de note. J'ai regardé
+les cinq vues concernées : les battants sont à leur place, rien n'est bouché en plus.
+
+**Ce qui reste faux aux portes et fenêtres, et pourquoi je n'avance plus dessus ce soir** : presque tout ce qui reste
+vient de la PLACE DES APPAREILS PHOTO (salle d'eau et cuisine d'app-002 : appareil trop en avant ; app-006 photo 02 :
+appareil dans la mauvaise pièce, ce qui fausse aussi la vue par la porte-fenêtre du jardin). C'est la question que je
+t'ai posée à 19 h 38 : j'attends ton mot avant de changer l'ordre convenu ensemble le 6/12.
+
+**Ce dont j'ai le plus besoin de toi** : ton regard sur les planches de la base vide de ce matin (n15), surtout les
+SOLS. Aujourd'hui j'ai couru après des dixièmes de note sur les sols alors que le juge automatique les mesure mal (il
+prend parfois un tapis, un lit ou un reflet pour du sol). À l'œil, je vois deux choses : le parquet d'app-001 sort trop
+rouge et trop foncé (la photo est couleur miel), et celui d'app-005 trop orangé (les photos le montrent plus pâle). Si
+tu me dis « oui, c'est ça » ou « non, c'est autre chose », je saurai dans quel sens corriger.

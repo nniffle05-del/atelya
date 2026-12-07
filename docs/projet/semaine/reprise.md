@@ -41,21 +41,22 @@
   photos et posées pièce par pièce (`moteur/habillage.py`, `moteur/murs_photos.py`) ; faïence et carrelage de mur posés ;
   boiserie, papier peint, brique, pierre, miroir : LUS mais pas encore posés ; sens des lames : `moteur/sens_des_lames.py`.
 
-## Prochaine action (état 7/12, 19 h 38)
+## Prochaine action (état 7/12, 20 h 55)
 
-**n21 TOURNE (lancé à 19 h 38, tâche de fond `byrtyvtk0`, ~1 h 30 ; journal `../atelya/b2/semaine/n21-lancement.log`)** :
-`bash pc/semaine/nuit_depuis.sh n21 n15 baies` = n15 + LE SENS DES PORTES lu sur les photos (`moteur/sens_des_portes.py`,
-fusion ace3f90 ; détail : CHANTIERS 41, journal de 19 h 38). NE RIEN MODIFIER dans `moteur/`, `outils/`, les `.sh`, les
-lectures tant que n21 tourne (préparer à part dans le worktree `fenetres`).
-À LA FIN DE n21 : note contre n15 ; gain attendu petit (+0,1). GARDÉ si la note ne baisse pas (à 0,1 près) et qu'aucune
-famille ne recule de plus de 0,3 (le dire comme une réparation) ; sinon RETIRÉ (défaire la fusion ace3f90, tests, pousser).
-Regarder sur les images les portes d'app-001 (O12, photo 02), app-002 (O2 photo 07, O4 photo 09), app-004 (O2, photo 02),
-app-005 (O2, photos 03 et 05) : le battant doit être là où la photo le montre.
-EN ATTENDANT / ENSUITE : (1) app-002 photos 08, 12, 13 : l'appareil est 30 à 50 cm trop en avant (la porte est derrière
-lui) ; idée à essayer : le battant lu au bord de l'image sert de repère pour reculer l'appareil ; (2) question posée à NT
-au journal : traiter la place des appareils (chantier 11, rangé avec les meubles) avec la base ? Le code du 4/12 est le
-commit 6afdaf8 (retiré par 8600687) ; essai possible sur app-006 seul : `nuit_depuis.sh <essai> n15 baies app-006`
-(ATTENTION : le calage des photos est AVANT « baies » : vérifier quelle étape le refait).
+**Aucun calcul ne tourne. Tout est sauvegardé.**
+**n21 (20 h 54) = 64,7, égale à n15 ; sens des portes GARDÉ comme réparation** (CHANTIERS 41, journal de 20 h 55).
+**Référence montrée à NT : n15 (64,7). ESSAI SOURCE pour la suite : n21** (même note ; il porte le sens des portes, écrit
+à l'étape « baies ») : `bash pc/semaine/nuit_depuis.sh <essai> n21 <étape>` et comparer à n21.
+CE QUI ATTEND NT (ne pas le faire sans son mot) : (1) traiter la PLACE DES APPAREILS avec la base (chantier 11 : code du
+4/12 = commit 6afdaf8, retiré par 8600687 ; app-006 photo 02 ; app-002 photos 08, 12, 13 où l'appareil est 30 à 50 cm trop
+en avant, idée : le battant de porte lu au bord de l'image comme repère) : l'ordre du 6/12 la range avec les meubles ;
+(2) son regard sur les SOLS de la base vide de n15 (app-001 trop rouge et foncé, app-005 trop orangé, à mon œil).
+EN ATTENDANT, ce qui ne dépend pas de lui, dans l'ordre : (a) chantier 41 : sorte « coulissante » pour une baie (app-002
+photo 05), doute app-005 O9, rideaux de la cuisine d'app-006 ; (b) chantier 43 (murs : boiserie, papier peint, brique,
+pierre, miroir lus mais pas posés) ; (c) chantier 40 (note de la base : le juge 0.5.0 mesure mal les sols, tapis et
+linge pris pour du sol) ; (d) faire la base vide de n21 seulement si une planche est à montrer.
+Une expérience SANS fusion est possible en lançant la chaîne depuis la copie de travail à part
+(`D:\Modélisation immobilièretelya-code-carrelage`, branche `fenetres`) : elle écrit dans `../atelya/b2/semaine/<essai>`.
 CHANTIER 55 (clarté) ARRÊTÉ à 19 h 30 : code remis comme pour n15, n15 = RÉFÉRENCE (64,7). Ne pas toucher à la clarté
 avant que les couleurs de sol soient relues (42).
 **PROCHAINE ACTION : la suite du chantier 41 (fenêtres)**, dans cet ordre : (a) sorte « coulissante » pour une baie
