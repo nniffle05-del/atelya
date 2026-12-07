@@ -1366,3 +1366,33 @@ Ce que j'ai trouvé en regardant toutes les fenêtres : aucune fenêtre lue sur 
 22 fenêtres sur 35 gardaient une hauteur « par défaut », faute de lecture du pied et du haut de leur mur ; j'ai relu
 celles que les planches montraient fausses. Reste en doute : la fenêtre de la salle d'eau d'app-005 (dans la douche) :
 mes lignes disent de 0,95 à 2,20 m, la mesure de contrôle dit autre chose ; je n'ai rien changé.
+
+### Lundi 7/12, 9 h 50 : n14 fini (fenêtres ouvertes, hauteurs, carrelage) ; trois corrections prêtes pour n15
+
+**n14 : la note d'ensemble ne bouge pas, 64,4 contre 64,6 pour n13** (un écart de 0,2 est dans le bruit de la mesure).
+Ce qui monte : les fenêtres (+0,2 ; app-005 +1,1 : la fenêtre de la chambre a enfin sa vraie hauteur). Ce qui baisse, dit
+franchement : les objets « accrochés » (−1,8 : tableaux et rideaux d'app-005 et d'app-006). Cause vue : le juge ne sait pas
+ce qu'est une fenêtre ouverte (rideaux écartés, lumière plus forte dans la pièce, tableaux plus clairs) et, dans la chambre
+d'app-005, l'appareil de la photo s'est recalé sur la grande fenêtre corrigée. Les fenêtres ouvertes sont TA demande :
+elles se jugent par toi sur les planches, pas par cette note.
+
+Dans n14, vérifié fenêtre par fenêtre : ouvertes comme sur les photos : les trois du séjour d'app-005, les deux de la
+salle à manger d'app-006 ; hauteurs corrigées : app-002 séjour et chambre (seuil de 17 et 20 cm), app-005 chambre (de
+0,35 à 2,40 m). PAS corrigée : la fenêtre haute d'app-001 (photo 07), restée « en doute » à tort.
+
+**Prêt à part pour le prochain essai (n15), pas encore dans la maquette :**
+1. **Fenêtres plus larges sur le plan que sur les photos (ton « Ok » de 8 h 46).** Séjour d'app-005 : le plan dessine la
+   fenêtre du milieu à 1,83 m et les deux autres à 1,21 m ; les photos en montrent trois pareilles d'environ 1 m. Règle
+   écrite : une fenêtre n'est rétrécie que si deux photos au moins la voient entière et sont d'accord ; elle garde son
+   milieu ; une fenêtre que le plan dessine pareille sur le même mur prend la même largeur. Sur les cinq logements, seules
+   ces trois fenêtres changent (1,83 → 1,01 m ; 1,21 → 0,89 m).
+2. **La fenêtre haute d'app-001** : elle monte jusqu'au plafond sur la photo ; le contrôle automatique lisait le relief
+   « au-dessus d'elle », là où il n'y a pas de mur, et la mettait en doute. Corrigé.
+3. **Rideaux clairs (essai)** : les rideaux blancs d'app-005 sortent gris-beige devant leurs fenêtres ; un tissu clair
+   laissera passer un peu de jour. Gardé seulement si c'est mieux à l'œil.
+
+**Essayé et abandonné** : mesurer la couleur d'un sol dans les pixels de la photo (un rectangle de sol nu). Sur 13 photos,
+le même parquet sort du brun foncé au presque blanc selon la lumière : inutilisable. La couleur lue à l'œil reste la cible.
+
+**Vu et noté** : app-001, photo 07 : une porte dans le pan coupé de l'entrée manque dans la maquette (elle n'est pas sur
+le plan) ; app-005, photo 06 : une petite porte près de la fenêtre, pareil.
