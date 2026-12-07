@@ -59,6 +59,11 @@ n12 = n11 + ce qui a été fusionné à 4 h 48 (d384afb), essayé d'abord en pet
    d'app-001 rouge au lieu de rose (faïence encore un peu bleutée), salle d'eau d'app-002 beige gris au lieu d'orangée ;
 3. vue noire d'app-005 photo 09 : porte dont le battant ouvert boucherait la vue laissée fermée (`navigation.py`) ;
 4. réglage des sols : une image à l'exposition au bout de sa course ne sert pas.
+5. lecture d'app-006 corrigée à 4 h 51 (avant que n12 n'arrive à ce logement) : couleur des tomettes de la cuisine prise
+   HORS REFLETS ([152, 116, 100] au lieu de [196, 170, 158] : dans n11 le sol sortait rose pâle). À ajouter à la consigne
+   de lecture quand rien ne tourne (`moteur/lecture_photos.py`) : « la couleur du sol se lit hors des reflets ».
+Vu sur la base vide de n11 (bon) : hexagones blancs de la salle de bains d'app-004 ; grands carreaux gris-beige de la
+cuisine d'app-002.
 **À la fin de n12 :** lire le verdict (`$TEMP/sols3.py n6 n11 n12`, familles) ; regarder les planches
 `n12/base-avant-apres/` (salles d'eau d'app-001, 002, 004, 005 ; entrées ; cuisine de la maison ; chambres d'app-001) ;
 journal + CHANTIERS + ce carnet ; ménage (`essai-lumiere*`, worktree `../atelya-code-sols`, branche `sols-dits`) ;
