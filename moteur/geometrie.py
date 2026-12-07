@@ -158,23 +158,44 @@ def rectangles(contour) -> list[list[float]]:
     return sortie
 
 
-def dalles_de_l_immeuble(briques: list[Brique], hsp: float) -> list[Brique]:
-    """Une dalle épaisse au-dessus de chaque plafond et sous chaque sol de pièce (voir DALLE_EPAISSEUR)."""
-    sortie = []
-    for b in briques:
-        if b.id.startswith("plafond__"):
-            z = (hsp + DALLE_JEU, hsp + DALLE_JEU + DALLE_EPAISSEUR)
-            prefixe = "dalle_haut__"
-        elif b.id.startswith("sol__"):
-            z = (-DALLE_JEU - DALLE_EPAISSEUR, -DALLE_JEU)
-            prefixe = "dalle_bas__"
-        else:
+def reunir_des_rectangles(rects) -> list[tuple[float, float, float, float]]:
+    """La même surface, en rectangles (xmin, xmax, ymin, ymax) qui ne se CHEVAUCHENT PAS (bandes horizontales entre les y des
+    rectangles donnés ; dans chaque bande, les morceaux couverts d'un seul tenant ; deux bandes voisines aux mêmes morceaux
+    sont réunies)."""
+    rects = [tuple(round(float(v), 4) for v in r) for r in rects]
+    xs = sorted({v for r in rects for v in r[:2]})
+    ys = sorted({v for r in rects for v in r[2:]})
+    bandes: list[tuple[float, float, list[tuple[float, float]]]] = []
+    for y0, y1 in zip(ys, ys[1:]):
+        dedans = [r for r in rects if r[2] < (y0 + y1) / 2 < r[3]]
+        suite: list[tuple[float, float]] = []
+        for x0, x1 in zip(xs, xs[1:]):
+            if any(r[0] < (x0 + x1) / 2 < r[1] for r in dedans):
+                if suite and suite[-1][1] == x0:
+                    suite[-1] = (suite[-1][0], x1)
+                else:
+                    suite.append((x0, x1))
+        if not suite:
             continue
-        for k, (x0, x1, y0, y1) in enumerate(rectangles(b.contour), start=1):
-            d = DALLE_DEBORD
-            contour = [(round(x0 - d, 4), round(y0 - d, 4)), (round(x1 + d, 4), round(y0 - d, 4)),
-                       (round(x1 + d, 4), round(y1 + d, 4)), (round(x0 - d, 4), round(y1 + d, 4))]
-            sortie.append(Brique(f"{prefixe}{b.element}__{k}", "dalle", b.element, contour, *z))
+        if bandes and bandes[-1][1] == y0 and bandes[-1][2] == suite:
+            bandes[-1] = (bandes[-1][0], y1, suite)
+        else:
+            bandes.append((y0, y1, suite))
+    return [(xa, xb, y0, y1) for y0, y1, suite in bandes for xa, xb in suite]
+
+
+def dalles_de_l_immeuble(briques: list[Brique], hsp: float) -> list[Brique]:
+    """Une dalle épaisse au-dessus des plafonds et sous les sols des pièces (voir DALLE_EPAISSEUR), qui déborde sur le haut
+    des murs. Les dalles ne se chevauchent pas (7/12/2026) : avant, chaque rectangle de chaque pièce avait la sienne, élargie
+    de DALLE_DEBORD ; deux voisines se recouvraient alors avec des faces CONFONDUES, que le rendu sort noires (deux blocs
+    noirs vus par la grande baie du séjour d'app-002, au bout de l'aile voisine)."""
+    sortie = []
+    d = DALLE_DEBORD
+    for debut, prefixe, z in (("plafond__", "dalle_haut__", (hsp + DALLE_JEU, hsp + DALLE_JEU + DALLE_EPAISSEUR)),
+                              ("sol__", "dalle_bas__", (-DALLE_JEU - DALLE_EPAISSEUR, -DALLE_JEU))):
+        larges = [(x0 - d, x1 + d, y0 - d, y1 + d) for b in briques if b.id.startswith(debut) for x0, x1, y0, y1 in rectangles(b.contour)]
+        for k, (x0, x1, y0, y1) in enumerate(reunir_des_rectangles(larges), start=1):
+            sortie.append(Brique(f"{prefixe}{k}", "dalle", "immeuble", [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], *z))
     return sortie
 
 

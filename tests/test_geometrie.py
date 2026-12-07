@@ -125,7 +125,7 @@ def test_plan_lisible_en_json(logement):
     plan = json.loads(json.dumps(plan_de_construction(logement)))
     assert plan["schema"] == "construction/0.1"
     assert plan["projet_id"] == "CAS-TEST-00"
-    assert len(plan["briques"]) == 36 + 8  # + (12/11/2026) une dalle au-dessus du plafond et une sous le sol des 4 pièces
+    assert len(plan["briques"]) == 36 + 2  # + une dalle au-dessus des plafonds et une sous les sols (d'un seul tenant, 7/12/2026)
 
 
 def _donnees():
@@ -323,21 +323,31 @@ def test_ouverture_reste_en_place_quand_le_debut_du_mur_bouge():
 
 
 def test_dalles_de_l_immeuble(logement):
-    """Chaque pièce a une dalle épaisse au-dessus de son plafond et sous son sol, qui déborde sur le haut des murs (plus de
-    fente de lumière aux jonctions murs / plafond, vue dans Unreal le 11/11/2026)."""
-    from moteur.geometrie import DALLE_DEBORD, DALLE_EPAISSEUR, calculer_briques, rectangles
+    """Une dalle épaisse au-dessus des plafonds et sous les sols, qui déborde sur le haut des murs (plus de fente de lumière
+    aux jonctions murs / plafond, vue dans Unreal le 11/11/2026), en morceaux qui ne se chevauchent pas (faces confondues =
+    blocs noirs au rendu, vus par une baie d'app-002 le 7/12/2026)."""
+    from moteur.geometrie import DALLE_DEBORD, DALLE_EPAISSEUR, calculer_briques, rectangles, reunir_des_rectangles
     briques = calculer_briques(logement)
     dalles = [b for b in briques if b.categorie == "dalle"]
     hsp = logement.hauteur_sous_plafond
     hautes = [b for b in dalles if b.z_bas > hsp]
     basses = [b for b in dalles if b.z_haut < 0]
-    assert len(hautes) == len(basses) == len(logement.pieces)
+    assert hautes and len(hautes) == len(basses) and len(hautes) + len(basses) == len(dalles)
     assert all(abs(b.z_haut - b.z_bas - DALLE_EPAISSEUR) < 1e-9 for b in dalles)
-    for b in hautes:  # chaque dalle déborde le plafond de sa pièce de DALLE_DEBORD de chaque côté
-        plafond = next(p for p in briques if p.id == f"plafond__{b.element}")
-        xs, ys = [p[0] for p in plafond.contour], [p[1] for p in plafond.contour]
-        assert min(p[0] for p in b.contour) <= min(xs) - DALLE_DEBORD + 1e-6
-        assert max(p[1] for p in b.contour) >= max(ys) + DALLE_DEBORD - 1e-6
+    boites = [(min(p[0] for p in b.contour), max(p[0] for p in b.contour), min(p[1] for p in b.contour), max(p[1] for p in b.contour))
+              for b in hautes]
+    dedans = lambda x, y: any(x0 <= x <= x1 and y0 <= y <= y1 for x0, x1, y0, y1 in boites)  # noqa: E731
+    for plafond in (p for p in briques if p.id.startswith("plafond__")):  # chaque plafond est débordé de DALLE_DEBORD
+        for x0, x1, y0, y1 in rectangles(plafond.contour):
+            d = DALLE_DEBORD - 1e-6
+            assert all(dedans(x, y) for x in (x0 - d, x1 + d) for y in (y0 - d, y1 + d))
+    for i, (ax0, ax1, ay0, ay1) in enumerate(boites):  # aucune dalle n'en recouvre une autre
+        for bx0, bx1, by0, by1 in boites[i + 1:]:
+            assert min(ax1, bx1) - max(ax0, bx0) <= 1e-9 or min(ay1, by1) - max(ay0, by0) <= 1e-9
+    # deux rectangles qui se recouvrent, et un troisième à part : la même surface, sans recouvrement
+    reunis = reunir_des_rectangles([(0, 2, 0, 1), (1, 3, 0.5, 2), (5, 6, 0, 1)])
+    assert reunis == [(0, 2, 0, 0.5), (5, 6, 0, 0.5), (0, 3, 0.5, 1), (5, 6, 0.5, 1), (1, 3, 1, 2)]
+    assert sum((x1 - x0) * (y1 - y0) for x0, x1, y0, y1 in reunis) == pytest.approx(2 + 3 - 0.5 + 1)
     # un séjour en L est découpé en rectangles qui le couvrent exactement
     L = [[1.234, 6.953], [1.234, 2.672], [6.453, 2.672], [6.453, 0.0], [9.75, 0.0], [9.75, 4.688], [6.398, 4.688], [6.398, 6.953]]
     assert rectangles(L) == [[6.453, 9.75, 0.0, 2.672], [1.234, 9.75, 2.672, 4.688], [1.234, 6.398, 4.688, 6.953]]
