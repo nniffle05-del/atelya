@@ -1190,3 +1190,30 @@ réglée de la même façon dans Unreal.
 La mesure sur les cinq logements (essai n10) part maintenant ; elle dira si c'est gardé. Les pièces sans photo et les
 carrelages unis (sol passe-partout) viennent juste après. Je te montrerai les sols avant / après avant de toucher aux fenêtres.
 
+### 7/12/2026, 3 h 13 : les sols, premier verdict (n10) et ce que les images montrent
+
+D'abord ce qui est faux :
+- La note d'ensemble ne monte pas : 64,6 contre 64,5. Selon notre règle, ce n'est donc PAS un progrès prouvé. Les sols
+  gagnent 2,3 points en moyenne (la maison +15, app-005 +4), mais trois logements reculent un peu (app-001, 002, 004).
+- Un vrai défaut est apparu : dans la salle d'eau d'app-001 le carrelage gris est sorti BRUN. La cause est dans l'image de
+  la pièce vide, qui est toute bleue (elle l'était déjà avant mon travail, tu l'aurais vue sur les planches) : dans une
+  petite pièce sans fenêtre, avec un mur rouge, Atelya règle mal le « blanc » de l'image. Mon réglage du sol avait
+  compensé ce bleu. Corrigé de deux façons : Atelya se fie moins au blanc quand il en voit peu, et le sol n'est plus réglé
+  sur une image de ce genre. Il reste que ces pièces sans fenêtre sont mal éclairées (ajouté à la liste).
+- Une image de la base vide est noire (app-005, la vue de l'entrée), depuis le début : ajouté à la liste.
+
+Ce qui va mieux, vu sur les images de la base vide (je te les montrerai côte à côte) : le parquet blond d'app-005 n'est
+plus gris-brun ; la chambre d'app-004 (point de Hongrie) a retrouvé son chêne miel au lieu d'un bois presque blanc ; le
+séjour et la chambre d'app-002 sont dorés comme sur les photos au lieu de gris-brun ; le parquet de la maison est brun
+au lieu de blond pâle (peut-être un peu trop rouge : à voir ensemble).
+
+Pourquoi la note ne le dit pas : elle compare « la couleur du milieu » du sol de la photo à celle de l'image. Sur la photo
+de la chambre d'app-002, cette zone est couverte par le dessus-de-lit gris : la note préfère donc l'ancien parquet gris,
+alors que l'œil voit l'inverse. Ce juge est celui d'avant ta nouvelle chaîne ; il est à refaire pour la base (chantier 40).
+Je ne déclare donc rien « gagné » : c'est ton regard sur les planches qui tranchera.
+
+En cours (essai n11, fin vers 4 h 40) : la correction du défaut ci-dessus, et la suite prévue : les pièces qui recevaient
+un sol passe-partout prennent le sol dit par la lecture des photos (entrées, dégagements et placards : le parquet des
+pièces de vie ; salle de bains d'app-004 : des hexagones blancs ; cuisine de la maison : des tomettes ; cuisine et salles
+d'eau d'app-002 et d'app-005 : un carrelage de la couleur lue).
+
