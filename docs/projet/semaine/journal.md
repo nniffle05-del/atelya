@@ -1467,3 +1467,26 @@ images sur 11 d'app-001 et 3 sur 9 d'app-005 étaient au plafond dans n15. C'est
 
 **La suite selon le résultat** : si n17 monte sans recul et que c'est mieux à l'œil, je le garde et je te montre les
 planches. Sinon je retire la clarté et le contraste du code, et je juge le plafond relevé seul.
+
+### Lundi 7/12, 14 h 37 : n17 est pire (63,6), je m'étais trompé de cause ; la vraie est trouvée, n18 lancé
+
+**Dit franchement** : n17 (plafond du temps de pose relevé) fait 63,6 contre 64,7. C'est pire que n16. En regardant les
+images, plusieurs pièces meublées d'app-001 sortent BRÛLÉES (toutes blanches). Mon explication de 13 h 18 était donc
+incomplète : le plafond ne rendait pas seulement des images trop sombres, il CACHAIT un autre défaut.
+
+**Le vrai défaut** : pour régler la clarté d'une image, Blender fait d'abord une toute petite photo d'essai et y regarde
+les murs. Cette photo d'essai est très granuleuse. Dans une pièce éclairée à travers des rideaux, plus de la moitié de
+ses points sont noirs : Blender « croyait » la pièce presque noire et l'éclaircissait beaucoup trop. Tant que le plafond
+existait, cela se voyait peu ; une fois le plafond relevé, l'image brûle. J'ai reconstruit la maquette meublée d'app-001
+à part pour le vérifier, chiffres à l'appui.
+
+**La correction** : la photo d'essai se lit maintenant par petits carrés (la moyenne d'un carré ne dépend pas du grain)
+et avec quatre fois plus de rayons. Vérifié sur app-001 meublé avant de relancer : la chambre et le séjour ne brûlent
+plus, les murs sont blancs comme sur les photos.
+
+**En cours** : n18 (les cinq logements depuis les sols, avec tout cela) tourne depuis 14 h 37, pour environ 1 h 10.
+
+**Bilan honnête de l'après-midi** : deux essais complets (n16, n17) n'ont pas fait monter la note. Ils ont servi à
+trouver deux défauts cachés du réglage de clarté de Blender (le plafond, la photo d'essai granuleuse) qui faussaient les
+images depuis longtemps. Si n18 ne monte pas non plus, je retire la clarté et le contraste et je ne garde que la
+correction de mesure, jugée à part.

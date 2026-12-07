@@ -41,22 +41,24 @@
   photos et posées pièce par pièce (`moteur/habillage.py`, `moteur/murs_photos.py`) ; faïence et carrelage de mur posés ;
   boiserie, papier peint, brique, pierre, miroir : LUS mais pas encore posés ; sens des lames : `moteur/sens_des_lames.py`.
 
-## Prochaine action (état 7/12, 13 h 18)
+## Prochaine action (état 7/12, 14 h 37)
 
-**n17 TOURNE (lancé à 13 h 18, tâche de fond `b7nt70lf5`, ~1 h 10 ; journal `../atelya/b2/semaine/n17-lancement.log`)** :
-`bash pc/semaine/nuit_depuis.sh n17 n15 sols` = les cinq logements depuis les sols avec la clarté des photos (chantier 55 :
-jour voilé 0,80, contraste moyen-fort, vue par les fenêtres compensée) ET LE PLAFOND DE L'EXPOSITION LEVÉ (6 → 9,
-`moteur/blender/rendre.py`, fusionné 965b643).
-POURQUOI : n16 (13 h 16) = 64,4 contre 64,7, pas gardé tel quel. Cause trouvée dans `reglages-des-vues.json` : dans les
-maquettes meublées l'exposition butait sur 6 (n15 déjà : app-001 7 images sur 11, app-005 3 sur 9 ; n16 : presque
-toutes) → images restées sombres + contraste = plus sombres encore ; réglage des sols d'app-005 fait sur 4 images sur 9.
-NE RIEN MODIFIER dans `moteur/`, les `.sh`, les lectures tant que n17 tourne (préparer dans `../atelya-code-carrelage`).
-À LA FIN DE n17 : 1) `../atelya/b2/semaine/n17/note/bilan.txt` contre n15 (64,7), famille par famille, et les expositions
-(`<logement>/vues-blender/rendus/reglages-des-vues.json` : plus aucune à 9 sauf pièce sans lumière) ; 2) GARDÉ si la note
-monte sans recul d'une famille et si c'est mieux à l'œil → `note_d_ensemble.py base n17` (~20 min), planches
-`python pc/semaine/planches_base_deux_essais.py n15 n17 --titres "de ce matin (n15)" "plus claire (n17)"`, REGARDER (vue
-par les fenêtres, sols), montrer à NT, journal, CHANTIERS 55 ; 3) PAS GARDÉ → retirer du code la clarté 0,80 / 0,85, le
-`CONTRASTE` et `hors_contraste` (un essai écarté ne reste pas), puis juger le plafond levé SEUL (n18 depuis n15, « sols »).
+**n18 TOURNE (lancé à 14 h 37, tâche de fond `bo7r07g2z`, ~1 h 10 ; journal `../atelya/b2/semaine/n18-lancement.log`)** :
+`bash pc/semaine/nuit_depuis.sh n18 n15 sols` = les cinq logements depuis les sols avec TOUT le chantier 55 : clarté des
+photos (jour voilé 0,80), contraste moyen-fort, vue par les fenêtres compensée, plafond de l'exposition à 9, et LA PHOTO
+D'ESSAI LUE PAR CARRÉS (`en_carres` de `moteur/blender/rendre.py`, fusionné f988e32).
+L'HISTOIRE : n16 (plafond à 6) 64,4 ; n17 (plafond à 9) 63,6 avec des images meublées BRÛLÉES (app-001 chambre et séjour) ;
+cause : la photo d'essai granuleuse (médiane de points presque tous noirs dans une pièce éclairée à travers des rideaux).
+Vérifié avant n18 sur la maquette meublée d'app-001 refaite dans le dossier temporaire (`dbg-001`, planche
+`dbg-carres.jpg`) : expositions 4,8 à 7,0, images ni brûlées ni grises.
+NE RIEN MODIFIER dans `moteur/`, les `.sh`, les lectures tant que n18 tourne (préparer dans `../atelya-code-carrelage`).
+À LA FIN DE n18 : 1) `../atelya/b2/semaine/n18/note/bilan.txt` contre n15 (64,7), famille par famille ; expositions dans
+`<logement>/vues-blender/rendus/reglages-des-vues.json` ; REGARDER des images meublées de chaque logement (aucune brûlée) ;
+2) GARDÉ si la note monte sans recul d'une famille et si c'est mieux à l'œil → `note_d_ensemble.py base n18` (~20 min),
+planches `python pc/semaine/planches_base_deux_essais.py n15 n18 --titres "de ce matin (n15)" "plus claire (n18)"`,
+regarder (vue par les fenêtres, sols), montrer à NT, journal, CHANTIERS 55 ; 3) PAS GARDÉ → retirer du code la clarté
+0,80 / 0,85, `CONTRASTE` et `hors_contraste`, puis juger seuls « plafond à 9 + photo d'essai par carrés » (un essai
+depuis n15, « sols ») : c'est une correction de mesure, à garder si elle ne fait pas reculer la note.
 ENSUITE : relire à l'œil les couleurs de sol dites, puis la suite du chantier 41 (app-006).
 n15 reste gardé et montré à NT (11 h 41) ; son regard est attendu sur n14 et n15.
 
