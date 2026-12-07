@@ -1243,8 +1243,7 @@ Suite : un essai n12 avec ces corrections de lumière, puis les planches « phot
 
 ### Lundi 7/12, 6 h 20 : essai n12 fini, les planches des sols avant / après sont prêtes pour toi
 
-Les planches : `..telya2\semaine
-12ase-avant-apres\` (une par photo : la photo | la base vide du 4/12 | la base vide
+Les planches : `..\atelya\b2\semaine\n12\base-avant-apres\` (une par photo : la photo | la base vide du 4/12 | la base vide
 du 7/12 ; et une feuille par logement, `app-00x.jpg`).
 
 D'abord ce qui est faux :
