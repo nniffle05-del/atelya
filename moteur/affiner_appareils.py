@@ -462,6 +462,15 @@ def affiner_une_photo(cam0, scene: Scene, jon: dict, reperes: list[dict] | None,
             c, _ = affiner(cam0, scene, jon, reperes, rappels, piece, departs=([seul] if seul is not None else []) + autres)
             if accepte(c, scene, jon, reperes):
                 return c, "lignes+lus"
+            # ESSAI (7/12/2026) : les lignes du plafond et du sol et les fenêtres lues ne s'accordent pas. Les fenêtres lues
+            # (tracées à la main, coin par coin) l'emportent si elles collent SEULES et si elles n'éloignent pas l'appareil des
+            # lignes : aucune famille bien fournie au-delà de FAMILLE_PX, ou de ce qu'elle vaut avec l'appareil qu'on garderait.
+            garde = seul if seul is not None else cam0
+            c, _ = affiner(cam0, scene, vide, reperes, rappels, piece, departs=([seul] if seul is not None else []) + autres)
+            if accepte(c, scene, vide, reperes):
+                avec, sans = cout(c, scene, jon, None, detail=True), cout(garde, scene, jon, None, detail=True)
+                if all(avec[k] <= max(FAMILLE_PX, sans[k]) for k in ("plafond", "sol") if len(jon[k]) >= 30):
+                    return c, "lus"
         else:
             c, _ = affiner(cam0, scene, vide, reperes, rappels, piece, departs=autres)
             if accepte(c, scene, vide, reperes):
