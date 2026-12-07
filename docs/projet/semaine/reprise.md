@@ -54,6 +54,9 @@ ces trois logements (base vide à 50 %, dossier `../atelya/b2/semaine/essai-nuan
 NT que les planches à regarder sont celles de n13 (`../atelya/b2/semaine/n13/base-avant-apres/`), ou rester sur n12 si
 n13 est moins bon (alors retirer le plafond : `git revert a01ba18` pour le code).
 
+**NT, 7/12 vers 7 h 10 : fenêtres OUVERTES dans la maquette quand la photo les montre ouvertes (« Vas y ») : inscrit au
+chantier 41, à faire avec la sorte des fenêtres, PAS avant son regard sur les sols.**
+
 **ON ATTEND TOUJOURS LE REGARD DE NT sur les sols avant / après (planches de n12, bientôt de n13). Ne PAS passer aux
 fenêtres (41) avant son mot. Ne rien déclarer « gagné ».**
 

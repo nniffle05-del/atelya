@@ -99,3 +99,11 @@ vraiment qu'on reprenne les bases »). Décidé ensemble ensuite :
 - « NT ne choisit rien » (3/12) et la règle 21 (« le bon résultat doit sortir seul ») : elles valent toujours pour la
   STRUCTURE ; pour les meubles, la main est désormais une étape voulue de la chaîne, à condition que l'outil soit simple.
 - L'objectif de fond (Atelya autonome à terme) n'est pas abandonné : les gestes gardés de l'étape 5 y préparent.
+
+## Ajout du 7/12/2026 : les fenêtres ouvertes (demande de NT)
+
+NT, 7/12/2026, en regardant app-005 : « sur certaines photos les fenêtres sont ouvertes, ça serait intéressant de faire la
+même sur la reproduction 3D, cela rajoute le même charme ». Proposition de Claude acceptée (« Vas y ») : la lecture des
+photos dit si chaque fenêtre est ouverte ; la maquette pose les battants ouverts ; ouverte dès qu'une photo la montre
+ouverte ; jamais de collision avec un meuble ou un rideau (sinon elle reste fermée) ; on peut la refermer à la main dans
+l'atelier. Cela fait partie de la BASE (fenêtres) et se fait avec le chantier 41, après le regard de NT sur les sols.
