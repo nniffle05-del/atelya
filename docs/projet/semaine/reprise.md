@@ -41,7 +41,15 @@
   photos et posées pièce par pièce (`moteur/habillage.py`, `moteur/murs_photos.py`) ; faïence et carrelage de mur posés ;
   boiserie, papier peint, brique, pierre, miroir : LUS mais pas encore posés ; sens des lames : `moteur/sens_des_lames.py`.
 
-## Prochaine action (état 7/12, 23 h 05)
+## Prochaine action (état 7/12, 23 h 45)
+
+**UN CALCUL TOURNE : l'essai n25** (lancé à 23 h 40 depuis la copie de travail `../atelya-code-carrelage`, branche `fenetres`,
+commit « Sens des portes : ce que les photos disent CONTRE », NON fusionné) : `nuit_depuis.sh n25 n24 baies`, journal
+`../atelya/b2/semaine/n25.log`. À la fin : comparer n25 à n24 (juge 0.5.1), regarder app-002 photos 02, 01, 03, 07 et
+app-005 photo 09 (portes O5, O7 d'app-002 et O4 d'app-005 retournées) ; si la note ne recule pas et que les images sont
+meilleures : `git merge --no-ff fenetres` dans le dépôt principal, n25 devient la source ; sinon retirer le commit
+(`git revert`) et le noter. Ne pas toucher au code de la copie de travail tant que n25 tourne.
+**ESSAI SOURCE depuis 23 h 39 : n24 = 64,9** (= n22 + planchers de l'immeuble sans chevauchement, fusionné).
 
 **Aucun calcul ne tourne. Tout est sauvegardé et poussé.**
 
@@ -72,9 +80,7 @@
 **Ce qui ne dépend pas de lui, dans l'ordre**
 (a) chantier 41, restes vus sur la base vide de n22 : battant ouvert en plein dans l'image quand la photo n'en montre pas
     (app-002 photos 03 et 06 ; la règle du 30/11 ouvre toutes les portes entre pièces montrées : NE PAS la retourner sans
-    mesure, une photo sur quatre montre les portes ouvertes) ; tranches de dalles noires vues par une baie (app-002 photo 03 : CONFIRMÉ par le calcul, ce sont les bouts de
-    `dalle_haut__sejour_1__1/2` et `dalle_bas__…` au bout du mur M10, qui tombent au pixel près sur les deux blocs ; reste à
-    savoir pourquoi elles sortent noires alors que leur matière est le blanc du plafond) ;
+    mesure, une photo sur quatre montre les portes ouvertes) ; tranches de dalles noires vues par une baie : RÉPARÉ et fusionné (23 h 39, n24) ;
     sorte « coulissante » (app-002) ; doute app-005 O9 ; rideaux de la cuisine d'app-006.
 (b) chantier 40 (le juge) : rideaux coupés par le bord de l'image comptés absents (app-004 photo 03, app-005 photos 06, 07) ;
     sol mal mesuré (tapis, linge, ombre ou soleil selon la zone). À faire EN UNE FOIS (un seul changement de numéro du juge).

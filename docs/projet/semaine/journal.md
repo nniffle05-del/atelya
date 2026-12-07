@@ -1810,3 +1810,26 @@ alors que le vrai endroit est dans l'ouverture de la porte, un pas en arrière. 
 d'app-002 notées « appareil 30 à 50 cm trop en avant ». La bonne réparation est donc là (laisser l'appareil reculer dans
 une porte ouverte), pas dans la règle essayée ce soir. Elle reste rangée avec le sujet de la place des appareils, qui
 attend ton mot ; je ne te demande plus de décider sur la règle de ce soir, elle est écartée.
+
+### Lundi 7/12, 23 h 45 : les blocs noirs derrière la baie d'app-002 : cause trouvée, réparée, dans la chaîne
+
+**Ce qui était faux** : par la grande baie du séjour d'app-002, on voyait deux petits blocs noirs au bout de l'aile voisine.
+**La cause** (cherchée par le calcul, puis vérifiée sur l'image) : pour que la lumière ne passe pas entre les murs et le
+plafond, Atelya pose un plancher épais au-dessus et au-dessous du logement, en morceaux (un par bout de pièce) qui débordent
+de 20 cm. Deux morceaux voisins se recouvraient donc, avec deux faces exactement l'une sur l'autre : le rendu sort alors
+cette face en noir. On ne le voyait que là où une fenêtre donne sur un autre bout de la façade du même logement.
+**La réparation** (générale, pour tous les logements) : les morceaux de plancher sont maintenant découpés pour ne plus
+jamais se recouvrir. Vérifié par le calcul sur les cinq logements (0 recouvrement) et sur l'image d'app-002 : les deux blocs
+ont disparu, la façade de l'aile continue en blanc, comme sur la photo.
+**La note** (essai n24 = n22 + cette réparation, images refaites) : 64,9 puis 64,9, aucune famille ne recule. Dit
+franchement : la note ne monte pas, parce que le juge ne regarde pas ce qu'on voit par les fenêtres. Je la garde comme
+RÉPARATION d'un défaut visible, pas comme un progrès de la note. **n24 devient l'essai source** pour la suite.
+
+**En cours (essai n25, lancé à 23 h 40, environ une heure)** : les battants de porte ouverts que la maquette montre en plein
+dans l'image alors que la photo n'en montre pas. Mesuré sur les 52 photos : 7 cas nets (le pire : un battant qui bouche
+35 % de la photo 02 d'app-002, dans la cuisine). La règle essayée : une porte dont le battant, ouvert comme d'habitude,
+tomberait en plein dans une photo qui n'en montre pas, s'ouvre d'une autre façon (de l'autre côté, ou gonds à l'autre
+bout), à condition de ne pas barrer un passage. À blanc, elle retourne trois portes (cuisine et séjour d'app-002, une
+porte d'app-005). Deux cas qu'elle ne règle PAS : la porte du séjour d'app-002 vue sur la photo 06 (les autres façons de
+l'ouvrir barreraient un passage) et la porte entre séjour et dégagement d'app-002 (les quatre façons sont contredites par
+les photos : c'est peut-être une porte sans battant, ou ouverte à plat contre le mur ; noté dans la liste).
