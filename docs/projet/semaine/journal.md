@@ -1708,3 +1708,20 @@ plan (plus large, plus étroite, fenêtre → porte-fenêtre), mais pas en AJOUT
 une porte ou une fenêtre quand une photo la montre nettement sur un mur que le plan dessine plein ? Mon avis : oui pour
 une porte fermée de placard (elle ne change pas les pièces, et elle se corrige d'un geste dans l'atelier), à montrer
 comme un doute ; pour une fenêtre, oui seulement si deux photos la montrent, ou une seule de face.
+
+### Lundi 7/12, 21 h 21 : des portes intérieures peintes en « porte d'entrée » (gris foncé) ; corrigé sur essai, n22 lancé
+
+**Vu sur la base vide du séjour d'app-002 (photo 06)** : un grand battant gris foncé ouvert au premier plan, que la
+photo ne montre pas. C'est la porte du dégagement, que la maquette prenait pour une porte d'entrée (battant sombre).
+
+**La cause** : pour savoir si une porte donne dehors, la maquette regarde s'il y a une pièce de chaque côté du mur, à
+5 cm de sa face. Or le contour d'une pièce lue sur un plan s'arrête parfois un peu avant (le mur dessiné est plus épais
+que le mur de la maquette) : la pièce n'était pas trouvée. Sur les cinq logements : **6 portes intérieures prises pour
+des portes d'entrée** (4 dans app-002, 2 dans app-006), et **la grande baie du séjour d'app-002** (3,50 m) sans côté
+« dehors », donc sans la lumière du jour qui entre par elle ni son garde-corps.
+
+**Corrigé** (sur la branche d'essai, 1 test de plus, pas encore dans la chaîne en service) : la pièce est cherchée
+jusqu'à 35 cm de la face du mur. Il reste bien une seule porte d'entrée par logement.
+
+**Essai n22 lancé à 21 h 21** : la même maquette que n21, images refaites avec cette règle (environ 35 minutes), puis
+la note. Gardé seulement si la note ne recule pas ; je regarderai surtout le séjour d'app-002 à l'œil (sa lumière change).
