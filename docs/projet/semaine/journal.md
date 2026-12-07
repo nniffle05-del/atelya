@@ -1397,7 +1397,7 @@ le même parquet sort du brun foncé au presque blanc selon la lumière : inutil
 **Vu et noté** : app-001, photo 07 : une porte dans le pan coupé de l'entrée manque dans la maquette (elle n'est pas sur
 le plan) ; app-005, photo 06 : une petite porte près de la fenêtre, pareil.
 
-### Lundi 7/12, 11 h 25 : n15 fini (fenêtres rétrécies d'app-005, fenêtre haute d'app-001, rideaux clairs)
+### Lundi 7/12, 11 h 22 : n15 fini (fenêtres rétrécies d'app-005, fenêtre haute d'app-001, rideaux clairs)
 
 **n15 : note d'ensemble 64,7 contre 64,4 pour n14 (+0,3) ; app-005 gagne 1,6 point.** Vérifié dans le compte rendu de la
 chaîne : seules les trois fenêtres du séjour d'app-005 ont été rétrécies (1,83 → 1,01 m ; 1,21 → 0,89 m deux fois) ; la
