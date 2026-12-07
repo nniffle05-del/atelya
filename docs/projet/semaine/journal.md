@@ -1420,7 +1420,7 @@ sur 255 dans la maquette, 200 de médiane sur les 52 photos, jusqu'à 234) : mur
 paraissent plus sombres. Un essai de clarté (trois réglages à comparer sur app-005 et app-001) part dès que les images de
 la base de n15 sont finies.
 
-### Lundi 7/12, 12 h 03 : la maquette était trop grise, réglage choisi, n16 lancé
+### Lundi 7/12, 12 h 02 : la maquette était trop grise, réglage choisi, n16 lancé
 
 **Ce qui était faux** : à côté des photos, toute la maquette paraissait grise. Mesuré : sur les photos des clients, les
 murs blancs sont clairs (190 à 225 sur une échelle de 255) ; dans la maquette de ce matin ils sortaient à 173 à 187.
@@ -1432,7 +1432,7 @@ les couleurs trop vives.
 
 **Ce que j'ai fait** : ce réglage est devenu le réglage normal des images de Blender (de jour). Le film d'Unreal n'est
 pas touché : il a ses propres réglages de clarté. L'essai complet n16 (les cinq logements, depuis les sols : la couleur
-des sols est re-réglée sous la nouvelle clarté) tourne depuis 12 h 01, pour environ 1 h 15.
+des sols est re-réglée sous la nouvelle clarté) tourne depuis 12 h 00, pour environ 1 h 15.
 
 **Ce que je ne sais pas encore** : si la note monte (ce sera gardé seulement si les murs et les sols montent sans recul
 ailleurs, et si c'est mieux à l'œil) ; si la vue par les fenêtres reste fidèle aux photos avec ce contraste (à regarder

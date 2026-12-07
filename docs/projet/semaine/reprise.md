@@ -41,9 +41,9 @@
   photos et posées pièce par pièce (`moteur/habillage.py`, `moteur/murs_photos.py`) ; faïence et carrelage de mur posés ;
   boiserie, papier peint, brique, pierre, miroir : LUS mais pas encore posés ; sens des lames : `moteur/sens_des_lames.py`.
 
-## Prochaine action (état 7/12, 12 h 03)
+## Prochaine action (état 7/12, 12 h 02)
 
-**n16 TOURNE (lancé à 12 h 01, tâche de fond `bribv4dxk`, ~1 h 15 ; journal `../atelya/b2/semaine/n16-lancement.log`)** :
+**n16 TOURNE (lancé à 12 h 00, tâche de fond `bribv4dxk`, ~1 h 15 ; journal `../atelya/b2/semaine/n16-lancement.log`)** :
 `bash pc/semaine/nuit_depuis.sh n16 n15 sols` = les cinq logements refaits depuis les sols avec LA NOUVELLE CLARTÉ
 (chantier 55) : murs de jour à la clarté des photos (jour voilé 0,47 → 0,80 dans `moteur/eclairages.py`) et contraste
 moyen-fort de la pellicule (`CONTRASTE` dans `moteur/blender/rendre.py`) ; fusionné et poussé à 12 h 00 (42c44dc). L'essai
