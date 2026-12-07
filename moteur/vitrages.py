@@ -104,7 +104,10 @@ def consigne() -> str:
         "qui le couvre : il compte dans le dessin de la fenêtre.\n"
         "Une fenêtre dont un battant est OUVERT sur la photo (grand ouvert vers la pièce, pas seulement entrebâillé) : dire "
         "« ouverte » : true sur un de ses vitrages, même si sa vue est « non ». Son dessin reste dit FERMÉ (les vantaux se "
-        "partagent l'ouverture) : la maquette ouvrira elle-même les battants."
+        "partagent l'ouverture) : la maquette ouvrira elle-même les battants.\n"
+        "Une fenêtre qu'aucune photo ne montre assez bien pour dire son dessin (coupée par le bord, de biais, derrière un "
+        "objet) et qui est visiblement DU MÊME MODÈLE qu'une autre fenêtre du logement : dire « comme » : l'identifiant de "
+        "cette autre baie, sur un de ses vitrages ; elle prendra son dessin (vantaux, petits bois)."
     )
 
 
@@ -127,6 +130,8 @@ def controler(lecture: dict, tailles: dict[str, tuple[int, int]] | None = None, 
                 defauts.append(f"{ou} : baie inconnue du logement")
             if f.get("vue", "oui") not in VUES:
                 defauts.append(f"{ou} : vue {f.get('vue')!r} (attendu : {', '.join(VUES)})")
+            if "comme" in f and (not isinstance(f["comme"], str) or f["comme"] == f["baie"] or (baies is not None and f["comme"] not in baies)):
+                defauts.append(f"{ou} : « comme » {f['comme']!r} (attendu : une autre baie du logement)")
             if "ouverte" in f and not isinstance(f["ouverte"], bool):
                 defauts.append(f"{ou} : « ouverte » {f['ouverte']!r} (attendu : true ou false)")
             if not f.get("coins") and (f.get("vue", "oui") != "oui" or (f.get("cadre") and "vue" not in f)):

@@ -598,12 +598,17 @@ FRISE_FER_FORGE = 0.13  # fer forgé : une seconde lisse à 13 cm sous la main c
 DORMANT = 0.04  # m : largeur vue du dormant
 SEUIL = 0.03  # m : hauteur du dormant en bas (on l'enjambe à une porte-fenêtre)
 EPAISSEUR_OUVRANT = 0.045  # m : épaisseur d'un battant
+BATTANT_MAX_M = 1.0  # m : un battant plus large n'existe pas (la même valeur que moteur.dessin_fenetres.BATTANT_MAX_M)
 BORD_OUVRANT = (0.035, 0.10)  # m : largeur vue d'un montant ou d'une traverse de battant, au moins et au plus
 
 
 def _s_ouvre(o: Ouverture) -> bool:
-    """La fenêtre est-elle construite ouverte ? Dite ouverte, dessin connu, un ou deux vantaux (moteur.dessin_fenetres.s_ouvre)."""
-    return o.ouverte and o.type != "porte" and o.dessin is not None and len(o.dessin.vantaux) in (1, 2)
+    """La fenêtre est-elle construite ouverte ? Dite ouverte, dessin connu, un ou deux vantaux, aucun battant de plus d'un
+    mètre (un battant plus large n'existe pas : dessin incomplet). Même règle que moteur.dessin_fenetres.s_ouvre."""
+    if not o.ouverte or o.type == "porte" or o.dessin is None or len(o.dessin.vantaux) not in (1, 2):
+        return False
+    milieu = (o.dessin.vantaux[0].fin + o.dessin.vantaux[-1].debut) / 2 * o.largeur
+    return max([o.largeur] if len(o.dessin.vantaux) == 1 else [milieu, o.largeur - milieu]) <= BATTANT_MAX_M
 
 
 def _battants_ouverts(o: Ouverture, mur: Mur, s: int, centre: float, z_menuiserie: float, z_vb: float, z_vh: float) -> list[Brique]:

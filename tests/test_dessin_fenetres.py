@@ -297,3 +297,26 @@ def test_un_objet_dans_la_course_d_un_battant_la_fenetre_reste_fermee():
     haute = logement(type_="fenetre", allege=0.9, hauteur=1.2, **dessin)
     haute["ouvertures"][0]["ouverte"] = True
     assert not co.mesurer({**haute, "meubles": [meuble(dimensions=[0.3, 0.3, 0.8])]})
+
+
+def test_un_battant_de_plus_d_un_metre_n_existe_pas_et_une_fenetre_peut_etre_dite_comme_une_autre():
+    """7/12/2026 (app-006) : une porte-fenêtre vue seulement de biais n'avait qu'un vantail lu : ouverte, elle montrait un
+    battant de 1,30 m. Elle reste fermée ; et la lecture peut la dire « comme » sa voisine, dont elle prend le dessin."""
+    un = {"vantaux": [{"debut": 0.05, "fin": 0.95}], "vitrage_bas": 0.05, "vitrage_haut": 0.95, "soubassement": 0.0, "statut": "estime", "source": "photos"}
+    large = logement(type_="porte_fenetre", allege=0.0, hauteur=2.0, **un)
+    large["ouvertures"][0].update(ouverte=True, largeur=1.4)
+    assert not df.s_ouvre(large["ouvertures"][0]) and "vantail_1_vitre" not in briques_de(large) and "vitre_1" in briques_de(large)
+    large["ouvertures"][0]["largeur"] = 0.9
+    assert df.s_ouvre(large["ouvertures"][0]) and "vantail_1_vitre" in briques_de(large)
+    # « comme » : F2, sur le même mur, prend le dessin lu de F1 (deux vantaux)
+    log = logement(type_="porte_fenetre", allege=0.0, hauteur=2.0)
+    log["ouvertures"].append({**copy.deepcopy(log["ouvertures"][0]), "id": "F2", "position": 2.8})
+    log["murs"][0]["fin"] = [6.0, 0.0]
+    lecture = {"format": vt.FORMAT, "photos": {"p1": deux_battants(), "p2": [{"baie": "F2", "vue": "non", "comme": "F1", "ouverte": True}]}}
+    assert not vt.controler(lecture, baies={"F1", "F2"})
+    assert vt.controler({"format": vt.FORMAT, "photos": {"p": [{"baie": "F2", "vue": "non", "comme": "F2"}]}})
+    dessins = df.lire(log, lecture)
+    assert set(dessins) == {"F1", "F2"} and dessins["F2"]["vantaux"] == dessins["F1"]["vantaux"] and dessins["F2"]["source"].startswith("comme F1")
+    pose, _ = df.appliquer(log, lecture)
+    f2 = next(o for o in pose["ouvertures"] if o["id"] == "F2")
+    assert len(f2["dessin"]["vantaux"]) == 2 and f2["ouverte"] is True and df.s_ouvre(f2)
