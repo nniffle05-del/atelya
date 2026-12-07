@@ -41,6 +41,20 @@ def etendue(demi: float, pan: dict | None) -> tuple[float, float]:
     return demi - recouvre, exterieur
 
 
+def devant_une_fenetre_ouverte(rideaux: dict) -> dict:
+    """Les rideaux d'une fenêtre aux battants OUVERTS vers la pièce (7/12/2026) : rien ne pend devant la baie, sinon le
+    battant ouvert traverserait le tissu (zéro collision). Le voilage est ramassé sur les côtés (il devient deux pans de sa
+    couleur s'il n'y avait pas de rideaux), et chaque pan pend sur le MUR, à partir du bord de la baie (« recouvre » 0),
+    serré (« ouvert », 45 cm au plus)."""
+    r = dict(rideaux)
+    if r.get("voilage") and not r.get("rideaux"):
+        r["rideaux"] = r["voilage"]
+    r["voilage"] = None
+    pans = r.get("pans") or [{"cote": "debut"}, {"cote": "fin"}]
+    r["pans"] = [{**p, "largeur": min(float(p.get("largeur") or PAN_RIDEAUX), PAN_RIDEAUX), "recouvre": 0.0, "etat": "ouvert"} for p in pans]
+    return r
+
+
 def etat(pan: dict | None, demi: float) -> str:
     """« ouvert » ou « tire » : ce que dit le pan, sinon ce que sa mesure montre (large, ou devant plus du tiers de la baie)."""
     if (pan or {}).get("etat"):

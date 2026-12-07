@@ -1,6 +1,7 @@
 """Le DESSIN de chaque fenêtre construit dans la maquette d'après les photos (F2 pièce 3, 20/11/2026) : moteur/dessin_fenetres.py
 (de la lecture des photos aux parts de la baie), moteur/habillage.py (les briques), moteur/vitrages.py (le garde-corps retiré de
 la vue lointaine)."""
+import copy
 import json
 
 import numpy as np
@@ -214,3 +215,85 @@ def test_le_controle_dit_les_defauts_du_tour_et_du_sol():
     for faute in ({"cadre": [[300, 100], [700, 100], [700, 600]]}, {"cadre": [[340, 100], [700, 100], [700, 600], [340, 600]]},
                   {"sol": "bas"}, {"genre_garde_corps": "bois"}, {"garde_corps": [900, 900]}):
         assert vt.controler({"format": vt.FORMAT, "photos": {"photo-01": deux_battants(**faute)}}), faute
+
+
+def test_une_fenetre_dite_ouverte_a_ses_battants_ouverts_vers_la_piece():
+    """7/12/2026 (demande de NT) : la lecture dit « ouverte », le logement le garde, la maquette ouvre les deux battants à angle
+    droit vers la pièce (ici du côté des y positifs) et écarte les rideaux."""
+    from moteur import pans_rideaux
+    from moteur.habillage import rideaux_du_plan
+
+    lecture = {"format": vt.FORMAT, "photos": {"p1": [dict(f, ouverte=True) if i == 0 else f for i, f in enumerate(deux_battants())],
+                                              "p2": [{"baie": "F1", "vue": "non"}]}}
+    assert not vt.controler(lecture) and vt.controler({"format": vt.FORMAT, "photos": {"p": [{"baie": "F1", "vue": "non", "ouverte": "oui"}]}})
+    assert df.dites_ouvertes(lecture) == {"F1": ["p1"]}
+    log = logement(type_="porte_fenetre", allege=0.0, hauteur=2.0)
+    assert df.ouvrir(log, lecture) == ["F1"] and log["ouvertures"][0]["ouverte"] is True and df.ouvrir(log, lecture) == []
+    assert not df.s_ouvre(log["ouvertures"][0])  # sans dessin connu, elle reste construite fermée
+    assert "vantail_1_vitre" not in briques_de(log)
+    dessin = {"vantaux": [{"debut": 0.08, "fin": 0.44, "traverses": [[0.5, 0.52]]}, {"debut": 0.56, "fin": 0.92, "traverses": [[0.5, 0.52]],
+                                                                                   "montants": [[0.73, 0.75]]}],
+              "vitrage_bas": 0.05, "vitrage_haut": 0.95, "soubassement": 0.0, "statut": "estime", "source": "photos"}
+    log = logement(type_="porte_fenetre", allege=0.0, hauteur=2.0, **dessin)
+    log["ouvertures"][0]["ouverte"] = True
+    log["ouvertures"][0]["rideaux"] = {"voilage": [250, 250, 250], "rideaux": None, "statut": "estime", "source": "photos"}
+    assert df.s_ouvre(log["ouvertures"][0])
+    b = briques_de(log)
+    # il reste le dormant, mince ; plus de vitre ni de battement dans le plan du mur
+    assert etendue(b["montant_1"]) == (1.5, 1.54) and etendue(b["montant_2"]) == (2.46, 2.5) and b["traverse_bas"].z_haut == pytest.approx(0.03)
+    assert not {"vitre_1", "vitre_2", "montant_milieu", "petit_bois_1_t1"} & set(b)
+    # chaque battant : mince le long du mur, à son bord de baie ; il avance dans la pièce (y > 0) de sa largeur (46 cm)
+    for i, bord in ((1, (1.54, 1.585)), (2, (2.415, 2.46))):
+        pieces = [x for k, x in b.items() if k.startswith(f"vantail_{i}_")]
+        assert all(bord[0] - 1e-6 <= etendue(x)[0] and etendue(x)[1] <= bord[1] + 1e-6 for x in pieces)
+        assert min(etendue(x, 1)[0] for x in pieces) >= 0.0 and max(etendue(x, 1)[1] for x in pieces) == pytest.approx(0.05 + 0.46, abs=0.011)
+        assert b[f"vantail_{i}_vitre"].materiau == "verre" and f"vantail_{i}_petit_bois_t1" in b
+    assert "vantail_2_petit_bois_m1" in b and "vantail_1_petit_bois_m1" not in b
+    # les rideaux : plus de voilage devant la baie, deux pans de sa couleur sur le mur, à partir du bord de la baie
+    r = rideaux_du_plan(Logement.model_validate(log))[0]
+    assert r["voilage"] is None and r["rideaux"] == [250, 250, 250] and sorted(abs(p["x0"]) for p in r["pans"]) == [0.5, 0.5]
+    assert pans_rideaux.devant_une_fenetre_ouverte({"voilage": None, "rideaux": [1, 2, 3], "pans": [{"cote": "fin", "largeur": 1.2}]})["pans"] \
+        == [{"cote": "fin", "largeur": 0.45, "recouvre": 0.0, "etat": "ouvert"}]
+
+
+def test_un_objet_dans_la_course_d_un_battant_la_fenetre_reste_fermee():
+    """Règle acceptée par NT (7/12/2026) : jamais de battant dans un meuble. Le battant est un obstacle (un meuble posé par
+    Atelya s'en écarte) ; un objet fixe, ou un meuble qui n'aurait plus de place, laisse la fenêtre fermée."""
+    from moteur import collisions as co
+
+    dessin = {"vantaux": [{"debut": 0.08, "fin": 0.44}, {"debut": 0.56, "fin": 0.92}], "vitrage_bas": 0.05, "vitrage_haut": 0.95,
+              "soubassement": 0.0, "statut": "estime", "source": "photos"}
+    log = logement(type_="porte_fenetre", allege=0.0, hauteur=2.0, **dessin)
+    log["ouvertures"][0]["ouverte"] = True
+    battants = co.battants_ouverts(log)
+    assert [b["id"] for b in battants] == ["battant de F1", "battant de F1"] and battants[0]["z"] == pytest.approx((0.03, 1.96))
+    # les mêmes boîtes que les briques de la maquette : 4,5 cm le long du mur, 46 cm vers la pièce
+    b = briques_de(log)
+    for i, battant in enumerate(battants, start=1):
+        r = battant["rect"]
+        pieces = [x for k, x in b.items() if k.startswith(f"vantail_{i}_montant")]
+        assert min(etendue(x)[0] for x in pieces) == pytest.approx(float(r.c[0]) - r.h1) and max(etendue(x)[1] for x in pieces) == pytest.approx(float(r.c[0]) + r.h1)
+        assert min(etendue(x, 1)[0] for x in pieces) == pytest.approx(float(r.c[1]) - r.h2) and max(etendue(x, 1)[1] for x in pieces) == pytest.approx(float(r.c[1]) + r.h2)
+    # … et un battant ouvert ne touche jamais les rideaux de sa fenêtre (ils sont écartés sur le mur, hors de la baie)
+    habille = copy.deepcopy(log)
+    habille["ouvertures"][0]["rideaux"] = {"voilage": [250, 250, 250], "rideaux": [200, 190, 180], "statut": "estime", "source": "photos",
+                                          "pans": [{"cote": "debut", "largeur": 0.9, "recouvre": 0.3}, {"cote": "fin", "largeur": 0.9, "recouvre": 0.3}]}
+    tissus = [n for f in co.fenetres_habillees(habille) for n in co.nappes(f)]
+    assert len(tissus) == 2 and all(co.penetration(bt["rect"], n["rect"]) is None for bt in co.battants_ouverts(habille) for n in tissus)
+    x, y = (float(v) for v in battants[0]["rect"].c)
+    meuble = lambda **k: {"id": "m1", "categorie": "fauteuil", "position": [x, y], "dimensions": [0.3, 0.3, 0.8], "face": 0.0,  # noqa: E731
+                          "statut": "estime", "source": "lecture des photos", **k}
+    # un meuble posé par Atelya dans la course du battant : compté, puis écarté ; la fenêtre reste ouverte
+    avec = {**log, "meubles": [meuble()]}
+    assert [c["b"] for c in co.mesurer(avec)] == ["battant de F1"]
+    repare, _ = co.reparer(avec)
+    assert not co.mesurer(repare) and repare["ouvertures"][0]["ouverte"] and repare["meubles"][0]["position"] != [x, y]
+    # un objet placé par quelqu'un : il ne bouge pas, la fenêtre reste fermée
+    avec = {**log, "meubles": [meuble(statut="mesure", source="placé à la main")]}
+    repare, actions = co.reparer(avec)
+    assert not co.mesurer(repare) and repare["ouvertures"][0]["ouverte"] is False and repare["meubles"][0]["position"] == [x, y]
+    assert [a["action"] for a in actions if a["categorie"] == "fenetre"] == ["fenêtre refermée"] and avec["ouvertures"][0]["ouverte"] is True
+    # un objet bas passe sous le battant d'une fenêtre à allège
+    haute = logement(type_="fenetre", allege=0.9, hauteur=1.2, **dessin)
+    haute["ouvertures"][0]["ouverte"] = True
+    assert not co.mesurer({**haute, "meubles": [meuble(dimensions=[0.3, 0.3, 0.8])]})

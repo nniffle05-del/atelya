@@ -249,7 +249,11 @@ def fenetres_habillees(logement: dict) -> list[dict]:
 def nappes(fenetre: dict) -> list[dict]:
     """Les nappes de tissu d'une fenêtre habillée, comme des boîtes : le voilage (toute la largeur) et les pans de rideaux
     (deux, ou ceux que les photos montrent)."""
+    from moteur import dessin_fenetres
+
     r = fenetre["ouverture"]["rideaux"]
+    if dessin_fenetres.s_ouvre(fenetre["ouverture"]):  # battants ouverts : rien ne pend devant la baie (comme dans la maquette)
+        r = pans_rideaux.devant_une_fenetre_ouverte(r)
     ecart = r.get("ecart")
     bas = float(r.get("bas") or 0.01)
     c, n, t, demi = fenetre["centre"], fenetre["n"], fenetre["t"], fenetre["demi"]
@@ -303,8 +307,67 @@ def resserrer_les_pans(fenetre: dict, rideaux: dict, objets: list[dict], hauteur
     return change
 
 
+def battants_ouverts(logement: dict) -> list[dict]:
+    """Les battants des fenêtres construites OUVERTES (7/12/2026), comme des boîtes : chacun à angle droit du mur, à son bord de
+    baie, de la face du cadre vers la pièce (mêmes mesures que moteur.habillage._battants_ouverts)."""
+    from moteur import dessin_fenetres
+    from moteur.habillage import DORMANT, EPAISSEUR_OUVRANT, RETRAIT_FENETRE, SEUIL
+    from moteur.sol_a_plat import piece_de
+
+    murs = {m["id"]: m for m in logement.get("murs", [])}
+    sortie = []
+    for o in logement.get("ouvertures", []):
+        m = murs.get(o.get("mur"))
+        if m is None or not dessin_fenetres.s_ouvre(o):
+            continue
+        a, b = np.asarray(m["debut"], float), np.asarray(m["fin"], float)
+        t = (b - a) / max(float(np.linalg.norm(b - a)), 1e-9)
+        n = np.array([-t[1], t[0]])
+        ep, l = float(m.get("epaisseur", 0.2)), float(o["largeur"])
+        c = a + t * (float(o["position"]) + l / 2)
+        dedans = [piece_de(c + s * n * (ep / 2 + 0.3), logement.get("pieces", [])) is not None for s in (1, -1)]
+        if dedans[0] == dedans[1]:  # une pièce des deux côtés, ou d'aucun : la maquette la laisse fermée
+            continue
+        if dedans[1]:
+            n = -n
+        face = c + n * (ep / 2 - RETRAIT_FENETRE)  # la face du cadre du côté de la pièce
+        vantaux = o["dessin"]["vantaux"]
+        milieu = (float(vantaux[0]["fin"]) + float(vantaux[-1]["debut"])) / 2 * l
+        etendues = [(DORMANT, l - DORMANT)] if len(vantaux) == 1 else [(DORMANT, milieu), (milieu, l - DORMANT)]
+        allege = float(o.get("allege", 0.0) or 0.0)
+        z = (allege + SEUIL, allege + float(o.get("hauteur", 2.1)) - DORMANT)
+        for i, (t0, t1) in enumerate(etendues):
+            gond = t0 + EPAISSEUR_OUVRANT / 2 if i == 0 else t1 - EPAISSEUR_OUVRANT / 2
+            w = t1 - t0
+            sortie.append({"id": f"battant de {o['id']}", "ouverture": o, "z": z,
+                           "rect": Rect(face + t * (gond - l / 2) + n * (w / 2), t, n, EPAISSEUR_OUVRANT / 2, w / 2)})
+    return sortie
+
+
+def refermer_les_fenetres_genees(logement: dict, objets: list[dict], journal=None) -> list[str]:
+    """Une fenêtre ouverte dont un battant entre dans un objet reste FERMÉE (règle acceptée par NT le 7/12/2026) : son champ
+    `ouverte` est remis à faux, en place. Rend les ids des fenêtres refermées."""
+    fermees = []
+    for battant in battants_ouverts(logement):
+        o = battant["ouverture"]
+        if not o.get("ouverte"):
+            continue
+        for x in objets:
+            x0, x1 = hauteurs(x)
+            if min(x1, battant["z"][1]) - max(x0, battant["z"][0]) > EPS_Z:
+                p = penetration(rect_du_meuble(x), battant["rect"])
+                if p is not None and p[0] > EPS:
+                    o["ouverte"] = False
+                    fermees.append(o["id"])
+                    if journal:
+                        journal(f"  collisions : fenêtre {o['id']} laissée fermée ({x['categorie']} {x['id']} est dans la course de son battant)")
+                    break
+    return fermees
+
+
 def toutes_les_nappes(logement: dict) -> list[dict]:
-    return [nappe for f in fenetres_habillees(logement) for nappe in nappes(f)]
+    """Tout ce qui pend ou s'avance devant les fenêtres : les rideaux, et les battants des fenêtres ouvertes."""
+    return [nappe for f in fenetres_habillees(logement) for nappe in nappes(f)] + battants_ouverts(logement)
 
 
 # ------------------------------------------------------------------ le contrôle
@@ -400,11 +463,15 @@ def reparer(logement: dict, journal=None) -> tuple[dict, list[dict]]:
 
     lg = {**logement, "meubles": [dict(m) for m in logement.get("meubles", [])],
           "ouvertures": [{**o, "rideaux": dict(o["rideaux"])} if o.get("rideaux") else dict(o) for o in logement.get("ouvertures", [])]}
+    # (un objet PLACÉ PAR QUELQU'UN dans la course d'un battant : la fenêtre reste fermée, l'objet ne bouge pas)
+    places = [m for m in lg["meubles"] if not mobile(m) and famille(m) != "plat"]
+    refermees = refermer_les_fenetres_genees(lg, places, journal)
     meubles: list[dict] = lg["meubles"]
     pieces = lg.get("pieces", [])
     par_id = {p["id"]: p for p in pieces}
     hsp = float(lg.get("hauteur_sous_plafond", 2.5))
-    actions: list[dict] = []
+    actions: list[dict] = [{"id": ident, "categorie": "fenetre", "action": "fenêtre refermée",
+                            "raison": "un objet placé par quelqu'un est dans la course d'un battant"} for ident in refermees]
 
     def note(m: dict, action: str, raison: str, silencieux: bool = False) -> None:
         actions.append({"id": m["id"], "categorie": m["categorie"], "action": action, "raison": raison})
@@ -443,6 +510,25 @@ def reparer(logement: dict, journal=None) -> tuple[dict, list[dict]]:
 
     def installer(m: dict) -> None:
         poses.extend(x for x in groupe(m) if fam[id(x)] != "plat")
+
+    def refermer_pour(m: dict) -> bool:
+        """Un objet qui ne trouve pas de place près d'une fenêtre OUVERTE : la fenêtre est refermée plutôt que l'objet retiré
+        (7/12/2026). Vrai si une fenêtre a été refermée : l'objet peut alors être placé de nouveau."""
+        large = rect_du_meuble(m, GLISSE_MAX)
+        proches = {b["ouverture"]["id"] for b in battants_ouverts(lg) if penetration(large, b["rect"]) is not None}
+        if not proches:
+            return False
+        for o in lg["ouvertures"]:
+            if o["id"] in proches:
+                o["ouverte"] = False
+                actions.append({"id": o["id"], "categorie": "fenetre", "action": "fenêtre refermée",
+                                "raison": f"{m['categorie']} {m['id']} n'avait pas de place à côté de son battant ouvert"})
+                if journal:
+                    journal(f"  collisions : fenêtre {o['id']} laissée fermée ({m['categorie']} {m['id']} n'avait pas de place à côté de son battant)")
+        if tissus:  # (les rideaux sont déjà réglés : ceux de la fenêtre refermée reprennent leur place, sans rien toucher)
+            regler_les_rideaux()
+            tissus[:] = toutes_les_nappes(lg)
+        return True
 
     def retirer(m: dict, raison: str) -> None:
         for x in groupe(m):
@@ -604,7 +690,7 @@ def reparer(logement: dict, journal=None) -> tuple[dict, list[dict]]:
                 if float(np.linalg.norm(suivi)) > 1e-6:
                     _deplacer([m], suivi)
             avant = list(m["position"])
-            if not placer_au_sol(m, jeu_mur):
+            if not placer_au_sol(m, jeu_mur) and not (refermer_pour(m) and placer_au_sol(m, jeu_mur)):
                 retirer(m, "aucune place libre à moins de 80 cm")
                 continue
             ecart = math.dist(avant, m["position"])
@@ -762,6 +848,8 @@ def reparer(logement: dict, journal=None) -> tuple[dict, list[dict]]:
         for m in liste:
             avant, z_avant, l_avant = list(m["position"]), float(m.get("altitude") or 0.0), float(m["dimensions"][0])
             comment = placer_au_mur(m, a_venir)
+            if comment is None and refermer_pour(m):
+                comment = placer_au_mur(m, a_venir)
             if comment is None:
                 retirer(m, "aucune place libre sur un mur à moins d'un mètre")
                 continue
@@ -871,6 +959,8 @@ def reparer(logement: dict, journal=None) -> tuple[dict, list[dict]]:
 
     au_sol(batis, 0.0)
     au_mur(minces, sols)
+    for ident in refermer_les_fenetres_genees(lg, poses, journal):  # ce qui est bâti ou accroché ne bouge pas : la fenêtre reste fermée
+        actions.append({"id": ident, "categorie": "fenetre", "action": "fenêtre refermée", "raison": "un objet fixe est dans la course d'un battant"})
     regler_les_rideaux()
     tissus.extend(toutes_les_nappes(lg))
     au_sol(sols, JEU_MUR)
@@ -896,6 +986,14 @@ def reparer(logement: dict, journal=None) -> tuple[dict, list[dict]]:
     ordre = {id(m): k for k, m in enumerate([*orphelins, *encastres, *plafond, *epais, *reversed(sols), *reversed(minces), *reversed(batis)])}
     for _ in range(len(lg["meubles"]) + 1):
         restes = mesurer(lg)
+        genees = {str(c["b"]).removeprefix("battant de ") for c in restes if str(c["b"]).startswith("battant de ")}
+        if genees:  # un battant ouvert touche encore un objet : la fenêtre reste fermée (l'objet, lui, reste)
+            for o in lg["ouvertures"]:
+                if o["id"] in genees:
+                    o["ouverte"] = False
+                    actions.append({"id": o["id"], "categorie": "fenetre", "action": "fenêtre refermée", "raison": "son battant touchait encore un objet"})
+            regler_les_rideaux()
+            continue
         par_ident = {m["id"]: m for m in lg["meubles"]}
         fautifs = [m for c in restes for m in (par_ident.get(c["a"]), par_ident.get(c["b"])) if m is not None and id(m) in ordre]
         if not fautifs:

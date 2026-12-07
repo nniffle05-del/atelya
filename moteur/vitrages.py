@@ -58,9 +58,9 @@ from __future__ import annotations
 import cv2
 import numpy as np
 
-VERSION = "0.3.0"
-FORMAT = "vitrages-photos/0.3"
-FORMATS = ("vitrages-photos/0.1", "vitrages-photos/0.2", FORMAT)
+VERSION = "0.4.0"
+FORMAT = "vitrages-photos/0.4"  # 0.4 (7/12/2026) : « ouverte » (une fenêtre aux battants ouverts sur la photo)
+FORMATS = ("vitrages-photos/0.1", "vitrages-photos/0.2", "vitrages-photos/0.3", FORMAT)
 GENRES_GARDE_CORPS = ("fer_forge", "barreaudage", "verre", "lisses")
 MARGE_PX = 4.0  # les vitres sont rétrécies d'autant, et les barres élargies (lecture à 2-3 pixels près ; photo de 1206 px de large)
 AUTOUR_DES_BARRES = 3.0  # pixels comblés en plus de chaque côté d'une barre (son bord flou sur la photo)
@@ -101,7 +101,10 @@ def consigne() -> str:
         "par le haut du tissu, mettre le haut du cadre au plus haut endroit où l'on voit la fenêtre et dire « haut_au_moins » ; "
         "si son bas est caché, dire « bas_cache ».\n"
         "Un vantail que l'on voit mais qui ne montre pas le dehors (toile, bout de balcon) est dit quand même, avec un cache "
-        "qui le couvre : il compte dans le dessin de la fenêtre."
+        "qui le couvre : il compte dans le dessin de la fenêtre.\n"
+        "Une fenêtre dont un battant est OUVERT sur la photo (grand ouvert vers la pièce, pas seulement entrebâillé) : dire "
+        "« ouverte » : true sur un de ses vitrages, même si sa vue est « non ». Son dessin reste dit FERMÉ (les vantaux se "
+        "partagent l'ouverture) : la maquette ouvrira elle-même les battants."
     )
 
 
@@ -124,6 +127,8 @@ def controler(lecture: dict, tailles: dict[str, tuple[int, int]] | None = None, 
                 defauts.append(f"{ou} : baie inconnue du logement")
             if f.get("vue", "oui") not in VUES:
                 defauts.append(f"{ou} : vue {f.get('vue')!r} (attendu : {', '.join(VUES)})")
+            if "ouverte" in f and not isinstance(f["ouverte"], bool):
+                defauts.append(f"{ou} : « ouverte » {f['ouverte']!r} (attendu : true ou false)")
             if not f.get("coins") and (f.get("vue", "oui") != "oui" or (f.get("cadre") and "vue" not in f)):
                 defauts += _defauts_du_tour(f, ou)  # pas de vitrage dit : seulement son tour (sa hauteur), ou rien
                 continue

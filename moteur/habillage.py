@@ -182,6 +182,9 @@ def rideaux_du_plan(logement: Logement) -> list[dict]:
     for o in logement.ouvertures:
         if o.rideaux is None or (o.rideaux.voilage is None and o.rideaux.rideaux is None):
             continue
+        r = o.rideaux.model_dump()
+        if _s_ouvre(o):  # battants ouverts vers la pièce : rien ne pend devant la baie (moteur/pans_rideaux.py)
+            r = pans_rideaux.devant_une_fenetre_ouverte(r)
         m = murs[o.mur]
         (ax, ay), (bx, by) = m.debut, m.fin
         longueur = math.hypot(bx - ax, by - ay)
@@ -198,7 +201,7 @@ def rideaux_du_plan(logement: Logement) -> list[dict]:
         # (moteur/pans_rideaux.py, la même règle que le contrôle des collisions).
         vers_la_fin = 1 if ny * ux - nx * uy > 0 else -1
         pans = []
-        for sens, p in pans_rideaux.cotes([p.model_dump() for p in o.rideaux.pans] if o.rideaux.pans else None):
+        for sens, p in pans_rideaux.cotes(r.get("pans") or None):
             interieur, exterieur = pans_rideaux.etendue(o.largeur / 2, p)
             pans.append({"cote": sens * vers_la_fin, "x0": round(interieur, 3), "x1": round(exterieur, 3),
                          "etat": pans_rideaux.etat(p, o.largeur / 2)})
@@ -206,11 +209,11 @@ def rideaux_du_plan(logement: Logement) -> list[dict]:
         sortie.append({"id": o.id, "centre": [cx + nx * m.epaisseur / 2, cy + ny * m.epaisseur / 2], "pans": pans,
                        "normale_deg": math.degrees(math.atan2(ny, nx)), "largeur": o.largeur,
                        # le haut du tissu : sous la tringle vue sur les photos, sinon 12 cm sous le plafond (pans_rideaux)
-                       "z_tringle": pans_rideaux.haut_du_tissu(o.rideaux.model_dump(), hsp, o.allege, o.hauteur,
+                       "z_tringle": pans_rideaux.haut_du_tissu(r, hsp, o.allege, o.hauteur,
                                                                pans_rideaux.haut_vu_sur_les_photos(o.source)),
                        "couleur_tringle": list(o.rideaux.tringle.couleur) if o.rideaux.tringle and o.rideaux.tringle.couleur else None,
-                       "voilage": list(o.rideaux.voilage) if o.rideaux.voilage else None,
-                       "rideaux": list(o.rideaux.rideaux) if o.rideaux.rideaux else None,
+                       "voilage": list(r["voilage"]) if r.get("voilage") else None,
+                       "rideaux": list(r["rideaux"]) if r.get("rideaux") else None,
                        "ecart": o.rideaux.ecart, "bas": o.rideaux.bas})
     return sortie
 
@@ -589,6 +592,67 @@ PIED_GARDE_CORPS = 0.06  # la lisse du bas est à 6 cm au-dessus de son pied
 FRISE_FER_FORGE = 0.13  # fer forgé : une seconde lisse à 13 cm sous la main courante (la frise)
 
 
+# UNE FENÊTRE OUVERTE (7/12/2026, demande de NT : « sur certaines photos les fenêtres sont ouvertes […] cela rajoute le même
+# charme ») : les battants sont construits ouverts à angle droit vers la pièce, chacun autour de son bord de baie ; du cadre il
+# ne reste que le dormant (un mince tour scellé au mur). Chaque battant : deux montants, deux traverses, sa vitre, ses petits bois.
+DORMANT = 0.04  # m : largeur vue du dormant
+SEUIL = 0.03  # m : hauteur du dormant en bas (on l'enjambe à une porte-fenêtre)
+EPAISSEUR_OUVRANT = 0.045  # m : épaisseur d'un battant
+BORD_OUVRANT = (0.035, 0.10)  # m : largeur vue d'un montant ou d'une traverse de battant, au moins et au plus
+
+
+def _s_ouvre(o: Ouverture) -> bool:
+    """La fenêtre est-elle construite ouverte ? Dite ouverte, dessin connu, un ou deux vantaux (moteur.dessin_fenetres.s_ouvre)."""
+    return o.ouverte and o.type != "porte" and o.dessin is not None and len(o.dessin.vantaux) in (1, 2)
+
+
+def _battants_ouverts(o: Ouverture, mur: Mur, s: int, centre: float, z_menuiserie: float, z_vb: float, z_vh: float) -> list[Brique]:
+    """Le dormant et les battants OUVERTS d'une fenêtre dessinée (voir plus haut). s : +1 si la pièce est à gauche du mur,
+    −1 à droite. Le premier vantail (ou le seul) tourne autour du bord « début » de la baie, le second autour du bord « fin »."""
+    d, l, h = o.dessin, o.largeur, o.hauteur
+    bas, haut = o.allege, o.allege + o.hauteur
+    m = "menuiserie_blanche"
+    cadre = (centre - PROFONDEUR_CADRE / 2, centre + PROFONDEUR_CADRE / 2)
+    z0, z1 = z_menuiserie + SEUIL, haut - DORMANT
+    briques = [
+        _boite(o, mur, "montant_1", (0, DORMANT), cadre, (z_menuiserie, haut), m),
+        _boite(o, mur, "montant_2", (l - DORMANT, l), cadre, (z_menuiserie, haut), m),
+        _boite(o, mur, "traverse_haut", (DORMANT, l - DORMANT), cadre, (z1, haut), m),
+        _boite(o, mur, "traverse_bas", (DORMANT, l - DORMANT), cadre, (z_menuiserie, z0), m),
+    ]
+    milieu = (d.vantaux[0].fin + d.vantaux[-1].debut) / 2 * l
+    etendues = [(DORMANT, l - DORMANT)] if len(d.vantaux) == 1 else [(DORMANT, milieu), (milieu, l - DORMANT)]
+    face = centre + s * PROFONDEUR_CADRE / 2  # la face du dormant du côté de la pièce : les battants partent de là
+    borne = lambda v, lo, hi: min(max(v, lo), hi)  # noqa: E731
+    for i, (v, (t0, t1)) in enumerate(zip(d.vantaux, etendues), start=1):
+        au_debut = i == 1  # le gond : au bord « début » de la baie pour le premier vantail, au bord « fin » pour le second
+        w = t1 - t0
+        u = (lambda t: t - t0) if au_debut else (lambda t: t1 - t)  # distance au gond, le long du battant
+        en_t = (t0, t0 + EPAISSEUR_OUVRANT) if au_debut else (t1 - EPAISSEUR_OUVRANT, t1)
+        axe = sum(en_t) / 2
+        en_n = lambda u0, u1: tuple(sorted((face + s * u0, face + s * u1)))  # noqa: E731
+        ug = sorted((u(v.debut * l), u(v.fin * l)))  # la vitre, du gond vers le bord libre
+        ug = [borne(ug[0], BORD_OUVRANT[0], BORD_OUVRANT[1]), w - borne(w - ug[1], BORD_OUVRANT[0], BORD_OUVRANT[1])]
+        zg = [z0 + borne(z_vb - z0, *BORD_OUVRANT), z1 - borne(z1 - z_vh, *BORD_OUVRANT)]
+        nom = f"vantail_{i}"
+        briques += [
+            _boite(o, mur, f"{nom}_montant_gond", en_t, en_n(0.0, ug[0]), (z0, z1), m),
+            _boite(o, mur, f"{nom}_montant_battant", en_t, en_n(ug[1], w), (z0, z1), m),
+            _boite(o, mur, f"{nom}_traverse_basse", en_t, en_n(ug[0], ug[1]), (z0, zg[0]), m),
+            _boite(o, mur, f"{nom}_traverse_haute", en_t, en_n(ug[0], ug[1]), (zg[1], z1), m),
+            _boite(o, mur, f"{nom}_vitre", (axe - EPAISSEUR_VITRE / 2, axe + EPAISSEUR_VITRE / 2), en_n(ug[0], ug[1]), (zg[0], zg[1]), "verre"),
+        ]
+        bois = (axe - PROFONDEUR_PETIT_BOIS / 2, axe + PROFONDEUR_PETIT_BOIS / 2)
+        for k, (a, b) in enumerate(v.montants, start=1):
+            ua, ub = sorted((u(a * l), u(b * l)))
+            if ua > ug[0] and ub < ug[1]:
+                briques.append(_boite(o, mur, f"{nom}_petit_bois_m{k}", bois, en_n(ua, ub), (zg[0], zg[1]), m))
+        for k, (a, b) in enumerate(v.traverses, start=1):
+            if bas + a * h > zg[0] and bas + b * h < zg[1]:
+                briques.append(_boite(o, mur, f"{nom}_petit_bois_t{k}", bois, en_n(ug[0], ug[1]), (bas + a * h, bas + b * h), m))
+    return briques
+
+
 def _fenetre_dessinee(o: Ouverture, mur: Mur, cote_interieur: int = 0) -> list[Brique]:
     """La fenêtre que les photos montrent (o.dessin : parts de la baie, moteur/dessin_fenetres.py) : le cadre à sa vraie
     largeur, un battement entre deux vantaux, les petits bois de chaque vantail, la partie pleine sous la menuiserie (allège
@@ -610,6 +674,13 @@ def _fenetre_dessinee(o: Ouverture, mur: Mur, cote_interieur: int = 0) -> list[B
         briques.append(_boite(o, mur, "soubassement", (0, l), (-mur.epaisseur / 2, mur.epaisseur / 2), (bas, z_menuiserie), "mur_blanc"))
     z_vb, z_vh = max(bas + d.vitrage_bas * h, z_menuiserie + 0.01), bas + d.vitrage_haut * h
     g, dr = d.vantaux[0].debut * l, d.vantaux[-1].fin * l
+    if _s_ouvre(o) and s:  # (sans savoir de quel côté est la pièce, elle reste fermée)
+        briques += _battants_ouverts(o, mur, s, centre, z_menuiserie, z_vb, z_vh)
+        if z_menuiserie >= ALLEGE_MIN_APPUI or (o.type == "fenetre" and bas >= ALLEGE_MIN_APPUI):
+            briques += _appui(o, mur, s, centre, z_menuiserie)
+        if d.garde_corps is not None:
+            briques += _garde_corps_de_fenetre(o, mur, s)
+        return briques
     briques += [
         _boite(o, mur, "montant_1", (0, g), cadre, (z_menuiserie, haut), m),
         _boite(o, mur, "montant_2", (dr, l), cadre, (z_menuiserie, haut), m),

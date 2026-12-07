@@ -233,6 +233,9 @@ class Ouverture(Element):
     sens: SensPorte | None = Field(default=None, description="Gonds et côté d'ouverture (portes) ; sinon, réglage par défaut")
     dessin: DessinFenetre | None = Field(default=None, description="Vantaux, petits bois, cadre et garde-corps lus sur les "
                                          "photos (fenêtres seulement) ; sinon, le cadre par défaut")
+    ouverte: bool = Field(default=False, description="Fenêtre ou porte-fenêtre que les photos montrent OUVERTE (7/12/2026) : ses "
+                          "battants sont construits ouverts vers la pièce, à angle droit (moteur/habillage.py), si son dessin "
+                          "est connu et s'il a un ou deux vantaux.")
 
 
 class PassePlat(Element):
