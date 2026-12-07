@@ -37,13 +37,17 @@ VITRAGES = {
                   "plafond": [[920, 76], [1060, 78]]}],
     # photo-07 : les deux fenêtres de la cuisine, CLAIRES : deux battants, un petit bois en haut de chaque vitre ; les vitres
     # sont blanches de lumière (on ne voit rien du dehors) : « lueur ». O6 est vue de face, O7 de biais (haut lu sur l'image
-    # « -haut »). Leur hauteur est déjà mesurée par la photo 06 : ni sol ni plafond redits ici.
+    # « -haut »). La hauteur d'O6 est déjà mesurée par la photo 06 ; celle d'O7 ne l'était pas (corrigé le 7/12).
     "photo-07": [
         {"baie": "O6", "vue": "lueur", "coins": [[222, 96], [263, 96], [263, 339], [222, 339]],
          "traverses": [[133, 137, 133, 137]], "cadre": [[203, 79], [352, 81], [352, 351], [203, 349]]},  # bord droit estimé (hors de l'image agrandie)
         {"baie": "O6", "vue": "lueur", "coins": [[293, 97], [334, 98], [334, 340], [293, 340]], "traverses": [[134.5, 138.5, 135.5, 139.5]]},
         {"baie": "O7", "vue": "lueur", "coins": [[652, 52], [686, 73], [687, 330], [652, 322]],
-         "traverses": [[104, 108, 116, 120]], "cadre": [[632, 6], [742, 98], [745, 345], [632, 338]]},
+         "traverses": [[104, 108, 116, 120]], "cadre": [[632, 6], [742, 98], [745, 345], [632, 338]],
+         # 7/12/2026 : la hauteur d'O7 n'était PAS mesurée (elle restait de 0,95 à 2,20 m : trop basse et trop petite sur la
+         # planche) : pied de son mur (plinthe à gauche du meuble, puis au coin du mur de l'horloge) et haut de son mur
+         # (la ligne du plafond, juste au-dessus de la menuiserie), relus sur la photo agrandie
+         "sol": [[553, 592], [790, 491]], "plafond": [[650, 25], [788, 122]]},
         {"baie": "O7", "vue": "lueur", "coins": [[703, 88], [728, 103], [730, 332], [704, 327]], "traverses": [[129, 133, 142, 146]]},
     ],
     "photo-08": [{"baie": "O8", "vue": "voilee", "cadre": [[752, 122], [855, 109], [855, 480], [752, 470]],
