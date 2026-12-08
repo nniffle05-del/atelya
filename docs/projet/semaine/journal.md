@@ -2201,3 +2201,19 @@ réglage le plus fin demande 3 ou 4 points bien choisis ; pièces ouvertes peint
 écran n'est pas encore mesuré.
 **La note d'ensemble** : pas de nouvel essai (rien ne change dans la chaîne seule tant que personne ne répond à l'écran).
 **Tests** : 1 451 réussis (Python) + 85 de l'écran (dans Chrome), 0 échec.
+
+### Mardi 8/12, 22 h 49 : des réglettes Zoom, Hauteur, Inclinaison ; les petits carrés retirés
+
+**Ce que tu as dit** : « pour la salle de bain je ne sais pas comment […] il faudrait pouvoir régler le zoom ; de plus les
+points que tu as rajoutés sur les murs je ne comprends pas à quoi ils servent ».
+**Ce que j'ai fait** (chantier 51) :
+1. Après « Non, je la corrige », trois **réglettes** sous les boutons : **Zoom** (large ↔ serré), **Hauteur** de l'appareil
+   (en mètres) et **Inclinaison** (vers le bas ↔ vers le haut). La pièce peinte bouge en même temps. La **molette** sur la
+   photo règle aussi le zoom (environ 8 % par cran).
+2. Les **petits carrés** au milieu des murs (les lignes) sont **retirés**. Les ronds blancs des coins ne s'affichent plus que
+   pendant une correction (on peut toujours en glisser un sur le vrai coin de la photo).
+3. Le réglage part avec les réponses et Atelya le garde tel quel, comme avant.
+**Essayé** dans Chrome sur app-002 : photo 12, zoom vers « large » et appareil à 1,02 m, puis « Terminer » : Atelya remontre
+la photo avec exactement ce réglage. Photo 13 (lavabo vu de près) : les réglettes marchent, mais la peinture n'y montre
+presque qu'un mur : il reste difficile de juger cette photo-là.
+**Tests** : 86 de l'écran (dans Chrome), 20 de la partie Atelya touchée ; rien d'autre n'a changé côté Atelya.
