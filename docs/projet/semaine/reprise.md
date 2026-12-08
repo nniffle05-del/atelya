@@ -55,10 +55,12 @@ chiffre) ; 5 ou 6 vraiment mal placées (app-002 09 et 02 ; app-006 02 et 03 ; a
 Scripts et images : `../atelya/b2/semaine/mesures-appareils/` (`voir_places.py` = le squelette de la pièce sur la photo,
 `voir_jonctions.py` = les points de mesure, `mesure_*.py`).
 
-**UN ESSAI TOURNE** (lancé à 12 h 20, une demi-heure) : `n26` = n25 sauf app-006 refait EN ENTIER avec la photo 02 pointée
-dans la salle à manger (« endroits » : [3.8, 5.0, 50.0]) dans une COPIE des entrées (`../atelya/b2/semaine/n26-entrees/`) ;
-script `essai_n26.sh` et journal `essai-n26.log` dans le dossier temporaire de la session. C'est une MESURE de ce que
-rapporte un geste à l'écran ; ce n'est PAS un changement de la chaîne. À lire : la note d'app-006 (53,4 en n25) et la photo 02.
+**ESSAI n26 FINI (12 h 40) : 64,9 → 64,6, PAS GARDÉ** (mesure seule, rien dans la chaîne). = n25 sauf app-006 refait en entier
+avec la photo 02 pointée dans la salle à manger (« endroits » [3.8, 5.0, 50.0], copie des entrées dans
+`../atelya/b2/semaine/n26-entrees/`). app-006 53,5 → 52,2 (ouvertures +6,2, accrochés +5,9, sol −12,0, murs −11,7). Le
+calage a déplacé le point de 1 m et tourné de 23° (`RAYON_POINTE` 1 m, `SENS_POINTE_DEG` 45°), l'affinage de 1 m encore
+(il ne connaît pas l'endroit pointé) : appareil au milieu de la table, mur rose du séjour perdu. Mes estimations à la main
+ne s'accordent pas non plus (cap 31°, 57°, 65°). **CHANTIER 11 ARRÊTÉ le 8/12 (règle d'arrêt) : ne pas y revenir sans NT.**
 
 **ATTEND LE MOT DE NT** : (1) l'écran de vérification : montrer la place de l'appareil de TOUTES les photos, le squelette
 de la pièce dessiné sur la photo, douteuses d'abord (ma recommandation) : ne rien toucher avant son « vas-y » ; (2) le

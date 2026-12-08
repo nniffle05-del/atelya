@@ -1939,3 +1939,27 @@ touche pas à l'écran avant ton « vas-y ».
 **En cours** (essai n26, une demi-heure) : la mesure de ce qu'un tel geste rapporte. La maison (app-006) est refaite avec
 la photo 02 pointée dans la salle à manger, par moi à ta place, dans une copie : ni la référence ni le code ne changent.
 Fichiers et images de ces mesures : `atelya/b2/semaine/mesures-appareils/`.
+
+### Mardi 8/12, 12 h 40 : l'essai n26 : pointer la photo 02 de la maison ne fait pas monter la note ; je m'arrête là sur la place des appareils
+
+**Le chiffre** : 64,9 puis 64,6. La maison passe de 53,5 à 52,2 : les fenêtres y gagnent 6 points et les objets accrochés
+6 points, mais les sols en perdent 12, les murs 12 et les meubles 3. **Pas gardé** (c'était une mesure : rien n'était entré
+dans la chaîne, il n'y a rien à retirer).
+**Ce que j'ai vu sur l'image** : l'appareil est bien passé dans la salle à manger, mais il se retrouve au milieu de la
+table, qui bouche la vue ; le papier peint rose du séjour a disparu (le point du mur rose ne tombe plus sur un mur).
+**Pourquoi** : j'avais pointé « au pied de la marche, tourné vers le coin du placard ». Atelya a d'abord déplacé ce point
+d'un mètre et tourné l'appareil de 23°, puis l'a encore déplacé d'un mètre en « affinant ». Ses lignes de plafond collent
+alors à 1 px, et pourtant la porte du placard et la baie tombent 300 px à côté. Et, dit franchement : en refaisant le
+calcul à la main, je ne retrouve pas non plus une place qui mette d'accord la marche, le placard et la baie. Mes trois
+estimations donnent trois directions différentes (31°, 57°, 65°). Cette photo est difficile même à l'œil : grand angle,
+deux pièces, une marche.
+**Ce que j'en retiens pour l'écran de vérification** :
+1. quand quelqu'un pointe une photo, Atelya ne doit plus s'en éloigner autant (aujourd'hui : jusqu'à 1 m et 45° au
+   placement, puis encore 1,5 m et n'importe quelle direction à l'affinage) ;
+2. le squelette de la pièce dessiné sur la photo doit bouger en même temps que le geste, pour que celui qui pointe voie
+   tout de suite si le placard et la baie tombent au bon endroit. Toi, tu connais cette maison : tu feras mieux que moi.
+**Décision (règle d'arrêt, un jour avant la limite)** : j'arrête le travail sur la place des appareils. Bilan : la note
+n'a pas bougé (64,9) ; aucune recherche automatique sûre ; le reste passe par l'écran de vérification, que je ne touche
+pas avant ton « vas-y ». Je reprends la liste par les fenêtres, les murs et les sols.
+**Laissé sur le disque (à supprimer quand tu le diras)** : `atelya/b2/semaine/n26`, `n26-entrees`, `mesures-appareils`.
+Seule trace dans les entrées : la baie O13 dite « non lue » pour la photo 02 de la maison (vrai, et sans effet sur la référence).
