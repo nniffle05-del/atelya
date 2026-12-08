@@ -285,17 +285,33 @@ def test_endroit_douteux_demande_une_fois_et_garde_sa_place(tmp_path):
     assert len(s["places"]) == 3
 
 
-def test_appareil_regle_par_les_coins_garde_et_remontre(tmp_path):
-    """(8/12/2026) Les coins posés sur la photo règlent tout l'appareil : il passe dans le fichier des pièces (Atelya le
-    gardera tel quel) et la photo est remontrée à contrôler, même si la place sur le plan n'a pas bougé."""
+def test_appareil_regle_garde_sans_second_tour(tmp_path):
+    """(8/12/2026) Une photo validée avec son appareil réglé (zoom, hauteur…) : l'appareil passe dans le fichier des pièces,
+    Atelya recalcule pour l'appliquer, et NE REMONTRE PAS la photo (NT : « si j'ai validé […] c'est que je pensais que
+    c'était bon »). Une pièce choisie sans place, elle, revient : Atelya l'a placée seul."""
     lecture, photos = _dossiers(tmp_path, n=2)
     appels = []
     e = sv.Enchainement(lecture, photos, _faux_calage(photos, appels), journal=lambda *a: None)
     e.plan_valide({"logement": LOGEMENT})
     e.attendre(10)
     a = {"x": 1.0, "y": 2.0, "z": 1.6, "cap": 90.0, "tangage": -5.0, "f": 70.0, "u0": 45.0, "v0": 30.0, "largeur": 90}
-    e.photos_repondues({"photos": {"endroits": {"photo-01": [1.0, 2.0, 90.0]}, "appareils": {"photo-01": a, "photo-09": a}, "passees": []}})
+    e.photos_repondues({"photos": {"endroits": {"photo-01": [1.0, 2.0, 90.0]}, "appareils": {"photo-01": a, "photo-09": a},
+                                   "pieces": {"photo-02": "chambre_2"}, "passees": []}})
     e.attendre(10)
     rangement = json.loads((photos / sv.PIECES_DES_PHOTOS).read_text(encoding="utf-8"))
     assert list(rangement["appareils"]) == ["photo-01"] and rangement["appareils"]["photo-01"]["z"] == 1.6
-    assert len(appels) == 2 and "photo-01" in [q["nom"] for q in e.etat()["photos"]["questions"]]
+    assert len(appels) == 2 and [q["nom"] for q in e.etat()["photos"]["questions"]] == ["photo-02"]
+
+
+def test_tout_valide_avec_appareils_c_est_fini(tmp_path):
+    """(8/12/2026) Toutes les photos validées avec leur appareil (réglé ou non) : pas de second tour, c'est terminé."""
+    lecture, photos = _dossiers(tmp_path, n=2)
+    appels = []
+    e = sv.Enchainement(lecture, photos, _faux_calage(photos, appels), journal=lambda *a: None)
+    e.plan_valide({"logement": LOGEMENT})
+    e.attendre(10)
+    a = {"x": 1.0, "y": 2.0, "z": 1.6, "cap": 90.0, "tangage": -5.0, "f": 70.0, "u0": 45.0, "v0": 30.0, "largeur": 90}
+    e.photos_repondues({"photos": {"endroits": {"photo-01": [1.0, 2.0, 90.0], "photo-02": [3.0, 1.0, 10.0]},
+                                   "appareils": {"photo-01": a, "photo-02": {**a, "x": 3.0, "y": 1.0, "cap": 10.0}}, "passees": []}})
+    e.attendre(10)
+    assert e.etat()["etape"] == "fini" and e.etat()["rangees"] == 2

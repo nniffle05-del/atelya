@@ -175,17 +175,20 @@ class Enchainement:
                 self._chronometrer("photos_s", self.temps.get("photos_s", 0.0) + time.time() - self._t_questions)
                 self._t_questions = None
             self.passees |= posees - set(endroits) - set(pieces)  # « je ne sais pas » et photos laissées sans réponse : on n'y revient pas
-            # une pièce choisie compte comme une correction : Atelya place la photo dans cette pièce et la remontre à contrôler
-            self.corrigees = {n for n, v in endroits.items() if _ailleurs(v, questions[n].get("proposition"))} | set(pieces)
-            # (8/12/2026) un appareil réglé par les coins (hauteur, inclinaison, zoom) : Atelya le garde et remontre la photo
-            self.corrigees |= {n for n, a in appareils.items() if _autre_appareil(a, questions[n].get("appareil"))}
-            self.corrigees |= {p["nom"] for p in self.places if p.get("piece") in touchees}  # replacées sur le plan corrigé : à revoir
+            # (8/12/2026, NT : « si j'ai validé une fois toutes les photos, c'est que je pensais que c'était bon ») une photo
+            # validée avec son appareil (« appareils ») est GARDÉE telle quelle et ne revient pas. Ne reviennent que celles
+            # qu'Atelya place lui-même ensuite : pièce choisie sans place, place pointée sans appareil (site qui ignore
+            # « appareils »), photo SANS réponse d'une pièce dont le plan a été corrigé.
+            self.corrigees = {n for n, v in endroits.items() if n not in appareils and _ailleurs(v, questions[n].get("proposition"))}
+            self.corrigees |= {n for n in pieces if n not in endroits}
+            self.corrigees |= {p["nom"] for p in self.places if p.get("piece") in touchees and p["nom"] not in endroits and p["nom"] not in pieces}
+            reglees = {n for n, a in appareils.items() if _autre_appareil(a, questions[n].get("appareil"))}  # à recalculer, pas à remontrer
             self.passees -= self.corrigees  # (une photo laissée sans réponse mais replacée sur le plan corrigé est remontrée)
             confirmees = set(endroits) - self.corrigees
             sans_avis = len({n for n in posees - set(endroits) - set(pieces) if questions[n].get("sorte") != "controle"})
             self.journal(f"Réponses reçues : {len(pieces)} pièces choisies, {len(self.corrigees - set(pieces))} places corrigées, {len(confirmees)} confirmées,"
                          f" {sans_avis} questions sans réponse.")
-            if plan_change or self.corrigees or not confirmees <= self.placees:
+            if plan_change or self.corrigees or reglees or not confirmees <= self.placees:
                 self._lancer("questions")
             else:  # rien de nouveau à calculer : chaque photo garde la place montrée à l'écran (les confirmées y sont tenues)
                 self.tour += 1

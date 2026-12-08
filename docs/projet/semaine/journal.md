@@ -2235,3 +2235,16 @@ Atelya a calculé la fin du mur devant celle-ci ».
 hauteur et le zoom de l'appareil sont bons (coins du plafond, angle de droite, haut de la porte-fenêtre posés sur la photo) ;
 la télé paraît « dans » la fenêtre parce que la peinture est posée à plat par-dessus la photo.
 **Suite** : rangé au chantier 44 (bâti encastré absent du plan, à poser par Atelya). Rien changé dans l'écran.
+
+### Mardi 8/12, 23 h 32 : ton essai complet, et plus de second tour pour les photos validées
+
+**Ton essai (app-002)** : plan 9 s, photos 30 min 47 s (but ~2 min) ; à « Terminer » (23 h 24), Atelya a reçu les 15 photos,
+le plan corrigé (une porte), et a gardé 13 appareils exactement comme tu les as réglés (15 photos rangées sur 15). Puis
+il t'a remontré 13 photos « à contrôler ».
+**Ce que tu as dit** : « Je comprends pas pourquoi il y a un second tour. Si j'ai validé une fois toutes les photos, c'est
+que je pensais que c'était bon. Non ? »
+**Corrigé** : une photo validée part avec l'appareil exact de la pièce peinte que tu as vue (réglé, déplacé sur le plan, ou
+celui d'Atelya confirmé) ; Atelya le garde et ne la remontre plus. Ne reviennent que les photos qu'Atelya place lui-même
+après tes réponses : pièce choisie sans place, ou photo sans réponse d'une pièce dont tu as corrigé le plan. Quand tout
+est validé : « C'est terminé » directement (après le court recalcul qui applique tes réglages).
+**Tests** : 1 452 réussis (Python) + 86 de l'écran (dans Chrome), 0 échec.
