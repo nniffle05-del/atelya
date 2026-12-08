@@ -519,6 +519,8 @@ class Meuble(Element):
     image: str | None = Field(default=None, description="Objet PLAT (tableau) : l'image qu'il porte, recopiée de la photo du "
                               "client (« data:image/jpeg;base64,… », dans le fichier même pour qu'elle suive le logement partout)")
     description: str | None = None
+    bati: bool | None = Field(default=None, description="Vrai : BÂTI lu sur les photos (placard encastré, dressing toute hauteur) : "
+                              "il fait partie de la BASE du logement (NT, 6/12/2026), ne se déplace pas et reste dans la base vide")
     literie: Literie | None = Field(default=None, description="Couette, oreillers, plaid (lits seulement)")
     photo_vue: VuePhoto | None = Field(default=None, description="La vue de la photo du client recollée sur les faces du "
                                        "meuble tournées vers l'appareil (moteur/recoller_photo.py, 3/12/2026)")
