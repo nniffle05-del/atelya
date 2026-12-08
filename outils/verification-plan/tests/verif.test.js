@@ -884,7 +884,7 @@ test("photos du client : ce que l'écran rend (endroits, « je ne sais pas », s
   assert.deepEqual(r.endroits, { "photo-02": [7, 2, 90] });   // une photo qui n'est pas dans les questions ne sort pas
   assert.deepEqual(r.passees, ["photo-07"]);                   // une photo pointée n'est plus « passée »
   assert.deepEqual(r.sans_reponse, ["photo-09"]);
-  assert.deepEqual(C.reponsesPhotos(null), { endroits: {}, passees: [], sans_reponse: [], sans_reponse_endroit: [] });
+  assert.deepEqual(C.reponsesPhotos(null), { endroits: {}, passees: [], sans_reponse: [], sans_reponse_endroit: [], sans_reponse_controle: [] });
 });
 
 test("photos du client : « endroit douteux », la photo sans réponse garde la place proposée", () => {
@@ -932,4 +932,55 @@ test("le plan, puis les photos : la fin, avec ou sans question", () => {
   const e = C.suitePhotos({ etape: "erreur", erreur: "carte graphique occupée", retour: "questions" });
   assert.deepEqual([e.phase, e.texte, e.retour], ["erreur", "carte graphique occupée", "questions"]);
   assert.equal(C.suitePhotos({ etape: "erreur" }).retour, "plan");
+});
+
+test("photos du client : la pièce dessinée sur la photo, vue depuis la place choisie (8/12/2026)", () => {
+  // une pièce de 4 × 3 m, 2,50 m sous plafond ; mur est (face intérieure en x = 4) percé d'une porte ; une autre pièce à côté
+  const lg = {
+    hauteur_sous_plafond: 2.5,
+    pieces: [{ id: "sejour_1", contour: [[0, 0], [4, 0], [4, 3], [0, 3]] }, { id: "chambre_1", contour: [[4.2, 0], [7, 0], [7, 3], [4.2, 3]] }],
+    murs: [{ id: "M2", debut: [4.1, 0], fin: [4.1, 3], epaisseur: 0.2 }, { id: "M9", debut: [7.1, 0], fin: [7.1, 3], epaisseur: 0.2 }],
+    ouvertures: [{ id: "P1", mur: "M2", type: "porte", position: 1, largeur: 1, allege: 0, hauteur: 2.1 },
+      { id: "F9", mur: "M9", type: "fenetre", position: 1, largeur: 1, allege: 1, hauteur: 1.2 }],
+  };
+  const appareil = { x: 1, y: 1.5, z: 1.3, cap: 0, tangage: 0, f: 500, u0: 500, v0: 300 }; // regarde le mur est, de niveau
+  const s = C.squelettePhoto(lg, appareil, 1000, 600);
+  assert.equal(s.piece, "sejour_1");
+  const sol = s.traits.filter((t) => t.sorte === "sol");
+  // le pied du mur est, à 3 m devant l'appareil : de (750 ; 516,7) à (250 ; 516,7) — même calcul que moteur/camera_photo.py
+  assert.ok(sol.some((t) => Math.abs(t.a[0] - 750) < 0.2 && Math.abs(t.a[1] - 516.7) < 0.2 && Math.abs(t.b[0] - 250) < 0.2 && Math.abs(t.b[1] - 516.7) < 0.2));
+  const plafond = s.traits.filter((t) => t.sorte === "plafond");
+  assert.ok(plafond.some((t) => Math.abs(t.a[1] - 100) < 0.2 && Math.abs(t.b[1] - 100) < 0.2));
+  assert.equal(sol.length, 3);                                       // le mur ouest est DERRIÈRE l'appareil : pas dessiné
+  assert.equal(s.traits.filter((t) => t.sorte === "ouverture").length, 4); // le cadre de la porte de CETTE pièce, pas la fenêtre d'à côté
+  assert.ok(s.traits.every((t) => [...t.a, ...t.b].every(Number.isFinite)));
+  // le geste tourne l'appareil vers le nord : le mur est sort de la vue, le mur nord y entre
+  const nord = C.squelettePhoto(lg, { ...appareil, cap: 90 }, 1000, 600);
+  assert.ok(!nord.traits.some((t) => t.sorte === "sol" && Math.abs(t.a[1] - 516.7) < 0.2 && Math.abs(t.b[1] - 516.7) < 0.2 && Math.abs(t.a[0] - 750) < 0.2));
+  assert.ok(nord.traits.some((t) => t.sorte === "sol" && Math.abs(t.a[1] - t.b[1]) < 0.2 && Math.abs(t.a[1] - (300 + 500 * 1.3 / 1.5)) < 0.3));
+  // sans appareil d'Atelya (photo non placée) : hauteur, zoom et centre supposés
+  assert.deepEqual(C.appareilParDefaut(1000, 600), { z: 1.4, tangage: 0, f: 500, u0: 500, v0: 300 });
+  assert.ok(C.squelettePhoto(lg, { x: 1, y: 1.5, cap: 0 }, 1000, 600).traits.length > 0);
+  assert.ok(C.squelettePhoto(lg, { x: 1, y: 1.5, cap: 0, z: null, f: undefined }, 1000, 600).traits.length > 0);
+  // un point hors de toute pièce : la pièce la plus proche ; pas de cap : rien
+  assert.equal(C.squelettePhoto(lg, { x: 4.12, y: 1.5, cap: 0 }, 1000, 600).piece !== null, true);
+  assert.deepEqual(C.squelettePhoto(lg, { x: 1, y: 1.5 }, 1000, 600), { piece: null, traits: [] });
+  assert.deepEqual(C.squelettePhoto({ pieces: [] }, appareil, 1000, 600), { piece: null, traits: [] });
+});
+
+test("photos du client : les photos rangées seules, à contrôler d'un coup d'œil (8/12/2026)", () => {
+  const questions = [{ nom: "photo-02", sorte: "piece" }, { nom: "photo-05", sorte: "controle" }, { nom: "photo-06", sorte: "controle" }];
+  const r = C.reponsesPhotos(questions, { "photo-05": [1, 2, 3] }, []);
+  assert.deepEqual(r.sans_reponse, ["photo-02", "photo-06"]);
+  assert.deepEqual(r.sans_reponse_controle, ["photo-06"]);          // sans réponse, elle garde sa place
+  const m = C.suitePhotos({ etape: "questions", total: 6, rangees: 5, photos: { questions } });
+  assert.equal(m.titre, "1 question sur les photos");
+  assert.match(m.texte, /Il lui reste 1 question :/);
+  assert.match(m.texte, /Ensuite, les 2 photos qu'il a rangées seul sont à regarder d'un coup d'œil\./);
+  const seules = C.suitePhotos({ etape: "questions", total: 4, rangees: 4, photos: { questions: [{ nom: "a", sorte: "controle" }, { nom: "b", sorte: "controle" }] } });
+  assert.equal(seules.titre, "2 photos à regarder");
+  assert.match(seules.texte, /^Atelya a rangé seul 4 photos sur 4\. Pour chacune, les traits bleus/);
+  const apres = C.suitePhotos({ etape: "questions", total: 4, rangees: 4, tour: 2, photos: { questions: [{ nom: "a", sorte: "controle" }] } });
+  assert.equal(apres.titre, "Vos photos replacées");
+  assert.match(apres.texte, /^Atelya a replacé les photos que vous avez corrigées\./);
 });

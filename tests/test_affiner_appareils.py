@@ -213,3 +213,31 @@ def test_l_appareil_affine_ne_se_colle_pas_au_mur(scene, jon):
     cam, _ = aa.affiner(VRAI, scene, {**j, "z": 1.3, "largeur": W}, None, {2: (1.3, aa.RAPPEL_Z), 5: (VRAI[5], aa.RAPPEL_ZOOM)}, piece=0)
     from moteur import caler_photos as cp
     assert float(cp._dist_seg(cam[None, :2], scene.A[~scene.portes], scene.B[~scene.portes]).min()) >= aa.CONTACT_MUR - 1e-3
+
+
+def test_l_endroit_pointe_a_la_main_est_tenu(scene, jon):
+    """(8/12/2026) Quelqu'un a pointé l'endroit à l'écran de vérification : l'affinage cherche AUTOUR, il ne s'en va pas."""
+    from moteur import caler_photos as cp
+    assert not aa.hors_du_point(VRAI, None) and not aa.hors_du_point(VRAI, [1.3, 1.1]) and aa.hors_du_point(VRAI, [1.5, 1.1])
+    assert not aa.hors_du_point(VRAI, [1.0, 1.1, 38.0]) and aa.hors_du_point(VRAI, [1.0, 1.1, 45.0]) and aa.hors_du_point(VRAI, [1.0, 1.1, 5.0])
+    faux = VRAI.copy()
+    faux[0] -= 0.35; faux[1] += 0.25; faux[2] = 1.05; faux[3] += 5.0; faux[5] *= 1.2; faux[7] += 10
+    rappels = {2: (1.3, aa.RAPPEL_Z), 7: (faux[7], aa.RAPPEL_V0)}
+    pointe = [faux[0] - 0.3, faux[1] + 0.2, faux[3] + 8.0]            # pointé à 0,79 m de la vraie place, 13° à côté
+    libre, _ = aa.affiner_une_photo(faux, scene, jon, None, rappels, piece=0, z_vu=1.3)
+    tenu, _ = aa.affiner_une_photo(faux, scene, jon, None, rappels, piece=0, z_vu=1.3, tenu=pointe)
+    assert math.hypot(libre[0] - pointe[0], libre[1] - pointe[1]) > 0.6   # sans rien tenir, l'appareil retourne à sa vraie place
+    assert math.hypot(tenu[0] - pointe[0], tenu[1] - pointe[1]) <= cp.RAYON_POINTE_MAIN + 1e-6
+    assert abs((tenu[3] - pointe[2] + 180) % 360 - 180) <= cp.SENS_POINTE_MAIN_DEG + 1e-6
+
+
+def test_affiner_les_appareils_respecte_le_champ_pointe():
+    from moteur import caler_photos as cp
+    faux = VRAI.copy()
+    faux[0] -= 0.9                                                   # placé à 0,9 m de la vraie place, là où quelqu'un a pointé
+    cameras = {"photo-01": {"camera": dict(zip(aa.NOMS, (float(v) for v in faux))), "piece": "sejour_1", "sure": True,
+                            "pointe": [float(faux[0]), float(faux[1]), float(faux[3])]}}
+    aa.affiner_les_appareils(logement(), {"photo-01": np.zeros((H, W, 3), np.uint8)}, cameras, {"photo-01": releve(VRAI)}, journal=lambda *a: None)
+    c = cameras["photo-01"]["camera"]
+    assert math.hypot(c["x"] - faux[0], c["y"] - faux[1]) <= cp.RAYON_POINTE_MAIN + 1e-6
+    assert abs((c["cap"] - faux[3] + 180) % 360 - 180) <= cp.SENS_POINTE_MAIN_DEG + 1e-6

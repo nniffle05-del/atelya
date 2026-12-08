@@ -40,7 +40,7 @@ def preparer(lecture: Path, photos: Path, logement_: Path | None) -> int:
     sortie = lecture / "questions-photos"
     sortie.mkdir(parents=True, exist_ok=True)
     fiche = fiche_ou_photos(photos, logement, sortie / "cameras-photos-seul.json", journal=lambda *a: print(*a, flush=True))
-    bloc = pv.questions_pour_l_ecran(fiche, photos, logement=logement)
+    bloc = pv.questions_pour_l_ecran(fiche, photos, logement=logement, controles=True)  # (8/12 : toutes les photos, à contrôler)
     bloc["seules"] = True  # page des photos seules : le plan a déjà été vérifié, l'écran ne repose pas ses questions sur le plan
     if not bloc["questions"]:
         (sortie / "ecran.html").unlink(missing_ok=True)  # la page d'un passage précédent n'a plus rien à demander

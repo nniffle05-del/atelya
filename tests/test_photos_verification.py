@@ -62,3 +62,33 @@ def test_endroits_douteux_a_la_fin_avec_la_place_proposee(tmp_path):
     assert q[-1]["proposition"] == {"x": 2, "y": 2, "cap": 0} and q[-1]["piece"] == "sejour_1"   # la place d'Atelya, à confirmer d'un clic
     sans = pv.questions_pour_l_ecran(fiche, tmp_path, endroits=False)["questions"]
     assert [x["nom"] for x in sans] == ["photo-02", "photo-03", "photo-04", "photo-05"]
+
+
+def test_toutes_les_photos_a_controler_les_moins_sures_d_abord(tmp_path):
+    """(8/12/2026) L'écran montre aussi les photos rangées sans question, avec l'appareil complet pour dessiner la pièce
+    sur la photo ; l'appareil est ramené aux pixels de l'image montrée."""
+    cam = lambda x: {"x": x, "y": 2.0, "z": 1.3, "cap": 10.0, "tangage": -2.0, "f": 600.0, "u0": 500.0, "v0": 300.0}
+    fiche = {"fichier": "{nom}.jpg", "a_pointer": {"photo-04": "Atelya n'est pas sûr de la pièce."},
+             "incertaines": {"photo-04": {"camera": cam(4), "piece": "sejour_1", "largeur": 1000}},
+             "cameras": {"photo-01": {"camera": cam(1), "piece": "sejour_1", "largeur": 1000, "colle": 1.0, "affine": {"comment": "lignes"}},
+                         "photo-02": {"camera": cam(2), "piece": "chambre_1", "largeur": 1000, "colle": 0.9, "affine": {"comment": "lignes+lus"}},
+                         "photo-03": {"camera": cam(3), "piece": "chambre_1", "largeur": 1000, "colle": 1.0, "affine": {"comment": "depart"}},
+                         "photo-05": {"camera": cam(5), "piece": "cuisine_1", "largeur": 1000, "colle": 1.0, "affine": {"comment": "lus+rangees"}}}}
+    for i in range(1, 6):
+        ecrire_image(tmp_path / f"photo-0{i}.jpg", np.full((600, 1000, 3), 40 * i, np.uint8))
+    logement = {"pieces": [{"id": "chambre_1", "nom": "Chambre 2"}]}
+    q = pv.questions_pour_l_ecran(fiche, tmp_path, largeur=500, logement=logement, controles=True)["questions"]
+    assert [(x["nom"], x["sorte"]) for x in q] == [("photo-04", "piece"), ("photo-03", "controle"), ("photo-05", "controle"),
+                                                   ("photo-02", "controle"), ("photo-01", "controle")]
+    assert q[1]["question"] == "Atelya a rangé cette photo dans « Chambre 2 »." and q[1]["proposition"] == {"x": 3, "y": 2.0, "cap": 10.0}
+    assert q[1]["appareil"] == {"x": 3, "y": 2.0, "z": 1.3, "cap": 10.0, "tangage": -2.0, "f": 300.0, "u0": 250.0, "v0": 150.0}
+    assert q[0]["appareil"]["f"] == 300.0                                             # les photos à pointer l'ont aussi
+    seules = pv.questions_pour_l_ecran(fiche, tmp_path, largeur=500, controles=["photo-02", "photo-04", "photo-09"])["questions"]
+    assert [(x["nom"], x["sorte"]) for x in seules] == [("photo-04", "piece"), ("photo-02", "controle")]
+    # second tour : une photo corrigée qu'Atelya range encore « à l'endroit douteux » est montrée, à contrôler
+    fiche["cameras"]["photo-03"]["endroit_douteux"] = "petite pièce"
+    fiche["a_pointer"]["photo-03"] = "Atelya n'est pas sûr de l'endroit."
+    revue = pv.questions_pour_l_ecran(fiche, tmp_path, largeur=500, endroits=False, controles=["photo-03"])["questions"]
+    assert [(x["nom"], x["sorte"]) for x in revue] == [("photo-04", "piece"), ("photo-03", "controle")]
+    assert pv.appareil_a_l_ecran({"x": 1, "y": 2, "cap": 0, "f": 600.0, "u0": 500.0, "v0": 300.0}, None, 500)["u0"] == 250.0   # fiche sans « largeur »
+    assert pv.appareil_a_l_ecran(None, 1000, 500) is None and pv.appareil_a_l_ecran({"x": 1, "y": 2, "cap": 0}, 1000, 500) is None

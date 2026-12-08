@@ -320,7 +320,18 @@ def cout(cam, scene: Scene, jon: dict, reperes: list[dict] | None = None, detail
     return float(np.mean(moyennes)) if moyennes else 0.0
 
 
-def affiner(cam0, scene: Scene, jon: dict, reperes: list[dict] | None, rappels: dict, piece: int | None = None, departs=()) -> tuple[np.ndarray, float]:
+def hors_du_point(c, tenu) -> bool:
+    """L'appareil `c` s'écarte-t-il de l'endroit POINTÉ À LA MAIN (`tenu` = [x, y] ou [x, y, cap], champ « pointe » de la
+    photo) de plus que ce que le placement s'autorise (cp.RAYON_POINTE_MAIN, cp.SENS_POINTE_MAIN_DEG) ? (8/12/2026)"""
+    if tenu is None:
+        return False
+    if math.hypot(c[0] - tenu[0], c[1] - tenu[1]) > cp.RAYON_POINTE_MAIN + 1e-6:
+        return True
+    return len(tenu) > 2 and tenu[2] is not None and abs((c[3] - float(tenu[2]) + 180.0) % 360.0 - 180.0) > cp.SENS_POINTE_MAIN_DEG + 1e-6
+
+
+def affiner(cam0, scene: Scene, jon: dict, reperes: list[dict] | None, rappels: dict, piece: int | None = None, departs=(),
+            tenu=None) -> tuple[np.ndarray, float]:
     """L'appareil qui colle le mieux, cherché par petits pas depuis `cam0` et depuis plusieurs autres départs (zoom plus large,
     avec ou sans rapprochement ; appareil avancé ou reculé ; `departs`). En deux temps : d'abord, de chaque départ, une recherche
     GROSSIÈRE avec une borne large sur les écarts (un appareil faux de 80 px « sent » encore dans quel sens aller) et un point
@@ -340,6 +351,8 @@ def affiner(cam0, scene: Scene, jon: dict, reperes: list[dict] | None, rappels: 
         if not (0.4 <= c[2] <= scene.hsp - 0.25) or c[5] < 150:
             return 1e9
         if math.hypot(c[0] - cam0[0], c[1] - cam0[1]) > LOIN_M:
+            return 1e9
+        if hors_du_point(c, tenu):  # l'endroit pointé à la main à l'écran de vérification : on affine AUTOUR, sans s'en éloigner
             return 1e9
         ou = cp.piece_de(plan, c[None, :2])[0]
         if ou < 0:
@@ -442,7 +455,7 @@ def accepte(cam, scene: Scene, jon: dict, reperes: list[dict] | None) -> bool:
 
 
 def affiner_une_photo(cam0, scene: Scene, jon: dict, reperes: list[dict] | None, rappels: dict, piece: int | None = None,
-                      z_vu: float | None = None) -> tuple[np.ndarray, str]:
+                      z_vu: float | None = None, tenu=None) -> tuple[np.ndarray, str]:
     """L'appareil affiné d'une photo, et comment : « lignes+lus », « lignes », « lus », ou « depart » (rien d'assez sûr :
     l'appareil du calage reste). D'abord avec les lignes du plafond et du sol trouvées seules (si la photo en montre assez),
     puis en y ajoutant les lignes lues des fenêtres ; chaque étage n'est gardé que s'il colle (`accepte`), sinon on
@@ -454,16 +467,16 @@ def affiner_une_photo(cam0, scene: Scene, jon: dict, reperes: list[dict] | None,
     autres = [np.array([*cam0[:2], z_vu, *cam0[3:]], float)] if z_vu is not None and abs(z_vu - cam0[2]) > 0.1 else []
     seul = None
     if assez:
-        c, _ = affiner(cam0, scene, jon, None, rappels, piece, departs=autres)
+        c, _ = affiner(cam0, scene, jon, None, rappels, piece, departs=autres, tenu=tenu)
         if accepte(c, scene, jon, None):
             seul = c
     if reperes:
         if assez:
-            c, _ = affiner(cam0, scene, jon, reperes, rappels, piece, departs=([seul] if seul is not None else []) + autres)
+            c, _ = affiner(cam0, scene, jon, reperes, rappels, piece, departs=([seul] if seul is not None else []) + autres, tenu=tenu)
             if accepte(c, scene, jon, reperes):
                 return c, "lignes+lus"
         else:
-            c, _ = affiner(cam0, scene, vide, reperes, rappels, piece, departs=autres)
+            c, _ = affiner(cam0, scene, vide, reperes, rappels, piece, departs=autres, tenu=tenu)
             if accepte(c, scene, vide, reperes):
                 return c, "lus"
     return (seul, "lignes") if seul is not None else (cam0, "depart")
@@ -511,7 +524,9 @@ def affiner_les_appareils(logement: dict, photos: dict[str, np.ndarray], cameras
         if zoom_du_lot:
             rappels[5] = (zoom_du_lot * rgb.shape[1], RAPPEL_ZOOM)
         reps = (lus or {}).get(n) or None
-        cam, comment = affiner_une_photo(cam0, scene, jon, reps, rappels, piece, z_vu)
+        cam, comment = affiner_une_photo(cam0, scene, jon, reps, rappels, piece, z_vu, tenu=d.get("pointe"))
+        if hors_du_point(cam, d.get("pointe")):  # (le départ lui-même était hors du point : on ne s'en éloigne pas davantage)
+            cam, comment = cam0, "depart"
         bilan[n] = comment
         avant, apres = cout(cam0, scene, jon, reps, detail=True), cout(cam, scene, jon, reps, detail=True)
         d["affine"] = {"comment": comment, "avant": dict(c), "points": {"plafond": int(len(jon["plafond"])), "sol": int(len(jon["sol"])), "lus": len(reps or [])},

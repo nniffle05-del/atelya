@@ -270,14 +270,16 @@
     $("photo-question").textContent = q.question;
     const e = ph.endroits[q.nom];
     const passee = ph.passees.includes(q.nom);
-    const dEndroit = q.sorte === "endroit"; // la pièce est sûre, Atelya doute seulement de la place : un clic suffit pour confirmer
-    $("photo-titre").textContent = dEndroit ? "Est-ce le bon endroit ?" : "D'où est prise cette photo ?";
+    const controle = q.sorte === "controle"; // rangée seule par Atelya : un coup d'œil (8/12/2026)
+    const dEndroit = q.sorte === "endroit" || controle; // la pièce est sûre, la place se confirme d'un clic
+    $("photo-titre").textContent = controle ? "La place est-elle bonne ?" : dEndroit ? "Est-ce le bon endroit ?" : "D'où est prise cette photo ?";
     $("photo-consigne").textContent = dEndroit
-      ? "En orange sur le plan : la place qu'Atelya propose. Si elle est bonne, confirmez-la ; sinon cliquez là où se tenait le photographe, puis tirez vers ce qu'il regardait."
-      : "Sur le plan : cliquez là où se tenait le photographe, puis tirez vers ce qu'il regardait.";
+      ? "En orange sur le plan : la place qu'Atelya a choisie. Si les traits bleus tombent sur les murs de la photo, elle est bonne : confirmez-la. Sinon cliquez sur le plan là où se tenait le photographe, puis tirez vers ce qu'il regardait : les traits suivent votre geste."
+      : "Sur le plan : cliquez là où se tenait le photographe, puis tirez vers ce qu'il regardait. Les traits bleus suivent votre geste : arrêtez-vous quand ils tombent sur les murs de la photo.";
     $("photo-accepter").className = dEndroit ? "bouton principal" : "bouton";
+    $("photo-accepter").textContent = controle ? "C'est bien la place" : "C'est bien la place proposée";
     $("photo-etat").textContent = e ? (e.length > 2 ? "✓ Endroit et sens notés. Refaites le geste pour corriger." : "Endroit noté, sans le sens : tirez vers ce que regardait le photographe.")
-      : passee ? (dEndroit ? "« Je ne sais pas » : Atelya garde la place qu'il propose." : "Photo laissée de côté (« je ne sais pas »).")
+      : passee ? (dEndroit ? "« Je ne sais pas » : Atelya garde la place qu'il a choisie." : "Photo laissée de côté (« je ne sais pas »).")
         : (q.proposition && !dEndroit ? "En orange sur le plan : la place qu'Atelya propose, sans en être sûr." : "");
     $("photo-etat").className = e && e.length > 2 ? "fait" : "";
     $("photo-accepter").hidden = !q.proposition || !!e;
@@ -285,6 +287,47 @@
     $("photo-pointer").hidden = etat.outil === "photo";
     $("photo-precedente").disabled = ph.rang === 0;
     $("photo-suivante").disabled = ph.rang === ph.questions.length - 1;
+    $("photo-traits").textContent = etat.sansTraits ? "Montrer les traits" : "Cacher les traits";
+    dessinerSquelette();
+  }
+
+  /** La place montrée sur la photo : le geste en cours, sinon la réponse donnée, sinon la place proposée par Atelya. On
+   *  garde de l'appareil d'Atelya ce que le plan ne montre pas (hauteur, inclinaison, zoom). */
+  function appareilMontre(q) {
+    const ph = etat.photos;
+    const g = etat.glisse && etat.glisse.genre === "photo" ? etat.glisse : null;
+    const p = q.proposition;
+    const e = g ? C.endroitPointe(g.depart, g.point, metresPour(12, g.depart)) : ph.endroits[q.nom] || (p ? [p.x, p.y, p.cap] : null);
+    if (!e) return null;
+    const base = q.appareil || {};
+    const cap = e.length > 2 && e[2] !== null && e[2] !== undefined ? e[2] : base.cap !== undefined ? base.cap : p ? p.cap : null;
+    return cap === null || cap === undefined ? null : { ...base, x: e[0], y: e[1], cap };
+  }
+
+  /** La pièce dessinée sur la photo (et sur la photo en grand), redessinée à chaque mouvement du geste. */
+  function dessinerSquelette() {
+    const q = etat.photos && etat.v ? questionPhoto() : null;
+    const a = q && !etat.sansTraits ? appareilMontre(q) : null;
+    const sq = a ? C.squelettePhoto(etat.v.logement, a, q.largeur, q.hauteur) : { traits: [] };
+    for (const id of ["photo-calque", "photo-grande-calque"]) {
+      const cv = $(id);
+      if (!cv) continue;
+      if (q && (cv.width !== q.largeur || cv.height !== q.hauteur)) { cv.width = q.largeur; cv.height = q.hauteur; }
+      const cx = cv.getContext("2d");
+      cx.clearRect(0, 0, cv.width, cv.height);
+      const l = Math.max(1.5, (q ? q.largeur : 1000) / 380);
+      cx.lineCap = "round";
+      for (const passe of [0, 1]) { // un liseré sombre d'abord, pour que le trait se voie sur un mur clair comme sur un sol sombre
+        for (const t of sq.traits) {
+          cx.strokeStyle = passe ? (t.sorte === "ouverture" ? "#fb923c" : "#22d3ee") : "rgba(15, 23, 42, .6)";
+          cx.lineWidth = passe ? l : l * 2.4;
+          cx.beginPath();
+          cx.moveTo(t.a[0], t.a[1]);
+          cx.lineTo(t.b[0], t.b[1]);
+          cx.stroke();
+        }
+      }
+    }
   }
 
   function allerALaPhoto(sens) {
@@ -311,6 +354,7 @@
   /** Sur le plan : les photos déjà pointées (vert), la place proposée par Atelya pour la photo en cours (orange, en
    *  pointillés) et le geste en cours. Un rond = où se tenait le photographe ; la flèche = ce qu'il regardait. */
   function dessinerPhotos(trait) {
+    if (etat.photos) dessinerSquelette();
     const ph = etat.photos;
     const places = etat.suite && etat.suite.phase === "fini" ? etat.suite.places || [] : [];
     if (!ph && !places.length) return;
@@ -1853,8 +1897,8 @@
         "Vous pouvez revenir les vérifier, ou terminer quand même : ce qui reste en doute sera noté dans le rapport.");
       if (!ok) return;
     }
-    if (etat.photos && bilanPhotos().sans_reponse.length) {
-      const b = bilanPhotos(), reste = b.sans_reponse.length, gardees = b.sans_reponse_endroit.length;
+    if (etat.photos && bilanPhotos().sans_reponse.length > bilanPhotos().sans_reponse_controle.length) { // (une photo à contrôler sans réponse garde sa place : rien à demander)
+      const b = bilanPhotos(), reste = b.sans_reponse.length - b.sans_reponse_controle.length, gardees = b.sans_reponse_endroit.length;
       const ok = await demander(`Il reste ${reste} photo${reste > 1 ? "s" : ""} sans réponse`,
         "Vous pouvez revenir les pointer, ou terminer quand même : " + (gardees === reste ? "Atelya gardera la place qu'il propose pour ces photos."
           : gardees ? "Atelya laissera de côté les photos qu'il n'a pas su ranger, et gardera sa place pour celles dont il doutait seulement de l'endroit."
@@ -1953,8 +1997,10 @@
   $("photo-accepter").addEventListener("click", () => {
     const p = questionPhoto().proposition;
     repondrePhoto([p.x, p.y, p.cap]);
-    message("Place proposée par Atelya gardée.");
+    message("Place gardée.");
+    if (etat.photos.rang < etat.photos.questions.length - 1) allerALaPhoto(1); // on enchaîne : la photo suivante
   });
+  $("photo-traits").addEventListener("click", () => { etat.sansTraits = !etat.sansTraits; afficherPhoto(); });
   $("photo-effacer").addEventListener("click", () => { repondrePhoto(null); message("Réponse effacée."); });
   $("photo-passer").addEventListener("click", () => { repondrePhoto(null, true); message("Photo laissée de côté."); });
   $("photo-image").addEventListener("click", () => { $("photo-grande").hidden = false; });

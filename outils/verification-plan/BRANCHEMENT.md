@@ -163,6 +163,16 @@ Le fichier de vérification peut porter, EN PLUS, un champ `photos` ; sans lui l
 - `seules` : `true` quand le plan a déjà été vérifié ; l'écran ne repose alors aucune question sur le plan.
 - À l'écran : la photo, la question, et sur le plan on CLIQUE là où se tenait le photographe puis on TIRE vers ce qu'il
   regardait. Boutons « C'est bien la place proposée », « Je ne sais pas », « Effacer ma réponse ».
+- (ajout du 8/12/2026, facultatif aussi) Chaque question peut porter `sorte` et `appareil` :
+  - `sorte` : `"piece"` (Atelya ne sait pas dans quelle pièce), `"endroit"` (pièce sûre, place douteuse) ou `"controle"`
+    (photo rangée seule par Atelya, montrée pour un coup d'œil). Sans réponse, une photo `"endroit"` ou `"controle"` garde
+    la place proposée : elle n'est pas laissée de côté, et l'écran ne la compte pas dans « il reste N photos sans réponse »
+    (`"controle"`).
+  - `appareil` : `{"x", "y", "z", "cap", "tangage", "f", "u0", "v0"}` (mètres et degrés ; `f`, `u0`, `v0` en pixels de
+    l'`image` donnée), ou `null`. L'écran dessine avec lui, PAR-DESSUS la photo, les murs de la pièce (lignes du sol et du
+    plafond, angles ; portes et fenêtres en orange) vus depuis la place choisie ; ce dessin suit le geste de la personne.
+    Sans `appareil`, l'écran suppose une hauteur de 1,40 m, de niveau, et le grand angle courant des photos d'annonce.
+  Le résultat ne change pas de forme (`endroits`, `passees`).
 
 Le résultat porte alors, EN PLUS, à sa racine (jamais dans `logement`) :
 

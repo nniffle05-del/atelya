@@ -207,3 +207,16 @@ def test_endroit_douteux():
     cp._signaler_les_endroits(cameras, lambda *a: lignes.append(a))
     assert [n for n, d in cameras.items() if d.get("endroit_douteux")] == ["a", "e"] and all(d["sure"] == (n != "b") for n, d in cameras.items())
     assert len(lignes) == 2 and "ENDROIT DOUTEUX" in lignes[0][0]
+
+
+def test_endroit_pointe_a_la_main_tenu_de_pres():
+    """(8/12/2026) Pointé par quelqu'un à l'écran de vérification : les places permises tiennent dans RAYON_POINTE_MAIN ;
+    et il en reste toujours au moins une (la plus proche), même si le point tombe entre deux places de la grille."""
+    plan = cp.plan_du_logement(_logement_en_l())
+    G = cp.grille(plan); pg = cp.piece_de(plan, G)
+    assert cp.RAYON_POINTE_MAIN < cp.RAYON_POINTE and cp.SENS_POINTE_MAIN_DEG < cp.SENS_POINTE_DEG
+    _, large, _ = cp.zone_pointee(plan, G, pg, (7.5, 2.0), None)
+    _, pres, _ = cp.zone_pointee(plan, G, pg, (7.5, 2.0), None, cp.RAYON_POINTE_MAIN)
+    assert 0 < pres.sum() < large.sum() and np.hypot(G[pres, 0] - 7.5, G[pres, 1] - 2.0).max() < cp.RAYON_POINTE_MAIN
+    _, un, _ = cp.zone_pointee(plan, G, pg, (7.5, 2.0), None, 0.0)
+    assert un.sum() >= 1

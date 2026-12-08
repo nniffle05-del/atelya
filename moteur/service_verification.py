@@ -29,6 +29,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Callable
 
+import math
+
 from . import photos_verification as pv
 
 VERSION = "0.1.0"
@@ -81,6 +83,8 @@ class Enchainement:
         self.laissees = 0            # photos « je ne sais pas » restées sans place à la fin
         self.places: list[dict] = []  # où Atelya a rangé chaque photo : dessiné sur le plan à la fin
         self.passees: set[str] = set()  # « je ne sais pas » : photos qu'on ne redemande pas
+        self.corrigees: set[str] = set()  # photos que la personne vient de pointer AILLEURS que la place proposée : remontrées une fois
+        self.placees: set[str] = set()  # photos rangées par le dernier calcul
         self.erreur = None
         self.temps: dict[str, float] = {}  # le chronomètre de la personne : secondes passées sur le plan, puis sur les photos
         self._t_ouverture = self._t_questions = None
@@ -143,7 +147,8 @@ class Enchainement:
         with self.verrou:
             if self.etape != "questions" and not (self.etape == "erreur" and self.retour == "questions"):
                 raise Refus("Atelya n'attend pas de réponses sur les photos en ce moment")
-            posees = {q["nom"] for q in (self.bloc or {}).get("questions", [])}
+            questions = {q["nom"]: q for q in (self.bloc or {}).get("questions", [])}
+            posees = set(questions)
             endroits = {n: v for n, v in (reponses.get("endroits") or {}).items() if n in posees}
             chemin = self.photos / PIECES_DES_PHOTOS
             avant = json.loads(chemin.read_text(encoding="utf-8")) if chemin.is_file() else None
@@ -156,8 +161,17 @@ class Enchainement:
                 self._chronometrer("photos_s", self.temps.get("photos_s", 0.0) + time.time() - self._t_questions)
                 self._t_questions = None
             self.passees |= posees - set(endroits)  # « je ne sais pas » et photos laissées sans réponse : on n'y revient pas
-            self.journal(f"Réponses reçues : {len(endroits)} endroits pointés, {len(posees - set(endroits))} photos laissées de côté.")
-            self._lancer("questions")
+            self.corrigees = {n for n, v in endroits.items() if _ailleurs(v, questions[n].get("proposition"))}
+            confirmees = set(endroits) - self.corrigees
+            sans_avis = len({n for n in posees - set(endroits) if questions[n].get("sorte") != "controle"})
+            self.journal(f"Réponses reçues : {len(self.corrigees)} places corrigées, {len(confirmees)} confirmées, {sans_avis} questions sans réponse.")
+            if self.corrigees or not confirmees <= self.placees:
+                self._lancer("questions")
+            else:  # rien de nouveau à calculer : chaque photo garde la place montrée à l'écran (les confirmées y sont tenues)
+                self.tour += 1
+                self.rangees, self.laissees = len(self.placees), len(self.passees - self.placees)
+                self.bloc, self.etape = {"questions": []}, "fini"
+                self.journal(f"TERMINÉ : {self.rangees} photos rangées sur {len(self.noms)}" + (f", {self.laissees} laissées de côté." if self.laissees else "."))
 
     def _chronometrer(self, quoi: str, secondes: float) -> None:
         """Le temps passé par la personne (objectif NT : ~2 min de vérification) : gardé dans temps-verification.json."""
@@ -183,12 +197,17 @@ class Enchainement:
         try:
             fiche = self.ranger(self.logement, self._note)
             # les « endroits douteux » (pièce sûre, place incertaine) ne sont demandés qu'au premier passage : ensuite Atelya
-            # replace les photos avec les réponses et ne redemande que ce qu'il ne sait vraiment pas ranger
-            bloc = pv.questions_pour_l_ecran(fiche, self.photos, logement=self.logement, endroits=self.tour == 1)
+            # replace les photos avec les réponses et ne redemande que ce qu'il ne sait vraiment pas ranger.
+            # (8/12/2026) Au premier passage l'écran montre AUSSI chaque photo rangée sans question, à contrôler d'un coup
+            # d'œil (la pièce dessinée sur la photo) ; ensuite, seulement celles que la personne vient de corriger, pour
+            # qu'elle voie où Atelya les a mises.
+            bloc = pv.questions_pour_l_ecran(fiche, self.photos, logement=self.logement, endroits=self.tour == 1,
+                                             controles=True if self.tour == 1 else sorted(self.corrigees))
             bloc["questions"] = [q for q in bloc["questions"] if q["nom"] not in self.passees]
             with self.verrou:
                 cameras = fiche.get("cameras", {})
-                self.rangees = len(set(cameras) - {q["nom"] for q in bloc["questions"]})  # rangées SANS question en attente
+                self.placees = set(cameras)
+                self.rangees = len(set(cameras) - {q["nom"] for q in bloc["questions"] if q["sorte"] != "controle"})  # rangées SANS question en attente
                 self.laissees = len(self.passees - set(cameras))  # une photo passée peut être rangée quand même, par sa voisine pointée
                 self.places = [{"nom": n, "x": d["camera"]["x"], "y": d["camera"]["y"], "cap": d["camera"]["cap"], "piece": d.get("piece")}
                                for n, d in sorted(cameras.items())]
@@ -197,7 +216,9 @@ class Enchainement:
                 self._t_questions = time.time() if bloc["questions"] else None  # le chronomètre des photos part quand les questions arrivent
                 duree = time.time() - self.debut
             if bloc["questions"]:
-                self.journal(f"{self.rangees} photos rangées sur {len(self.noms)} en {duree:.0f} s ; {len(bloc['questions'])} questions posées à l'écran.")
+                a_voir = sum(1 for q in bloc["questions"] if q["sorte"] == "controle")
+                self.journal(f"{self.rangees} photos rangées sur {len(self.noms)} en {duree:.0f} s ; {len(bloc['questions']) - a_voir} questions posées à l'écran"
+                             f" et {a_voir} photos à contrôler.")
             else:
                 self.journal(f"TERMINÉ en {duree:.0f} s : {self.rangees} photos rangées sur {len(self.noms)}"
                              + (f", {self.laissees} laissées de côté." if self.laissees else "."))
@@ -211,6 +232,16 @@ class Enchainement:
         """Attend la fin du calcul en cours (tests)."""
         if self.fil is not None:
             self.fil.join(delai)
+
+
+def _ailleurs(endroit, proposition: dict | None) -> bool:
+    """L'endroit rendu par l'écran est-il AUTRE que la place qu'Atelya proposait (la personne a pointé elle-même) ?
+    « C'est bien la place proposée » rend la proposition telle quelle."""
+    if not proposition:
+        return True
+    if math.hypot(float(endroit[0]) - proposition["x"], float(endroit[1]) - proposition["y"]) > 0.01:
+        return True
+    return len(endroit) > 2 and endroit[2] is not None and abs((float(endroit[2]) - proposition["cap"] + 180.0) % 360.0 - 180.0) > 0.5
 
 
 def _reponse(h: BaseHTTPRequestHandler, code: int, corps: bytes, sorte: str) -> None:

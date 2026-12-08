@@ -139,7 +139,12 @@
     #confirmation h3 { margin: 0 0 8px; font-size: 16px; }
     #confirmation .ligne { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
     /* Photos du client : « d'où est prise cette photo ? » */
-    body.avec-photos { grid-template-columns: 1fr 470px; }
+    body.avec-photos { grid-template-columns: 1fr 540px; }
+    #photo-cadre, #photo-grande-cadre { position: relative; line-height: 0; }
+    #photo-calque, #photo-grande-calque { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    #photo-aide { margin: 6px 0 0; font-size: 12px; color: var(--doux); }
+    #photo-aide .bleu { color: #0891b2; font-weight: 600; } #photo-aide .orange { color: #ea580c; font-weight: 600; }
+    #photo-traits { font-size: 12px; padding: 1px 6px; margin-left: 4px; }
     #photos { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
     #photos h2 { margin: 2px 0 8px; font-size: 17px; }
     #photo-numero { color: var(--doux); font-size: 12px; }
@@ -220,7 +225,9 @@
       <section id="photos" hidden>
         <div id="photo-numero"></div>
         <h2 id="photo-titre">D'où est prise cette photo ?</h2>
-        <img id="photo-image" alt="Photo du client" title="Cliquer pour agrandir">
+        <div id="photo-cadre"><img id="photo-image" alt="Photo du client" title="Cliquer pour agrandir"><canvas id="photo-calque"></canvas></div>
+        <p id="photo-aide"><span class="bleu">En bleu</span> : les murs de la pièce vus depuis la place choisie ; <span class="orange">en orange</span> : ses portes et fenêtres.
+          S'ils tombent sur ceux de la photo, la place est bonne. <button class="bouton" id="photo-traits" type="button">Cacher les traits</button></p>
         <p id="photo-question"></p>
         <p id="photo-consigne">Sur le plan : cliquez là où se tenait le photographe, puis tirez vers ce qu'il regardait.</p>
         <p id="photo-etat"></p>
@@ -312,7 +319,7 @@
     </div>
   </aside>
 
-  <div id="photo-grande" hidden><img id="photo-grande-image" alt="Photo du client, en grand"></div>
+  <div id="photo-grande" hidden><div id="photo-grande-cadre"><img id="photo-grande-image" alt="Photo du client, en grand"><canvas id="photo-grande-calque"></canvas></div></div>
 
   <div id="fond-attente" hidden>
     <div id="attente" role="status" aria-live="polite">
