@@ -137,6 +137,37 @@ def test_la_piece_choisie_d_un_bouton(tmp_path):
     assert e.etat()["etape"] == "fini" and e.etat()["rangees"] == 2
 
 
+def test_le_plan_corrige_pendant_les_photos(tmp_path):
+    """(8/12/2026, demande de NT) Une porte murée vue sur une photo : le plan se corrige pendant les photos ; Atelya garde le
+    nouveau plan, replace les photos dessus et remontre celles des pièces touchées."""
+    lecture, photos = _dossiers(tmp_path, n=1)
+    appels = []
+    e = sv.Enchainement(lecture, photos, _faux_calage(photos, appels), journal=lambda *a: None)
+    lg = {**LOGEMENT, "pieces": [{**LOGEMENT["pieces"][0], "contour": [[0, 0], [4, 0], [4, 3], [0, 3]]}, {**LOGEMENT["pieces"][1], "contour": [[5, 5], [6, 5], [6, 6]]}],
+          "ouvertures": [{"id": "P1", "mur": "m1", "type": "porte", "position": 1, "largeur": 0.9}]}
+    e.plan_valide({"logement": lg})
+    e.attendre(10)
+    assert [(q["nom"], q["sorte"]) for q in e.etat()["photos"]["questions"]] == [("photo-01", "controle")]
+    sans_porte = {**lg, "ouvertures": []}
+    e.photos_repondues({"logement": sans_porte, "photos": {"endroits": {}, "passees": []}})
+    e.attendre(10)
+    assert len(appels) == 2 and appels[1]["logement"] == sans_porte          # les photos sont replacées sur le plan corrigé
+    assert json.loads((lecture / "logement-verifie.json").read_text(encoding="utf-8")) == sans_porte
+    assert [(q["nom"], q["sorte"]) for q in e.etat()["photos"]["questions"]] == [("photo-01", "controle")]  # sa pièce (chambre_1) est touchée
+    e.photos_repondues({"logement": sans_porte, "photos": {"endroits": {}, "passees": []}})   # même plan, rien à redire : fini
+    e.attendre(10)
+    assert len(appels) == 2 and e.etat()["etape"] == "fini"
+
+
+def test_pieces_touchees_par_une_correction():
+    lg = {"murs": [{"id": "m1", "debut": [0, 0], "fin": [4, 0], "epaisseur": 0.2}],
+          "pieces": [{"id": "a", "contour": [[0, 0], [4, 0], [4, 3], [0, 3]]}, {"id": "b", "contour": [[10, 10], [12, 10], [12, 12]]}],
+          "ouvertures": [{"id": "P1", "mur": "m1", "type": "porte", "position": 1, "largeur": 0.9}]}
+    assert sv.pieces_touchees(lg, lg) == set()
+    assert sv.pieces_touchees(lg, {**lg, "ouvertures": []}) == {"a"}                       # la porte enlevée touche la pièce a, pas b
+    assert sv.pieces_touchees(lg, {**lg, "pieces": [lg["pieces"][0], {"id": "b", "contour": [[10, 10], [13, 10], [13, 12]]}]}) == {"b"}
+
+
 def test_rien_de_place_rien_a_montrer(tmp_path):
     lecture, photos = _dossiers(tmp_path, n=1)
     e = sv.Enchainement(lecture, photos, lambda logement, journal: {"fichier": "{nom}.jpg", "cameras": {}, "a_pointer": {}}, journal=lambda *a: None)

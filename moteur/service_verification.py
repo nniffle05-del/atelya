@@ -151,6 +151,12 @@ class Enchainement:
             posees = set(questions)
             endroits = {n: v for n, v in (reponses.get("endroits") or {}).items() if n in posees}
             pieces = {n: v for n, v in (reponses.get("pieces") or {}).items() if n in posees}
+            # (8/12/2026, demande de NT) le plan corrigé PENDANT les photos (une porte murée, une cloison abattue, vues sur une
+            # photo) : il remplace le plan vérifié, et les photos des pièces touchées sont replacées puis remontrées.
+            lg = resultat.get("logement")
+            plan_change = (isinstance(lg, dict) and lg.get("schema") == "logement/0.1" and lg.get("murs") and lg.get("pieces")
+                           and lg != self.logement)
+            touchees = pieces_touchees(self.logement, lg) if plan_change else set()
             chemin = self.photos / PIECES_DES_PHOTOS
             avant = json.loads(chemin.read_text(encoding="utf-8")) if chemin.is_file() else None
             try:
@@ -158,17 +164,25 @@ class Enchainement:
             except ValueError as e:
                 raise Refus(str(e)) from e
             chemin.write_text(json.dumps(apres, ensure_ascii=False, indent=1), encoding="utf-8")
+            if plan_change:
+                self.logement = lg
+                (self.lecture / "resultat-verification.json").write_text(json.dumps(resultat, ensure_ascii=False, indent=1), encoding="utf-8")
+                (self.lecture / "logement-verifie.json").write_text(json.dumps(lg, ensure_ascii=False, indent=1), encoding="utf-8")
+                self.journal(f"Plan corrigé pendant les photos ({len(lg['murs'])} murs, {len(lg['pieces'])} pièces ; pièces touchées : "
+                             f"{', '.join(sorted(touchees)) or 'aucune'}).")
             if self._t_questions is not None:
                 self._chronometrer("photos_s", self.temps.get("photos_s", 0.0) + time.time() - self._t_questions)
                 self._t_questions = None
             self.passees |= posees - set(endroits) - set(pieces)  # « je ne sais pas » et photos laissées sans réponse : on n'y revient pas
             # une pièce choisie compte comme une correction : Atelya place la photo dans cette pièce et la remontre à contrôler
             self.corrigees = {n for n, v in endroits.items() if _ailleurs(v, questions[n].get("proposition"))} | set(pieces)
+            self.corrigees |= {p["nom"] for p in self.places if p.get("piece") in touchees}  # replacées sur le plan corrigé : à revoir
+            self.passees -= self.corrigees  # (une photo laissée sans réponse mais replacée sur le plan corrigé est remontrée)
             confirmees = set(endroits) - self.corrigees
             sans_avis = len({n for n in posees - set(endroits) - set(pieces) if questions[n].get("sorte") != "controle"})
             self.journal(f"Réponses reçues : {len(pieces)} pièces choisies, {len(self.corrigees - set(pieces))} places corrigées, {len(confirmees)} confirmées,"
                          f" {sans_avis} questions sans réponse.")
-            if self.corrigees or not confirmees <= self.placees:
+            if plan_change or self.corrigees or not confirmees <= self.placees:
                 self._lancer("questions")
             else:  # rien de nouveau à calculer : chaque photo garde la place montrée à l'écran (les confirmées y sont tenues)
                 self.tour += 1
@@ -235,6 +249,43 @@ class Enchainement:
         """Attend la fin du calcul en cours (tests)."""
         if self.fil is not None:
             self.fil.join(delai)
+
+
+def pieces_touchees(avant: dict | None, apres: dict | None, marge: float = 0.4) -> set[str]:
+    """Les pièces (identifiants du plan d'APRÈS) qu'une correction du plan a touchées : contour changé ou nouveau, ou un mur,
+    une porte, une fenêtre changés à moins de `marge` mètres de leur contour."""
+    avant, apres = avant or {}, apres or {}
+    contours = {p["id"]: p.get("contour") for p in avant.get("pieces", [])}
+    touchees = {p["id"] for p in apres.get("pieces", []) if contours.get(p["id"]) != p.get("contour")}
+    def endroits(lg: dict) -> dict:
+        murs = {m["id"]: m for m in lg.get("murs", [])}
+        e = {("mur", m["id"], json.dumps([m["debut"], m["fin"], m.get("epaisseur")])): [m["debut"], m["fin"]] for m in murs.values()}
+        for o in lg.get("ouvertures", []):
+            m = murs.get(o.get("mur"))
+            if not m:
+                continue
+            l = math.dist(m["debut"], m["fin"]) or 1.0
+            pt = lambda s: [m["debut"][k] + (m["fin"][k] - m["debut"][k]) * s / l for k in (0, 1)]
+            cle = json.dumps([o.get("mur"), o.get("type"), o.get("position"), o.get("largeur"), o.get("allege"), o.get("hauteur")])
+            e[("ouverture", o.get("id"), cle)] = [pt(o.get("position", 0)), pt(o.get("position", 0) + o.get("largeur", 0))]
+        return e
+    a, b = endroits(avant), endroits(apres)
+    changes = [v for k, v in a.items() if k not in b] + [v for k, v in b.items() if k not in a]
+    def pres(segment, contour) -> bool:
+        (x1, y1), (x2, y2) = segment
+        for s in [i / 8 for i in range(9)]:
+            x, y = x1 + (x2 - x1) * s, y1 + (y2 - y1) * s
+            for i in range(len(contour)):
+                (ax, ay), (bx, by) = contour[i - 1], contour[i]
+                dx, dy = bx - ax, by - ay
+                u = max(0.0, min(1.0, ((x - ax) * dx + (y - ay) * dy) / ((dx * dx + dy * dy) or 1.0)))
+                if math.hypot(ax + dx * u - x, ay + dy * u - y) <= marge:
+                    return True
+        return False
+    for p in apres.get("pieces", []):
+        if p.get("contour") and any(pres(seg, p["contour"]) for seg in changes):
+            touchees.add(p["id"])
+    return touchees
 
 
 def _ailleurs(endroit, proposition: dict | None) -> bool:

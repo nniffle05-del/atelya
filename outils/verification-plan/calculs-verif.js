@@ -2209,7 +2209,7 @@
       return [pt(droite), pt(haut), pt(vue)];
     };
     const image = (q) => [arrondi(a.u0 + a.f * q[0] / q[2], 1), arrondi(a.v0 - a.f * q[1] / q[2], 1)];
-    return { a, piece, hsp, repere, image };
+    return { a, piece, hsp, repere, image, droite, haut, vue };
   }
 
   /** Les ouvertures (portes, fenêtres) de la pièce vue : leurs deux pieds sur la face du mur tournée vers l'appareil. */
@@ -2270,8 +2270,13 @@
    *  Rend {piece, faces: [{sorte: "sol" | "plafond" | "mur" | "porte" | "fenetre" | "porte_fenetre", points: [[u, v]…],
    *  clair (0 à 1 : les murs n'ont pas tous la même lumière, pour qu'on voie les angles)}]}, même appareil que squelettePhoto. */
   function piecePhoto(lg, appareil, largeur, hauteur) {
+    const r = facesDeLaPiece(lg, appareil, largeur, hauteur);
+    return { piece: r.piece, faces: r.faces.map(({ sorte, points, clair, id }) => (id ? { sorte, points, clair, id } : { sorte, points, clair })) };
+  }
+
+  function facesDeLaPiece(lg, appareil, largeur, hauteur) {
     const R = regardDeLAppareil(lg, appareil, largeur, hauteur);
-    if (!R) return { piece: null, faces: [] };
+    if (!R) return { piece: null, faces: [], R: null };
     const { a, piece, hsp, repere, image } = R;
     const PRES = PRES_APPAREIL;
     const couper = (poly) => { // ce qui est devant l'appareil (Sutherland-Hodgman, un seul plan)
@@ -2284,9 +2289,9 @@
       return sortie;
     };
     const faces = [];
-    const face = (points3, sorte, rang, loin, clair = 1) => {
+    const face = (points3, sorte, rang, loin, clair = 1, id = null) => {
       const vus = couper(points3.map(repere));
-      if (vus.length >= 3) faces.push({ sorte, points: vus.map(image), clair: arrondi(clair, 3), rang, loin });
+      if (vus.length >= 3) faces.push({ sorte, points: vus.map(image), clair: arrondi(clair, 3), rang, loin, p3: points3, id });
     };
     const K = piece.contour, n = K.length;
     face(K.map((p) => [p[0], p[1], 0]), "sol", 0, Infinity);
@@ -2310,10 +2315,122 @@
       const mur = cotes.slice().sort((x, y) => distanceAuSegment(milieu, x.p, x.q) - distanceAuSegment(milieu, y.p, y.q))[0];
       const bas = ov.allege || 0, dessus = Math.min(hsp, bas + (ov.hauteur || 2.1));
       face([[g[0], g[1], bas], [h[0], h[1], bas], [h[0], h[1], dessus], [g[0], g[1], dessus]], ov.type || "porte", 1,
-        (mur ? mur.loin : Math.hypot(milieu[0] - a.x, milieu[1] - a.y)) - 1e-3); // juste devant son mur
+        (mur ? mur.loin : Math.hypot(milieu[0] - a.x, milieu[1] - a.y)) - 1e-3, 1, ov.id); // juste devant son mur
     }
     faces.sort((x, y) => x.rang - y.rang || y.loin - x.loin);
-    return { piece: piece.id, faces: faces.map(({ sorte, points, clair }) => ({ sorte, points, clair })) };
+    return { piece: piece.id, faces, R };
+  }
+
+  /** CE QUE LA PERSONNE TOUCHE SUR LA PHOTO (8/12/2026, demande de NT : corriger le plan d'après les photos, « des portes qui
+   *  ont été enlevées […] je peux le voir qu'à l'étape des photos »). (u, v) en pixels de l'image ; on cherche, du plus
+   *  proche au plus loin, la surface peinte sous le doigt. Rend {sorte: "ouverture", id, type} pour une porte ou une
+   *  fenêtre peinte ; {sorte: "mur", point: [x, y] (m, sur la face du mur), z} pour un mur ; {sorte: "sol" | "plafond",
+   *  point} ; ou null. */
+  function pointDeLaPhoto(lg, appareil, largeur, hauteur, u, v) {
+    const { faces, R } = facesDeLaPiece(lg, appareil, largeur, hauteur);
+    if (!R) return null;
+    const { a, droite, haut, vue } = R;
+    const dc = [(u - a.u0) / a.f, -(v - a.v0) / a.f, 1];
+    const dir = [0, 1, 2].map((k) => droite[k] * dc[0] + haut[k] * dc[1] + vue[k] * dc[2]);
+    const o = [a.x, a.y, a.z];
+    const toucher = (f) => { // le rayon de l'appareil coupe le plan de la face
+      const [P, Q, S] = f.p3;
+      const e1 = [Q[0] - P[0], Q[1] - P[1], Q[2] - P[2]], e2 = [S[0] - P[0], S[1] - P[1], S[2] - P[2]];
+      const n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+      const den = n[0] * dir[0] + n[1] * dir[1] + n[2] * dir[2];
+      if (Math.abs(den) < 1e-9) return null;
+      const s = (n[0] * (P[0] - o[0]) + n[1] * (P[1] - o[1]) + n[2] * (P[2] - o[2])) / den;
+      return s > 0 ? o.map((x, k) => x + dir[k] * s) : null;
+    };
+    for (let i = faces.length - 1; i >= 0; i--) { // du plus proche au plus loin : le premier sous le doigt
+      const f = faces[i];
+      if (!dansPolygone([u, v], f.points)) continue;
+      if (f.id) return { sorte: "ouverture", id: f.id, type: f.sorte };
+      const X = toucher(f);
+      if (!X) continue;
+      const point = [arrondi(X[0], 3), arrondi(X[1], 3)];
+      return f.sorte === "mur" ? { sorte: "mur", point, z: arrondi(X[2], 3) } : { sorte: f.sorte, point };
+    }
+    return null;
+  }
+
+  /** LA MAQUETTE 3D DU LOGEMENT, vue d'en haut et de biais (8/12/2026) : chaque pièce (son sol), chaque mur monté à sa
+   *  hauteur, percé de ses portes et fenêtres (une fenêtre : le mur sous l'allège et au-dessus, une vitre entre les deux ;
+   *  une porte : le mur au-dessus seulement). Vue « à plat » (sans perspective) : vue = {cap (degrés : d'où l'on regarde,
+   *  90 = depuis le bas du plan), pente (degrés, 90 = d'au-dessus), echelle (pixels par mètre), centre: [x, y] (m),
+   *  ecran: [l, h] (pixels), decalage: [dx, dy] (pixels, facultatif)}. Rend les faces à peindre dans l'ordre (du plus loin au plus proche) :
+   *  [{sorte: "sol" | "mur" | "dessus" | "vitre", points: [[x, y] pixels], clair (0 à 1), piece}]. */
+  function maquette3D(lg, vue) {
+    const hsp = lg.hauteur_sous_plafond || 2.5;
+    const r = Math.PI / 180, cap = vue.cap * r, pente = vue.pente * r;
+    const regard = [Math.cos(cap) * Math.cos(pente), Math.sin(cap) * Math.cos(pente), -Math.sin(pente)];
+    const droite = [Math.sin(cap), -Math.cos(cap), 0];
+    const haut = [droite[1] * regard[2] - droite[2] * regard[1], droite[2] * regard[0] - droite[0] * regard[2], droite[0] * regard[1] - droite[1] * regard[0]];
+    const [cx, cy] = vue.centre, [L, H] = vue.ecran, k = vue.echelle, [ox, oy] = vue.decalage || [0, 0];
+    const pt = (d, w) => d[0] * w[0] + d[1] * w[1] + d[2] * w[2];
+    const ecran = (P) => { const d = [P[0] - cx, P[1] - cy, P[2]]; return [arrondi(L / 2 + ox + k * pt(d, droite), 1), arrondi(H / 2 + oy - k * pt(d, haut), 1)]; };
+    const profondeur = (P) => pt([P[0] - cx, P[1] - cy, P[2]], regard);
+    const lumiere = [-0.45, -0.6, 0.66];
+    const faces = [];
+    const face = (P3, sorte, extra = {}) => {
+      const n = (() => { const [A, B, C2] = P3, e1 = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], e2 = [C2[0] - A[0], C2[1] - A[1], C2[2] - A[2]];
+        const m = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]]; const l = Math.hypot(...m) || 1; return m.map((x) => x / l); })();
+      if (sorte === "mur" && pt(n, regard) > 0) return; // face tournée vers l'arrière : cachée
+      const clair = arrondi(0.62 + 0.38 * Math.abs(pt(n, lumiere)), 3);
+      const z = P3.reduce((s, P) => s + profondeur(P), 0) / P3.length;
+      faces.push({ sorte, points: P3.map(ecran), clair, z, ...extra });
+    };
+    for (const p of lg.pieces || []) {
+      if (!Array.isArray(p.contour) || p.contour.length < 3) continue;
+      const sol = surfacePolygone(p.contour) >= 0 ? p.contour : p.contour.slice().reverse();
+      faces.push({ sorte: "sol", points: sol.map((q) => ecran([q[0], q[1], 0])), clair: 1, z: Infinity, piece: p.id });
+    }
+    const ouvertures = lg.ouvertures || [];
+    for (const m of lg.murs || []) {
+      const { l, d, n } = axes(m);
+      if (!(l > 1e-6)) continue;
+      const e = (m.epaisseur || 0.1) / 2;
+      const boite = (t0, t1, z0, z1) => { // un morceau de mur plein : ses quatre côtés et son dessus
+        if (t1 - t0 < 1e-3 || z1 - z0 < 1e-3) return;
+        const c = (t, s) => [m.debut[0] + d[0] * t + n[0] * e * s, m.debut[1] + d[1] * t + n[1] * e * s];
+        const [a0, a1, b1, b0] = [c(t0, -1), c(t1, -1), c(t1, 1), c(t0, 1)];
+        const q = (A, B) => [[A[0], A[1], z0], [B[0], B[1], z0], [B[0], B[1], z1], [A[0], A[1], z1]];
+        face(q(a0, a1), "mur"); face(q(a1, b1), "mur"); face(q(b1, b0), "mur"); face(q(b0, a0), "mur");
+        if (z1 >= hsp - 1e-6) face([[a0[0], a0[1], z1], [a1[0], a1[1], z1], [b1[0], b1[1], z1], [b0[0], b0[1], z1]], "dessus");
+      };
+      const trous = ouvertures.filter((o) => o.mur === m.id && o.largeur > 0)
+        .map((o) => ({ o, t0: Math.max(0, o.position), t1: Math.min(l, o.position + o.largeur) })).sort((x, y) => x.t0 - y.t0);
+      let t = 0;
+      for (const { o, t0, t1 } of trous) {
+        boite(t, t0, 0, hsp);
+        const bas = o.allege || 0, dessus = Math.min(hsp, bas + (o.hauteur || 2.1));
+        boite(t0, t1, 0, bas);
+        boite(t0, t1, dessus, hsp);
+        if (o.type !== "porte") { // la vitre, au milieu de l'épaisseur
+          const g = [m.debut[0] + d[0] * t0, m.debut[1] + d[1] * t0], h = [m.debut[0] + d[0] * t1, m.debut[1] + d[1] * t1];
+          const z = [[g[0], g[1], bas], [h[0], h[1], bas], [h[0], h[1], dessus], [g[0], g[1], dessus]];
+          faces.push({ sorte: "vitre", points: z.map(ecran), clair: 1, z: z.reduce((s, P) => s + profondeur(P), 0) / 4 });
+        }
+        t = Math.max(t, t1);
+      }
+      boite(t, l, 0, hsp);
+    }
+    faces.sort((x, y) => (y.z === Infinity) - (x.z === Infinity) || y.z - x.z);
+    return faces.map(({ z, ...f }) => f);
+  }
+
+  /** La vue de la maquette qui montre tout le logement dans un écran de [l, h] pixels. */
+  function vueDeLaMaquette(lg, ecran, cap = 90, pente = 52) {
+    const pts = (lg.murs || []).flatMap((m) => [m.debut, m.fin]);
+    if (!pts.length) return { cap, pente, echelle: 40, centre: [0, 0], ecran };
+    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+    const centre = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+    const essai = { cap, pente, echelle: 1000, centre, ecran: [0, 0] }; // grand, pour que l'arrondi au dixième de pixel ne compte pas
+    const coins = maquette3D(lg, essai).flatMap((f) => f.points.map((q) => [q[0] / 1000, q[1] / 1000]));
+    const x0 = Math.min(...coins.map((q) => q[0])), x1 = Math.max(...coins.map((q) => q[0]));
+    const y0 = Math.min(...coins.map((q) => q[1])), y1 = Math.max(...coins.map((q) => q[1]));
+    const echelle = arrondi(0.86 * Math.min(ecran[0] / ((x1 - x0) || 1), ecran[1] / ((y1 - y0) || 1)), 3);
+    return { cap, pente, echelle, centre, ecran, decalage: [arrondi(-echelle * (x0 + x1) / 2, 1), arrondi(-echelle * (y0 + y1) / 2, 1)] }; // le logement au milieu
   }
 
   function distanceAuSegment(m, p, q) {
@@ -2427,6 +2544,9 @@
     appareilParDefaut,
     squelettePhoto,
     piecePhoto,
+    pointDeLaPhoto,
+    maquette3D,
+    vueDeLaMaquette,
     reponsesPhotos,
     suitePhotos,
     VERSION_RESULTAT,

@@ -230,6 +230,11 @@ Site                                                Écran de vérification (ifr
    - `erreur` : l'écran l'affiche et revient à l'étape `retour` (`"plan"` ou `"questions"`) : on peut recliquer « Terminer ».
 4. Le second message `atelya-verification:valide` porte les réponses (`resultat.photos`, voir plus haut). Le site les remet à
    Atelya, qui replace les photos, puis répond `fini` (ou de nouvelles `questions`).
+   (8/12/2026) Ce second message porte aussi `resultat.logement` : pendant les photos, la personne peut CORRIGER LE PLAN (en
+   touchant une porte ou un mur sur la photo, ou avec le plan en grand), par exemple une porte murée vue seulement sur une
+   photo. Si `resultat.logement` diffère du plan remis au premier message, il le remplace : Atelya l'enregistre comme plan
+   vérifié, replace les photos dessus et remontre celles des pièces touchées (`moteur/service_verification.py`,
+   `pieces_touchees`). Rien ne change pour un site qui l'ignore : le format est le même qu'au premier message.
 
 Côté Atelya, sans site (essais, PC seul) : `outils\atelya\verifier_plan_et_photos.py <dossier de lecture> <dossier des photos>`
 fait exactement ce rôle sur le PC (petit service local, adresse 127.0.0.1 ; l'écran lui parle par `?service=/atelya`) ; les mêmes
