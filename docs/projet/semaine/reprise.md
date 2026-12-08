@@ -41,7 +41,7 @@
   photos et posées pièce par pièce (`moteur/habillage.py`, `moteur/murs_photos.py`) ; faïence et carrelage de mur posés ;
   boiserie, papier peint, brique, pierre, miroir : LUS mais pas encore posés ; sens des lames : `moteur/sens_des_lames.py`.
 
-## Prochaine action (état 8/12, 14 h 25)
+## Prochaine action (état 8/12, 14 h 58)
 
 **REPRISE demandée par NT le 8/12 à 11 h 48.** Le réveil automatique reste ANNULÉ depuis 1 h 26 : le lui PROPOSER (fait à
 11 h 50, sans réponse), ne pas le recréer sans son mot. **Tests : VERTS (1 429 réussis, 8/12 à 12 h 11).**
@@ -90,15 +90,16 @@ le juge).** GARDÉ PAR EXCEPTION à la règle « la note monte » (raisons au jo
 Restes : couleur et moulures des placards bâtis, niche du dressing d'app-001, panneau derrière le lit d'app-002 retiré
 faute de place, bibliothèques encastrées, marches, poutres.
 
-**PARQUET D'app-001 (chantier 42)** : couleur remesurée sur onze rectangles, lecture corrigée ([160, 112, 64]) dans
-`verites/app-001/lecture_des_photos.py`, `lecture.json` PAS refaite. À FAIRE quand aucun calcul ne tourne :
-`ecrire_lecture.py app-001`, puis `bash pc/semaine/nuit_depuis.sh n30 n29 sols app-001` + note des cinq ; gardé seulement
-si la note monte sans recul.
+**PARQUET D'app-001 (chantier 42), 14 h 58** : couleur remesurée EN SERVICE (`lecture.json` refaite ; ancienne copie dans
+`n29/lecture-app-001-avant-parquet.json`). **Essai n30 = n29 + app-001 refait depuis « sols » : 64,8 → 64,9** (app-001
+66,5 → 66,7 : sol +1,6, décor +1,7 ; aucun recul) : GARDÉ (lecture corrigée, mieux à l'œil sur les photos 08, 04, 10 :
+planche `n30/n30-parquet.jpg`). Les quatre parquets arrivent à moins de 4 % de la cible (avant : 31 % sur les chevrons,
+le bleu butait sur la borne du réglage). À FAIRE AILLEURS : mesurer de même la couleur des sols des autres logements.
 
-**ENSUITE, sans attendre NT** : l'essai du parquet d'app-001 ; reste du chantier 44 ; 42 (sols : tolérance du réglage,
+**ENSUITE, sans attendre NT** : mesurer la couleur des sols des autres logements comme pour app-001 (42) ; reste du chantier 44 (niches à étagères d'app-004 et app-005, marche du séjour d'app-006) ; 42 (sols : tolérance du réglage,
 app-006 trop orangé, tomettes) ; 47 (deux tests mis de côté) ; série complète des tests (22 min, PC au repos).
 
-**ESSAI SOURCE : n29 = 64,8 (n25 + placards bâtis). Référence montrée à NT : n15 = 64,9.** Copie de travail `../atelya-code-carrelage` sur la branche `fenetres`.
+**ESSAI SOURCE : n30 = 64,9 (n25 + placards bâtis + parquet d'app-001 remesuré). Référence montrée à NT : n15 = 64,9.** Copie de travail `../atelya-code-carrelage` sur la branche `fenetres`.
 
 **Où on en est**
 - JUGE 0.5.1 (une fenêtre a pour rectangle son CADRE lu, `moteur/lecture_photos.fenetres_par_leur_cadre`). Ne comparer que

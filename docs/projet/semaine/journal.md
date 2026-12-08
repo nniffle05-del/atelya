@@ -2032,3 +2032,23 @@ moitié de l'écart vient de la tolérance du réglage des sols.
 **Essai source pour la suite** : n29 (64,8). La référence que tu as vue reste n15 (64,9).
 **Tests** : les 208 des parties touchées sont verts ; la série complète est à refaire, PC au repos.
 **Sur le disque, à supprimer quand tu le diras** : `atelya/b2/semaine/n27` (incomplet) et `n28`.
+
+### Mardi 8/12, 14 h 58 : le parquet d'app-001 à sa vraie couleur (essai n30) ; la base vide montre les placards bâtis
+
+**Ce que j'ai fait** : mis en service la couleur du parquet d'app-001 remesurée sur onze rectangles de sol nu, puis refait
+ce logement depuis l'étape des sols (essai n30 ; les quatre autres logements sont ceux de n29, inchangés).
+**Le chiffre** : 64,8 puis 64,9. app-001 passe de 66,5 à 66,7 (ses sols gagnent 1,6 point, son décor 1,7) ; aucune famille
+ne recule. Sous mon seuil de 0,3 : la note « ne monte pas » au sens de ma règle.
+**Ce que j'ai vu sur les images** (chambre, séjour, chambre d'enfant) : le parquet n'est plus rouge orangé, il a la teinte
+miel des photos. Il reste plus uni et plus lisse que le vrai (les lames des photos ont des nuances d'une lame à l'autre).
+**Pourquoi l'ancien réglage n'y arrivait pas** : la couleur dite demandait trop peu de bleu ; Atelya butait sur sa limite
+et s'arrêtait à 31 % d'écart sur le parquet à chevrons. Avec la couleur mesurée, les quatre parquets du logement arrivent
+à moins de 4 % de la cible en trois tours.
+**Décision** : gardé. Ce n'est pas un réglage de la chaîne mais une LECTURE corrigée (ce que la photo montre, mesuré au
+lieu d'estimé à l'œil) ; la note va dans le bon sens et rien ne recule. **Essai source pour la suite : n30 (64,9).**
+**Leçon pour les autres logements** : la couleur d'un sol dite à l'œil peut être fausse de 10 à 20 % sur une couleur ;
+la mesurer sur plusieurs rectangles de sol nu, comme ici, vaut mieux (entré au chantier 42).
+**La base vide de n29** (app-001 et app-002) est faite et regardée : le dressing d'app-001 et le placard de la chambre
+d'app-002 y restent, comme tu l'as demandé le 6/12. Deux planches t'ont été montrées dans la discussion.
+**Sur le disque** : `atelya/b2/semaine/n29` devient un essai intermédiaire (à garder tant que tu n'as pas dit ton avis sur
+les placards) ; une copie de l'ancienne lecture d'app-001 est dans `n29/lecture-app-001-avant-parquet.json`.
