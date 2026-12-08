@@ -1880,3 +1880,26 @@ n'est posée que pour les photos qu'Atelya dit ne pas savoir ranger ; une photo 
 (app-006 photo 02) n'est jamais montrée. Proposition faite à NT (PAS encore validée, attendre son « vas-y ») : Atelya
 propose et signale ses doutes, l'écran montre l'appareil de CHAQUE photo sur le plan (les douteuses d'abord), NT corrige
 d'un geste, Atelya affine autour de sa correction. La mesure prévue demain reste utile : elle dit quelles photos signaler.
+
+### Mardi 8/12, 12 h 00 : la place des appareils, première mesure : mon explication d'hier était fausse 12 fois sur 13
+
+**Reprise à 11 h 48** à ta demande. La série complète des tests est relancée (elle avait été coupée cette nuit).
+**La mesure** (6 minutes, rien de changé dans la chaîne ni dans le code : les contraintes sont levées en mémoire, le temps
+de la mesure) : pour chacune des 52 photos, où l'appareil collerait-il le mieux si on ne le retenait ni dans sa pièce, ni
+loin des murs, ni à moins de 1,5 m de sa première place ?
+**Résultat** :
+- 34 photos sur 52 collent déjà bien (écart sous 12 px) et ne bougent presque pas quand on lève les contraintes ; 18 ne collent pas ;
+- sur les 13 photos qu'Atelya n'a pas su affiner, UNE seule trouve sa place une fois libre : app-004 photo 01, où
+  l'appareil se pose dans l'ouverture de la porte de l'entrée (écart 24 px, puis 7 px). Là, le « pas de la porte » est vrai ;
+- app-006 photo 03 trouve aussi une place (17 px, puis 10 px), mais dans l'épaisseur d'un mur : à regarder (mur mal dessiné
+  sur le plan, ou côté ouvert) ;
+- pour les autres (app-001 photos 01, 02, 03, 07, 08, 10, 12 ; app-002 photos 02, 09, 12, 13 ; app-004 photo 12 ;
+  app-005 photos 08, 09 ; app-006 photos 02, 04), AUCUNE place ne colle dans un rayon de 3 m, même sans contrainte. Ce
+  sont surtout des petites pièces (quatre salles d'eau, deux entrées).
+**Ce que ça veut dire** : lever les contraintes ne réparerait qu'une ou deux photos. Pour les seize autres, soit la
+première place est fausse de beaucoup (mauvais coin, mauvaise direction), soit le plan ne correspond pas à ce que la photo
+montre (cloison absente, fenêtre trop étroite), soit les lignes que la photo donne sont trompeuses (meubles, carrelage).
+**En cours** : une seconde mesure qui essaie tous les endroits et toutes les directions autour de la pièce, comme si
+quelqu'un avait cliqué partout. Si une place colle alors, c'est que ton geste à l'écran (ou une meilleure recherche)
+suffit ; sinon, c'est le plan ou la photo, et ton geste devra être pris tel quel.
+Fichiers de la mesure : `atelya/b2/semaine/mesures-appareils/`.
