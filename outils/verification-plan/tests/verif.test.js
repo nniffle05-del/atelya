@@ -1060,8 +1060,7 @@ test("photos du client : l'appareil retrouvé d'après les coins posés sur la p
   };
   // le vrai appareil : à l'entrée de la salle de bains, assez serré (zoom 600 pour une image de 1000)
   const vrai = { x: 0.3, y: 0.4, z: 1.5, cap: 20, tangage: -6, f: 600, u0: 500, v0: 333 };
-  const tout = C.coinsPeints(lg, vrai, 1000, 666);
-  const coins = tout.filter((c) => c.P), aretes = tout.filter((c) => c.A);
+  const coins = C.coinsPeints(lg, vrai, 1000, 666);
   assert.ok(coins.length >= 6, `des coins visibles : ${coins.length}`);
   assert.ok(coins.every((c) => c.uv[0] > -40 && c.uv[0] < 1040));
   // Atelya s'est trompé : grand angle (zoom 450), un peu à côté, plus bas
@@ -1078,17 +1077,10 @@ test("photos du client : l'appareil retrouvé d'après les coins posés sur la p
   assert.ok(Math.hypot(un.appareil.x - 0.5, un.appareil.y - 0.6) < 0.5);
   // derrière l'appareil : pas de point
   assert.equal(C.projeter(vrai, [-2, -2, 1]), null);
-  // LES ARÊTES (essai sur la salle de bains d'app-002 : une photo de près ne montre parfois aucun coin) : la ligne de chaque
-  // arête visible passe par le milieu de sa part visible ; posées seules, elles règlent aussi l'appareil
-  assert.ok(aretes.length >= 1 && aretes.every((e) => e.sorte.startsWith("arete-") && e.uv[0] >= 0 && e.uv[0] <= 1000));
-  const vertical = { ...vrai, x: 1.2, y: 1.2, cap: 40, tangage: 0, f: 900 }; // de près, serré : aucun coin entier dans l'image
-  const deP = C.coinsPeints(lg, vertical, 1000, 666);
-  assert.ok(deP.some((c) => c.A), "de près : au moins une arête à attraper");
-  const lignes = C.coinsPeints(lg, vrai, 1000, 666).map((c) => (c.A ? { A: c.A, B: c.B, uv: c.uv } : { P: c.P, uv: c.uv }));
-  const parLignes = C.calerSurEpingles(atelya, lignes, 1000, 666, 2.5);
-  assert.ok(parLignes.ecart < 2, `coins et arêtes tombent sur la photo (écart ${parLignes.ecart} px)`);
-  // une arête posée ailleurs : la ligne vient passer par le point posé
-  const e0 = aretes[0];
-  const une = C.calerSurEpingles(atelya, [{ A: e0.A, B: e0.B, uv: [e0.uv[0] + 30, e0.uv[1] + 30] }], 1000, 666, 2.5);
-  assert.ok(une.ecart < 3, `une arête : écart ${une.ecart} px`);
+});
+
+test("photos du client : le zoom de la réglette (angle de vue en degrés ↔ f en pixels) (8/12/2026)", () => {
+  assert.equal(Math.round(C.angleDeVue(500, 1000)), 90);
+  assert.equal(Math.round(C.zoomPourAngle(90, 1000)), 500);
+  for (const a of [35, 60, 100]) assert.ok(Math.abs(C.angleDeVue(C.zoomPourAngle(a, 1206), 1206) - a) < 1e-9);
 });

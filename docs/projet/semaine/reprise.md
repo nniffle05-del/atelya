@@ -62,8 +62,11 @@ calage a déplacé le point de 1 m et tourné de 23° (`RAYON_POINTE` 1 m, `SENS
 (il ne connaît pas l'endroit pointé) : appareil au milieu de la table, mur rose du séjour perdu. Mes estimations à la main
 ne s'accordent pas non plus (cap 31°, 57°, 65°). **CHANTIER 11 ARRÊTÉ le 8/12 (règle d'arrêt) : ne pas y revenir sans NT.**
 
-**RÉGLER L'APPAREIL PAR LES COINS (8/12, 21 h 43)** : poignées sur la photo (`calculs-verif.js` `coinsPeints` : coins P et
-arêtes A-B ; `calerSurEpingles` : moindres carrés sur place, hauteur, cap, inclinaison, zoom, près de l'appareil de départ) ;
+**RÉGLETTES ZOOM / HAUTEUR / INCLINAISON (8/12, 22 h 49)** : `#photo-reglages` (`afficherReglages`, `reglerAppareil`, molette sur
+`#scene-photo`), `C.angleDeVue` / `C.zoomPourAngle` ; arêtes retirées (NT ne les comprenait pas) ; ronds des coins seulement
+en correction (`enCorrection`). ATTEND : l'essai de NT.
+
+**RÉGLER L'APPAREIL PAR LES COINS (8/12, 21 h 43)** : poignées sur la photo (`calculs-verif.js` `coinsPeints` : coins P ; `calerSurEpingles` : moindres carrés sur place, hauteur, cap, inclinaison, zoom, près de l'appareil de départ) ;
 écran `verification.js` (`poigneesDe`, `appuiCoin`, `glisseCoin`, `relacheCoin`, `enleverCoin`, `appareilsDonnes`, état
 `photos.appareils` / `photos.epingles`, canevas `#scene-poignees`). Réponse `photos.appareils` → `ranger_les_reponses`
 (« appareils » du fichier des pièces) → `caler_photos_seul.fiche_ou_photos` → `photos_verification.imposer_appareils`

@@ -431,8 +431,8 @@
         : etat.pleinPlan
           ? "Faites glisser l'appareil sur le plan et tournez-le par son rond : la pièce peinte suit sur la photo. Arrêtez-vous quand elle se pose dessus."
           : corrige || changee
-            ? "Glissez les ronds blancs (les coins de la pièce peinte) sur les vrais coins de la photo, et les petits carrés (les lignes du sol, du plafond, les angles entre deux murs) sur les vraies lignes. Trois ou quatre suffisent : Atelya règle alors la place, la hauteur, l'inclinaison et le zoom."
-            : "Atelya a peint la pièce vue depuis sa place. Si la peinture se pose sur la photo (sol, murs, fenêtres), la place est bonne. Sinon, glissez ses coins (ronds blancs) et ses lignes (petits carrés) sur la photo.";
+            ? "Réglez le zoom, la hauteur et l'inclinaison jusqu'à ce que la pièce peinte se pose sur la photo (la molette sur la photo règle aussi le zoom). La place et la direction : « Déplacer sur le plan »."
+            : "Atelya a peint la pièce vue depuis sa place. Si la peinture se pose sur la photo (sol, murs, fenêtres), la place est bonne.";
       $("legende-plan").textContent = "Glissez l'appareil pour le déplacer · tirez son rond pour le tourner";
       if (changee || aPlacer || etat.pleinPlan || corrige) {
         actions.append(
@@ -443,11 +443,12 @@
       } else {
         actions.append(
           el("button", { class: "bouton principal", "data-touche": "o", onclick: () => repondrePhoto(placeDAtelya(q), false, true) }, "✓ Oui, c'est bon", touche("O")),
-          el("button", { class: "bouton", "data-touche": "n", onclick: () => { ph.corriger = q.nom; rafraichir(); toast("Glissez les ronds blancs sur les vrais coins de la photo"); } }, "Non, je la corrige", touche("N")));
+          el("button", { class: "bouton", "data-touche": "n", onclick: () => { ph.corriger = q.nom; rafraichir(); } }, "Non, je la corrige", touche("N")));
       }
       raccourcis.append(touche("O"), " oui · ", touche("N"), " non · ", touche("←"), " ", touche("→"), " photos");
       afficherLegende(q);
     }
+    afficherReglages(q);
     $("photo-passer").textContent = ph.passees.includes(q.nom) ? "Passée (je ne sais pas)" : "Je ne sais pas";
     $("photo-passer").disabled = ph.passees.includes(q.nom);
     $("photo-precedente").disabled = ph.rang === 0;
@@ -578,6 +579,48 @@
     dessinerPoignees(q, a);
   }
 
+  // ---------- Le zoom, la hauteur et l'inclinaison de l'appareil (8/12/2026, NT : « il faudrait pouvoir régler le zoom ») ----------
+  //
+  // Trois réglettes sous les boutons, quand on corrige une place : ce que le plan ne montre pas. La molette sur la photo règle
+  // aussi le zoom. Le réglage part avec les réponses (photos.appareils) : Atelya le garde tel quel.
+
+  const enCorrection = (q) => !!q && !choixDePiece(q) && (etat.photos.corriger === q.nom || placeChangee(q));
+
+  /** L'appareil complet de la photo (avec ce que l'écran règle), ou null s'il n'a pas encore de place. */
+  function appareilComplet(q) {
+    const a = appareilMontre(q);
+    return a ? { ...C.appareilParDefaut(q.largeur, q.hauteur), ...a } : null;
+  }
+
+  function afficherReglages(q) {
+    const bloc = $("photo-reglages"), a = q && appareilComplet(q);
+    bloc.hidden = !a || !enCorrection(q);
+    if (bloc.hidden) return;
+    const hsp = hautPlafond();
+    $("regle-zoom").value = String(130 - C.angleDeVue(a.f, q.largeur));
+    $("regle-hauteur").max = String(Math.round((hsp - 0.1) * 100) / 100);
+    $("regle-hauteur").value = String(a.z);
+    $("regle-inclinaison").value = String(a.tangage);
+    $("valeur-hauteur").textContent = formatM(a.z) + " m";
+  }
+
+  /** Une réglette bouge (ou la molette) : l'appareil de la photo prend ce réglage, la pièce est repeinte aussitôt. */
+  function reglerAppareil(champ, valeur, garder = false) {
+    const q = questionPhoto(), a = q && appareilComplet(q);
+    if (!a) return;
+    const ph = etat.photos;
+    ph.endroits[q.nom] = placeMontree(q).slice(0, 3);
+    if (ph.endroits[q.nom].length < 3 || ph.endroits[q.nom][2] === undefined) ph.endroits[q.nom][2] = a.cap;
+    ph.appareils = ph.appareils || {};
+    ph.appareils[q.nom] = { z: a.z, tangage: a.tangage, f: a.f, u0: a.u0, v0: a.v0, [champ]: valeur };
+    if (ph.epingles) delete ph.epingles[q.nom]; // les coins posés ne tiennent plus
+    ph.corriger = q.nom;
+    if (champ === "z") $("valeur-hauteur").textContent = formatM(valeur) + " m";
+    dessinerSquelette();
+    dessiner();
+    if (garder) { garderPhotos(); rafraichir(); }
+  }
+
   // ---------- Régler l'appareil en posant les coins sur la photo (8/12/2026, NT : « peu importe où je place la caméra, […] la
   // pièce […] est fondamentalement plus petite que prévu ») ----------
   //
@@ -588,13 +631,12 @@
 
   const RAYON_POIGNEE = 16; // px à l'écran : la distance où l'on attrape un coin
 
-  const memeCoin = (c, d) => JSON.stringify(c.P || [c.A, c.B]) === JSON.stringify(d.P || [d.A, d.B]); // un coin (P) ou une arête (A, B)
-  const sansUV = (c) => (c.P ? { P: c.P } : { A: c.A, B: c.B });
+  const memeCoin = (c, d) => JSON.stringify(c.P) === JSON.stringify(d.P);
   const hautPlafond = () => etat.v.logement.hauteur_sous_plafond || 2.5;
 
   /** Les coins qu'on peut glisser sur la photo en cours (vide si la photo n'est pas en grand ou demande une pièce). */
   function poigneesDe(q, a) {
-    if (!q || !a || choixDePiece(q) || etat.pleinPlan || $("scene-photo").hidden) return { coins: [], posees: [] };
+    if (!q || !a || choixDePiece(q) || etat.pleinPlan || $("scene-photo").hidden || !enCorrection(q)) return { coins: [], posees: [] };
     const posees = ((etat.photos.epingles || {})[q.nom] || {}).liste || [];
     const coins = C.coinsPeints(etat.v.logement, a, q.largeur, q.hauteur).filter((c) => !posees.some((e) => memeCoin(e, c)));
     return { coins, posees };
@@ -610,11 +652,7 @@
     const r = $("scene-calque").getBoundingClientRect();
     const k = r.width ? q.largeur / r.width : 1; // pixels de la photo par pixel d'écran
     const tire = etat.tireCoin && etat.tireCoin.nom === q.nom ? etat.tireCoin : null;
-    const forme = (c, r) => { // un coin : un rond ; une arête : un petit carré
-      cx.beginPath();
-      if (c.A) cx.rect(c.uv[0] - r, c.uv[1] - r, 2 * r, 2 * r);
-      else cx.arc(c.uv[0], c.uv[1], r, 0, 2 * Math.PI);
-    };
+    const forme = (c, r) => { cx.beginPath(); cx.arc(c.uv[0], c.uv[1], r, 0, 2 * Math.PI); };
     for (const c of coins) {
       if (tire && memeCoin(tire.poignee, c)) continue;
       forme(c, 6 * k);
@@ -650,7 +688,7 @@
     for (const [liste, posee] of [[posees, true], [coins, false]]) {
       for (const c of liste) {
         const d = Math.hypot(c.uv[0] - u, c.uv[1] - v);
-        if (d < dmin) { dmin = d; mieux = { poignee: sansUV(c), uv: c.uv, posee }; }
+        if (d < dmin) { dmin = d; mieux = { poignee: { P: c.P }, uv: c.uv, posee }; }
       }
       if (mieux) break;
     }
@@ -2848,6 +2886,25 @@
   $("ensemble-toutes").addEventListener("click", toutesBonnes);
   $("revoir-visite").addEventListener("click", () => visite(0));
   $("visite-passer").addEventListener("click", () => visite(VISITE.length));
+  const arrondiR = (x, n) => Math.round(x * 10 ** n) / 10 ** n;
+  const surReglette = (id, champ, valeur) => {
+    $(id).addEventListener("input", (ev) => reglerAppareil(champ, valeur(Number(ev.target.value))));
+    $(id).addEventListener("change", (ev) => reglerAppareil(champ, valeur(Number(ev.target.value)), true));
+  };
+  surReglette("regle-zoom", "f", (v) => arrondiR(C.zoomPourAngle(130 - v, questionPhoto().largeur), 1));
+  surReglette("regle-hauteur", "z", (v) => arrondiR(v, 3));
+  surReglette("regle-inclinaison", "tangage", (v) => arrondiR(v, 2));
+  let molette = null;
+  $("scene-photo").addEventListener("wheel", (ev) => { // la molette sur la photo : le zoom
+    const q = questionPhoto(), a = q && !choixDePiece(q) && !etat.pleinPlan ? appareilComplet(q) : null;
+    if (!a) return;
+    ev.preventDefault();
+    const f = Math.min(3 * q.largeur, Math.max(0.25 * q.largeur, a.f * Math.exp(-ev.deltaY / 1500)));
+    reglerAppareil("f", arrondiR(f, 1));
+    afficherReglages(q);
+    clearTimeout(molette);
+    molette = setTimeout(() => { garderPhotos(); rafraichir(); }, 350);
+  }, { passive: false });
   const calque = $("scene-calque");
   calque.addEventListener("pointerdown", appuiCoin);
   calque.addEventListener("pointerup", relacheCoin);
@@ -2858,9 +2915,7 @@
     const coin = !etat.pleinPlan ? poigneeSous(ev) : null;
     if (coin) {
       calque.style.cursor = "grab";
-      calque.title = coin.posee ? "Posé : glissez-le encore, ou double-cliquez pour l'enlever"
-        : coin.poignee.A ? "Glissez cette arête (ligne du sol, du plafond, angle de deux murs) sur la vraie ligne de la photo"
-          : "Glissez ce coin sur le vrai coin de la photo";
+      calque.title = coin.posee ? "Posé : glissez-le encore, ou double-cliquez pour l'enlever" : "Glissez ce coin de la pièce sur le vrai coin de la photo";
       if (etat.survolPhoto) { etat.survolPhoto = null; dessinerSquelette(); }
       return;
     }

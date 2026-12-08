@@ -256,6 +256,11 @@
     #photo-choix .bouton.autre { font-weight: 400; color: var(--doux); font-size: 13px; }
     #photo-actions { display: flex; gap: 8px; }
     #photo-actions .bouton { flex: 1; padding: 12px 10px; position: relative; }
+    #photo-reglages { margin: 16px 2px 0; padding: 12px 12px 4px; border: 1px solid var(--trait, rgba(255,255,255,.1)); border-radius: 12px; }
+    #photo-reglages .reglage { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 12px; color: var(--doux); }
+    #photo-reglages b { width: 78px; font-weight: 600; color: inherit; opacity: .95; }
+    #photo-reglages input { flex: 1; accent-color: var(--accent); }
+    #photo-reglages output { width: 46px; text-align: right; font-variant-numeric: tabular-nums; }
     #photo-fondu { display: flex; align-items: center; gap: 10px; margin: 16px 2px 0; font-size: 12px; color: var(--doux); }
     #photo-fondu input { flex: 1; accent-color: var(--accent); }
     #photo-legende { display: flex; gap: 12px; flex-wrap: wrap; margin: 8px 2px 0; font-size: 12px; color: var(--doux); }
@@ -416,6 +421,11 @@
         <p id="photo-aide"></p>
         <div id="photo-choix"></div>
         <div id="photo-actions"></div>
+        <div id="photo-reglages" hidden>
+          <div class="reglage"><b>Zoom</b><span>large</span><input type="range" id="regle-zoom" min="20" max="95" step="0.5" aria-label="Zoom de l'appareil"><span>serré</span></div>
+          <div class="reglage"><b>Hauteur</b><span>bas</span><input type="range" id="regle-hauteur" min="0.5" max="2.4" step="0.01" aria-label="Hauteur de l'appareil"><span>haut</span><output id="valeur-hauteur"></output></div>
+          <div class="reglage"><b>Inclinaison</b><span>bas</span><input type="range" id="regle-inclinaison" min="-35" max="35" step="0.5" aria-label="Inclinaison de l'appareil"><span>haut</span></div>
+        </div>
         <div id="photo-fondu"><span>Photo</span><input type="range" id="fondu" min="0" max="100" value="55" aria-label="Fondu entre la photo et la pièce d'Atelya"><span>Atelya</span></div>
         <div id="photo-legende"></div>
         <div id="photo-pied"><span class="raccourcis" id="photo-raccourcis"></span><button class="lien" id="photo-passer">Je ne sais pas</button></div>
