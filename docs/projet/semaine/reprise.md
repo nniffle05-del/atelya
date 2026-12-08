@@ -41,14 +41,13 @@
   photos et posées pièce par pièce (`moteur/habillage.py`, `moteur/murs_photos.py`) ; faïence et carrelage de mur posés ;
   boiserie, papier peint, brique, pierre, miroir : LUS mais pas encore posés ; sens des lames : `moteur/sens_des_lames.py`.
 
-## Prochaine action (état 8/12, 1 h 00)
+## Prochaine action (état 8/12, 11 h 55)
 
-**ARRÊT DEMANDÉ PAR NT le 8/12 vers 0 h 50 : « quand tu auras fini cette tâche, on s'arrêtera et on reprendra demain ».**
-**ARRÊT COMPLET (NT, 8/12 vers 1 h 25) : « arrête complètement, on ne relance rien sur le PC pour l'instant. On reprendra demain
-quand je te demanderai. » Le RÉVEIL AUTOMATIQUE (toutes les heures à la minute 17) a été ANNULÉ à 1 h 26 : ne RIEN lancer,
-ni calcul, ni tests, ni contrôle, avant que NT le demande. Quand il dira de reprendre : lui proposer de recréer le réveil.**
-
-PLUS RIEN NE TOURNE depuis 1 h 18 (série des tests coupée). NT met le PC en veille.
+**REPRISE demandée par NT le 8/12 à 11 h 48 (« Je me suis réveillé, tu peux reprendre »).** Le réveil automatique reste
+ANNULÉ depuis 1 h 26 : le lui PROPOSER, ne pas le recréer sans son mot.
+**DEUX CHOSES TOURNENT** (lancées à 11 h 50 et 11 h 55) : la série complète des tests (27 min, résultat dans
+`../atelya/b2/semaine/tests-2026-12-08.log`) ; la MESURE sur la place des appareils, sur une copie JETABLE du code (dossier
+temporaire de la session, rien dans le dépôt), résultat dans le fichier `mesure-appareils.json` de ce dossier temporaire.
 
 **À LA REPRISE (quand NT revient), dans l'ordre**
 1. RELANCER la série complète des tests (27 minutes) : elle a été COUPÉE à 1 h 18 à la demande de NT (le PC devait
