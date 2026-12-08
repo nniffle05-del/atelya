@@ -37,7 +37,7 @@
     .bouton.danger { color: var(--erreur); }
     .bouton.terminer { background: var(--ok); border-color: var(--ok); color: #06281c; font-weight: 650; }
     .bouton.terminer:hover:not(:disabled) { background: #5ee0ad; border-color: #5ee0ad; }
-    .bouton.icone { padding: 6px 0; width: 36px; text-align: center; font-size: 16px; line-height: 1.2; }
+    .bouton.icone { padding: 0; width: 36px; height: 34px; display: inline-flex; align-items: center; justify-content: center; }
     .lien { border: 0; background: none; color: var(--doux); padding: 4px 2px; text-decoration: underline; text-underline-offset: 3px; }
     .lien:hover { color: var(--texte); }
     select, input { color-scheme: dark; }
@@ -60,6 +60,8 @@
                 font-size: 12px; border: 1px solid var(--bord-fort); color: var(--doux); }
     #etapes i { width: 34px; height: 1px; background: var(--bord-fort); }
     #etapes span.ici { color: var(--texte); font-weight: 600; }
+    #etapes em { font-style: normal; color: var(--doux); font-weight: 500; margin-left: 6px; font-variant-numeric: tabular-nums; }
+    #etapes em:empty { display: none; }
     #etapes span.ici b { background: var(--accent); border-color: var(--accent); color: #fff; }
     #etapes span.fait b { background: var(--ok-doux); border-color: var(--ok); color: var(--ok); font-size: 0; }
     #etapes span.fait b::after { content: "✓"; font-size: 12px; }
@@ -68,7 +70,6 @@
     #bandeau { grid-area: bandeau; padding: 8px 16px; background: var(--doute-doux); color: var(--doute); border-bottom: 1px solid var(--bord); font-size: 13px; }
     #bandeau:empty { display: none; }
 
-    #zone { grid-area: plan; position: relative; overflow: hidden; background: radial-gradient(circle at 50% 40%, #131820, #0b0e13 75%); }
     #plan { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
     #zone.depot { outline: 2px dashed var(--accent); outline-offset: -10px; }
     #accueil {
@@ -176,51 +177,125 @@
     #confirmation p { color: #c3c9d4; }
     #confirmation .ligne { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
 
-    /* Les photos du client (étape 2) */
-    body.avec-photos { grid-template-columns: 1fr 560px; }
-    body.phase-photos #bas { display: none; }
-    #photos { padding: 0; }
-    .photos-tete { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
-    #photo-numero { font-size: 12px; color: var(--doux); letter-spacing: .3px; }
-    .photo-fleches { display: flex; gap: 4px; }
-    #bande-photos { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 8px; margin-bottom: 12px; scrollbar-width: thin; scrollbar-color: var(--bord-fort) transparent; }
-    #bande-photos button { flex: none; width: 58px; height: 40px; border-radius: 6px; padding: 0; border: 2px solid transparent; position: relative;
-                           background: var(--carte-2) center / cover no-repeat; opacity: .55; transition: opacity .15s, border-color .15s; }
-    #bande-photos button:hover { opacity: .9; }
+    /* Les photos du client (étape 2), refait le 8/12/2026 au soir : la photo EN GRAND au milieu, le plan en petite carte
+       (un clic les échange), les vignettes en bas ; corriger le plan en touchant la photo. */
+    #principal { grid-area: plan; position: relative; overflow: hidden; min-height: 0; }
+    #zone { position: absolute; inset: 0; overflow: hidden; background: radial-gradient(circle at 50% 40%, #131820, #0b0e13 75%); }
+    body.phase-photos:not(.plan-en-grand) #zone { inset: auto 16px 100px auto; width: var(--carte-l, 360px); height: var(--carte-h, 260px); z-index: 4;
+                    border: 1px solid var(--bord-fort); border-radius: 14px; box-shadow: 0 18px 50px rgba(0,0,0,.6); }
+    body.phase-photos:not(.plan-en-grand) #zone .flottant:not(#zone-agrandir) { display: none !important; }
+    #zone-agrandir, #scene-agrandir { top: 8px; right: 8px; padding: 3px; z-index: 2; }
+    #zone-agrandir .bouton, #scene-agrandir .bouton { padding: 4px 9px; font-size: 12px; }
+    body:not(.phase-photos) #zone-agrandir, body.plan-en-grand #zone-agrandir { display: none !important; }
+    #scene-photo { position: absolute; inset: 0; display: flex; flex-direction: column; background: #07090c; }
+    #scene-cadre-hors { flex: 1; min-height: 0; display: flex; align-items: center; padding: 18px 18px 8px; }
+    #scene-cadre { position: relative; line-height: 0; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px var(--bord), 0 20px 60px rgba(0,0,0,.5);
+                   flex: none; }
+    #scene-image { display: block; width: 100%; height: 100%; }
+    #scene-image.arrive { animation: apparait .28s ease; }
+    @keyframes apparait { from { opacity: .2; transform: scale(.995); } to { opacity: 1; transform: none; } }
+    #scene-calque { position: absolute; inset: 0; width: 100%; height: 100%; cursor: default; transition: opacity .15s; }
+    #scene-badge { position: absolute; left: 12px; top: 12px; line-height: 1.2; border-radius: 999px; padding: 4px 11px; font-size: 12px; font-weight: 600;
+                   background: rgba(10, 12, 16, .75); color: #fff; backdrop-filter: blur(4px); }
+    #scene-badge:empty { display: none; }
+    #scene-badge.ok { color: var(--ok); }
+    body.plan-en-grand #scene-photo { inset: 16px 16px auto auto; width: auto; height: auto; background: transparent; z-index: 4; cursor: pointer; }
+    body.plan-en-grand #scene-cadre-hors { padding: 0; }
+    body.plan-en-grand #scene-cadre { box-shadow: 0 0 0 1px var(--bord-fort), 0 18px 50px rgba(0,0,0,.6); }
+    body.plan-en-grand #bande-photos { display: none; }
+    body:not(.plan-en-grand) #scene-agrandir { display: none !important; }
+    #bande-photos { flex: none; display: flex; gap: 8px; overflow-x: auto; padding: 10px 18px 14px; justify-content: safe center;
+                    scrollbar-width: thin; scrollbar-color: var(--bord-fort) transparent; }
+    #bande-photos button { flex: none; width: 92px; height: 62px; border-radius: 8px; padding: 0; border: 2px solid transparent; position: relative;
+                           background: var(--carte-2) center / cover no-repeat; opacity: .5; transition: opacity .15s, border-color .15s, transform .15s; }
+    #bande-photos button:hover { opacity: .9; transform: translateY(-2px); }
     #bande-photos button.ici { opacity: 1; border-color: var(--accent); }
-    #bande-photos button::after { content: ""; position: absolute; right: -3px; top: -3px; width: 10px; height: 10px; border-radius: 50%;
-                                  border: 2px solid var(--panneau); background: var(--tres-doux); }
+    #bande-photos button::after { content: ""; position: absolute; right: -4px; top: -4px; width: 12px; height: 12px; border-radius: 50%;
+                                  border: 2px solid #07090c; background: var(--tres-doux); }
     #bande-photos button.question::after { background: var(--doute); }
     #bande-photos button.repondu::after { background: var(--ok); }
-    #bande-photos button.passee::after { background: var(--tres-doux); }
-    #photo-titre { font-size: 20px; margin: 0 0 4px; font-weight: 650; letter-spacing: -.2px; }
-    #photo-aide { margin: 0 0 12px; color: var(--doux); font-size: 13px; }
-    #photo-cadre, #photo-grande-cadre { position: relative; line-height: 0; }
-    #photo-cadre { border-radius: 10px; overflow: hidden; background: #000; box-shadow: 0 0 0 1px var(--bord); }
-    #photo-calque, #photo-grande-calque { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-    #photo-image { width: 100%; display: block; cursor: zoom-in; }
-    .sur-photo { position: absolute; line-height: 1.2; }
-    #photo-agrandir { right: 8px; top: 8px; border: 0; border-radius: 7px; background: rgba(10, 12, 16, .7); color: #fff; width: 30px; height: 30px; font-size: 15px; }
-    #photo-badge { left: 8px; top: 8px; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; background: rgba(10, 12, 16, .72); color: #fff; }
-    #photo-badge:empty { display: none; }
-    #photo-badge.ok { color: var(--ok); }
-    #photo-fondu { display: flex; align-items: center; gap: 10px; margin: 10px 2px 0; font-size: 12px; color: var(--doux); }
+    #photo-bulle { position: absolute; z-index: 3; line-height: 1.3; background: var(--carte); border: 1px solid var(--bord-fort); border-radius: 12px;
+                   padding: 10px; box-shadow: 0 14px 40px rgba(0,0,0,.55); min-width: 220px; transform: translate(-50%, calc(-100% - 14px)); }
+    #photo-bulle h4 { margin: 0 4px 8px; font-size: 13px; font-weight: 650; }
+    #photo-bulle .ligne { display: flex; gap: 6px; flex-wrap: wrap; }
+    #photo-bulle .bouton { padding: 6px 10px; font-size: 13px; }
+    #photo-bulle.dessous { transform: translate(-50%, 14px); }
+    #photo-bulle .fermer { position: absolute; right: 6px; top: 4px; border: 0; background: none; color: var(--doux); font-size: 16px; }
+
+    /* Les outils du plan, toujours visibles ; les actions de l'élément choisi, à côté de lui */
+    #barre-outils { left: 14px; top: 50%; transform: translateY(-50%); flex-direction: column; padding: 5px; gap: 2px; }
+    #barre-outils .bouton { width: 38px; height: 38px; padding: 0; display: flex; align-items: center; justify-content: center; position: relative; }
+    #barre-outils .bouton[aria-pressed="true"] { background: var(--accent-doux); color: var(--accent-fort); }
+    #barre-outils hr { width: 24px; border: 0; border-top: 1px solid var(--bord-fort); margin: 4px auto; }
+    #barre-outils .bouton::after { content: attr(data-nom); position: absolute; left: 46px; top: 50%; transform: translateY(-50%); white-space: nowrap;
+                                   background: var(--carte); border: 1px solid var(--bord-fort); border-radius: 7px; padding: 4px 9px; font-size: 12px;
+                                   opacity: 0; pointer-events: none; transition: opacity .12s; }
+    #barre-outils .bouton:hover::after { opacity: 1; }
+    body.phase-photos:not(.plan-en-grand) #barre-outils { display: none !important; }
+    #actions-element { transform: translate(-50%, calc(-100% - 10px)); padding: 4px; gap: 4px; z-index: 3; align-items: center; }
+    #actions-element .bouton[aria-pressed="true"] { background: var(--accent-doux); color: var(--accent-fort); }
+    #actions-element span { color: var(--doux); font-size: 12px; padding: 0 8px; white-space: nowrap; }
+    svg.icone { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; display: block; }
+
+    /* Le panneau des photos */
+    body.avec-photos { grid-template-columns: 1fr 400px; }
+    body.phase-photos #bas { display: none; }
+    .photos-tete { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    #photo-numero { font-size: 12px; color: var(--doux); letter-spacing: .3px; }
+    #photo-progres { height: 3px; border-radius: 2px; background: var(--carte-2); margin: -6px 0 16px; overflow: hidden; }
+    #photo-progres i { display: block; height: 100%; background: var(--ok); width: 0; transition: width .3s; }
+    .photo-fleches { display: flex; gap: 4px; }
+    #photo-titre { font-size: 21px; margin: 0 0 6px; font-weight: 650; letter-spacing: -.2px; }
+    #photo-aide { margin: 0 0 14px; color: #b9c0cc; font-size: 13.5px; }
+    #photo-choix { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    #photo-choix .bouton { padding: 16px 10px; font-size: 15px; font-weight: 600; position: relative; }
+    #photo-choix .bouton kbd, #photo-actions .bouton kbd { margin-left: 9px; font-size: 10px; vertical-align: 1px; opacity: .75; }
+    .bouton.principal kbd { color: #fff; border-color: rgba(255,255,255,.5); }
+    #photo-choix .bouton.choisie { background: var(--accent-doux); border-color: var(--accent); color: var(--accent-fort); }
+    #photo-choix .bouton.autre { font-weight: 400; color: var(--doux); font-size: 13px; }
+    #photo-actions { display: flex; gap: 8px; }
+    #photo-actions .bouton { flex: 1; padding: 12px 10px; position: relative; }
+    #photo-fondu { display: flex; align-items: center; gap: 10px; margin: 16px 2px 0; font-size: 12px; color: var(--doux); }
     #photo-fondu input { flex: 1; accent-color: var(--accent); }
     #photo-legende { display: flex; gap: 12px; flex-wrap: wrap; margin: 8px 2px 0; font-size: 12px; color: var(--doux); }
     #photo-legende span { display: flex; align-items: center; gap: 5px; }
-    #photo-choix { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
-    #photo-choix .bouton { padding: 14px 10px; font-size: 15px; font-weight: 600; }
-    #photo-choix .bouton.choisie { background: var(--accent-doux); border-color: var(--accent); color: var(--accent-fort); }
-    #photo-choix .bouton.autre { font-weight: 400; color: var(--doux); font-size: 13px; }
-    #photo-actions { display: flex; gap: 8px; margin-top: 14px; }
-    #photo-actions .bouton { flex: 1; padding: 11px 10px; }
-    #photo-pied { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
-    #photo-etat { font-size: 13px; color: var(--doux); }
-    #photo-etat.fait { color: var(--ok); }
-    #photo-grande { position: fixed; inset: 0; background: rgba(0,0,0,.9); z-index: 30; display: flex; align-items: center; justify-content: center; cursor: zoom-out; }
-    #photo-grande img { max-width: 94vw; max-height: 94vh; display: block; }
-    #photo-grande-cadre { border-radius: 8px; overflow: hidden; }
+    #photo-plan { margin-top: 18px; border-top: 1px solid var(--bord); padding-top: 14px; }
+    #photo-plan h3 { font-size: 13px; margin: 0 0 4px; font-weight: 650; }
+    #photo-plan p { margin: 0 0 10px; font-size: 12.5px; color: var(--doux); }
+    #photo-plan .bouton { width: 100%; }
+    #photo-pied { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }
+    .raccourcis { font-size: 11.5px; color: var(--tres-doux); }
+    kbd { font: 600 11px/1 inherit; border: 1px solid var(--bord-fort); border-bottom-width: 2px; border-radius: 4px; padding: 1px 5px; color: var(--doux); }
 
+    /* La vue d'ensemble des photos */
+    #ensemble { position: absolute; inset: 0; z-index: 6; background: rgba(7, 9, 12, .97); display: flex; flex-direction: column; }
+    .ensemble-tete { display: flex; align-items: center; gap: 12px; padding: 16px 22px; border-bottom: 1px solid var(--bord); }
+    .ensemble-tete h2 { margin: 0; font-size: 17px; }
+    .ensemble-tete p { margin: 0; color: var(--doux); font-size: 13px; }
+    #ensemble-grille { flex: 1; overflow-y: auto; padding: 18px 22px; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; align-content: start; }
+    .carte-photo { position: relative; border-radius: 10px; overflow: hidden; border: 2px solid transparent; cursor: pointer; background: #000; line-height: 0; transition: border-color .15s, transform .15s; }
+    .carte-photo:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .carte-photo img { width: 100%; display: block; }
+    .carte-photo canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .55; }
+    .carte-photo span { position: absolute; left: 8px; bottom: 8px; line-height: 1.2; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: rgba(10,12,16,.78); }
+    .carte-photo span.ok { color: var(--ok); } .carte-photo span.question { color: var(--doute); }
+
+    #toast { position: absolute; left: 50%; bottom: 96px; transform: translate(-50%, 10px); z-index: 8; background: var(--carte); border: 1px solid var(--bord-fort);
+             border-radius: 999px; padding: 8px 16px; font-size: 13px; box-shadow: 0 10px 30px rgba(0,0,0,.45); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
+    #toast.vu { opacity: 1; transform: translate(-50%, 0); }
+
+    /* La visite guidée, au premier passage */
+    #visite { z-index: 40; }
+    #visite-carte { background: var(--carte); border: 1px solid var(--bord-fort); border-radius: 18px; width: 460px; max-width: 92vw; padding: 26px 28px 20px; box-shadow: 0 30px 80px rgba(0,0,0,.6); }
+    #visite-carte .numero { color: var(--accent-fort); font-size: 12px; font-weight: 600; letter-spacing: .4px; }
+    #visite-carte h3 { margin: 6px 0 8px; font-size: 20px; }
+    #visite-carte p { margin: 0 0 18px; color: #c3c9d4; }
+    #visite-carte .ligne { display: flex; align-items: center; gap: 8px; }
+    #visite-points { display: flex; gap: 6px; flex: 1; }
+    #visite-points i { width: 7px; height: 7px; border-radius: 50%; background: var(--bord-fort); }
+    #visite-points i.ici { background: var(--accent); }
+
+    #bande-photos button.passee::after { background: var(--tres-doux); }
     /* L'attente pendant qu'Atelya range les photos */
     #fond-attente { z-index: 20; }
     #attente { background: var(--carte); border: 1px solid var(--bord-fort); border-radius: 16px; padding: 26px 28px; width: 440px; max-width: 92vw;
@@ -241,17 +316,18 @@
 <body>
   <header>
     <div class="marque"><span class="logo" aria-hidden="true"></span><span class="nom-marque">Atelya</span><span class="separe">/</span><h1 id="titre">Vérification</h1></div>
-    <div id="etapes" hidden><span id="etape-plan"><b>1</b>Le plan</span><i></i><span id="etape-photos"><b>2</b>Les photos</span></div>
+    <div id="etapes" hidden><span id="etape-plan"><b>1</b>Le plan</span><i></i><span id="etape-photos"><b>2</b>Les photos<em id="etape-compte"></em></span></div>
     <div class="espace"></div>
     <span id="sauvegarde"></span>
-    <button class="bouton icone" id="annuler" title="Annuler la dernière correction (Ctrl+Z)" disabled>↶</button>
-    <button class="bouton icone" id="refaire" title="Rétablir (Ctrl+Y)" hidden>↷</button>
+    <button class="bouton icone" id="annuler" title="Annuler la dernière correction (Ctrl+Z)" disabled><svg class="icone" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+    <button class="bouton icone" id="refaire" title="Rétablir (Ctrl+Y)" hidden><svg class="icone" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
     <button class="bouton" id="abandonner" hidden title="Fermer sans rien enregistrer">Abandonner</button>
     <button class="bouton terminer" id="valider" disabled title="Enregistrer le logement corrigé">Terminer</button>
   </header>
 
   <div id="bandeau"></div>
 
+  <main id="principal">
   <div id="zone">
     <canvas id="plan"></canvas>
     <div id="accueil">
@@ -264,17 +340,59 @@
     </div>
     <div id="consigne-outil" class="flottant" hidden><span id="consigne"></span><button id="arreter-outil">Arrêter</button></div>
     <div id="legende-plan" class="flottant" hidden></div>
+    <div id="barre-outils" class="flottant" role="toolbar" aria-label="Outils du plan">
+      <button class="bouton" data-outil="photo" data-nom="L'appareil de la photo" aria-label="L'appareil de la photo"><svg class="icone" viewBox="0 0 24 24"><path d="M3.5 8h3.5l2-3h6l2 3h3.5v11h-17z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+      <button class="bouton" data-outil="choisir" data-nom="Choisir, déplacer (Échap)" aria-label="Choisir"><svg class="icone" viewBox="0 0 24 24"><path d="M5 3l13 8.5-6 1.2L9 19z"/></svg></button>
+      <hr>
+      <button class="bouton" data-outil="mur" data-nom="Ajouter un mur" aria-label="Ajouter un mur"><svg class="icone" viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="6" rx="1"/><path d="M9 9v6M15 9v6"/></svg></button>
+      <button class="bouton" data-outil="porte" data-nom="Ajouter une porte" aria-label="Ajouter une porte"><svg class="icone" viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M6 20V4h10v16"/><circle cx="13" cy="12.5" r=".9"/></svg></button>
+      <button class="bouton" data-outil="fenetre" data-nom="Ajouter une fenêtre" aria-label="Ajouter une fenêtre"><svg class="icone" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M12 4v16M4 12h16"/></svg></button>
+      <button class="bouton" data-outil="porte_fenetre" data-nom="Ajouter une porte-fenêtre" aria-label="Ajouter une porte-fenêtre"><svg class="icone" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="1"/><path d="M12 3v18M5 9h14"/></svg></button>
+      <button class="bouton" data-outil="meuble" data-nom="Poser un meuble" aria-label="Poser un meuble"><svg class="icone" viewBox="0 0 24 24"><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M3 11h18v6H3z"/><path d="M5 17v2M19 17v2"/></svg></button>
+      <hr>
+      <button class="bouton" data-outil="couper" data-nom="Couper un mur en deux" aria-label="Couper un mur en deux"><svg class="icone" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.6 7.6L20 19M8.6 16.4L20 5"/></svg></button>
+      <button class="bouton" data-outil="morceau" data-nom="Enlever un morceau de mur" aria-label="Enlever un morceau de mur"><svg class="icone" viewBox="0 0 24 24"><path d="M2 12h6M16 12h6"/><path d="M8 8v8M16 8v8"/><path d="M10.5 10.5l3 3M13.5 10.5l-3 3"/></svg></button>
+      <button class="bouton" data-outil="relier" data-nom="Relier deux murs" aria-label="Relier deux murs"><svg class="icone" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/><path d="M7.5 12h9"/></svg></button>
+      <button class="bouton" data-outil="limite" data-nom="Limite entre deux pièces (sans mur)" aria-label="Limite entre deux pièces"><svg class="icone" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M12 4v16" stroke-dasharray="2 2.5"/></svg></button>
+    </div>
+    <div id="actions-element" class="flottant" hidden></div>
     <div id="vues" class="flottant" role="group" aria-label="Ce qu'on affiche">
       <button class="bouton" data-vue="plan" title="Le plan tel qu'il a été déposé, sans rien par-dessus">Plan</button>
       <button class="bouton" data-vue="lecture" title="Seulement ce qu'Atelya a compris, sans le plan">Atelya</button>
       <button class="bouton" data-vue="deux" title="La lecture d'Atelya posée sur le plan">Les deux</button>
+      <button class="bouton" data-vue="3d" title="Le logement en 3D : faites glisser pour tourner autour, molette pour s'approcher">3D</button>
     </div>
     <div id="commandes-vue" class="flottant">
       <button class="bouton" id="zoom-moins" title="Voir plus large">−</button>
       <button class="bouton" id="zoom-plus" title="Voir de plus près">+</button>
       <button class="bouton" id="zoom-ajuster" title="Revoir tout le logement">Tout voir</button>
     </div>
+    <div id="zone-agrandir" class="flottant"><button class="bouton" id="plan-en-grand" title="Mettre le plan en grand (la photo passe dans le coin)"><svg class="icone" viewBox="0 0 24 24" style="width:15px;height:15px"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button></div>
   </div>
+
+  <section id="scene-photo" hidden>
+    <div id="scene-cadre-hors">
+      <div id="scene-cadre">
+        <img id="scene-image" alt="Photo du client"><canvas id="scene-calque"></canvas>
+        <span id="scene-badge"></span>
+      </div>
+    </div>
+    <div id="scene-agrandir" class="flottant"><button class="bouton" id="photo-en-grand" title="Remettre la photo en grand"><svg class="icone" viewBox="0 0 24 24" style="width:15px;height:15px"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button></div>
+    <div id="photo-bulle" hidden></div>
+    <div id="bande-photos"></div>
+  </section>
+
+  <div id="ensemble" hidden>
+    <div class="ensemble-tete">
+      <div style="flex:1"><h2>Toutes les photos</h2><p id="ensemble-texte"></p></div>
+      <button class="bouton principal" id="ensemble-toutes">✓ Les autres sont bonnes</button>
+      <button class="bouton" id="ensemble-fermer">Fermer</button>
+    </div>
+    <div id="ensemble-grille"></div>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  </main>
 
   <aside>
     <div id="defile">
@@ -287,23 +405,24 @@
         <div class="photos-tete">
           <span id="photo-numero"></span>
           <div class="photo-fleches">
-            <button class="bouton icone" id="photo-precedente" title="Photo précédente">‹</button>
-            <button class="bouton icone" id="photo-suivante" title="Photo suivante">›</button>
+            <button class="bouton icone" id="vue-ensemble" title="Voir toutes les photos d'un coup"><svg class="icone" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg></button>
+            <button class="bouton icone" id="photo-precedente" title="Photo précédente (←)"><svg class="icone" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+            <button class="bouton icone" id="photo-suivante" title="Photo suivante (→)"><svg class="icone" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
           </div>
         </div>
-        <div id="bande-photos"></div>
+        <div id="photo-progres"><i></i></div>
         <h2 id="photo-titre"></h2>
         <p id="photo-aide"></p>
-        <div id="photo-cadre">
-          <img id="photo-image" alt="Photo du client" title="Cliquer pour agrandir"><canvas id="photo-calque"></canvas>
-          <span id="photo-badge" class="sur-photo"></span>
-          <button id="photo-agrandir" class="sur-photo" title="Agrandir la photo">⤢</button>
-        </div>
-        <div id="photo-fondu"><span>Photo</span><input type="range" id="fondu" min="0" max="100" value="55" aria-label="Fondu entre la photo et la pièce d'Atelya"><span>Atelya</span></div>
-        <div id="photo-legende"></div>
         <div id="photo-choix"></div>
         <div id="photo-actions"></div>
-        <div id="photo-pied"><span id="photo-etat"></span><button class="lien" id="photo-passer">Je ne sais pas</button></div>
+        <div id="photo-fondu"><span>Photo</span><input type="range" id="fondu" min="0" max="100" value="55" aria-label="Fondu entre la photo et la pièce d'Atelya"><span>Atelya</span></div>
+        <div id="photo-legende"></div>
+        <div id="photo-pied"><span class="raccourcis" id="photo-raccourcis"></span><button class="lien" id="photo-passer">Je ne sais pas</button></div>
+        <div id="photo-plan">
+          <h3>Le plan ne correspond pas à la photo ?</h3>
+          <p>Une porte murée, une cloison abattue : touchez-la sur la photo. Ou corrigez le plan en grand.</p>
+          <button class="bouton" id="corriger-plan">Corriger le plan en grand</button>
+        </div>
       </section>
       <section id="point" class="carte" aria-live="polite">
         <div id="point-numero"></div>
@@ -347,10 +466,11 @@
           <li><span class="pastille" style="background:#f5a524"></span>Le point en cours de vérification</li>
         </ul>
         <p><strong>Corriger un élément :</strong> cliquez dessus sur le plan. Un mur se déplace en le faisant glisser.</p>
-        <p><strong>Rallonger un mur :</strong> cliquez dessus, puis tirez un des ronds à ses bouts. Il s'accroche tout seul au mur voisin.</p>
-        <p><strong>Se déplacer :</strong> faites glisser le plan, et utilisez la molette pour zoomer.</p>
+        <p><strong>Ajouter :</strong> les outils sont à gauche du plan (survolez-les pour leur nom).</p>
+        <p><strong>Se déplacer :</strong> faites glisser le plan, et utilisez la molette pour zoomer. « 3D » montre le logement en relief.</p>
         <p><strong>Les pastilles numérotées</strong> marquent les points à vérifier. Cliquez sur une pastille pour y aller.</p>
         <p><strong>L'orange</strong> montre un doute d'Atelya, pas une erreur certaine : regardez aussi le reste du plan.</p>
+        <button class="bouton" id="revoir-visite">Revoir la visite guidée</button>
         <div id="fichiers-travail">
           <h3>Votre travail</h3>
           <p>Il s'enregistre tout seul dans ce navigateur, sur ce PC. Pour le garder ailleurs, téléchargez-le.</p>
@@ -362,27 +482,23 @@
       </section>
     </div>
     <div id="bas">
-      <button class="bouton" id="ouvrir-ajouter" aria-expanded="false">Outils ▾</button>
       <button class="bouton" id="ouvrir-pieces" aria-expanded="false">Pièces</button>
       <button class="bouton" id="ouvrir-aide" aria-expanded="false">Aide</button>
-      <div id="menu-ajouter" hidden>
-        <div class="titre-menu">Retoucher un mur</div>
-        <button data-outil="couper">Couper un mur en deux</button>
-        <button data-outil="morceau">Enlever un morceau de mur</button>
-        <button data-outil="relier">Relier deux murs</button>
-        <div class="titre-menu">Pièces</div>
-        <button data-outil="limite">Une limite entre deux pièces (sans mur)</button>
-        <div class="titre-menu">Ajouter</div>
-        <button data-outil="mur">Un mur</button>
-        <button data-outil="porte">Une porte</button>
-        <button data-outil="fenetre">Une fenêtre</button>
-        <button data-outil="porte_fenetre">Une porte-fenêtre</button>
-        <button data-outil="meuble">Un meuble</button>
-      </div>
     </div>
   </aside>
 
-  <div id="photo-grande" hidden><div id="photo-grande-cadre"><img id="photo-grande-image" alt="Photo du client, en grand"><canvas id="photo-grande-calque"></canvas></div></div>
+  <div id="visite" class="fond-fenetre" hidden>
+    <div id="visite-carte" role="dialog" aria-modal="true">
+      <div class="numero" id="visite-numero"></div>
+      <h3 id="visite-titre"></h3>
+      <p id="visite-texte"></p>
+      <div class="ligne">
+        <div id="visite-points"></div>
+        <button class="lien" id="visite-passer">Passer</button>
+        <button class="bouton principal" id="visite-suite">Suivant</button>
+      </div>
+    </div>
+  </div>
 
   <div id="fond-attente" class="fond-fenetre" hidden>
     <div id="attente" role="status" aria-live="polite">

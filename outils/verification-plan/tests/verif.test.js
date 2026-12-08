@@ -1010,3 +1010,43 @@ test("photos du client : la pièce en surfaces pleines, du plus loin au plus pro
   assert.ok(sol.points.every((q) => q[1] > 300));
   assert.deepEqual(C.piecePhoto(lg, { x: 1, y: 1.5 }, 1000, 600), { piece: null, faces: [] });
 });
+
+test("photos du client : ce qu'on touche sur la photo (une fenêtre, un mur, le sol) (8/12/2026)", () => {
+  const lg = {
+    hauteur_sous_plafond: 2.5,
+    pieces: [{ id: "sejour_1", contour: [[0, 0], [4, 0], [4, 3], [0, 3]] }],
+    murs: [{ id: "M2", debut: [4.1, 0], fin: [4.1, 3], epaisseur: 0.2 }],
+    ouvertures: [{ id: "F1", mur: "M2", type: "fenetre", position: 1, largeur: 1, allege: 1, hauteur: 1.2 }],
+  };
+  const appareil = { x: 1, y: 1.5, z: 1.3, cap: 0, tangage: 0, f: 500, u0: 500, v0: 300 }; // regarde le mur est (x = 4)
+  assert.deepEqual(C.pointDeLaPhoto(lg, appareil, 1000, 600, 500, 300), { sorte: "ouverture", id: "F1", type: "fenetre" }); // droit devant : la fenêtre
+  const mur = C.pointDeLaPhoto(lg, appareil, 1000, 600, 300, 300); // à gauche de la fenêtre : le mur, 1,20 m plus au nord
+  assert.equal(mur.sorte, "mur");
+  assert.ok(Math.abs(mur.point[0] - 4) < 1e-3 && Math.abs(mur.point[1] - 2.7) < 1e-3 && Math.abs(mur.z - 1.3) < 1e-3);
+  const sol = C.pointDeLaPhoto(lg, appareil, 1000, 600, 500, 550); // vers le bas : le sol, 2,60 m devant l'appareil
+  assert.equal(sol.sorte, "sol");
+  assert.ok(Math.abs(sol.point[0] - 3.6) < 1e-3 && Math.abs(sol.point[1] - 1.5) < 1e-3);
+  assert.equal(C.pointDeLaPhoto(lg, { x: 1, y: 1.5 }, 1000, 600, 500, 300), null);
+});
+
+test("la maquette 3D du logement : sols, murs percés, vitres, du plus loin au plus proche (8/12/2026)", () => {
+  const lg = {
+    hauteur_sous_plafond: 2.5,
+    pieces: [{ id: "p1", contour: [[0, 0], [4, 0], [4, 3], [0, 3]] }],
+    murs: [{ id: "M1", debut: [0, 0], fin: [4, 0], epaisseur: 0.2 }, { id: "M2", debut: [4, 0], fin: [4, 3], epaisseur: 0.2 }],
+    ouvertures: [{ id: "F1", mur: "M1", type: "fenetre", position: 1, largeur: 1, allege: 1, hauteur: 1.2 },
+      { id: "P1", mur: "M2", type: "porte", position: 1, largeur: 0.9, allege: 0, hauteur: 2.1 }],
+  };
+  const vue = C.vueDeLaMaquette(lg, [800, 600]);
+  assert.deepEqual(vue.centre, [2, 1.5]);
+  const f = C.maquette3D(lg, vue);
+  assert.equal(f[0].sorte, "sol");                                   // les sols d'abord, les murs ensuite
+  assert.equal(f.filter((x) => x.sorte === "vitre").length, 1);       // la fenêtre a une vitre ; la porte, non
+  assert.ok(f.filter((x) => x.sorte === "dessus").length >= 4);      // le dessus des murs pleins (et des linteaux)
+  const xs = f.flatMap((x) => x.points.map((q) => q[0])), ys = f.flatMap((x) => x.points.map((q) => q[1]));
+  assert.ok(Math.min(...xs) > 0 && Math.max(...xs) < 800 && Math.min(...ys) > 0 && Math.max(...ys) < 600); // tout tient dans l'écran
+  assert.ok(Math.abs((Math.min(...ys) + Math.max(...ys)) / 2 - 300) < 1);                                  // et au milieu
+  // vu d'au-dessus, un mur ne montre que son dessus : ses côtés verticaux sont vus par la tranche
+  const dessus = C.maquette3D(lg, { ...vue, pente: 90 });
+  assert.ok(dessus.filter((x) => x.sorte === "dessus").every((x) => x.points.every((q) => Number.isFinite(q[0]))));
+});

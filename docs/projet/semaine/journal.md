@@ -2143,3 +2143,33 @@ places relevées à la main : photo 11 remise dans la bonne chambre ; photo 08 p
 inchangées, sauf deux défauts à moi : une place que tu as CONFIRMÉE bouge encore un peu à l'affinage (04 : 0,61 → 0,94 m ;
 07 : 0,32 → 0,49 m). Photo 02 confirmée alors qu'elle est à 1,13 m. Photos 12-13 : douche sur la photo, baignoire dessinée au
 plan dans la « Salle de bains » choisie (pièce rénovée ?). Discussion avec toi ensuite (ce qui t'a plu ou non) : rien changé.
+
+### Mardi 8/12, 21 h 04 : corriger le plan en touchant la photo ; la photo en grand ; un écran « pro »
+
+**Ce que tu as dit** :« sur des plans, il y a des portes qui ont été […] enlevées […] je peux le voir qu'à
+l'étape des photos […] il y aurait un moyen de modifier tout ça » et « j'aimerais vraiment un truc pro […] intuitif, beau,
+pro, qui a des belles fonctionnalités ». Puis « Oui vsy tu peux tout faire ».
+**Ce que j'ai fait** (chantier 51), pour tous les logements :
+1. **Corriger le plan pendant les photos** : on touche une porte ou une fenêtre peinte sur la photo → bulle « Enlever »,
+   « C'est une fenêtre »… ; on touche un mur → « Ajouter ici : Porte / Fenêtre / Porte-fenêtre », posée à l'endroit
+   touché. Ou « Corriger le plan en grand » (tous les outils du plan). À « Terminer les photos », le plan corrigé part
+   avec les réponses : Atelya le garde comme plan vérifié, replace les photos dessus et remontre celles des pièces touchées
+   (`service_verification.pieces_touchees`).
+2. **La photo en grand au milieu**, le plan en petite carte dans le coin (un bouton les échange) ; « Non, je la corrige »
+   met le plan en grand et la photo, toujours peinte, dans le coin.
+3. **Plan propre** pendant les photos (murs pleins, pièces teintées, plan déposé à peine visible dessous).
+4. **Outils toujours visibles** : une barre d'icônes à gauche du plan (nom au survol) au lieu du menu « Outils ▾ » ; les
+   actions de l'élément choisi à côté de lui (Porte / Fenêtre / Porte-fenêtre / Enlever ; Couper, Supprimer…).
+5. **Gagner du temps** : « Toutes les photos » (grille, chacune peinte) et « Les N places non regardées sont bonnes » ;
+   clavier (O oui, N non, 1-2-3 pour la pièce, ← → photos, Échap) ; compteur « 3/15 » en haut ; « ✓ Noté » qui s'efface.
+6. **Finitions** : icônes dessinées, arrivée douce de chaque photo, visite guidée en 3 écrans au premier passage.
+7. **Le logement en 3D** (bouton « 3D ») : murs montés, percés de leurs portes et fenêtres, on tourne autour à la souris.
+   Dessiné dans l'écran même, sans aucune bibliothèque ajoutée.
+**Essayé** dans Chrome sur app-002, en grand écran et en 1366 × 768 : fenêtre enlevée puis ajoutée depuis la photo, plan
+envoyé à Atelya, photos des pièces touchées remontrées au second tour.
+**Ce qui reste faux ou limité** : la peinture garde la hauteur, l'inclinaison et le zoom de l'appareil d'Atelya ; une
+pièce ouverte sur une autre est peinte avec un mur en trop (qu'on ne peut donc pas « enlever » depuis la photo : passer
+par le plan en grand) ; une place CONFIRMÉE bouge encore un peu à l'affinage ; la petite carte cache le coin bas droit de
+la photo sur un écran étroit ; ton temps n'est pas encore mesuré sur ce nouvel écran.
+**La note d'ensemble** : pas de nouvel essai (rien ne change dans la chaîne seule tant que personne ne répond à l'écran).
+**Tests** : 1 449 réussis (Python) + 84 de l'écran (dans Chrome), 0 échec.

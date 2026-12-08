@@ -48,10 +48,9 @@ if (!location.search.includes("rouvrir")) window.addEventListener("load", () => 
       c("refaire").click();
       note("rétablir", V.v.logement.pieces.length === avant - ids.length + 1);
     }
-    c("ouvrir-ajouter").click();
-    note("menu ajouter", !c("menu-ajouter").hidden);
+    note("barre d'outils", !c("barre-outils").hidden);
     document.querySelector('[data-outil="porte"]').click();
-    note("outil porte", V.outil === "porte" && !c("consigne-outil").hidden && c("menu-ajouter").hidden);
+    note("outil porte", V.outil === "porte" && !c("consigne-outil").hidden);
     c("arreter-outil").click();
     note("arrêter l'outil", V.outil === "choisir" && c("consigne-outil").hidden);
     c("ouvrir-pieces").click();
@@ -70,7 +69,7 @@ if (!location.search.includes("rouvrir")) window.addEventListener("load", () => 
     const clic = (q) => { geste("pointerdown", q); geste("pointerup", q); };
     const dir = (m) => { const l = K.longueur(m.debut, m.fin); return { l, d: [(m.fin[0] - m.debut[0]) / l, (m.fin[1] - m.debut[1]) / l] }; };
     const sur = (m, t) => { const { d } = dir(m); return [m.debut[0] + d[0] * t, m.debut[1] + d[1] * t]; };
-    const outil = (n) => { c("ouvrir-ajouter").click(); document.querySelector(`[data-outil="${n}"]`).click(); };
+    const outil = (n) => { document.querySelector(`[data-outil="${n}"]`).click(); };
     // Un endroit du mur le plus long sans porte : un seul morceau libre suffit.
     const lg0 = () => V.v.logement;
     const longs = [...lg0().murs].sort((a, b) => K.longueur(b.debut, b.fin) - K.longueur(a.debut, a.fin));

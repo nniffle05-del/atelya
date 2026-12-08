@@ -79,6 +79,10 @@
     survol: null, // photos : la pièce survolée parmi les choix
     imageSombre: null, // le plan déposé, en clair sur fond sombre (calculé une fois)
     imageSombreDe: null,
+    pleinPlan: false, // photos : le plan en grand (la photo passe dans le coin) au lieu de la photo en grand
+    survolPhoto: null, // photos : la porte ou la fenêtre survolée sur la photo
+    disposition: null, // la dernière disposition de l'écran (pour recadrer quand elle change)
+    vue3d: null, // la vue 3D : {cap, pente, zoom, dx, dy, echelle}
   };
   window.Verification = { etat, choisir, reprendre }; // pour les tests automatiques
 
@@ -152,6 +156,7 @@
     ajuster();
     rafraichir();
     proposerReprise();
+    visiteSiPremiereFois();
     if (etat.suite && service) surveiller(); // page rouverte en cours de route : Atelya dit où il en est
   }
 
@@ -323,75 +328,150 @@
     return cap === null || cap === undefined ? null : { ...base, x: e[0], y: e[1], cap };
   }
 
+  /** Les touches du clavier montrées sur les boutons (1, 2, 3 pour les pièces ; O et N pour la place). */
+  const touche = (t) => el("kbd", { texte: t });
+
+  /** La photo en cours, EN GRAND au milieu (8/12/2026 au soir, NT : « un truc pro […] intuitif, beau ») ; le plan devient une
+   *  petite carte dans le coin (un clic les échange) ; le panneau de droite pose la question. */
   function afficherPhoto() {
     const q = questionPhoto();
+    const ph = etat.photos;
     $("photos").hidden = !q;
+    $("scene-photo").hidden = !q;
+    if (!q) etat.pleinPlan = false;
     document.body.classList.toggle("avec-photos", !!q);
     document.body.classList.toggle("phase-photos", !!q);
+    document.body.classList.toggle("plan-en-grand", !!q && etat.pleinPlan);
     $("point").hidden = planFini();
-    $("legende-plan").hidden = !q;
-    if (!q) return;
-    const ph = etat.photos;
+    $("etape-compte").textContent = "";
+    disposer();
+    if (!q) { $("legende-plan").hidden = true; return; }
     const n = ph.questions.length;
+    const faites = n - bilanPhotos().sans_reponse.length;
     $("photo-numero").textContent = `Photo ${ph.rang + 1} sur ${n}`;
+    $("etape-compte").textContent = `${faites}/${n}`;
+    $("photo-progres").firstElementChild.style.width = `${Math.round((100 * faites) / n)}%`;
     afficherBande();
-    if ($("photo-image").getAttribute("src") !== q.image) { $("photo-image").src = q.image; $("photo-grande-image").src = q.image; }
+    const img = $("scene-image");
+    if (img.getAttribute("src") !== q.image) {
+      img.classList.remove("arrive");
+      void img.offsetWidth; // (relance l'animation d'arrivée)
+      img.classList.add("arrive");
+      img.src = q.image;
+      fermerBulle();
+      etat.survolPhoto = null;
+    }
     const st = etatPhoto(q);
-    $("photo-badge").textContent = st.texte ? "✓ " + st.texte : st.classe === "question" ? "À regarder" : "";
-    $("photo-badge").className = "sur-photo" + (st.classe === "repondu" ? " ok" : "");
+    $("scene-badge").textContent = st.texte ? "✓ " + st.texte : st.classe === "question" ? "À regarder" : "";
+    $("scene-badge").className = st.classe === "repondu" ? "ok" : "";
     const choix = choixDePiece(q);
     $("photo-fondu").hidden = choix;
     $("photo-legende").hidden = choix;
-    const zoneChoix = $("photo-choix"), actions = $("photo-actions");
+    const zoneChoix = $("photo-choix"), actions = $("photo-actions"), raccourcis = $("photo-raccourcis");
     zoneChoix.innerHTML = "";
     actions.innerHTML = "";
+    raccourcis.innerHTML = "";
+    $("legende-plan").hidden = !etat.pleinPlan || etat.outil !== "photo" || etat.affichage === "3d";
     if (choix) {
       const possibles = piecesPossibles(q);
       $("photo-titre").textContent = "Dans quelle pièce ?";
       $("photo-aide").textContent = ph.autre ? "Touchez la bonne pièce sur le plan."
-        : possibles.length > 1 ? "Atelya hésite entre ces pièces. Touchez la bonne."
+        : possibles.length > 1 ? "Atelya hésite entre ces pièces. Choisissez la bonne."
           : possibles.length ? "Atelya n'est pas sûr de la pièce. Est-ce bien celle-ci ?" : "Touchez la pièce sur le plan.";
       $("legende-plan").textContent = "Touchez la pièce où la photo est prise";
-      for (const id of possibles) {
-        const b = el("button", { class: "bouton" + (ph.pieces[q.nom] === id ? " choisie" : ""), texte: (ph.pieces[q.nom] === id ? "✓ " : "") + nomPiece(id),
-          onclick: () => choisirPiece(id),
-          onmouseenter: () => { etat.survol = id; dessiner(); }, onmouseleave: () => { etat.survol = null; dessiner(); } });
-        zoneChoix.append(b);
-      }
+      possibles.forEach((id, k) => {
+        const choisie = ph.pieces[q.nom] === id;
+        zoneChoix.append(el("button", { class: "bouton" + (choisie ? " choisie" : ""), "data-touche": String(k + 1), onclick: () => choisirPiece(id),
+          onmouseenter: () => { etat.survol = id; dessiner(); }, onmouseleave: () => { etat.survol = null; dessiner(); } },
+        (choisie ? "✓ " : "") + nomPiece(id), ...(k < 9 ? [touche(String(k + 1))] : [])));
+      });
       const autreChoisie = ph.pieces[q.nom] && !possibles.includes(ph.pieces[q.nom]);
       zoneChoix.append(el("button", { class: "bouton autre" + (autreChoisie ? " choisie" : ""),
         texte: autreChoisie ? "✓ " + nomPiece(ph.pieces[q.nom]) : "Une autre pièce…",
-        onclick: () => { ph.autre = true; afficherPhoto(); message("Touchez la bonne pièce sur le plan."); } }));
+        onclick: () => { ph.autre = true; planEnGrand(true, "photo"); message("Touchez la bonne pièce sur le plan."); } }));
+      raccourcis.append(touche("1"), possibles.length > 1 ? ` à ${Math.min(9, possibles.length)} pour choisir · ` : " pour choisir · ", touche("←"), " ", touche("→"), " photos");
     } else {
       const changee = placeChangee(q);
       const aPlacer = !q.proposition;
       $("photo-titre").textContent = aPlacer ? "D'où est prise cette photo ?" : "La place est-elle bonne ?";
       $("photo-aide").textContent = aPlacer
         ? "Sur le plan, faites glisser l'appareil là où se tenait le photographe, puis tournez-le par son rond."
-        : ph.corriger === q.nom || changee
-          ? "Sur le plan, faites glisser l'appareil et tournez-le par son rond : la pièce peinte suit. Arrêtez-vous quand elle se pose sur la photo."
-          : "Atelya a peint la pièce telle qu'il la voit depuis sa place. Si elle se pose sur la photo (sol, murs, fenêtres), la place est bonne.";
+        : etat.pleinPlan || changee
+          ? "Faites glisser l'appareil sur le plan et tournez-le par son rond : la pièce peinte suit sur la photo. Arrêtez-vous quand elle se pose dessus."
+          : "Atelya a peint la pièce vue depuis sa place. Si la peinture se pose sur la photo (sol, murs, fenêtres), la place est bonne.";
       $("legende-plan").textContent = "Glissez l'appareil pour le déplacer · tirez son rond pour le tourner";
-      if (changee || aPlacer) {
+      if (changee || aPlacer || etat.pleinPlan) {
         actions.append(
-          el("button", { class: "bouton principal", texte: "✓ Valider cette place", onclick: () => { garderPhotos(); allerALaSuivante(); },
-            ...(placeChangee(q) ? {} : { disabled: "" }) }),
-          ...(aPlacer ? [] : [el("button", { class: "bouton", texte: "↶ Remettre la place d'Atelya", onclick: () => { delete ph.endroits[q.nom]; ph.corriger = q.nom; garderPhotos(); rafraichir(); } })]));
+          el("button", { class: "bouton principal", "data-touche": "o", onclick: () => validerPlace(), ...(changee ? {} : { disabled: "" }) }, "✓ Valider cette place", touche("O")),
+          ...(aPlacer ? (etat.pleinPlan ? [] : [el("button", { class: "bouton", "data-touche": "n", onclick: () => planEnGrand(true, "photo") }, "Placer sur le plan", touche("N"))])
+            : [el("button", { class: "bouton", onclick: () => { delete ph.endroits[q.nom]; garderPhotos(); rafraichir(); }, ...(changee ? {} : { disabled: "" }) }, "↶ Place d'Atelya")]));
       } else {
         actions.append(
-          el("button", { class: "bouton principal", texte: "✓ Oui, c'est bon", onclick: () => repondrePhoto(placeDAtelya(q), false, true) }),
-          el("button", { class: "bouton", texte: "Non, je la corrige", onclick: () => { ph.corriger = q.nom; afficherPhoto(); } }));
+          el("button", { class: "bouton principal", "data-touche": "o", onclick: () => repondrePhoto(placeDAtelya(q), false, true) }, "✓ Oui, c'est bon", touche("O")),
+          el("button", { class: "bouton", "data-touche": "n", onclick: () => { ph.corriger = q.nom; planEnGrand(true, "photo"); } }, "Non, je la corrige", touche("N")));
       }
+      raccourcis.append(touche("O"), " oui · ", touche("N"), " non · ", touche("←"), " ", touche("→"), " photos");
       afficherLegende(q);
     }
-    $("photo-etat").textContent = "";
     $("photo-passer").textContent = ph.passees.includes(q.nom) ? "Passée (je ne sais pas)" : "Je ne sais pas";
     $("photo-passer").disabled = ph.passees.includes(q.nom);
     $("photo-precedente").disabled = ph.rang === 0;
     $("photo-suivante").disabled = ph.rang === n - 1;
     $("fondu").value = etat.fondu;
+    const plan = $("photo-plan");
+    plan.querySelector("h3").textContent = etat.pleinPlan ? "Le plan en grand" : "Le plan ne correspond pas à la photo ?";
+    plan.querySelector("p").textContent = etat.pleinPlan
+      ? "Corrigez avec les outils à gauche du plan. La photo, en haut à droite, suit chaque correction."
+      : "Une porte murée, une fenêtre en plus : touchez-la sur la photo. Ou corrigez le plan en grand.";
+    $("corriger-plan").textContent = etat.pleinPlan ? "Revenir à la photo en grand" : "Corriger le plan en grand";
     if (ph.cadree !== q.nom) { ph.cadree = q.nom; cadrerPhoto(); }
+    placerScene();
     dessinerSquelette();
+  }
+
+  /** « Valider cette place » (après avoir déplacé l'appareil) : notée, la photo revient en grand, puis la suivante. */
+  function validerPlace() {
+    garderPhotos();
+    etat.pleinPlan = false;
+    etat.photos.cadree = null;
+    toast("✓ Place notée");
+    if (etat.outil !== "photo") etat.outil = "photo";
+    allerALaSuivante();
+  }
+
+  /** Après un changement de disposition (photo en grand ↔ plan en grand, fenêtre redimensionnée) : tout se recadre. */
+  function disposer() {
+    const cle = [document.body.className, window.innerWidth, window.innerHeight].join("|");
+    if (cle === etat.disposition) return;
+    etat.disposition = cle;
+    requestAnimationFrame(() => { placerScene(); ajuster(); });
+  }
+
+  /** La taille de la photo à l'écran (au pixel près, pour que la pièce peinte s'y pose exactement) et celle de la petite
+   *  carte. Si la place le permet, la photo se range à gauche de la carte au lieu d'être cachée par elle. */
+  function placerScene() {
+    const q = questionPhoto();
+    if (!q || $("scene-photo").hidden) return;
+    const P = $("principal"), W = P.clientWidth, H = P.clientHeight;
+    const cl = Math.round(Math.max(250, Math.min(400, 0.27 * W))), ch = Math.round(0.72 * cl);
+    document.body.style.setProperty("--carte-l", cl + "px");
+    document.body.style.setProperty("--carte-h", ch + "px");
+    const r = q.largeur / q.hauteur;
+    const tient = (l, h) => (l / h > r ? [h * r, h] : [l, l / r]);
+    const cadre = $("scene-cadre");
+    let taille, gauche = 0;
+    if (etat.pleinPlan) taille = tient(Math.min(440, 0.34 * W), 0.42 * H);
+    else {
+      const hors = $("scene-cadre-hors");
+      const L = hors.clientWidth - 36, Hh = hors.clientHeight - 26;
+      const plein = tient(L, Hh), libre = L - cl - 20;
+      const serre = libre > 240 ? tient(libre, Hh) : [0, 0];
+      if (serre[0] * serre[1] >= 0.72 * plein[0] * plein[1]) { taille = serre; gauche = Math.max(0, (libre - serre[0]) / 2); }
+      else { taille = plein; gauche = Math.max(0, (L - plein[0]) / 2); }
+    }
+    cadre.style.width = Math.floor(taille[0]) + "px";
+    cadre.style.height = Math.floor(taille[1]) + "px";
+    cadre.style.marginLeft = Math.floor(gauche) + "px";
   }
 
   /** Les vignettes de toutes les photos : un clic y va ; la pastille dit où en est chacune. */
@@ -401,7 +481,7 @@
       bande.innerHTML = "";
       bande.dataset.de = ph.questions.map((q) => q.nom).join("|");
       ph.questions.forEach((q, i) => {
-        const b = el("button", { title: q.nom, onclick: () => { ph.rang = i; ph.autre = false; message(""); rafraichir(); } });
+        const b = el("button", { title: `Photo ${i + 1}`, onclick: () => { ph.rang = i; ph.autre = false; message(""); rafraichir(); } });
         b.style.backgroundImage = `url("${q.image}")`;
         bande.append(b);
       });
@@ -427,40 +507,292 @@
     }
   }
 
-  /** La pièce peinte sur la photo (et sur la photo en grand), redessinée à chaque mouvement de l'appareil. Elle est
-   *  peinte pleine (le plus proche cache le plus loin), puis tout le calque est fondu avec la photo (réglette). */
+  /** Peint la pièce sur un calque de la taille de la photo : pleine, le plus proche cachant le plus loin ; la porte ou la
+   *  fenêtre survolée (ou choisie) ressort, bordée de blanc. */
+  function peindre(cv, q, faces, survol = null) {
+    if (cv.width !== q.largeur || cv.height !== q.hauteur) { cv.width = q.largeur; cv.height = q.hauteur; }
+    const cx = cv.getContext("2d");
+    cx.clearRect(0, 0, cv.width, cv.height);
+    const l = Math.max(1.2, q.largeur / 500);
+    cx.lineJoin = "round";
+    for (const f of faces) {
+      const [r, g, b] = COULEURS_PHOTO[f.sorte] || COULEURS_PHOTO.mur;
+      const k = f.sorte === "mur" ? f.clair : 1;
+      const vise = f.id && (f.id === survol || f.id === etat.choisi);
+      const m = (c) => Math.round(vise ? c + (255 - c) * 0.35 : c * k);
+      cx.beginPath();
+      f.points.forEach((p, i) => (i ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1])));
+      cx.closePath();
+      cx.fillStyle = `rgb(${m(r)}, ${m(g)}, ${m(b)})`;
+      cx.fill();
+      cx.lineWidth = vise ? 4 * l : l;
+      cx.strokeStyle = vise ? "#fff" : "rgba(255, 255, 255, .9)";
+      cx.stroke();
+    }
+  }
+
+  /** La pièce peinte sur la photo en grand, redessinée à chaque mouvement de l'appareil et à chaque correction du plan.
+   *  Tout le calque est fondu avec la photo (réglette) ; il ressort quand on survole une porte ou une fenêtre. */
   function dessinerSquelette() {
     const q = etat.photos && etat.v ? questionPhoto() : null;
-    const a = q && !choixDePiece(q) ? appareilMontre(q) : null;
-    const faces = a ? C.piecePhoto(etat.v.logement, a, q.largeur, q.hauteur).faces : [];
-    for (const id of ["photo-calque", "photo-grande-calque"]) {
-      const cv = $(id);
-      if (!cv) continue;
-      if (q && (cv.width !== q.largeur || cv.height !== q.hauteur)) { cv.width = q.largeur; cv.height = q.hauteur; }
-      cv.style.opacity = String(etat.fondu / 100);
-      const cx = cv.getContext("2d");
-      cx.clearRect(0, 0, cv.width, cv.height);
-      const l = Math.max(1.2, (q ? q.largeur : 1000) / 500);
-      cx.lineJoin = "round";
-      for (const f of faces) {
-        const [r, g, b] = COULEURS_PHOTO[f.sorte] || COULEURS_PHOTO.mur;
-        const k = f.sorte === "mur" ? f.clair : 1;
-        cx.beginPath();
-        f.points.forEach((p, i) => (i ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1])));
-        cx.closePath();
-        cx.fillStyle = `rgb(${Math.round(r * k)}, ${Math.round(g * k)}, ${Math.round(b * k)})`;
-        cx.fill();
-        cx.lineWidth = l;
-        cx.strokeStyle = "rgba(255, 255, 255, .9)";
-        cx.stroke();
-      }
+    if (!q) return;
+    const a = !choixDePiece(q) ? appareilMontre(q) : null;
+    const cv = $("scene-calque");
+    peindre(cv, q, a ? C.piecePhoto(etat.v.logement, a, q.largeur, q.hauteur).faces : [], etat.survolPhoto);
+    cv.style.opacity = String((etat.survolPhoto ? Math.max(etat.fondu, 75) : etat.fondu) / 100);
+  }
+
+  // ---------- Corriger le plan en touchant la photo (8/12/2026, NT : « des portes qui ont été […] enlevées […] je peux le
+  // voir qu'à l'étape des photos ») ----------
+  //
+  // Une porte ou une fenêtre peinte : la toucher ouvre une bulle « Enlever » / « C'est une fenêtre »… Un mur peint : « Ajouter
+  // ici une porte, une fenêtre, une porte-fenêtre », posée à l'endroit touché. Le plan corrigé part avec les réponses ; Atelya
+  // replace alors les photos des pièces touchées et les remontre.
+
+  /** Ce qui est sous le doigt sur la photo en grand (voir C.pointDeLaPhoto), ou null. */
+  function pointSurPhoto(ev) {
+    const q = questionPhoto();
+    if (!q || choixDePiece(q) || etat.pleinPlan) return null;
+    const a = appareilMontre(q);
+    if (!a) return null;
+    const r = $("scene-calque").getBoundingClientRect();
+    if (!r.width || !r.height) return null;
+    const u = ((ev.clientX - r.left) * q.largeur) / r.width, v = ((ev.clientY - r.top) * q.hauteur) / r.height;
+    return C.pointDeLaPhoto(etat.v.logement, a, q.largeur, q.hauteur, u, v);
+  }
+
+  function fermerBulle() {
+    $("photo-bulle").hidden = true;
+  }
+
+  /** Une correction faite depuis la photo : on le dit, et on rappelle qu'Atelya replacera les photos. */
+  function corrigeDepuisLaPhoto(correction, texte) {
+    const ok = corriger(correction, texte);
+    fermerBulle();
+    toast(ok ? `${texte} Atelya replacera les photos quand vous terminerez.` : $("message").textContent || "Correction impossible ici.");
+    return ok;
+  }
+
+  function ouvrirBulle(t, ev) {
+    const b = $("photo-bulle"), r = $("scene-photo").getBoundingClientRect();
+    b.innerHTML = "";
+    const fermer = el("button", { class: "fermer", title: "Fermer", "aria-label": "Fermer", texte: "×", onclick: fermerBulle });
+    if (t.sorte === "ouverture") {
+      const o = (etat.v.logement.ouvertures || []).find((x) => x.id === t.id);
+      if (!o) return;
+      etat.choisi = o.id;
+      const nom = NOMS_OUVERTURES[o.type] || "Ouverture";
+      b.append(fermer, el("h4", { texte: `${nom} de ${formatM(o.largeur)} m` }), el("div", { class: "ligne" },
+        el("button", { class: "bouton danger", texte: "Enlever", onclick: () => { if (corrigeDepuisLaPhoto((x) => C.supprimer(x, o.id), `${nom} enlevée.`)) etat.choisi = null; } }),
+        ...Object.entries(NOMS_OUVERTURES).filter(([k]) => k !== o.type).map(([k, autre]) => el("button", { class: "bouton", texte: `C'est une ${autre.toLowerCase()}`,
+          onclick: () => corrigeDepuisLaPhoto((x) => C.modifierOuverture(x, o.id, { type: k }), `Changée en ${autre.toLowerCase()}.`) }))));
+    } else {
+      etat.choisi = null;
+      b.append(fermer, el("h4", { texte: "Ajouter sur ce mur, ici :" }), el("div", { class: "ligne" },
+        ...Object.entries(NOMS_OUVERTURES).map(([k, nom]) => el("button", { class: "bouton", texte: nom, onclick: () => {
+          const m = C.murLePlusProche(etat.v.logement, t.point, 0.6);
+          if (!m) { fermerBulle(); toast("Pas de mur du plan à cet endroit."); return; }
+          if (corrigeDepuisLaPhoto((x) => C.ajouterOuverture(x, m.id, k, m.le_long), `${nom} ajoutée.`)) {
+            const os = etat.v.logement.ouvertures;
+            etat.choisi = os[os.length - 1].id;
+            rafraichir();
+          }
+        } }))));
     }
+    const x = Math.max(150, Math.min(r.width - 150, ev.clientX - r.left)), y = ev.clientY - r.top;
+    b.classList.toggle("dessous", y < 170);
+    b.style.left = x + "px";
+    b.style.top = y + "px";
+    b.hidden = false;
+    rafraichir(); // la porte ou la fenêtre touchée s'allume aussi sur le plan
+  }
+
+  /** Le plan en grand (la photo passe dans le coin, toujours peinte) ou la photo en grand (le plan en petite carte). */
+  function planEnGrand(oui, outil = "photo") {
+    if (!etat.photos) return;
+    etat.pleinPlan = oui;
+    fermerBulle();
+    if (!oui) { etat.choisi = null; etat.photos.cadree = null; if (etat.affichage === "3d" || etat.affichage === "plan") etat.affichage = "deux"; }
+    changerOutil(oui ? outil : "photo");
+  }
+
+  let minuterieToast = null;
+  /** Un court message en bas de l'écran (« ✓ Noté »), qui s'efface seul. */
+  function toast(texte) {
+    const t = $("toast");
+    t.textContent = texte;
+    t.classList.add("vu");
+    clearTimeout(minuterieToast);
+    minuterieToast = setTimeout(() => t.classList.remove("vu"), 2800);
+  }
+
+  // ---------- Toutes les photos d'un coup ----------
+
+  /** Les photos placées par Atelya et pas encore regardées : « Les autres sont bonnes » garde leur place. */
+  const aConfirmer = () => {
+    const sans = new Set(bilanPhotos().sans_reponse);
+    return etat.photos.questions.filter((q) => sans.has(q.nom) && !choixDePiece(q) && q.proposition);
+  };
+
+  function ouvrirEnsemble() {
+    const ph = etat.photos;
+    if (!ph) return;
+    fermerBulle();
+    const grille = $("ensemble-grille");
+    grille.innerHTML = "";
+    ph.questions.forEach((q, i) => {
+      const st = etatPhoto(q);
+      const cv = el("canvas");
+      const a = choixDePiece(q) ? null : appareilMontre(q);
+      if (a) peindre(cv, q, C.piecePhoto(etat.v.logement, a, q.largeur, q.hauteur).faces);
+      const etiquette = st.texte ? "✓ " + st.texte : choixDePiece(q) ? "Quelle pièce ?" : "À regarder";
+      grille.append(el("div", { class: "carte-photo", title: `Photo ${i + 1}`, onclick: () => { $("ensemble").hidden = true; ph.rang = i; ph.autre = false; message(""); rafraichir(); } },
+        el("img", { src: q.image, alt: `Photo ${i + 1}` }), cv, el("span", { class: st.classe === "repondu" ? "ok" : "question", texte: `${i + 1} · ${etiquette}` })));
+    });
+    const n = aConfirmer().length;
+    $("ensemble-toutes").disabled = !n;
+    $("ensemble-toutes").textContent = !n ? "✓ Toutes les places ont une réponse" : n === 1 ? "✓ La place non regardée est bonne" : `✓ Les ${n} places non regardées sont bonnes`;
+    $("ensemble-texte").textContent = "Sur chaque photo, la pièce peinte par Atelya. Si elle se pose sur la photo, sa place est bonne. Cliquez une photo pour la regarder en grand.";
+    $("ensemble").hidden = false;
+  }
+
+  function toutesBonnes() {
+    const liste = aConfirmer();
+    for (const q of liste) etat.photos.endroits[q.nom] = placeDAtelya(q);
+    garderPhotos();
+    $("ensemble").hidden = true;
+    toast(liste.length > 1 ? `✓ ${liste.length} places notées bonnes` : "✓ Place notée bonne");
+    allerALaSuivante();
+  }
+
+  // ---------- La visite guidée, au premier passage ----------
+
+  const CLE_VISITE = "atelya-visite-vue";
+  const VISITE = [
+    { titre: "Le plan", texte: "Atelya a lu votre plan. Les pastilles orange sont ses doutes : regardez-les une par une et corrigez sur le plan (les outils sont à gauche). Puis « Terminer le plan »." },
+    { titre: "Les photos", texte: "Chaque photo s'affiche en grand, avec la pièce peinte telle qu'Atelya la voit. Si la peinture se pose sur la photo, « Oui » (touche O). Sinon « Non » : vous déplacez l'appareil sur le plan." },
+    { titre: "Le plan ne colle pas à la photo ?", texte: "Une porte murée, une fenêtre en plus : touchez-la sur la photo pour l'enlever ou en ajouter une. Atelya replace les photos quand vous terminez." },
+  ];
+
+  function visite(k = 0) {
+    if (k >= VISITE.length) {
+      $("visite").hidden = true;
+      try { localStorage.setItem(CLE_VISITE, "1"); } catch (e) { /* tant pis */ }
+      return;
+    }
+    $("visite-numero").textContent = `${k + 1} sur ${VISITE.length}`;
+    $("visite-titre").textContent = VISITE[k].titre;
+    $("visite-texte").textContent = VISITE[k].texte;
+    $("visite-points").innerHTML = "";
+    VISITE.forEach((_, i) => $("visite-points").append(el("i", { class: i === k ? "ici" : "" })));
+    $("visite-suite").textContent = k === VISITE.length - 1 ? "C'est parti" : "Suivant";
+    $("visite-suite").onclick = () => visite(k + 1);
+    $("visite").hidden = false;
+  }
+
+  function visiteSiPremiereFois() {
+    let vue = true;
+    try { vue = !!localStorage.getItem(CLE_VISITE); } catch (e) { /* pas de mémoire : pas de visite */ }
+    if (!vue) visite(0);
+  }
+
+  // ---------- Le logement en 3D (8/12/2026) : dessiné ici, sans bibliothèque ; glisser pour tourner autour ----------
+
+  function vue3D() {
+    const r = canvas.getBoundingClientRect();
+    const v3 = etat.vue3d || (etat.vue3d = { cap: 62, pente: 42, zoom: 1, dx: 0, dy: 0, echelle: null });
+    const base = C.vueDeLaMaquette(etat.v.logement, [r.width, r.height], v3.cap, v3.pente);
+    if (!v3.echelle) v3.echelle = base.echelle; // la taille reste la même quand on tourne
+    const k = v3.echelle * v3.zoom, f = k / base.echelle;
+    return { ...base, echelle: k, decalage: [base.decalage[0] * f + v3.dx, base.decalage[1] * f + v3.dy] };
+  }
+
+  function dessiner3D(dpr) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const r = canvas.getBoundingClientRect();
+    const fond = ctx.createLinearGradient(0, 0, 0, r.height);
+    fond.addColorStop(0, "#161b25");
+    fond.addColorStop(1, "#0b0e13");
+    ctx.fillStyle = fond;
+    ctx.fillRect(0, 0, r.width, r.height);
+    const lg = etat.v.logement;
+    const sols = new Map((lg.pieces || []).map((p) => [p.id, p.sol && /parquet/.test(p.sol.matiere || "") ? [200, 164, 118] : [214, 210, 202]]));
+    const teinte = (c, k) => `rgb(${c.map((x) => Math.round(x * k)).join(",")})`;
+    const faces = C.maquette3D(lg, vue3D());
+    ctx.lineJoin = "round";
+    const centres = new Map();
+    for (const f of faces) {
+      chemin(f.points);
+      ctx.fillStyle = f.sorte === "sol" ? teinte(sols.get(f.piece) || [214, 210, 202], etat.survol === f.piece ? 1.12 : 0.95)
+        : f.sorte === "mur" ? teinte([236, 239, 244], f.clair) : f.sorte === "dessus" ? "#6f7889" : "rgba(125, 211, 252, .5)";
+      ctx.fill();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = f.sorte === "vitre" ? "rgba(186, 230, 253, .85)" : f.sorte === "sol" ? "rgba(60, 50, 40, .35)" : "rgba(20, 25, 35, .4)";
+      ctx.stroke();
+      if (f.sorte === "sol") centres.set(f.piece, f.points.reduce((s, p) => [s[0] + p[0] / f.points.length, s[1] + p[1] / f.points.length], [0, 0]));
+    }
+    ctx.font = '600 12px "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif';
+    const places = [];
+    for (const p of [...(lg.pieces || [])].sort((a, b) => C.surfacePolygone(b.contour) - C.surfacePolygone(a.contour))) {
+      const c = centres.get(p.id);
+      if (!c) continue;
+      const larg = ctx.measureText(p.nom).width + 16, rect = [c[0] - larg / 2, c[1] - 11, larg, 22];
+      if (places.some((q) => rect[0] < q[0] + q[2] && q[0] < rect[0] + rect[2] && rect[1] < q[1] + q[3] && q[1] < rect[1] + rect[3])) continue;
+      places.push(rect);
+      etiquette(rect, [p.nom], false);
+    }
+  }
+
+  // ---------- Les actions de l'élément choisi, à côté de lui sur le plan ----------
+
+  function afficherActions() {
+    const boite = $("actions-element");
+    boite.innerHTML = "";
+    const t = etat.choisi && etat.v && trouverElement(etat.choisi);
+    const visible = !!t && t.genre !== "piece" && etat.outil === "choisir" && etat.affichage !== "plan" && etat.affichage !== "3d" && !(etat.photos && !etat.pleinPlan);
+    boite.hidden = !visible;
+    if (!visible) return;
+    const { genre, e } = t;
+    const b = (texte, f, classe = "bouton") => el("button", { class: classe, texte, onclick: f });
+    if (genre === "ouverture") {
+      boite.append(...Object.entries(NOMS_OUVERTURES).map(([k, nom]) => {
+        const x = b(nom, () => corriger((v) => C.modifierOuverture(v, e.id, { type: k }), `C'est une ${nom.toLowerCase()}.`));
+        x.setAttribute("aria-pressed", String(k === e.type));
+        return x;
+      }), b("Enlever", supprimerChoisi, "bouton danger"));
+    } else if (genre === "mur") {
+      boite.append(el("span", { texte: `Mur de ${formatM(C.longueur(e.debut, e.fin))} m` }), b("Couper", () => changerOutil("couper")),
+        b("Enlever un morceau", () => changerOutil("morceau")), b("Supprimer", supprimerChoisi, "bouton danger"));
+    } else if (genre === "meuble") {
+      const tourner = (pas) => corriger((x) => C.modifierMeuble(x, e.id, { face: ((e.face + pas + 540) % 360) - 180 }), "Meuble tourné.");
+      boite.append(el("span", { texte: C.MEUBLES[e.categorie] || "Meuble" }), b("↺ 90°", () => tourner(90)), b("↻ 90°", () => tourner(-90)),
+        b("Supprimer", supprimerChoisi, "bouton danger"));
+    }
+    placerActions();
+  }
+
+  /** Les actions suivent l'élément quand on déplace ou zoome le plan ; cachées pendant qu'on le fait glisser. */
+  function placerActions() {
+    const boite = $("actions-element");
+    if (boite.hidden || !etat.v) return;
+    const f = etat.choisi && formeDe(etat.choisi);
+    let pts = f ? f.points : null;
+    if (!pts) { const m = (etat.v.logement.meubles || []).find((x) => x.id === etat.choisi); pts = m ? C.empreinteMeuble(m).map(px) : null; }
+    if (!pts || etat.glisse) { boite.style.visibility = "hidden"; return; }
+    const r = rectangleDe(pts), z = etat.vue.zoom;
+    const x = (r[0] + r[2] / 2) * z + etat.vue.dx, haut = r[1] * z + etat.vue.dy, bas = (r[1] + r[3]) * z + etat.vue.dy;
+    const dessous = haut < 80;
+    boite.style.visibility = "";
+    const demi = boite.offsetWidth / 2 + 10;
+    boite.style.left = Math.max(72 + demi, Math.min(canvas.clientWidth - demi, x)) + "px";
+    boite.style.top = (dessous ? bas + 12 : haut - 12) + "px";
+    boite.style.transform = dessous ? "translate(-50%, 0)" : "translate(-50%, -100%)";
   }
 
   /** Cadre le plan sur ce qui compte pour la photo en cours : les pièces possibles, ou la pièce de l'appareil. */
   function cadrerPhoto() {
     const q = questionPhoto();
-    if (!q || !etat.image || etat.outil !== "photo") return false;
+    if (!q || !etat.image || (etat.outil !== "photo" && !etat.pleinPlan)) return false;
     let pts = [];
     if (choixDePiece(q)) pts = piecesPossibles(q).flatMap((id) => pieceDe(id).contour);
     else {
@@ -469,7 +801,7 @@
       pts = p ? p.contour : pieceDe(q.piece) ? pieceDe(q.piece).contour : e ? [[e[0] - 2, e[1] - 2], [e[0] + 2, e[1] + 2]] : [];
     }
     if (!pts.length) return false;
-    cadrer(rectangleDe(pts.map(px)));
+    cadrer(rectangleDe(pts.map(px)), etat.pleinPlan ? 7 : 3);
     return true;
   }
 
@@ -507,6 +839,7 @@
     if (endroit) ph.endroits[q.nom] = endroit;
     else if (passer) ph.passees.push(q.nom);
     garderPhotos();
+    if (suivante) toast(endroit ? "✓ Noté" : "Photo passée");
     if (suivante) allerALaSuivante(); else rafraichir();
   }
 
@@ -519,9 +852,11 @@
     ph.passees = ph.passees.filter((n) => n !== q.nom);
     ph.pieces[q.nom] = id;
     ph.autre = false;
+    etat.pleinPlan = false;
     garderPhotos();
     rafraichir();
-    message(`Noté : ${nomPiece(id)}.`);
+    message("");
+    toast(`✓ ${nomPiece(id)}`);
     const nom = q.nom;
     setTimeout(() => { if (questionPhoto() && questionPhoto().nom === nom) allerALaSuivante(); }, 450);
   }
@@ -696,6 +1031,8 @@
       etat.photos = { questions: a.questions, seules: true, rang: 0, endroits: {}, passees: [], pieces: {} };
       reprendrePhotos();
       etat.outil = "photo";
+      etat.pleinPlan = false;
+      if (etat.affichage === "3d") etat.affichage = "deux";
       if (etat.affichage === "plan") etat.affichage = "deux";
       montrerAttente(null);
       message(a.texte);
@@ -878,6 +1215,7 @@
   /** Montre tout le logement, cadré sur ses murs avec un peu de marge pour voir les cotes autour. */
   function ajuster(tout = false) {
     if (!etat.image) return;
+    if (etat.affichage === "3d") { etat.vue3d = null; dessiner(); return; }
     if (tout !== true && cadrerPhoto()) return; // pendant les photos : cadré sur la pièce de la photo en cours
     const r = canvas.getBoundingClientRect();
     let rect = [0, 0, etat.image.naturalWidth, etat.image.naturalHeight];
@@ -900,6 +1238,11 @@
   }
 
   function zoomer(facteur, centre) {
+    if (etat.affichage === "3d") {
+      if (etat.vue3d) etat.vue3d.zoom = Math.min(8, Math.max(0.3, etat.vue3d.zoom * facteur));
+      dessiner();
+      return;
+    }
     const r = canvas.getBoundingClientRect();
     const c = centre || [r.width / 2, r.height / 2];
     const z = Math.min(40, Math.max(0.05, etat.vue.zoom * facteur));
@@ -909,9 +1252,9 @@
   }
 
   /** Centre la vue sur un rectangle de pixels du plan [x, y, l, h], avec environ 1,5 m autour pour se repérer. */
-  function cadrer(rect) {
+  function cadrer(rect, metres = 3) {
     const r = canvas.getBoundingClientRect();
-    const marge = 3 * pixelsParMetre();
+    const marge = metres * pixelsParMetre();
     const z = Math.min(r.width / (rect[2] + marge), r.height / (rect[3] + marge));
     etat.vue = { zoom: z, dx: r.width / 2 - (rect[0] + rect[2] / 2) * z, dy: r.height / 2 - (rect[1] + rect[3] / 2) * z };
     dessiner();
@@ -1013,6 +1356,7 @@
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     if (!etat.image) return;
+    if (etat.affichage === "3d" && etat.v) { dessiner3D(dpr); etat.pastilles = []; return; }
     const z = etat.vue.zoom;
     ctx.setTransform(dpr * z, 0, 0, dpr * z, dpr * etat.vue.dx, dpr * etat.vue.dy);
     if (etat.affichage === "lecture") {
@@ -1020,12 +1364,19 @@
       ctx.fillRect(0, 0, etat.image.naturalWidth, etat.image.naturalHeight);
     } else if (etat.affichage === "plan") {
       ctx.drawImage(etat.image, 0, 0); // le plan tel qu'il a été déposé
+    } else if (etat.photos) { // pendant les photos : un plan propre (la lecture d'Atelya), le plan déposé à peine visible dessous
+      ctx.fillStyle = "#121722";
+      ctx.fillRect(0, 0, etat.image.naturalWidth, etat.image.naturalHeight);
+      ctx.globalAlpha = 0.28;
+      ctx.drawImage(planSombre(), 0, 0);
+      ctx.globalAlpha = 1;
     } else {
       ctx.drawImage(planSombre(), 0, 0); // en clair sur sombre : la lecture d'Atelya ressort sans cacher le plan
     }
     if (etat.affichage === "plan") return;
 
     const seule = etat.affichage === "lecture";
+    const propre = seule || !!etat.photos; // murs pleins, pièces teintées
     const v = etat.apercu || etat.v;
     const f = formes(v);
     const trait = 1 / z; // un pixel d'écran
@@ -1034,25 +1385,25 @@
 
     for (const p of f.pieces) {
       chemin(p.points);
-      if (seule) { ctx.fillStyle = COULEURS.pieceLecture; ctx.fill(); }
+      if (propre) { ctx.fillStyle = seule ? COULEURS.pieceLecture : "rgba(36, 46, 68, .62)"; ctx.fill(); }
       if (enCours.has(p.id)) { ctx.fillStyle = COULEURS.douteFond; ctx.fill(); }
       ctx.lineWidth = trait;
       ctx.strokeStyle = COULEURS.pieceBord;
-      ctx.setLineDash(seule ? [] : [5 * trait, 4 * trait]);
+      ctx.setLineDash(propre ? [] : [5 * trait, 4 * trait]);
       ctx.stroke();
       ctx.setLineDash([]);
     }
     for (const m of f.murs) {
       chemin(m.points);
-      ctx.fillStyle = seule ? COULEURS.murLecture : COULEURS.murFond;
+      ctx.fillStyle = propre ? COULEURS.murLecture : COULEURS.murFond;
       ctx.fill();
-      if (!seule) {
+      if (!propre) {
         ctx.lineWidth = trait;
         ctx.strokeStyle = COULEURS.mur;
         ctx.stroke();
       }
     }
-    ctx.globalAlpha = seule ? 1 : 0.6; // on doit voir le symbole du plan à travers
+    ctx.globalAlpha = propre ? 1 : 0.6; // on doit voir le symbole du plan à travers
     for (const o of f.ouvertures) {
       chemin(o.points);
       ctx.fillStyle = COULEURS[o.type] || COULEURS.porte;
@@ -1235,6 +1586,7 @@
 
     dessinerEtiquettes(f, enCours, dpr);
     dessinerPastilles(f, dpr);
+    placerActions();
   }
 
   /** Une pastille numérotée pour chaque point à vérifier. Le point en cours est plus grand et plus foncé. */
@@ -1273,7 +1625,7 @@
   function pastilleSous(ev) {
     const r = canvas.getBoundingClientRect();
     const x = ev.clientX - r.left, y = ev.clientY - r.top;
-    return etat.affichage === "plan" || etat.outil !== "choisir" ? null : etat.pastilles.find((q) => Math.hypot(q.x - x, q.y - y) <= 12) || null;
+    return etat.affichage === "plan" || etat.affichage === "3d" || etat.outil !== "choisir" ? null : etat.pastilles.find((q) => Math.hypot(q.x - x, q.y - y) <= 12) || null;
   }
 
   const sensMur = (m) => { const l = C.longueur(m.debut, m.fin); return { l, d: [(m.fin[0] - m.debut[0]) / l, (m.fin[1] - m.debut[1]) / l] }; };
@@ -1415,16 +1767,25 @@
     $("consigne-outil").hidden = !outilActif;
     if (outilActif) $("consigne").textContent = CONSIGNES[etat.outil];
     canvas.style.cursor = outilActif ? "crosshair" : "grab";
-    if (!etat.photos) { document.body.classList.remove("phase-photos"); $("legende-plan").hidden = true; }
+    document.querySelectorAll("[data-outil]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.outil === etat.outil)));
+    document.querySelector('[data-outil="photo"]').hidden = !etat.photos;
+    if (!etat.photos) {
+      etat.pleinPlan = false;
+      document.body.classList.remove("phase-photos", "plan-en-grand");
+      $("legende-plan").hidden = true;
+      $("scene-photo").hidden = true;
+    }
     if (!v) return;
     const lg = v.logement;
     $("titre").textContent = lg.projet_id;
-    $("bandeau").textContent = etat.affichage === "plan" ? "Le plan tel qu'il a été déposé. Pour corriger, revenez sur « Les deux »." : "";
+    $("bandeau").textContent = etat.affichage === "plan" ? "Le plan tel qu'il a été déposé. Pour corriger, revenez sur « Les deux »."
+      : etat.affichage === "3d" ? "Le logement en 3D : glissez pour tourner autour, Maj + glisser pour le déplacer, molette pour vous approcher, double-clic pour recadrer." : "";
 
     afficherPoint();
     afficherPrecision();
     afficherFiche();
     afficherPhoto();
+    afficherActions();
     $("alerte-pieces").hidden = empreinteMurs(v) === etat.references.get(v);
 
     const tb = $("pieces");
@@ -1631,8 +1992,9 @@
     const fiche = $("fiche");
     fiche.innerHTML = "";
     const t = etat.choisi && trouverElement(etat.choisi);
-    sec.hidden = !t;
-    if (!t) return;
+    const cachee = !!(etat.photos && !etat.pleinPlan);
+    sec.hidden = !t || cachee;
+    if (!t || cachee) return;
     const { genre, e } = t;
     const supprimerBouton = (texte) => el("button", { class: "bouton danger", texte, onclick: () => supprimerChoisi() });
 
@@ -1704,7 +2066,7 @@
       const contourBouton = el("button", { class: "bouton", texte: "Revenir au contour calculé depuis les murs" });
       contourBouton.addEventListener("click", () => corriger((x) => C.oublierContourManuel(x, e.id), "Contour recalculé depuis les murs."));
       fiche.append(el("p", { class: "info", texte: "À la souris : tirez un coin (gros rond) ou poussez un côté (petit rond au milieu) ; "
-          + "ils se collent contre les murs. Pour couper un espace ouvert en deux pièces sans mur : ✎ Outils → Une limite." }),
+          + "ils se collent contre les murs. Pour couper un espace ouvert en deux pièces sans mur : l'outil « Limite », à gauche du plan." }),
         ...(alertesP.length ? [el("p", { class: "erreur", texte: "Attention : " + alertesP.join(" ; ") + "." })] : []),
         ...(manuelle ? [el("div", { class: "ligne" }, contourBouton)] : []));
       fiche.append(el("label", { texte: "Nom de la pièce" }), liste, libre,
@@ -1848,9 +2210,7 @@
     etat.depart = null;
     etat.trace = null;
     etat.relier = null;
-    if (outil !== "choisir" && etat.affichage === "plan") etat.affichage = "deux";
-    $("menu-ajouter").hidden = true;
-    $("ouvrir-ajouter").setAttribute("aria-expanded", "false");
+    if (outil !== "choisir" && (etat.affichage === "plan" || etat.affichage === "3d")) etat.affichage = "deux";
     rafraichir();
   }
 
@@ -1865,6 +2225,7 @@
   function appui(ev) {
     if (!etat.v) return;
     canvas.setPointerCapture(ev.pointerId);
+    if (etat.affichage === "3d") { etat.glisse = { genre: "orbite", dernier: [ev.clientX, ev.clientY], deplacer: ev.shiftKey || ev.button === 2 }; return; }
     const p = ecranVersMetres(ev);
     const tol = metresPour(VISEE, p);
     const lg = etat.v.logement;
@@ -2021,7 +2382,13 @@
         : q && choixDePiece(q) && (etat.v.logement.pieces || []).some((x) => C.dansPolygone(p, x.contour)) ? "pointer" : "grab";
     }
     const g = etat.glisse;
-    if (g && g.genre === "vue") {
+    if (etat.affichage === "3d") canvas.style.cursor = g ? "grabbing" : "grab";
+    if (g && g.genre === "orbite") {
+      const v3 = etat.vue3d, dx = ev.clientX - g.dernier[0], dy = ev.clientY - g.dernier[1];
+      g.dernier = [ev.clientX, ev.clientY];
+      if (v3 && g.deplacer) { v3.dx += dx; v3.dy += dy; }
+      else if (v3) { v3.cap = (v3.cap - dx * 0.4 + 360) % 360; v3.pente = Math.max(12, Math.min(89, v3.pente + dy * 0.3)); }
+    } else if (g && g.genre === "vue") {
       etat.vue.dx += ev.clientX - g.dernier[0];
       etat.vue.dy += ev.clientY - g.dernier[1];
       g.dernier = [ev.clientX, ev.clientY];
@@ -2235,7 +2602,7 @@
   document.querySelectorAll("[data-vue]").forEach((b) => b.addEventListener("click", () => {
     etat.affichage = b.dataset.vue;
     etat.choisi = null;
-    if (etat.outil !== "choisir") changerOutil("choisir");
+    if (etat.outil !== "choisir" && etat.outil !== "photo") changerOutil("choisir");
     rafraichir();
   }));
   function refairePieces() {
@@ -2272,9 +2639,29 @@
   $("photo-suivante").addEventListener("click", () => allerALaPhoto(1));
   $("photo-passer").addEventListener("click", () => { repondrePhoto(null, true, true); });
   $("fondu").addEventListener("input", (ev) => { etat.fondu = Number(ev.target.value); dessinerSquelette(); });
-  $("photo-agrandir").addEventListener("click", () => { $("photo-grande").hidden = false; });
-  $("photo-image").addEventListener("click", () => { $("photo-grande").hidden = false; });
-  $("photo-grande").addEventListener("click", () => { $("photo-grande").hidden = true; });
+  $("plan-en-grand").addEventListener("click", () => planEnGrand(true, "photo"));
+  $("corriger-plan").addEventListener("click", () => planEnGrand(!etat.pleinPlan, "choisir"));
+  $("vue-ensemble").addEventListener("click", ouvrirEnsemble);
+  $("ensemble-fermer").addEventListener("click", () => { $("ensemble").hidden = true; });
+  $("ensemble-toutes").addEventListener("click", toutesBonnes);
+  $("revoir-visite").addEventListener("click", () => visite(0));
+  $("visite-passer").addEventListener("click", () => visite(VISITE.length));
+  const calque = $("scene-calque");
+  calque.addEventListener("pointermove", (ev) => {
+    const t = pointSurPhoto(ev);
+    const id = t && t.sorte === "ouverture" ? t.id : null;
+    calque.style.cursor = etat.pleinPlan ? "pointer" : t && (t.sorte === "ouverture" || t.sorte === "mur") ? "pointer" : "default";
+    calque.title = etat.pleinPlan ? "Remettre la photo en grand" : id ? "Toucher pour l'enlever ou la changer" : t && t.sorte === "mur" ? "Toucher pour ajouter une porte ou une fenêtre ici" : "";
+    if (id !== etat.survolPhoto) { etat.survolPhoto = id; dessinerSquelette(); }
+  });
+  calque.addEventListener("pointerleave", () => { if (etat.survolPhoto) { etat.survolPhoto = null; dessinerSquelette(); } });
+  $("scene-photo").addEventListener("click", (ev) => {
+    if (etat.pleinPlan) { planEnGrand(false); return; }
+    if (ev.target !== calque) return;
+    const t = pointSurPhoto(ev);
+    if (t && (t.sorte === "ouverture" || t.sorte === "mur")) ouvrirBulle(t, ev);
+    else { fermerBulle(); if (etat.choisi) { etat.choisi = null; rafraichir(); } }
+  });
   $("attente-fermer").addEventListener("click", () => montrerAttente(null));
   $("fermer-choix").addEventListener("click", () => choisir(null));
   $("arreter-outil").addEventListener("click", () => changerOutil("choisir"));
@@ -2282,9 +2669,8 @@
     const ouvert = $(cible).hidden;
     $(cible).hidden = !ouvert;
     $(bouton).setAttribute("aria-expanded", String(ouvert));
-    if (ouvert && cible !== "menu-ajouter") $(cible).scrollIntoView({ block: "start" });
+    if (ouvert) $(cible).scrollIntoView({ block: "start" });
   });
-  volet("ouvrir-ajouter", "menu-ajouter");
   volet("ouvrir-pieces", "liste-pieces");
   volet("ouvrir-aide", "aide");
   $("abandonner").addEventListener("click", () => { versSite({ type: PREFIXE + "abandon" }); message("Vérification abandonnée."); });
@@ -2300,8 +2686,11 @@
   canvas.addEventListener("pointermove", mouvement);
   canvas.addEventListener("pointerup", relache);
   canvas.addEventListener("pointercancel", relache);
+  canvas.addEventListener("dblclick", () => { if (etat.affichage === "3d") { etat.vue3d = null; dessiner(); } });
+  canvas.addEventListener("contextmenu", (ev) => { if (etat.affichage === "3d") ev.preventDefault(); });
   canvas.addEventListener("wheel", (ev) => {
     ev.preventDefault();
+    if (etat.affichage === "3d") { zoomer(Math.exp(-ev.deltaY / 300)); return; }
     const r = canvas.getBoundingClientRect();
     zoomer(Math.exp(-ev.deltaY / (ev.ctrlKey ? 100 : 300)), [ev.clientX - r.left, ev.clientY - r.top]);
   }, { passive: false });
@@ -2310,14 +2699,33 @@
     const cmd = ev.metaKey || ev.ctrlKey;
     if (cmd && ev.key.toLowerCase() === "z") { ev.preventDefault(); ev.shiftKey ? refaire() : annuler(); return; }
     if (cmd && ev.key.toLowerCase() === "y") { ev.preventDefault(); refaire(); return; }
+    if (!$("visite").hidden) { // la visite guidée : Entrée pour la suite, Échap pour la passer
+      if (ev.key === "Enter" || ev.key === "ArrowRight") { ev.preventDefault(); $("visite-suite").click(); }
+      if (ev.key === "Escape") $("visite-passer").click();
+      return;
+    }
+    if (!$("ensemble").hidden) { if (ev.key === "Escape") $("ensemble").hidden = true; return; }
     if (dansChamp) return;
-    if (ev.key === "Escape") { etat.depart = null; etat.choisi = null; changerOutil("choisir"); }
+    if (ev.key === "Escape") {
+      if (!$("photo-bulle").hidden) { fermerBulle(); return; }
+      etat.depart = null;
+      etat.choisi = null;
+      changerOutil(etat.photos && (!etat.pleinPlan || etat.outil === "photo") ? "photo" : "choisir");
+      return;
+    }
+    if (etat.photos && questionPhoto() && !cmd && !ev.altKey) { // photos : ← → pour changer de photo ; 1 2 3, O, N, Entrée = les boutons
+      if (ev.key === "ArrowLeft" || ev.key === "ArrowRight") { ev.preventDefault(); allerALaPhoto(ev.key === "ArrowLeft" ? -1 : 1); return; }
+      const k = ev.key === "Enter" ? "o" : ev.key.toLowerCase();
+      const b = document.querySelector(`#photo-choix [data-touche="${k}"], #photo-actions [data-touche="${k}"]`);
+      if (b && !b.disabled) { ev.preventDefault(); b.click(); return; }
+    }
     if ((ev.key === "Delete" || ev.key === "Backspace") && etat.choisi) { ev.preventDefault(); supprimerChoisi(); }
     if (ev.key === "+" || ev.key === "=") zoomer(1.25);
     if (ev.key === "-") zoomer(0.8);
   });
-  window.addEventListener("resize", dessiner);
-  window.Verification.appareilALEcran = appareilALEcran; // pour les tests : où sont le corps et le rond de l'appareil
+  window.addEventListener("resize", () => { if (etat.vue3d) etat.vue3d.echelle = null; placerScene(); dessiner(); });
+  window.Verification.appareilALEcran = appareilALEcran;
+  window.Verification.planEnGrand = planEnGrand; // pour les essais automatiques // pour les tests : où sont le corps et le rond de l'appareil
   rafraichir();
 
   // Au démarrage : dans le site, on se cache des boutons inutiles et on prévient qu'on est prêt.
