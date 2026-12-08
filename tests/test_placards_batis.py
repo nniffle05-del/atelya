@@ -82,3 +82,27 @@ def test_pas_de_meuble_devant_un_placard_du_plan():
     commode = {**_trouve(["commode blanche"]), "categorie": "commode"}
     assert len(rm.vers_meubles_du_logement([commode], logement)) == 1
     assert len(rm.vers_meubles_du_logement([{**_trouve(["portes blanches"]), "position": [1.0, 5.67]}], logement)) == 1
+
+
+def test_vu_en_enfilade_il_va_au_bout_de_son_mur():
+    # l'appareil longe le mur est (x = 10) et regarde le nord : le placard de ce mur file du bord droit de l'image jusque
+    # près de son milieu, où son bout du fond est vu sous un angle rasant (5° avec le mur). Un meuble ordinaire n'est pas
+    # mesuré ; le placard bâti prend tout son mur (6 m)
+    cam = [9.3, 1.0, 1.3, 90.0, 0.0, 600.0, 600.0, 400.0]
+    boite = [650, 100, 1200, 750]
+    assert pl.contre_le_mur((9.67, 3.0), "placard", boite, cam, LOGEMENT, 1200, 2.0, bouts={"gauche": 650.0, "droite": "cadre"}) is None
+    bati = pl.contre_le_mur((9.67, 3.0), "placard", boite, cam, LOGEMENT, 1200, 2.0, bouts={"gauche": 650.0, "droite": "cadre"}, bati=True)
+    assert bati is not None and abs(bati["largeur_mur"] - 6.0) < 0.05 and abs(bati["position"][1] - 3.0) < 0.05 and not bati["coupe_mur"]
+
+
+def test_le_rangement_ne_deplace_pas_un_bati():
+    from moteur import ranger_meubles as rg
+    source = "repérage par lecture des photos (1 photo(s))"
+    bati = {"id": "b", "categorie": "placard", "piece": "chambre_1", "position": [5.0, 5.67], "face": -90.0, "dimensions": [4.0, 0.6, 2.7],
+            "statut": "estime", "source": source, "confiance": 0.8, "bati": True}
+    commode = {"id": "c", "categorie": "commode", "piece": "chambre_1", "position": [5.0, 5.6], "face": -90.0, "dimensions": [1.0, 0.5, 0.9],
+               "statut": "estime", "source": source, "confiance": 0.9}
+    ranges, _ = rg.ranger([commode, bati], LOGEMENT)
+    apres = {m["id"]: m for m in ranges}
+    assert apres["b"]["position"] == [5.0, 5.67] and apres["b"]["dimensions"] == [4.0, 0.6, 2.7]  # ni déplacé ni rétréci
+    assert "c" in apres and apres["c"]["position"] != [5.0, 5.6]  # la commode, elle, s'est écartée
