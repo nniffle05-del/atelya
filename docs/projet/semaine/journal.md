@@ -2077,3 +2077,33 @@ point, je suis d'accord. Et fais tout ce qui te semble mieux pour la suite. »
    avec le squelette de la pièce dessiné sur la photo, et respecter de près l'endroit qu'il pointe. Je commence.
 3. Il n'a pas répondu sur la porte hors plan d'app-001 ni sur le ménage du disque : je ne fais ni l'un ni l'autre
    (« fais ce qui te semble mieux » ne vaut pas accord pour ajouter une porte ni pour supprimer des dossiers).
+
+### Mardi 8/12, 17 h 16 : l'écran de vérification dessine la pièce sur chaque photo ; un endroit pointé à la main est tenu de près
+
+**Ce que j'ai fait** (ton accord de 16 h 00 ; chantiers 11 et 51), pour tous les logements :
+1. **L'écran montre TOUTES les photos**, pas seulement celles où Atelya hésite : d'abord ses questions, puis chaque photo
+   qu'il a rangée seul, les moins sûres en premier (« La place est-elle bonne ? »).
+2. **Sur chaque photo, l'écran dessine la pièce** vue depuis la place choisie : en bleu les lignes du sol et du plafond et
+   les angles des murs, en orange les portes et fenêtres. Si les traits tombent sur les murs de la photo, la place est
+   bonne ; sinon on le voit d'un coup d'œil. Pendant qu'on montre la bonne place sur le plan (clic, puis tirer), **les
+   traits suivent le geste** : on s'arrête quand ils tombent juste. Un bouton cache les traits ; la photo s'agrandit d'un clic.
+3. **Un endroit pointé à la main est tenu de près** : à 40 cm et 15° au plus, au placement comme à l'affinage (avant :
+   1 m et 45°, puis encore 1 m à l'affinage, ce qui avait perdu la photo 02 d'app-006 à l'essai n26). « C'est bien la
+   place » passe à la photo suivante. Une photo corrigée est remontrée une fois, à sa nouvelle place ; ensuite c'est fini.
+**Essayé** : dans Chrome sans fenêtre, sur app-002 (captures montrées). Sur la photo 01 du séjour, les traits tombent sur
+les vrais angles du plafond et sur la porte ; sur la photo 13 (salle de bains, place qu'Atelya n'a pas pu affiner), ils
+ne tombent sur rien : c'est exactement ce que l'écran doit révéler. Puis le vrai calage (90 s) : la photo 08 pointée à
+la main à 0,6 m et 20° de la place proposée est rangée à **0,34 m et 15°** de l'endroit pointé.
+**Ce qui reste faux ou limité** :
+- le dessin prend la hauteur, l'inclinaison et le zoom de l'appareil d'Atelya ; s'ils sont faux, les traits restent un
+  peu décalés même à la bonne place (sur la grande photo du séjour, la ligne du sol passe quelques centimètres trop bas) ;
+- une photo qu'Atelya n'a pas placée du tout est dessinée avec un appareil supposé (1,40 m, de niveau, grand angle) ;
+- la maison (app-006) n'a qu'une hauteur sous plafond pour tous ses niveaux : le dessin la suit ;
+- je n'ai pas mesuré le temps qu'il te faut : c'est ton essai qui le dira.
+**La note d'ensemble** : pas de nouvel essai. Rien ne change dans la chaîne seule tant que personne n'a pointé de photo :
+aucun des cinq logements n'a d'endroit pointé à la main aujourd'hui (les « seuils supposés » gardent leurs 1 m et 45°).
+**Tests** : série complète, **1 446 réussis, 0 en échec**. Le test de l'écran, qu'Edge ne savait pas faire tourner depuis
+ma session, passe maintenant par Chrome quand Edge ne rend rien : le chantier 47 est soldé.
+**Pour l'essayer toi-même** : double-clic sur `Verifier le plan et les photos.bat` dans
+`atelya/b2/app-002/ecran-enchaine/` (un logement d'essai : on vérifie le plan, « Terminer le plan », une minute
+d'attente, puis les photos). Il écrit les endroits que tu pointes dans le dossier `photos` de ce même essai, pas ailleurs.

@@ -41,10 +41,10 @@
   photos et posées pièce par pièce (`moteur/habillage.py`, `moteur/murs_photos.py`) ; faïence et carrelage de mur posés ;
   boiserie, papier peint, brique, pierre, miroir : LUS mais pas encore posés ; sens des lames : `moteur/sens_des_lames.py`.
 
-## Prochaine action (état 8/12, 15 h 22)
+## Prochaine action (état 8/12, 17 h 16)
 
 **REPRISE demandée par NT le 8/12 à 11 h 48.** Le réveil automatique reste ANNULÉ depuis 1 h 26 : le lui PROPOSER (fait à
-11 h 50, sans réponse), ne pas le recréer sans son mot. **Tests (8/12, 15 h 22, série complète) : 1 439 réussis après réparation du test Blender des portes de cuisine ; 1 en échec, connu : l'écran dans Edge (« Edge n'a rien rendu » : Edge sans fenêtre rend la main en 0,1 s, cause hors du code ; à relancer Edge fermé).**
+11 h 50, sans réponse), ne pas le recréer sans son mot. **Tests (8/12, 17 h 16, série complète) : 1 446 réussis, 0 en échec (le test de l'écran passe par Chrome quand Edge ne rend rien).**
 
 **LA PLACE DES APPAREILS (chantier 11) : partie AUTOMATIQUE ARRÊTÉE le 8/12 à 12 h 25, mesures à l'appui** (journal de
 12 h 00 et de 12 h 25 ; CHANTIERS 11). Quatre mesures en mémoire, rien de changé au code : (1) contraintes levées : 2 photos
@@ -62,10 +62,18 @@ calage a déplacé le point de 1 m et tourné de 23° (`RAYON_POINTE` 1 m, `SENS
 (il ne connaît pas l'endroit pointé) : appareil au milieu de la table, mur rose du séjour perdu. Mes estimations à la main
 ne s'accordent pas non plus (cap 31°, 57°, 65°). **CHANTIER 11 ARRÊTÉ le 8/12 (règle d'arrêt) : ne pas y revenir sans NT.**
 
+**ÉCRAN DES PHOTOS (chantiers 11 et 51), FAIT le 8/12 à 17 h 16** : toutes les photos à l'écran (questions, puis
+« controle » : rangées seules, moins sûres d'abord : `photos_verification.questions_pour_l_ecran(controles=…)`,
+`doute_sur_la_place`) ; chaque question porte `appareil` ; l'écran dessine la pièce sur la photo
+(`calculs-verif.js` `squelettePhoto`, `verification.js` `dessinerSquelette`), qui suit le geste ; endroit pointé à la main
+tenu à `RAYON_POINTE_MAIN` 0,4 m et `SENS_POINTE_MAIN_DEG` 15° (calage) et par l'affinage (`affiner_appareils.hors_du_point`,
+champ `pointe` de la fiche) ; le service ne recalcule que si une place est corrigée, et remontre les photos corrigées une
+fois. Essai vrai calage : photo 08 d'app-002 tenue à 0,34 m et 15°. Captures : scratchpad (`captures/`). Outil d'essai sans
+calcul : `pc/verification/essai_ecran_photos.py`. ATTEND : l'essai de NT lui-même (raccourci dans `b2/app-002/ecran-enchaine`).
+
 **RÉPONSE DE NT (16 h 00)** : placards bâtis « pas parfait mais assez bon » → GARDÉS ; **« vas-y » DONNÉ pour l'écran de vérification** (place de l'appareil de TOUTES les photos, squelette de la pièce sur la photo, endroit pointé respecté de près) : EN COURS ; « fais tout ce qui te semble mieux pour la suite ». Pas de réponse sur la porte hors plan ni sur le ménage : toujours en attente.
 
-**ATTEND ENCORE LE MOT DE NT** : (1) [FAIT : accord donné] l'écran de vérification : montrer la place de l'appareil de TOUTES les photos, le squelette
-de la pièce dessiné sur la photo, douteuses d'abord (ma recommandation) : ne rien toucher avant son « vas-y » ; (2) le
+**ATTEND ENCORE LE MOT DE NT** : (1) [FAIT le 8/12, voir plus haut] son essai de l'écran des photos ; (2) le
 réveil automatique ; (3) ajouter une porte ou une fenêtre hors plan ; (4) son regard sur les sols et sur la base vide (`n25/base/`, `n29/base/`) ; (5) le ménage refusé (s'y ajoutent n27 et n28) ; (6) son regard sur les placards bâtis (gardés alors que la note ne monte pas).
 
 **FENÊTRES (chantier 41), REVUE DU 8/12 À 12 h 51 (journal)** : les 23 photos qui perdent des points sur une ouverture
@@ -99,7 +107,7 @@ planche `n30/n30-parquet.jpg`). Les quatre parquets arrivent à moins de 4 % de 
 le bleu butait sur la borne du réglage). ATTENTION, ne pas généraliser trop vite : la même mesure a été ÉCARTÉE le 7/12 pour app-005 et app-006 (CHANTIERS 40 : le même parquet sort de [130, 108, 87] à [242, 229, 207] selon la lumière de la photo). Elle a marché ici parce que les photos d'app-001 sont éclairées de façon régulière et que l'erreur portait sur la TEINTE (trop rouge), pas sur la clarté. Ailleurs : ne contrôler que la teinte, et seulement là où onze rectangles s'accordent.
 
 **ENSUITE, sans attendre NT** : contrôler la TEINTE dite des sols des autres logements, avec la prudence dite plus haut (42) ; reste du chantier 44 (niches à étagères d'app-004 et app-005, marche du séjour d'app-006) ; 42 (sols : tolérance du réglage,
-app-006 trop orangé, tomettes) ; 47 (reste le test de l'écran dans Edge).
+app-006 trop orangé, tomettes).
 
 **ESSAI SOURCE : n30 = 64,9 (n25 + placards bâtis + parquet d'app-001 remesuré). Référence montrée à NT : n15 = 64,9.** Copie de travail `../atelya-code-carrelage` sur la branche `fenetres`.
 
