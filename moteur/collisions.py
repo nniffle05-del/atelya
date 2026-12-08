@@ -263,7 +263,9 @@ def nappes(fenetre: dict) -> list[dict]:
     sortie = []
     if r.get("voilage"):
         e = float(ecart) if ecart else ECART_VOILAGE
-        sortie.append({"id": f"voilage de {ident}", "rect": Rect(c + n * e, t, n, demi + DEBORD_RIDEAUX, PLIS_VOILAGE), "z": (bas, fenetre["z_tringle"])})
+        dd, df = pans_rideaux.debords_du_voilage(r)  # 15 cm de chaque côté, ou ce qu'un objet fixe lui a laissé
+        sortie.append({"id": f"voilage de {ident}", "rect": Rect(c + t * ((df - dd) / 2) + n * e, t, n, demi + (dd + df) / 2, PLIS_VOILAGE),
+                       "z": (bas, fenetre["z_tringle"])})
     if r.get("rideaux"):
         e = float(ecart) + (ECART_RIDEAUX - ECART_VOILAGE) if ecart else ECART_RIDEAUX
         # un pan de chaque côté, ou les seuls pans vus sur les photos (`pans` ; t va du début vers la fin du mur)
@@ -306,6 +308,32 @@ def resserrer_les_pans(fenetre: dict, rideaux: dict, objets: list[dict], hauteur
             change = True
     if change:
         rideaux["pans"] = [pans[s] for s in sorted(pans)]
+    return change
+
+
+def resserrer_le_voilage(fenetre: dict, rideaux: dict, objets: list[dict], hauteurs) -> bool:
+    """Un voilage dont un objet fixe occupe un BOUT, sur le mur à côté de la baie, s'arrête avant lui (8/12/2026). Le cas : un
+    placard bâti qui va jusqu'au coin de la pièce, tout contre la fenêtre (chambre d'app-001) : sur la photo le rideau pend
+    serré contre le placard ; avant, tout l'habillage de la fenêtre était retiré. Écrit `debord_debut` / `debord_fin` dans
+    `rideaux` et renvoie True si l'un a changé. Un objet devant la baie elle-même ne change rien (le rideau reste à retirer)."""
+    voile = next((nappe for nappe in nappes(fenetre) if "cote" not in nappe), None)
+    if voile is None:
+        return False
+    demi, change = fenetre["demi"], False
+    debords = dict(zip((-1, 1), pans_rideaux.debords_du_voilage(rideaux)))
+    for x in objets:
+        x0, x1 = hauteurs(x)
+        rect = rect_du_meuble(x)
+        if min(x1, voile["z"][1]) - max(x0, voile["z"][0]) <= EPS_Z or penetration(rect, voile["rect"]) is None:
+            continue
+        coins = [rect.c + a * rect.e1 * rect.h1 + b * rect.e2 * rect.h2 for a in (-1, 1) for b in (-1, 1)]
+        for sens in (-1, 1):
+            debut = min(sens * float((c - fenetre["centre"]) @ fenetre["t"]) for c in coins) - JEU  # depuis le milieu de la baie
+            if demi <= debut < demi + debords[sens]:
+                debords[sens] = math.floor((debut - demi) * 1000) / 1000
+                change = True
+    if change:
+        rideaux["debord_debut"], rideaux["debord_fin"] = debords[-1], debords[1]
     return change
 
 
@@ -896,9 +924,12 @@ def reparer(logement: dict, journal=None) -> tuple[dict, list[dict]]:
                     continue
                 # (22/11/2026) un pan de rideau dont un objet fixe occupe un bout se RESSERRE (le tissu se ramasse) : bien moins
                 # visible que de couper tout l'habillage de la fenêtre au-dessus de l'objet
-                if not r.get("pans_regles") and resserrer_les_pans(f, r, genants, hauteurs):
-                    r["pans_regles"] = True
-                    continue
+                # (8/12/2026) pareil pour le bout du voilage qui dépasse sur le mur, à côté de la baie
+                if not r.get("pans_regles"):
+                    pans_changes, voilage_change = resserrer_les_pans(f, r, genants, hauteurs), resserrer_le_voilage(f, r, genants, hauteurs)
+                    if pans_changes or voilage_change:
+                        r["pans_regles"] = True
+                        continue
                 dessus = max(hauteurs(x)[1] for x in genants) + 0.02
                 if f["z_tringle"] - dessus >= RIDEAU_MIN and not r.get("bas_regle"):
                     r["bas"] = round(dessus, 2)
@@ -910,7 +941,7 @@ def reparer(logement: dict, journal=None) -> tuple[dict, list[dict]]:
                         and penetration(rect_du_meuble(x), nappe["rect"]) is not None]
             regle_ecart, regle_bas = r.pop("ecart_regle", False), r.pop("bas_regle", False)
             if r.pop("pans_regles", False) and not restants:
-                actions.append({"id": o["id"], "categorie": "rideaux", "action": "rideau rétréci", "raison": "un objet fixe occupe le bout d'un pan"})
+                actions.append({"id": o["id"], "categorie": "rideaux", "action": "rideau rétréci", "raison": "un objet fixe occupe le bout d'un pan ou du voilage"})
             if restants or float(r.get("ecart") or 0.0) > ECART_MAX:
                 o["rideaux"] = None
                 actions.append({"id": o["id"], "categorie": "rideaux", "action": "rideau retiré", "raison": "un objet fixe occupe sa place"})

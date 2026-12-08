@@ -284,6 +284,50 @@ def devant_un_placard_du_plan(position, logement: dict) -> str | None:
     return None
 
 
+PROFONDEUR_BATI_MIN_M = 0.35  # un placard bâti moins profond que cela n'existe pas : la règle ci-dessous ne s'applique plus
+DEVANT_UNE_BAIE_M = 0.08  # ce qu'il laisse entre sa façade et l'embrasure de la baie voisine (la place d'un rideau serré)
+BOUT_ET_MUR_VOISIN_M = 0.5  # du bout du placard à l'axe du mur voisin : au plus cela
+
+
+def sans_couvrir_une_baie(position, face: float, dims, logement: dict) -> tuple[list, tuple]:
+    """Un placard bâti ne passe pas devant une porte ni une fenêtre du mur VOISIN (8/12/2026). Quand il va jusqu'au coin et
+    que la baie du mur d'à côté commence à moins de sa profondeur, il est moins profond (sa façade s'arrête 8 cm avant
+    l'embrasure), dos toujours contre son mur. Pourquoi : dans la chambre d'app-001 le dressing, mis à 60 cm comme tous les
+    placards, mordait de 6 cm sur la porte-fenêtre du mur voisin, et le contrôle des collisions retirait tous ses rideaux.
+    S'il lui restait moins de 35 cm, rien ne change (le défaut reste visible au contrôle des collisions).
+    Renvoie (position, dimensions)."""
+    a = math.radians(float(face))
+    f, t = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)])
+    p = np.asarray(position, float)[:2]
+    large, profondeur, haut = (float(v) for v in dims)
+    dos = p - f * profondeur / 2
+    murs = {m["id"]: m for m in logement.get("murs", [])}
+    limite = profondeur
+    for o in logement.get("ouvertures", []):
+        mur = murs.get(o.get("mur"))
+        if mur is None:
+            continue
+        m0, m1 = np.asarray(mur["debut"], float), np.asarray(mur["fin"], float)
+        longueur = float(np.linalg.norm(m1 - m0))
+        if longueur < 1e-6:
+            continue
+        d = (m1 - m0) / longueur
+        if abs(float(d @ f)) < 0.8:
+            continue  # un mur parallèle au placard : le sien (moteur.photos_lues.contre_le_mur s'en occupe) ou celui d'en face
+        p0, p1 = m0 + d * float(o["position"]), m0 + d * (float(o["position"]) + float(o["largeur"]))
+        if abs(abs(float(((p0 + p1) / 2 - p) @ t)) - large / 2) > BOUT_ET_MUR_VOISIN_M:
+            continue  # ce mur ne touche pas un bout du placard
+        d0, d1 = sorted((float((p0 - dos) @ f), float((p1 - dos) @ f)))  # la baie, comptée depuis le dos du placard
+        if d1 <= 0.0 or d0 - DEVANT_UNE_BAIE_M >= profondeur:
+            continue
+        limite = min(limite, d0 - DEVANT_UNE_BAIE_M)
+    if limite >= profondeur or limite < PROFONDEUR_BATI_MIN_M:
+        return list(position), tuple(dims)
+    nouvelle = math.floor(limite * 100) / 100
+    centre = dos + f * nouvelle / 2
+    return [round(float(centre[0]), 3), round(float(centre[1]), 3)], (dims[0], nouvelle, dims[2])
+
+
 def vers_meubles_du_logement(trouves: list[dict], logement: dict) -> list[dict]:
     """Meubles trouvés → champ « meubles » du logement (statut « estime », source « repérage photos »)."""
     from moteur.sol_a_plat import piece_de
@@ -296,7 +340,7 @@ def vers_meubles_du_logement(trouves: list[dict], logement: dict) -> list[dict]:
             continue  # ce que la photo montre EST le placard du plan (ses portes) : pas de meuble en double devant lui
         categorie, dims = TYPE_DE_GROUPE[m["groupe"]]
         face = round(orienter(m, piece), 1)
-        teinte, bati = None, False
+        teinte, bati, position = None, False, m["position"]
         if m.get("categorie"):  # repérage précis (16/11/2026) : la sorte, la taille et la couleur vues sur les photos
             from moteur import meubles_photos
             categorie = m["categorie"]
@@ -318,7 +362,8 @@ def vers_meubles_du_logement(trouves: list[dict], logement: dict) -> list[dict]:
             if meubles_photos.placard_bati(categorie, m.get("phrases")):  # (8/12/2026) bâti : jusqu'au plafond, et dans la base
                 dims = (dims[0], dims[1], round(float(logement.get("hauteur_sous_plafond", 2.5)), 2))
                 bati = True
-        meuble = {"id": f"reperage_{k}", "categorie": categorie, "piece": piece["id"], "position": m["position"],
+                position, dims = sans_couvrir_une_baie(position, face, dims, logement)
+        meuble = {"id": f"reperage_{k}", "categorie": categorie, "piece": piece["id"], "position": position,
                   "face": face, "dimensions": list(dims), "statut": "estime",
                   "source": f"repérage photos ({m['vues']} photo(s))", "confiance": min(1.0, m["confiance"])}
         if teinte is not None and categorie != "lit":

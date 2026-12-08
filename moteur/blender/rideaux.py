@@ -220,12 +220,17 @@ def poser_rideaux(scene, rideaux: list[dict]) -> int:
                     p = {"cote": p, "x0": demi - 0.30, "x1": demi + 0.15, "etat": "ouvert"}
                 pans.append(p)
         # la tringle : au-dessus du tissu, à la distance du pan le plus loin du mur, 8 cm plus large que lui de chaque côté
-        bouts = {cote: max([demi + 0.23] + [p["x1"] + 0.08 for p in pans if p["cote"] == cote]) for cote in (-1, 1)}
+        # (8/12/2026) le voilage : 15 cm de plus que la baie de chaque côté, ou moins du côté où un objet fixe (un placard bâti
+        # dans le coin) occupe le mur (« voilage_x », moteur.habillage) : de ce côté-là la tringle s'arrête elle aussi au tissu
+        vx = r.get("voilage_x") or [-demi - 0.15, demi + 0.15]
+        libre = {-1: -vx[0], 1: vx[1]}
+        marge = {cote: 0.08 if libre[cote] >= demi + 0.15 - 1e-6 else 0.01 for cote in (-1, 1)}
+        bouts = {cote: max([libre[cote] + marge[cote]] + [p["x1"] + marge[cote] for p in pans if p["cote"] == cote]) for cote in (-1, 1)}
         tringle(f"Tringle_{r['id']}", -bouts[-1], bouts[1], ecart_rideaux if r.get("rideaux") else ecart_voilage,
                 haut + 0.012, racine, collection, couleur=r.get("couleur_tringle"))
         voilage = None
         if r.get("voilage"):
-            voilage = pan(f"Voilage_{r['id']}", -demi - 0.15, demi + 0.15, ecart_voilage, bas, haut, "voilage",
+            voilage = pan(f"Voilage_{r['id']}", vx[0], vx[1], ecart_voilage, bas, haut, "voilage",
                           materiau_voilage(r["voilage"]), racine, collection,
                           caches=[tuple(sorted((p["cote"] * p["x0"], p["cote"] * p["x1"]))) for p in pans])
         if r.get("rideaux"):

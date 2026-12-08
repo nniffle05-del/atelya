@@ -41,6 +41,14 @@ def etendue(demi: float, pan: dict | None) -> tuple[float, float]:
     return demi - recouvre, exterieur
 
 
+def debords_du_voilage(rideaux: dict | None) -> tuple[float, float]:
+    """Ce dont le voilage dépasse le bord de sa baie, sur le mur : (du côté du début du mur, du côté de la fin), en mètres.
+    15 cm, ou ce que le contrôle des collisions lui a laissé quand un objet fixe occupe ce bout (8/12/2026 : un placard bâti
+    qui va jusqu'au coin de la pièce, tout contre la fenêtre ; champs `debord_debut` et `debord_fin`)."""
+    r = rideaux or {}
+    return tuple(DEBORD_RIDEAUX if r.get(c) is None else float(r[c]) for c in ("debord_debut", "debord_fin"))
+
+
 def devant_une_fenetre_ouverte(rideaux: dict) -> dict:
     """Les rideaux d'une fenêtre aux battants OUVERTS vers la pièce (7/12/2026) : rien ne pend devant la baie, sinon le
     battant ouvert traverserait le tissu (zéro collision). Le voilage est ramassé sur les côtés (il devient deux pans de sa

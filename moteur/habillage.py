@@ -206,7 +206,10 @@ def rideaux_du_plan(logement: Logement) -> list[dict]:
             pans.append({"cote": sens * vers_la_fin, "x0": round(interieur, 3), "x1": round(exterieur, 3),
                          "etat": pans_rideaux.etat(p, o.largeur / 2)})
         pans.sort(key=lambda p: p["cote"])
+        # le voilage : 15 cm de plus que la baie de chaque côté, ou ce que le contrôle des collisions lui a laissé (8/12/2026)
+        debords = dict(zip((-vers_la_fin, vers_la_fin), pans_rideaux.debords_du_voilage(r)))
         sortie.append({"id": o.id, "centre": [cx + nx * m.epaisseur / 2, cy + ny * m.epaisseur / 2], "pans": pans,
+                       "voilage_x": [round(-o.largeur / 2 - debords[-1], 3), round(o.largeur / 2 + debords[1], 3)],
                        "normale_deg": math.degrees(math.atan2(ny, nx)), "largeur": o.largeur,
                        # le haut du tissu : sous la tringle vue sur les photos, sinon 12 cm sous le plafond (pans_rideaux)
                        "z_tringle": pans_rideaux.haut_du_tissu(r, hsp, o.allege, o.hauteur,
