@@ -1963,3 +1963,32 @@ n'a pas bougé (64,9) ; aucune recherche automatique sûre ; le reste passe par 
 pas avant ton « vas-y ». Je reprends la liste par les fenêtres, les murs et les sols.
 **Laissé sur le disque (à supprimer quand tu le diras)** : `atelya/b2/semaine/n26`, `n26-entrees`, `mesures-appareils`.
 Seule trace dans les entrées : la baie O13 dite « non lue » pour la photo 02 de la maison (vrai, et sans effet sur la référence).
+
+### Mardi 8/12, 12 h 51 : les fenêtres, portes et rideaux qui perdent des points : presque tous à cause de la place de l'appareil
+
+**Ce que j'ai fait** : regardé une à une les 23 photos où la note retire des points à une fenêtre, une porte ou un rideau,
+avec le rectangle lu sur la photo et celui de la maquette dessinés côte à côte. Aucun code des fenêtres n'a changé.
+**Ce que j'ai vu** :
+1. Les trois plus grosses « portes absentes » (app-002 : cuisine, photo 08 ; salle d'eau, photos 12 et 13) ne sont pas des
+   portes qui manquent. Ces photos sont prises du pas de la porte, le battant ouvert au bord de l'image. Atelya place
+   l'appareil 60 cm à 1 m à l'intérieur de la pièce (dans la cuisine : au milieu du réfrigérateur, d'où la vue bouchée) :
+   le battant se retrouve dans son dos. Pour la salle d'eau, Atelya avait pourtant supposé « le seuil », puis s'en est
+   écarté de 60 et 90 cm. Même leçon que ce matin : un endroit pointé ou supposé doit être respecté de près.
+2. Les fenêtres et rideaux « mal placés » ou « absents » d'app-005 (photos 03, 06, 07), d'app-006 (photo 04), d'app-004
+   (photo 03) et d'app-001 (photo 12) : la fenêtre ou le rideau EST dans la maquette, mais tombe 60 à 100 points à côté de
+   celui de la photo (sur 1 200), parce que l'appareil est un peu tourné ou décalé ; au bord de l'image, il sort du cadre.
+3. app-002 photo 04 : la lecture compte la grande baie du séjour en deux morceaux, le plan en fait une seule : le deuxième
+   morceau est compté « absent ». C'est la mesure qui se trompe, la maquette a bien les deux vitrages.
+4. app-001 photos 07 et 01 : une porte lue qu'aucune porte du plan n'explique (photo 07 : un battant ouvert dans l'angle
+   de l'entrée). Ce serait une porte à AJOUTER hors du plan : j'attends ton mot.
+Je n'ai pas trouvé une seule fenêtre mal posée sur son mur alors que l'appareil est bien placé.
+**Vérifié en passant** : le sens des lames du parquet est bon dans les deux chambres d'app-001 (mon soupçon de ce matin
+était faux, vu en agrandissant le sol). La chambre 1 reste trop rouge-orangé (déjà dans la liste).
+**Conclusion** : la ligne « ouvertures » de la note mesure aujourd'hui surtout la précision de la place des appareils. Il
+n'y a rien à gagner sur les fenêtres par un réglage automatique tant que les appareils ne sont pas mieux placés ; cela
+passe par ton geste à l'écran de vérification (j'attends ton « vas-y »). Avec les murs (constat du 7/12 au soir), c'est
+la deuxième famille de la base qui bute sur le même point.
+**Un changement, petit et sûr** : la base vide que tu juges était vidée de TOUT. Elle garde maintenant ce que tu as rangé
+dans la base le 6/12 et qu'Atelya pose déjà d'après les photos : cheminées, radiateurs, murets, rosaces de plafond. Les
+placards et bibliothèques encastrés n'y sont pas encore : la lecture des photos dit « placard » sans dire s'il est
+encastré ou posé (chantier 44). La base vide de l'essai n25 est en cours de calcul avec ce changement.

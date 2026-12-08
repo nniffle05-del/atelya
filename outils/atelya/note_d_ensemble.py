@@ -8,7 +8,8 @@ de la maquette prises du même endroit (moteur/note_d_ensemble.py ; CLAUDE.md §
     PY outils\atelya\note_d_ensemble.py comparer <essai A> <essai B>     ce qui a monté ou baissé, par logement et par famille
     PY outils\atelya\note_d_ensemble.py etalonner <essai> [logements…]   les cosinus de l'œil (pour régler COS_BAS, COS_HAUT)
     PY outils\atelya\note_d_ensemble.py base <essai> [logements…]        LA BASE VIDE (NT, 6/12/2026) : la même maquette SANS
-                                                                         AUCUN MEUBLE vue depuis chaque photo, et une planche
+                                                                         MEUBLE (il reste le bâti lu : cheminées, radiateurs,
+                                                                         murets, rosaces) vue depuis chaque photo, et une planche
                                                                          photo | base par photo (<essai>\base\ ; images dans
                                                                          <essai>\<logement>\base-vide\)
 
@@ -64,6 +65,12 @@ def _chemins(essai: Path, logement: str, a) -> tuple[Path, Path]:
 
 
 # ---------------------------------------------------------------- rendre
+# Ce qui reste dans la base vide : le bâti que NT range dans la base (6/12/2026 : « cheminées, placards et bibliothèques
+# encastrés, radiateurs, marches, poutres ») et que la chaîne pose déjà d'après les photos. Les placards et bibliothèques n'y
+# sont pas encore : la lecture ne dit pas s'ils sont encastrés (CHANTIERS 44) ; cuisine et salle de bains : CHANTIERS 46.
+BATI_DE_LA_BASE = ("cheminee", "radiateur", "muret", "rosace")
+
+
 def rendre(essai: Path, logements: list[str], echantillons: int, base: bool = False) -> int:
     """La maquette Blender de chaque logement (code du jour) et une image depuis la place de chaque photo, portes ouvertes et
     caméra jamais dans un meuble, comme sur les planches (pc/verification/planches_avant_apres.py)."""
@@ -78,7 +85,8 @@ def rendre(essai: Path, logements: list[str], echantillons: int, base: bool = Fa
         sortie.mkdir(parents=True, exist_ok=True)
         logement = json.loads(logement_f.read_text(encoding="utf-8"))
         if base:  # LA BASE VIDE (NT, 6/12/2026) : la même maquette SANS AUCUN MEUBLE, pour juger murs, sols, fenêtres, rideaux
-            logement["meubles"] = []  # et vue dehors sans rien devant ; le fichier reste à côté de la fiche des photos
+            # et vue dehors sans rien devant ; il n'y reste que le BÂTI lu sur les photos (BATI_DE_LA_BASE)
+            logement["meubles"] = [m for m in logement.get("meubles", []) if m.get("categorie") in BATI_DE_LA_BASE]
             logement_f = d / "logement-base.json"
             logement_f.write_text(json.dumps(logement, ensure_ascii=False), encoding="utf-8")
         rendu = maquette_et_vues(logement_f, logement, json.loads(fiche_f.read_text(encoding="utf-8")), sortie, echantillons, nom=L)

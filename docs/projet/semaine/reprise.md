@@ -41,7 +41,7 @@
   photos et posées pièce par pièce (`moteur/habillage.py`, `moteur/murs_photos.py`) ; faïence et carrelage de mur posés ;
   boiserie, papier peint, brique, pierre, miroir : LUS mais pas encore posés ; sens des lames : `moteur/sens_des_lames.py`.
 
-## Prochaine action (état 8/12, 12 h 25)
+## Prochaine action (état 8/12, 12 h 51)
 
 **REPRISE demandée par NT le 8/12 à 11 h 48.** Le réveil automatique reste ANNULÉ depuis 1 h 26 : le lui PROPOSER (fait à
 11 h 50, sans réponse), ne pas le recréer sans son mot. **Tests : VERTS (1 429 réussis, 8/12 à 12 h 11).**
@@ -66,8 +66,19 @@ ne s'accordent pas non plus (cap 31°, 57°, 65°). **CHANTIER 11 ARRÊTÉ le 8/
 de la pièce dessiné sur la photo, douteuses d'abord (ma recommandation) : ne rien toucher avant son « vas-y » ; (2) le
 réveil automatique ; (3) ajouter une porte ou une fenêtre hors plan ; (4) son regard sur les sols ; (5) le ménage refusé.
 
-**ENSUITE, sans attendre NT** : chantier 41 (fenêtres : là où le plan et la photo ne s'accordent pas sur la place ou la
-largeur d'une fenêtre, c'est ce qui fait le mauvais chiffre de 8 photos), puis 43 (murs), 42 (sols).
+**FENÊTRES (chantier 41), REVUE DU 8/12 À 12 h 51 (journal)** : les 23 photos qui perdent des points sur une ouverture
+regardées une à une (`voir_ouvertures.py`, copié dans `../atelya/b2/semaine/mesures-appareils/`) : presque tout vient de la
+PLACE DE L'APPAREIL (app-002 photos 08, 12, 13 : prises du seuil, appareil mis 0,6 à 1 m dans la pièce, battant dans son
+dos ; app-005 03, 06, 07, app-006 04, app-004 03, app-001 12 : ouverture présente mais 60 à 100 px à côté), d'une baie
+lue en deux morceaux (app-002 04) ou d'une porte hors plan (app-001 07 et 01 : attend NT). Aucune fenêtre mal posée
+trouvée avec un appareil bien placé : RIEN À RÉGLER SEUL sur les fenêtres. Sens des lames des chambres d'app-001 : BON.
+
+**BASE VIDE** : elle garde le bâti lu (`BATI_DE_LA_BASE` de `outils/atelya/note_d_ensemble.py` : cheminée, radiateur,
+muret, rosace). Base de n25 lancée à 12 h 50 (`note_d_ensemble.py base n25`, journal `n25/base-vide.log`, planches dans
+`n25/base/`) : à regarder, puis à montrer à NT.
+
+**ENSUITE, sans attendre NT** : regarder la base de n25 ; chantier 44 (placards encastrés : la lecture doit dire
+« encastré ») ; 42 (sols : chambre 1 d'app-001 trop rouge-orangé, tomettes) ; 47 (deux tests mis de côté).
 
 **ESSAI SOURCE : n25 = 64,9.** Copie de travail `../atelya-code-carrelage` sur la branche `fenetres`.
 
