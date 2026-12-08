@@ -51,6 +51,9 @@ dans `../atelya/b2/semaine/tests-2026-12-08.log` (2 échecs connus écartés, ch
 
 **À LA REPRISE (quand NT revient), dans l'ordre**
 1. Lire `tests-2026-12-08.log` : tout doit être vert ; sinon réparer avant tout.
+   DISCUSSION OUVERTE par NT le 8/12 à 1 h 05 (journal de 1 h 10) : la place des appareils se corrige AUSSI à l'écran de
+   vérification (étape « d'où est prise cette photo ? », aujourd'hui posée seulement pour les photos non rangées).
+   Proposition faite, PAS validée : attendre son « vas-y » avant de toucher à l'écran ou à la chaîne. La mesure, elle, peut se faire.
 2. LA PLACE DES APPAREILS (chantier 11, dans la base depuis la réponse de NT du 7/12 au soir ; ARRÊT le 9/12 au soir si la
    note n'a pas monté). D'abord une MESURE, sans rien changer : pour les 13 photos restées « depart » et les 8 où le cadre lu
    ne tombe pas sur la fenêtre du plan, chercher l'appareil sans contrainte de pièce ni de mur (copie jetable de

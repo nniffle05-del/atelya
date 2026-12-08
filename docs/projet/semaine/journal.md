@@ -1870,3 +1870,13 @@ montre un couloir (appareil mal placé, à voir avec la place des appareils).
 d'autre cette nuit. Demain, dans l'ordre : lire le résultat des tests ; puis la mesure sur la place des appareils (où
 l'appareil collerait le mieux sans aucune contrainte, pour les 13 photos non affinées et les 8 où la fenêtre tracée ne
 tombe pas sur celle du plan).
+
+### Mardi 8/12, 1 h 10 : la place des appareils se corrige aussi à l'écran de vérification (rappel de NT), discussion ouverte
+
+Rappel de NT, juste avant la veille : après la correction du plan, le premier écran de vérification montre aussi les
+photos, Atelya propose d'où chacune est prise, et NT le dirige et le corrige. Vérifié dans le code de l'écran : l'étape
+existe (« d'où est prise cette photo ? » : on clique l'endroit sur le plan et on tire vers ce qu'elle regarde), mais elle
+n'est posée que pour les photos qu'Atelya dit ne pas savoir ranger ; une photo qu'il croit bien placée et qui est fausse
+(app-006 photo 02) n'est jamais montrée. Proposition faite à NT (PAS encore validée, attendre son « vas-y ») : Atelya
+propose et signale ses doutes, l'écran montre l'appareil de CHAQUE photo sur le plan (les douteuses d'abord), NT corrige
+d'un geste, Atelya affine autour de sa correction. La mesure prévue demain reste utile : elle dit quelles photos signaler.
