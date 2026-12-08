@@ -62,6 +62,14 @@ calage a déplacé le point de 1 m et tourné de 23° (`RAYON_POINTE` 1 m, `SENS
 (il ne connaît pas l'endroit pointé) : appareil au milieu de la table, mur rose du séjour perdu. Mes estimations à la main
 ne s'accordent pas non plus (cap 31°, 57°, 65°). **CHANTIER 11 ARRÊTÉ le 8/12 (règle d'arrêt) : ne pas y revenir sans NT.**
 
+**RÉGLER L'APPAREIL PAR LES COINS (8/12, 21 h 43)** : poignées sur la photo (`calculs-verif.js` `coinsPeints` : coins P et
+arêtes A-B ; `calerSurEpingles` : moindres carrés sur place, hauteur, cap, inclinaison, zoom, près de l'appareil de départ) ;
+écran `verification.js` (`poigneesDe`, `appuiCoin`, `glisseCoin`, `relacheCoin`, `enleverCoin`, `appareilsDonnes`, état
+`photos.appareils` / `photos.epingles`, canevas `#scene-poignees`). Réponse `photos.appareils` → `ranger_les_reponses`
+(« appareils » du fichier des pièces) → `caler_photos_seul.fiche_ou_photos` → `photos_verification.imposer_appareils`
+(gardé tel quel, `impose: true`). Une place confirmée part aussi avec son appareil (ne bouge plus). Essai des gestes :
+`scratchpad/voir_coins.py`. ATTEND : l'essai de NT.
+
 **ÉCRAN « PRO » ET PLAN CORRIGÉ DEPUIS LES PHOTOS (8/12, 21 h 04)** : photo en grand (`index.html` `#scene-photo`), plan en
 petite carte (`body.phase-photos`, `plan-en-grand`), toucher la photo (`calculs-verif.js` `pointDeLaPhoto`, bulle
 `ouvrirBulle`), barre d'outils `#barre-outils`, actions `#actions-element`, vue d'ensemble `#ensemble`, clavier, visite

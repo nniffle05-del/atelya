@@ -114,10 +114,56 @@ def questions_pour_l_ecran(fiche: dict, dossier: Path, largeur: int = LARGEUR_PH
     return {"questions": questions}
 
 
+CHAMPS_APPAREIL = ("x", "y", "z", "cap", "tangage", "f", "u0", "v0", "largeur")
+
+
+def _dans(p, contour) -> bool:
+    """Le point p est-il dans le polygone (tracé d'un rayon) ?"""
+    x, y, dedans = p[0], p[1], False
+    for i in range(len(contour)):
+        (x1, y1), (x2, y2) = contour[i][:2], contour[i - 1][:2]
+        if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1):
+            dedans = not dedans
+    return dedans
+
+
+def imposer_appareils(fiche: dict, appareils: dict | None, tailles: dict, logement: dict | None = None) -> dict:
+    """(8/12/2026) Les appareils réglés à l'écran (coins de la pièce posés sur la photo) remplacent ceux du calage : Atelya les
+    garde TELS QUELS (place, hauteur, inclinaison, zoom), sans les refaire bouger. appareils : {photo: {x, y, z, cap, tangage,
+    f, u0, v0, largeur}} en pixels de l'image montrée (« largeur ») ; tailles : {photo: (largeur, hauteur)} des photos du
+    calage, pour remettre f, u0, v0 à leur échelle. La photo passe dans « cameras » (sûre) et sort des questions."""
+    for nom, a in (appareils or {}).items():
+        if nom not in tailles:
+            continue
+        W, H = tailles[nom]
+        k = W / float(a["largeur"])
+        avant = next((fiche.get(b, {}).get(nom) for b in ("cameras", "a_verifier", "incertaines") if nom in fiche.get(b, {})), None) or {}
+        for b in ("cameras", "a_verifier", "incertaines"):
+            fiche.get(b, {}).pop(nom, None)
+        for b in ("a_pointer", "non_calees"):
+            if isinstance(fiche.get(b), dict):
+                fiche[b].pop(nom, None)
+            elif isinstance(fiche.get(b), list):
+                fiche[b] = [x for x in fiche[b] if x != nom and not (isinstance(x, dict) and x.get("nom") == nom)]
+        piece = avant.get("piece")
+        if logement:
+            dedans = [p["id"] for p in logement.get("pieces", []) if len(p.get("contour", [])) >= 3 and _dans((a["x"], a["y"]), p["contour"])]
+            piece = dedans[0] if dedans else piece
+        entree = {k2: v for k2, v in avant.items() if k2 not in ("camera", "a_verifier", "hesite_avec", "endroit_douteux", "affine")}
+        entree.update({"camera": {"x": a["x"], "y": a["y"], "z": a["z"], "cap": a["cap"], "tangage": a["tangage"],
+                                  "f": round(a["f"] * k, 2), "u0": round(a["u0"] * k, 2), "v0": round(a["v0"] * k, 2)},
+                       "largeur": W, "hauteur": H, "piece": piece, "impose": True, "affine": {"comment": "donne"}})
+        fiche.setdefault("cameras", {})[nom] = entree
+    return fiche
+
+
 def ranger_les_reponses(pieces: dict | None, reponses: dict | None) -> dict:
     """Le fichier « pieces-des-photos.json » (ou None) complété par ce que l'écran a rendu (`resultat["photos"]`) : les
     endroits pointés s'ajoutent à « endroits » (un nouvel endroit remplace l'ancien) ; une pièce choisie remplace celle du
-    client et passe dans « confirmees ». Une photo « passée » à l'écran reste sans endroit : Atelya la laissera de côté."""
+    client et passe dans « confirmees ». Une photo « passée » à l'écran reste sans endroit : Atelya la laissera de côté.
+    (8/12/2026) « appareils » : l'appareil ENTIER réglé à l'écran (coins posés sur la photo, ou place d'Atelya confirmée) ;
+    rangé dans « appareils », Atelya le garde tel quel (imposer_appareils). Un nouvel endroit sans appareil, ou une pièce
+    choisie, efface l'ancien appareil de cette photo."""
     d = dict(pieces or {})
     if not isinstance(d.get("pieces"), dict):  # forme courte {photo: pièce} → forme longue
         d = {"pieces": d}
@@ -126,6 +172,17 @@ def ranger_les_reponses(pieces: dict | None, reponses: dict | None) -> dict:
         if not isinstance(v, (list, tuple)) or len(v) < 2:
             raise ValueError(f"endroit mal formé pour {nom} : {v!r}")
         endroits[nom] = [round(float(x), 3) for x in v[:3]]
+    appareils = dict(d.get("appareils", {}))
+    donnes = (reponses or {}).get("appareils") or {}
+    for nom in ((reponses or {}).get("endroits") or {}):
+        if nom not in donnes:
+            appareils.pop(nom, None)
+    for nom, a in donnes.items():
+        if not isinstance(a, dict) or any(not isinstance(a.get(k), (int, float)) or a[k] != a[k] for k in CHAMPS_APPAREIL):
+            raise ValueError(f"appareil mal formé pour {nom} : {a!r}")
+        if a["f"] <= 0 or a["largeur"] <= 0:
+            raise ValueError(f"appareil mal formé pour {nom} : {a!r}")
+        appareils[nom] = {k: round(float(a[k]), 3 if k in ("x", "y", "z") else 2) for k in CHAMPS_APPAREIL}
     choisies = {}
     for nom, v in ((reponses or {}).get("pieces") or {}).items():
         if not isinstance(v, str) or not v:
@@ -137,6 +194,11 @@ def ranger_les_reponses(pieces: dict | None, reponses: dict | None) -> dict:
         for nom in choisies:
             if nom not in ((reponses or {}).get("endroits") or {}):
                 endroits.pop(nom, None)
+                appareils.pop(nom, None)
+    if appareils:
+        d["appareils"] = appareils
+    else:
+        d.pop("appareils", None)
     if endroits:
         d["endroits"] = endroits
     else:

@@ -34,6 +34,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from moteur import caler_photos as cp  # noqa: E402
+from moteur import photos_verification as pv  # noqa: E402
 from moteur.images import lire_image  # noqa: E402
 
 RACINE = Path(__file__).resolve().parents[2]
@@ -109,6 +110,15 @@ def lire_pieces(chemin: Path | None, photos: dict) -> tuple[dict, set, dict]:
             {nom(n): tuple(float(x) for x in v[:3]) for n, v in endroits.items() if nom(n) in photos})
 
 
+def lire_appareils(chemin: Path | None, photos: dict) -> dict:
+    """(8/12/2026) Les appareils réglés à l'écran de vérification, rangés dans le fichier des pièces (« appareils »)."""
+    if chemin is None or not chemin.is_file():
+        return {}
+    d = json.loads(chemin.read_text(encoding="utf-8"))
+    nom = lambda n: n if n in photos else Path(n).stem
+    return {nom(n): a for n, a in (d.get("appareils") or {}).items() if nom(n) in photos} if isinstance(d.get("pieces"), dict) else {}
+
+
 def fiche_ou_photos(chemin: Path, logement: dict, a_cote: Path, journal=print, outils=None) -> dict:
     """Ce que les outils des sols et des meubles reçoivent : une fiche déjà faite (fichier .json, calée à la main ou par
     Atelya), ou directement le DOSSIER des photos du client : Atelya les cale alors seul et range la fiche `a_cote`.
@@ -122,6 +132,10 @@ def fiche_ou_photos(chemin: Path, logement: dict, a_cote: Path, journal=print, o
     pieces, confirmees, endroits = lire_pieces(chemin / PIECES_DES_PHOTOS, photos)
     journal(f"Photos calées seules ({len(photos)} photos, pièce donnée par le client pour {len(pieces)}, endroit pointé pour {len(endroits)}) :")
     f = fiche(cp.caler(logement, photos, outils=outils, journal=journal, pieces_donnees=pieces, confirmees=confirmees, endroits_donnes=endroits), chemin, modele)
+    appareils = lire_appareils(chemin / PIECES_DES_PHOTOS, photos)
+    if appareils:  # (8/12/2026) réglés à l'écran (coins posés sur la photo, place confirmée) : gardés tels quels
+        pv.imposer_appareils(f, appareils, {n: (im.shape[1], im.shape[0]) for n, im in photos.items()}, logement)
+        journal(f"  appareils gardés tels que réglés à la vérification : {len(appareils)} ({', '.join(sorted(appareils))})")
     a_cote.parent.mkdir(parents=True, exist_ok=True)
     a_cote.write_text(json.dumps(f, ensure_ascii=False, indent=1), encoding="utf-8")
     journal(f"  {len(f['cameras'])} photos sûres (utilisées), {len(f['a_pointer'])} à montrer à la vérification (« d'où est prise cette photo ? ») : {a_cote}")
