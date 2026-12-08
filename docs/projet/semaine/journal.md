@@ -2046,8 +2046,10 @@ et s'arrêtait à 31 % d'écart sur le parquet à chevrons. Avec la couleur mesu
 à moins de 4 % de la cible en trois tours.
 **Décision** : gardé. Ce n'est pas un réglage de la chaîne mais une LECTURE corrigée (ce que la photo montre, mesuré au
 lieu d'estimé à l'œil) ; la note va dans le bon sens et rien ne recule. **Essai source pour la suite : n30 (64,9).**
-**Leçon pour les autres logements** : la couleur d'un sol dite à l'œil peut être fausse de 10 à 20 % sur une couleur ;
-la mesurer sur plusieurs rectangles de sol nu, comme ici, vaut mieux (entré au chantier 42).
+**Leçon, avec une réserve** : la teinte d'un sol dite à l'œil peut être fausse de 10 à 20 % sur une couleur. Mais je ne
+généralise pas : le 7/12 la même mesure, essayée sur app-005 et la maison, a été écartée (d'une photo à l'autre la lumière
+change plus la couleur du même parquet que la différence entre deux parquets). Elle a marché ici parce que les photos
+d'app-001 sont éclairées régulièrement et que l'erreur portait sur la teinte (trop rouge), pas sur la clarté.
 **La base vide de n29** (app-001 et app-002) est faite et regardée : le dressing d'app-001 et le placard de la chambre
 d'app-002 y restent, comme tu l'as demandé le 6/12. Deux planches t'ont été montrées dans la discussion.
 **Sur le disque** : `atelya/b2/semaine/n29` devient un essai intermédiaire (à garder tant que tu n'as pas dit ton avis sur

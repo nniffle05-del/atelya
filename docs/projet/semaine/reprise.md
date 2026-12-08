@@ -94,9 +94,9 @@ faute de place, bibliothèques encastrées, marches, poutres.
 `n29/lecture-app-001-avant-parquet.json`). **Essai n30 = n29 + app-001 refait depuis « sols » : 64,8 → 64,9** (app-001
 66,5 → 66,7 : sol +1,6, décor +1,7 ; aucun recul) : GARDÉ (lecture corrigée, mieux à l'œil sur les photos 08, 04, 10 :
 planche `n30/n30-parquet.jpg`). Les quatre parquets arrivent à moins de 4 % de la cible (avant : 31 % sur les chevrons,
-le bleu butait sur la borne du réglage). À FAIRE AILLEURS : mesurer de même la couleur des sols des autres logements.
+le bleu butait sur la borne du réglage). ATTENTION, ne pas généraliser trop vite : la même mesure a été ÉCARTÉE le 7/12 pour app-005 et app-006 (CHANTIERS 40 : le même parquet sort de [130, 108, 87] à [242, 229, 207] selon la lumière de la photo). Elle a marché ici parce que les photos d'app-001 sont éclairées de façon régulière et que l'erreur portait sur la TEINTE (trop rouge), pas sur la clarté. Ailleurs : ne contrôler que la teinte, et seulement là où onze rectangles s'accordent.
 
-**ENSUITE, sans attendre NT** : mesurer la couleur des sols des autres logements comme pour app-001 (42) ; reste du chantier 44 (niches à étagères d'app-004 et app-005, marche du séjour d'app-006) ; 42 (sols : tolérance du réglage,
+**ENSUITE, sans attendre NT** : contrôler la TEINTE dite des sols des autres logements, avec la prudence dite plus haut (42) ; reste du chantier 44 (niches à étagères d'app-004 et app-005, marche du séjour d'app-006) ; 42 (sols : tolérance du réglage,
 app-006 trop orangé, tomettes) ; 47 (reste le test de l'écran dans Edge).
 
 **ESSAI SOURCE : n30 = 64,9 (n25 + placards bâtis + parquet d'app-001 remesuré). Référence montrée à NT : n15 = 64,9.** Copie de travail `../atelya-code-carrelage` sur la branche `fenetres`.
