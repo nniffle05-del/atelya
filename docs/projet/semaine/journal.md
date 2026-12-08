@@ -2225,3 +2225,13 @@ presque qu'un mur : il reste difficile de juger cette photo-là.
 « Oui, c'est bon » avait disparu : impasse quand on corrige le plan (une porte) et non l'appareil.
 **Corrigé** : « Valider cette place » est toujours possible ; si l'appareil n'a pas bougé, il garde la place d'Atelya et
 passe à la photo suivante. Essayé dans Chrome sur la photo 9 d'app-002. Tests de l'écran : 86 réussis.
+
+### Mardi 8/12, 23 h 21 : la colonne d'étagères de la Chambre 2 (photo 10)
+
+**Ce que tu as dit** : la fenêtre semblait peinte au niveau de la télé ; puis « à gauche de la fenêtre il y a une armoire,
+Atelya a calculé la fin du mur devant celle-ci ».
+**Ce que j'ai vu** sur la photo 10 d'app-002 : la colonne d'étagères et son petit placard sont encastrés dans le mur du fond,
+à gauche de la porte-fenêtre. Le plan a ce mur tout droit : la pièce peinte s'arrête donc devant la colonne. La place, la
+hauteur et le zoom de l'appareil sont bons (coins du plafond, angle de droite, haut de la porte-fenêtre posés sur la photo) ;
+la télé paraît « dans » la fenêtre parce que la peinture est posée à plat par-dessus la photo.
+**Suite** : rangé au chantier 44 (bâti encastré absent du plan, à poser par Atelya). Rien changé dans l'écran.
