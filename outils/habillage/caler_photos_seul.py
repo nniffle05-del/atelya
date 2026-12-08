@@ -200,6 +200,10 @@ def main() -> int:
     resultat = cp.caler(logement, photos, journal=lambda *a: print(*a, flush=True), fenetres_de=fen, pieces_donnees=pieces, confirmees=confirmees,
                         endroits_donnes=endroits)
     f = fiche(resultat, args.photos, modele)
+    appareils = {} if corrige else lire_appareils(args.pieces or args.photos / PIECES_DES_PHOTOS, photos)
+    if appareils:  # (9/12/2026) réglés à l'écran de vérification : gardés tels quels, ici aussi (la chaîne passe par ce chemin)
+        pv.imposer_appareils(f, appareils, {n: (im.shape[1], im.shape[0]) for n, im in photos.items()}, logement)
+        print(f"appareils gardés tels que réglés à la vérification : {len(appareils)} ({', '.join(sorted(appareils))})", flush=True)
     args.sortie.parent.mkdir(parents=True, exist_ok=True)
     args.sortie.write_text(json.dumps(f, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"{len(f['cameras'])} photos sûres, {len(f['a_verifier'])} à vérifier, {len(f['incertaines'])} incertaines, {len(f['non_calees'])} non calées, "
