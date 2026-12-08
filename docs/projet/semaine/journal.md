@@ -2248,3 +2248,15 @@ celui d'Atelya confirmé) ; Atelya le garde et ne la remontre plus. Ne reviennen
 après tes réponses : pièce choisie sans place, ou photo sans réponse d'une pièce dont tu as corrigé le plan. Quand tout
 est validé : « C'est terminé » directement (après le court recalcul qui applique tes réglages).
 **Tests** : 1 452 réussis (Python) + 86 de l'écran (dans Chrome), 0 échec.
+
+### Mercredi 9/12, 0 h 40 : ce que tes appareils changent dans la maquette (app-002)
+
+**Mesure** : chaîne d'Atelya refaite sur app-002 avec tes 13 appareils gardés tels que tu les as réglés (essai n32), face
+à la référence n30 (Atelya seul) : 66,4 → 67,4 (+1,0). Un premier essai (n31, 65,9) avait montré que la chaîne ne gardait
+pas tes appareils (seulement tes endroits) : corrigé, `caler_photos_seul` les impose aussi quand il est lancé par la chaîne.
+**Gagnent** : photo 08 36,9 → 66,2 (l'appareil d'Atelya regardait un mur, le tien la cuisine), 03 72,4 → 81,9, 04 59,1 → 67,0.
+**Perdent** : photo 13 59,9 → 36,7 (tu n'as donné qu'un endroit, 1 m plus loin : la maquette voit un mur sombre de près),
+02 65,9 → 51,1 (fenêtres et portes 93 → 69), 12 66,2 → 59,9 (objets accrochés 87 → 38).
+**Planche** (photo | Atelya seul | avec tes appareils, photos 08, 03, 13, 02) : `..\atelya\b2\semaine\n32\planche-nt.jpg`.
+**Suite** : essai n33 = tes appareils ET tes corrections du plan (porte retirée, deux portes déplacées, un mur).
+
