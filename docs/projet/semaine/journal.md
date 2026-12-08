@@ -2135,3 +2135,11 @@ faux, elle reste un peu décalée même à la bonne place) ; une pièce ouverte 
 un mur là où il n'y en a pas ; l'étape du PLAN n'a changé que d'allure (mêmes questions) ; ton temps n'est pas mesuré.
 **La note d'ensemble** : pas de nouvel essai (rien ne change dans la chaîne seule tant que personne ne répond à l'écran).
 **Tests** : série complète 1 447 réussis, 0 en échec ; calculs de l'écran 81 sur 81 ; écran dans Chrome 82 sur 82.
+
+### Mardi 8/12, 20 h 20 : ce qu'a donné ton essai de l'écran refait (app-002)
+
+Plan 45 s, photos 8 min 30 s. Après tes réponses : 15 photos placées sur 15 (avant : 6 sûres et 9 questions). Comparé aux
+places relevées à la main : photo 11 remise dans la bonne chambre ; photo 08 passée de 2,08 m à 0,51 m ; les autres
+inchangées, sauf deux défauts à moi : une place que tu as CONFIRMÉE bouge encore un peu à l'affinage (04 : 0,61 → 0,94 m ;
+07 : 0,32 → 0,49 m). Photo 02 confirmée alors qu'elle est à 1,13 m. Photos 12-13 : douche sur la photo, baignoire dessinée au
+plan dans la « Salle de bains » choisie (pièce rénovée ?). Discussion avec toi ensuite (ce qui t'a plu ou non) : rien changé.
