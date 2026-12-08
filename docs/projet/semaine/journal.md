@@ -1903,3 +1903,39 @@ montre (cloison absente, fenêtre trop étroite), soit les lignes que la photo d
 quelqu'un avait cliqué partout. Si une place colle alors, c'est que ton geste à l'écran (ou une meilleure recherche)
 suffit ; sinon, c'est le plan ou la photo, et ton geste devra être pris tel quel.
 Fichiers de la mesure : `atelya/b2/semaine/mesures-appareils/`.
+
+### Mardi 8/12, 12 h 25 : la place des appareils, suite : la plupart des appareils « refusés » sont en fait à peu près bien placés
+
+**Tests** : la série complète est verte (1 429 réussis ; les 2 échecs connus restent mis de côté).
+**Ce que j'ai fait** : trois mesures de plus, sans rien changer à la chaîne ni au code, et surtout j'ai REGARDÉ chaque
+photo, avec le squelette de la pièce dessiné dessus (les lignes du plafond et du sol, les portes et les fenêtres du plan,
+tels que l'appareil les verrait).
+**Ce que j'ai vu, pour les 18 photos dont le chiffre ne colle pas** :
+- une douzaine sont à peu près bien placées quand on les regarde. Le mauvais chiffre vient d'ailleurs : ce qui cache ou
+  remplace les murs (la cloison bleue et les placards bâtis d'app-001, la baignoire), et surtout les fenêtres du plan qui ne
+  tombent pas sur la fenêtre de la photo. Exemple, les deux chambres d'app-001 : le plafond colle à 2 et 4 px, c'est la
+  fenêtre qui ne colle pas (rideaux qui cachent ses bords, fenêtre du plan plus large). Même chose pour la cuisine d'app-006
+  (photo 04) : l'appareil colle au plafond à 8 px, ce sont les fenêtres du plan qui ne sont pas là où la photo les montre ;
+- cinq ou six sont vraiment mal placées : app-002 photo 09 (la cuisine : l'appareil regarde une quinzaine de degrés trop
+  à gauche ; une place qui colle existe dans la cuisine, à 1,7 m) ; app-006 photo 02 (prise depuis la salle à manger,
+  rangée dans le séjour : déjà vu le 4/12) ; app-005 photo 09 (l'entrée, à 0,9 m) ; app-004 photo 01 (prise du pas de la
+  porte) ; app-006 photo 03 ; app-002 photo 02 (prise du palier, par la porte d'entrée ouverte : l'appareil devrait être
+  une cinquantaine de centimètres DEHORS, ce qu'Atelya s'interdit).
+**La recherche « partout » (comme si quelqu'un avait cliqué partout)** : elle trouve presque toujours une FAUSSE place mieux
+notée que la vraie : dans une autre pièce (les deux chambres d'app-001, que j'avais crues échangées : c'est faux, vu à
+l'image), dans un placard ou dans un mur, ou tournée d'un quart de tour (salle d'eau d'app-001). Le chiffre seul ne
+permet donc pas de choisir une place : pas de recherche automatique plus large.
+**Mon idée des portes ouvertes, annoncée trop vite : FAUSSE.** Je pensais que la mesure punissait les photos où l'on voit
+une autre pièce par une porte ouverte. Contre-mesure sur les 52 photos : 34 collent avant, 34 après. Écartée.
+**La recherche de tous les départs en restant dans la pièce dite, règles gardées** : ne répare rien non plus (arrêtée
+après 7 photos sur 18, toutes inchangées). Pour la cuisine d'app-002, Atelya refuse d'affiner parce que la photo montre
+trop peu de plafond ; desserrer ce garde-fou laisserait passer les fausses places.
+**Conclusion** : la place des appareils fait perdre moins que je ne le pensais, et aucune recherche automatique sûre ne
+répare les cinq ou six photos vraiment mal placées. Ce qui les répare, c'est ce que tu as rappelé cette nuit : TON GESTE à
+l'écran de vérification (un clic et une direction). Et pour que tu juges d'un coup d'œil, l'écran devrait te montrer ce
+que j'ai regardé ce matin : le squelette de la pièce dessiné sur la photo. Ma réponse à la question restée ouverte : te
+montrer TOUTES les photos, les plus douteuses d'abord, parce que le chiffre en accuse 18 dont une douzaine à tort. Je ne
+touche pas à l'écran avant ton « vas-y ».
+**En cours** (essai n26, une demi-heure) : la mesure de ce qu'un tel geste rapporte. La maison (app-006) est refaite avec
+la photo 02 pointée dans la salle à manger, par moi à ta place, dans une copie : ni la référence ni le code ne changent.
+Fichiers et images de ces mesures : `atelya/b2/semaine/mesures-appareils/`.

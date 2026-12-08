@@ -41,29 +41,33 @@
   photos et posées pièce par pièce (`moteur/habillage.py`, `moteur/murs_photos.py`) ; faïence et carrelage de mur posés ;
   boiserie, papier peint, brique, pierre, miroir : LUS mais pas encore posés ; sens des lames : `moteur/sens_des_lames.py`.
 
-## Prochaine action (état 8/12, 11 h 55)
+## Prochaine action (état 8/12, 12 h 25)
 
-**REPRISE demandée par NT le 8/12 à 11 h 48 (« Je me suis réveillé, tu peux reprendre »).** Le réveil automatique reste
-ANNULÉ depuis 1 h 26 : le lui PROPOSER, ne pas le recréer sans son mot.
-**DEUX CHOSES TOURNENT** (lancées à 11 h 50 et 11 h 55) : la série complète des tests (27 min, résultat dans
-`../atelya/b2/semaine/tests-2026-12-08.log`) ; la MESURE sur la place des appareils, sur une copie JETABLE du code (dossier
-temporaire de la session, rien dans le dépôt), résultat dans le fichier `mesure-appareils.json` de ce dossier temporaire.
+**REPRISE demandée par NT le 8/12 à 11 h 48.** Le réveil automatique reste ANNULÉ depuis 1 h 26 : le lui PROPOSER (fait à
+11 h 50, sans réponse), ne pas le recréer sans son mot. **Tests : VERTS (1 429 réussis, 8/12 à 12 h 11).**
 
-**À LA REPRISE (quand NT revient), dans l'ordre**
-1. RELANCER la série complète des tests (27 minutes) : elle a été COUPÉE à 1 h 18 à la demande de NT (le PC devait
-   s'arrêter), vers 80 % et sans échec jusque-là ; `tests-2026-12-08.log` est donc incomplet. Tout doit être vert.
-   DISCUSSION OUVERTE par NT le 8/12 à 1 h 05 (journal de 1 h 10) : la place des appareils se corrige AUSSI à l'écran de
-   vérification (étape « d'où est prise cette photo ? », aujourd'hui posée seulement pour les photos non rangées).
-   Proposition faite, PAS validée : attendre son « vas-y » avant de toucher à l'écran ou à la chaîne. La mesure, elle, peut se faire.
-2. LA PLACE DES APPAREILS (chantier 11, dans la base depuis la réponse de NT du 7/12 au soir ; ARRÊT le 9/12 au soir si la
-   note n'a pas monté). D'abord une MESURE, sans rien changer : pour les 13 photos restées « depart » et les 8 où le cadre lu
-   ne tombe pas sur la fenêtre du plan, chercher l'appareil sans contrainte de pièce ni de mur (copie jetable de
-   `moteur/affiner_appareils.py` : `total` refuse `piece_de` < 0, moins de `CONTACT_MUR` d'un mur plein, plus de `LOIN_M`
-   du calage, hors de la pièce sauf à moins de `PORTE_M` d'une porte) et regarder où il tombe. Demande la carte graphique
-   (`outils/habillage/affiner_appareils_lus.py`, 30 à 100 s par logement). L'essai « fenêtres lues seules » est ÉCARTÉ (n23).
+**LA PLACE DES APPAREILS (chantier 11) : partie AUTOMATIQUE ARRÊTÉE le 8/12 à 12 h 25, mesures à l'appui** (journal de
+12 h 00 et de 12 h 25 ; CHANTIERS 11). Quatre mesures en mémoire, rien de changé au code : (1) contraintes levées : 2 photos
+sur 18 ; (2) recherche partout : fausses places mieux notées que les vraies ; (3) « porte ouverte ou fermée » : 34 → 34,
+idée fausse ; (4) tous les départs dans la pièce dite, règles gardées : rien. Vu à l'œil : une douzaine des 18 photos
+« refusées » sont à peu près bien placées (ce sont les fenêtres du plan et les volumes absents du plan qui font le mauvais
+chiffre) ; 5 ou 6 vraiment mal placées (app-002 09 et 02 ; app-006 02 et 03 ; app-005 09 ; app-004 01).
+Scripts et images : `../atelya/b2/semaine/mesures-appareils/` (`voir_places.py` = le squelette de la pièce sur la photo,
+`voir_jonctions.py` = les points de mesure, `mesure_*.py`).
 
-**ESSAI SOURCE : n25 = 64,9** (= n24 + battants retournés ; fusionné à 0 h 57). Copie de travail `../atelya-code-carrelage`
-sur la branche `fenetres`, à jour avec `semaine-autonome`.
+**UN ESSAI TOURNE** (lancé à 12 h 20, une demi-heure) : `n26` = n25 sauf app-006 refait EN ENTIER avec la photo 02 pointée
+dans la salle à manger (« endroits » : [3.8, 5.0, 50.0]) dans une COPIE des entrées (`../atelya/b2/semaine/n26-entrees/`) ;
+script `essai_n26.sh` et journal `essai-n26.log` dans le dossier temporaire de la session. C'est une MESURE de ce que
+rapporte un geste à l'écran ; ce n'est PAS un changement de la chaîne. À lire : la note d'app-006 (53,4 en n25) et la photo 02.
+
+**ATTEND LE MOT DE NT** : (1) l'écran de vérification : montrer la place de l'appareil de TOUTES les photos, le squelette
+de la pièce dessiné sur la photo, douteuses d'abord (ma recommandation) : ne rien toucher avant son « vas-y » ; (2) le
+réveil automatique ; (3) ajouter une porte ou une fenêtre hors plan ; (4) son regard sur les sols ; (5) le ménage refusé.
+
+**ENSUITE, sans attendre NT** : chantier 41 (fenêtres : là où le plan et la photo ne s'accordent pas sur la place ou la
+largeur d'une fenêtre, c'est ce qui fait le mauvais chiffre de 8 photos), puis 43 (murs), 42 (sols).
+
+**ESSAI SOURCE : n25 = 64,9.** Copie de travail `../atelya-code-carrelage` sur la branche `fenetres`.
 
 **Où on en est**
 - JUGE 0.5.1 (une fenêtre a pour rectangle son CADRE lu, `moteur/lecture_photos.fenetres_par_leur_cadre`). Ne comparer que
