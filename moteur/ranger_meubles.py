@@ -174,8 +174,9 @@ def poser_dessus(objet: dict, h: dict) -> dict:
 
 
 def _fixe(m: dict) -> bool:
-    """Un meuble relevé ou placé par quelqu'un : on n'y touche pas."""
-    return m.get("statut") != "estime" or "repérage" not in str(m.get("source", ""))
+    """Un meuble relevé ou placé par quelqu'un : on n'y touche pas. Un placard BÂTI non plus (8/12/2026) : il tient à son
+    mur, ce sont les meubles posés au même endroit qui s'écartent de lui."""
+    return m.get("statut") != "estime" or "repérage" not in str(m.get("source", "")) or bool(m.get("bati"))
 
 
 def _sorte_lue(m: dict) -> bool:

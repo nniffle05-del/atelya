@@ -528,8 +528,9 @@ def contre_le_mur(position, sorte: str, boite, cam, logement: dict, largeur: int
     `bouts` : où le meuble finit vraiment de chaque côté de l'image, d'après la lecture de la photo (moteur.lecture_photos :
     {"gauche" / "droite": "coin" (le bout de son mur), "cadre" (il sort de la photo) ou une abscisse en pixels}) ; le
     résultat porte alors "mur_lu".
-    `bati` (8/12/2026) : un placard BÂTI (moteur.meubles_photos.placard_bati). Du côté où il sort de la photo (« cadre »), il va
-    jusqu'au bout de son mur, sans passer devant une porte ni une fenêtre : sa largeur n'est plus « un minimum »."""
+    `bati` (8/12/2026) : un placard BÂTI (moteur.meubles_photos.placard_bati). Du côté où il sort de la photo (« cadre »), ou
+    du côté où le regard rase son mur (placard vu en enfilade), il va jusqu'au bout de son mur, sans passer devant une porte
+    ni une fenêtre : sa largeur n'est plus « un minimum »."""
     from moteur import meubles_photos as mp
 
     bouts = bouts or {}
@@ -552,9 +553,11 @@ def contre_le_mur(position, sorte: str, boite, cam, logement: dict, largeur: int
         d = np.array([math.cos(angle), math.sin(angle)])
         k = float((base - origine) @ n) / float(d @ n) if abs(float(d @ n)) >= RASANT else -1.0
         if k <= 0:
-            if lu != "coin" and not (bati and lu == "cadre"):
+            if lu != "coin" and not bati:
                 return None
-            bords.append(None)  # le regard rase le mur de ce côté, mais la lecture dit que le meuble va jusqu'au coin
+            # le regard rase le mur de ce côté, mais la lecture dit que le meuble va jusqu'au coin ; ou c'est un placard bâti
+            # vu en enfilade : on ne voit pas où il finit, il va jusqu'au bout de son mur
+            bords.append(None)
             biais.append(0.0)
             continue
         bords.append(float((origine + k * d - base) @ t))
@@ -574,13 +577,14 @@ def contre_le_mur(position, sorte: str, boite, cam, logement: dict, largeur: int
     if bouts.get("droite") == "coin":
         bords[1] = sb if sens > 0 else sa
     vus = [b for b, c in zip(bords, ("gauche", "droite")) if b is not None and bouts.get(c) != "cadre"]  # ce que la photo montre
-    if bati and bouts.get("gauche") == "cadre":
+    etendu = bati and (None in bords or "cadre" in bouts.values())
+    if bati and (bords[0] is None or bouts.get("gauche") == "cadre"):
         bords[0] = sa if sens > 0 else sb
-    if bati and bouts.get("droite") == "cadre":
+    if bati and (bords[1] is None or bouts.get("droite") == "cadre"):
         bords[1] = sb if sens > 0 else sa
     # le meuble ne dépasse pas des bouts de son mur
     s0, s1 = max(min(bords), sa), min(max(bords), sb)
-    if bati and "cadre" in bouts.values():
+    if etendu:
         # … et ne passe devant aucune porte ni fenêtre de ce mur : il s'arrête à la première, de part et d'autre de ce que la
         # photo en montre (le bout vu, sinon le milieu de ce qui reste)
         ancre = min(max(float(np.mean(vus)) if vus else (s0 + s1) / 2, s0), s1)
@@ -595,7 +599,7 @@ def contre_le_mur(position, sorte: str, boite, cam, logement: dict, largeur: int
     if s1 - s0 < 0.5 * mini:
         return None
     coupe = ((x0 <= mp.BORD_PX and "gauche" not in bouts) or (x1 >= largeur - mp.BORD_PX and "droite" not in bouts)
-             or ("cadre" in bouts.values() and not bati))
+             or ("cadre" in bouts.values() and not etendu))
     large = min(max(s1 - s0, mini), maxi, sb - sa)
     milieu = min(max((s0 + s1) / 2, sa + large / 2), sb - large / 2)
     centre = base + milieu * t
