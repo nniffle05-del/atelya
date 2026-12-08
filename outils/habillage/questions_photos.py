@@ -64,13 +64,13 @@ def ranger(rendu: Path, photos: Path) -> int:
             return 2
     resultat = json.loads(rendu.read_text(encoding="utf-8"))
     reponses = resultat.get("photos")
-    if not reponses or not reponses.get("endroits"):
-        print("Aucun endroit pointé dans ce fichier : rien à ranger.", flush=True)
+    if not reponses or not (reponses.get("endroits") or reponses.get("pieces")):  # (8/12/2026) ou des pièces choisies d'un bouton
+        print("Aucun endroit pointé ni aucune pièce choisie dans ce fichier : rien à ranger.", flush=True)
         return 0
     chemin = photos / PIECES_DES_PHOTOS
     avant = json.loads(chemin.read_text(encoding="utf-8")) if chemin.is_file() else None
     chemin.write_text(json.dumps(pv.ranger_les_reponses(avant, reponses), ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"{len(reponses['endroits'])} endroits pointés rangés dans {chemin}" + (f" ; {len(reponses.get('passees', []))} photos passées" if reponses.get("passees") else ""),
+    print(f"{len(reponses.get('endroits') or {})} endroits pointés et {len(reponses.get('pieces') or {})} pièces choisies rangés dans {chemin}" + (f" ; {len(reponses.get('passees', []))} photos passées" if reponses.get("passees") else ""),
           flush=True)
     return 0
 

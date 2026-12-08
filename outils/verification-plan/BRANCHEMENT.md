@@ -161,18 +161,21 @@ Le fichier de vérification peut porter, EN PLUS, un champ `photos` ; sans lui l
 - `questions` : une question par photo qu'Atelya ne sait pas ranger. `image` est la photo elle-même (data URL) ; `proposition`
   (ou `null`) est la place qu'Atelya propose sans en être sûr, dessinée en orange.
 - `seules` : `true` quand le plan a déjà été vérifié ; l'écran ne repose alors aucune question sur le plan.
-- À l'écran : la photo, la question, et sur le plan on CLIQUE là où se tenait le photographe puis on TIRE vers ce qu'il
-  regardait. Boutons « C'est bien la place proposée », « Je ne sais pas », « Effacer ma réponse ».
+- À l'écran (refait le 8/12/2026) : quand Atelya hésite entre des pièces (`sorte` `"piece"`), un gros bouton par pièce
+  possible (`piece` et `hesite_avec`), « Une autre pièce… » (on la touche sur le plan) et « Je ne sais pas ». Sinon, la
+  pièce vue depuis la place d'Atelya est PEINTE sur la photo (sol, murs, portes, fenêtres), fondue avec elle par une
+  réglette ; sur le plan, l'appareil et son champ de vision : on le fait glisser, on le tourne par son rond, la pièce
+  peinte suit. Boutons « Oui, c'est bon » / « Non, je la corrige », puis « Valider cette place ».
 - (ajout du 8/12/2026, facultatif aussi) Chaque question peut porter `sorte` et `appareil` :
   - `sorte` : `"piece"` (Atelya ne sait pas dans quelle pièce), `"endroit"` (pièce sûre, place douteuse) ou `"controle"`
     (photo rangée seule par Atelya, montrée pour un coup d'œil). Sans réponse, une photo `"endroit"` ou `"controle"` garde
     la place proposée : elle n'est pas laissée de côté, et l'écran ne la compte pas dans « il reste N photos sans réponse »
     (`"controle"`).
   - `appareil` : `{"x", "y", "z", "cap", "tangage", "f", "u0", "v0"}` (mètres et degrés ; `f`, `u0`, `v0` en pixels de
-    l'`image` donnée), ou `null`. L'écran dessine avec lui, PAR-DESSUS la photo, les murs de la pièce (lignes du sol et du
-    plafond, angles ; portes et fenêtres en orange) vus depuis la place choisie ; ce dessin suit le geste de la personne.
+    l'`image` donnée), ou `null`. L'écran peint avec lui, PAR-DESSUS la photo, la pièce vue depuis la place choisie (sol,
+    plafond, murs, portes et fenêtres) ; cette peinture suit l'appareil quand la personne le déplace.
     Sans `appareil`, l'écran suppose une hauteur de 1,40 m, de niveau, et le grand angle courant des photos d'annonce.
-  Le résultat ne change pas de forme (`endroits`, `passees`).
+  Le résultat ne change pas de forme (`endroits`, `passees`, et `pieces` décrit plus bas).
 
 Le résultat porte alors, EN PLUS, à sa racine (jamais dans `logement`) :
 
@@ -183,6 +186,9 @@ Le résultat porte alors, EN PLUS, à sa racine (jamais dans `logement`) :
 - `endroits` : pour chaque photo pointée, `[x, y, cap]` en mètres du plan ; `cap` en degrés (0 = vers la droite du plan, 90 =
   vers le haut) ; `[x, y]` seulement si la personne a cliqué sans tirer.
 - `passees` : les photos pour lesquelles la personne a répondu « Je ne sais pas ».
+- `pieces` (FACULTATIF, ajout du 8/12/2026 ; absent si aucune) : `{"photo-10": "chambre_2"}`, la pièce (son `id` dans
+  `logement.pieces`) choisie d'un bouton quand Atelya hésitait. Atelya place ensuite la photo dans cette pièce et la
+  remontre à regarder.
 - Écran ouvert seul : le bouton « Terminer » télécharge `<projet>-photos.json` (`{"schema": "reponses-photos/0.1",
   "projet_id", "photos"}`), à donner à `outils\habillage\questions_photos.py ranger`. Dans le site : le champ `photos` est
   dans le `resultat` du message `atelya-verification:valide`.

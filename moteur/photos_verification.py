@@ -18,6 +18,9 @@ Format (ajout FACULTATIF au format verification/0.1, qui ne change pas pour le r
                                            None (f, u0, v0 en pixels de l'image donnée)}]}
   resultat["photos"]     = {"endroits": {nom: [x, y, cap]}, "passees": [nom]}   (mètres du plan ; cap en degrés, 0 = vers les
                                                                                  x croissants, sens inverse des aiguilles)
+                           + "pieces": {nom: identifiant de pièce} (FACULTATIF, 8/12/2026, demande de NT : quand Atelya hésite
+                             entre deux pièces, la personne CHOISIT la pièce d'un bouton au lieu de pointer l'appareil ;
+                             Atelya place ensuite la photo dans cette pièce et la remontre à contrôler)
 """
 from __future__ import annotations
 
@@ -113,8 +116,8 @@ def questions_pour_l_ecran(fiche: dict, dossier: Path, largeur: int = LARGEUR_PH
 
 def ranger_les_reponses(pieces: dict | None, reponses: dict | None) -> dict:
     """Le fichier « pieces-des-photos.json » (ou None) complété par ce que l'écran a rendu (`resultat["photos"]`) : les
-    endroits pointés s'ajoutent à « endroits » (un nouvel endroit remplace l'ancien). Rien n'est retiré de ce que le client
-    a dit. Une photo « passée » à l'écran reste sans endroit : Atelya la laissera de côté."""
+    endroits pointés s'ajoutent à « endroits » (un nouvel endroit remplace l'ancien) ; une pièce choisie remplace celle du
+    client et passe dans « confirmees ». Une photo « passée » à l'écran reste sans endroit : Atelya la laissera de côté."""
     d = dict(pieces or {})
     if not isinstance(d.get("pieces"), dict):  # forme courte {photo: pièce} → forme longue
         d = {"pieces": d}
@@ -123,6 +126,19 @@ def ranger_les_reponses(pieces: dict | None, reponses: dict | None) -> dict:
         if not isinstance(v, (list, tuple)) or len(v) < 2:
             raise ValueError(f"endroit mal formé pour {nom} : {v!r}")
         endroits[nom] = [round(float(x), 3) for x in v[:3]]
+    choisies = {}
+    for nom, v in ((reponses or {}).get("pieces") or {}).items():
+        if not isinstance(v, str) or not v:
+            raise ValueError(f"pièce mal formée pour {nom} : {v!r}")
+        choisies[nom] = v
+    if choisies:  # la pièce choisie à l'écran remplace celle du client et devient sûre ; un ancien endroit pointé ailleurs ne vaut plus
+        d["pieces"] = {**d.get("pieces", {}), **choisies}
+        d["confirmees"] = sorted(set(d.get("confirmees", [])) | set(choisies))
+        for nom in choisies:
+            if nom not in ((reponses or {}).get("endroits") or {}):
+                endroits.pop(nom, None)
     if endroits:
         d["endroits"] = endroits
+    else:
+        d.pop("endroits", None)
     return d

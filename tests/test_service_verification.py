@@ -30,11 +30,12 @@ def _faux_calage(photos, journal_des_appels):
     """Comme le vrai : sûr de la photo 1 ; hésite pour les autres tant qu'aucun endroit n'est pointé pour elles."""
     def ranger(logement, journal):
         fichier = photos / sv.PIECES_DES_PHOTOS
-        endroits = json.loads(fichier.read_text(encoding="utf-8")).get("endroits", {}) if fichier.is_file() else {}
-        journal_des_appels.append({"logement": logement, "endroits": dict(endroits)})
+        lu = json.loads(fichier.read_text(encoding="utf-8")) if fichier.is_file() else {}
+        endroits, confirmees = lu.get("endroits", {}), lu.get("confirmees", [])
+        journal_des_appels.append({"logement": logement, "endroits": dict(endroits), "confirmees": list(confirmees)})
         noms = sorted(p.stem for p in photos.glob("*.jpg"))
         cam = {"x": 1.0, "y": 2.0, "cap": 90.0}
-        sures = [n for n in noms if n == "photo-01" or n in endroits]
+        sures = [n for n in noms if n == "photo-01" or n in endroits or n in confirmees]
         for n in noms:
             journal(f"  {n} : mesurée (meubles : lit)")
         journal("  groupes : " + "+".join(noms))
@@ -113,6 +114,27 @@ def test_aucune_question_la_photo_est_montree_a_controler(tmp_path):
     s = e.etat()
     assert len(appels) == 1 and s["etape"] == "fini" and s["rangees"] == 1 and s["laissees"] == 0 and "photos" not in s
     assert json.loads((photos / sv.PIECES_DES_PHOTOS).read_text(encoding="utf-8"))["endroits"] == {"photo-01": [1.0, 2.0, 90.0]}
+
+
+def test_la_piece_choisie_d_un_bouton(tmp_path):
+    """(8/12/2026, demande de NT) Atelya hésite entre deux chambres : la personne choisit la pièce, sans pointer l'appareil ;
+    Atelya place la photo dans cette pièce puis la remontre à contrôler."""
+    lecture, photos = _dossiers(tmp_path, n=2)
+    appels = []
+    e = sv.Enchainement(lecture, photos, _faux_calage(photos, appels), journal=lambda *a: None)
+    e.plan_valide({"logement": LOGEMENT})
+    e.attendre(10)
+    assert [(q["nom"], q["sorte"]) for q in e.etat()["photos"]["questions"]] == [("photo-02", "piece"), ("photo-01", "controle")]
+    e.photos_repondues({"photos": {"endroits": {}, "pieces": {"photo-02": "chambre_2", "photo-07": "sejour_1"}, "passees": []}})
+    e.attendre(10)
+    rangement = json.loads((photos / sv.PIECES_DES_PHOTOS).read_text(encoding="utf-8"))
+    assert rangement["pieces"] == {"photo-02": "chambre_2"} and rangement["confirmees"] == ["photo-02"] and "endroits" not in rangement
+    s = e.etat()
+    assert len(appels) == 2 and appels[1]["confirmees"] == ["photo-02"] and s["etape"] == "questions"
+    assert [(q["nom"], q["sorte"]) for q in s["photos"]["questions"]] == [("photo-02", "controle")]
+    e.photos_repondues({"photos": {"endroits": {}, "passees": []}})
+    e.attendre(10)
+    assert e.etat()["etape"] == "fini" and e.etat()["rangees"] == 2
 
 
 def test_rien_de_place_rien_a_montrer(tmp_path):

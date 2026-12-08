@@ -2107,3 +2107,31 @@ ma session, passe maintenant par Chrome quand Edge ne rend rien : le chantier 47
 **Pour l'essayer toi-même** : double-clic sur `Verifier le plan et les photos.bat` dans
 `atelya/b2/app-002/ecran-enchaine/` (un logement d'essai : on vérifie le plan, « Terminer le plan », une minute
 d'attente, puis les photos). Il écrit les endroits que tu pointes dans le dossier `photos` de ce même essai, pas ailleurs.
+
+### Mardi 8/12, 19 h 53 : l'écran de vérification refait d'après ton essai (sombre, peu de texte, choix de pièce, pièce peinte)
+
+**Ce que tu as dit** (19 h) : « l'interface blanche […] ce n'est pas beau, ça fait pas pro. Trop d'informations […]. Il y
+avait marqué hésite entre chambre 2 et chambre 3. Mais c'était à moi de placer la caméra. Pourquoi ne pas juste mettre […]
+un choix […]. L'idée […] de voir les traits 3D […] c'est une bonne idée […] mais je n'y comprends rien. »
+**Ce que j'ai fait** (chantier 51), pour tous les logements :
+1. **Allure** : fond sombre, une seule couleur d'accent, le plan déposé montré en clair sur sombre, les noms des pièces
+   seuls (plus de m² sur le plan), des textes d'une phrase, la barre du haut réduite (Atelya / logement, les deux étapes,
+   Annuler, Terminer), le choix « Plan / Atelya / Les deux » rangé en bas du plan.
+2. **Atelya hésite entre deux pièces → deux gros boutons** (« Chambre 2 », « Chambre 3 »), « Une autre pièce… » (on la
+   touche sur le plan) et « Je ne sais pas ». Survoler un bouton allume la pièce sur le plan ; toucher une pièce sur le plan
+   la choisit aussi. Atelya place ensuite la photo dans cette pièce et te la remontre. (Côté Atelya : nouveau champ
+   facultatif `pieces` des réponses ; la pièce choisie devient sûre.)
+3. **La pièce PEINTE sur la photo au lieu des traits** : sol en bleu, murs en gris, fenêtres, portes et portes-fenêtres de
+   leurs couleurs du plan, le plus proche cachant le plus loin, avec une réglette « Photo ↔ Atelya » pour les fondre. Si la
+   peinture se pose sur la photo, la place est bonne : « Oui, c'est bon ». Sinon « Non, je la corrige » : sur le plan,
+   l'appareil et ce qu'il voit (un cône) ; on le fait glisser, on le tourne par son rond, la peinture suit ; la place
+   d'Atelya reste en orange pâle. Le plan se cadre tout seul sur la pièce de la photo.
+4. **Une bande de vignettes** de toutes les photos (pastille orange = à regarder, verte = répondu) ; après chaque réponse,
+   l'écran passe seul à la photo suivante qui attend.
+**Essayé** dans Chrome sur app-002 : pièce choisie au bouton et en touchant le plan, appareil glissé puis tourné, réponses
+reçues par Atelya (« 2 pièces choisies, 1 place corrigée ») et second tour montré.
+**Ce qui reste faux ou limité** : la peinture prend la hauteur, l'inclinaison et le zoom de l'appareil d'Atelya (s'ils sont
+faux, elle reste un peu décalée même à la bonne place) ; une pièce ouverte sur une autre (cuisine ouverte) est peinte avec
+un mur là où il n'y en a pas ; l'étape du PLAN n'a changé que d'allure (mêmes questions) ; ton temps n'est pas mesuré.
+**La note d'ensemble** : pas de nouvel essai (rien ne change dans la chaîne seule tant que personne ne répond à l'écran).
+**Tests** : série complète 1 447 réussis, 0 en échec ; calculs de l'écran 81 sur 81 ; écran dans Chrome 82 sur 82.

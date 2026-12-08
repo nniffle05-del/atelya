@@ -12,21 +12,22 @@
   "use strict";
 
   const C = window.CalculsVerif;
-  const COULEURS = {
-    mur: "#1d4ed8",
-    murFond: "rgba(29, 78, 216, 0.28)",
-    murLecture: "#334155",
-    porte: "#16a34a",
-    fenetre: "#0891b2",
-    porte_fenetre: "#9333ea",
-    pieceBord: "#3b82f6",
-    pieceLecture: "#eef2f7",
-    doute: "#ea580c",
-    douteFond: "rgba(234, 88, 12, 0.22)",
-    choisi: "#7c3aed",
-    meuble: "#92400e",
-    meubleFond: "rgba(180, 120, 60, 0.30)",
+  const COULEURS = { // sur fond sombre (8/12/2026) : le plan déposé est montré en clair sur sombre
+    mur: "#5b8cff",
+    murFond: "rgba(91, 140, 255, 0.30)",
+    murLecture: "#aab4c4",
+    porte: "#34d399",
+    fenetre: "#38bdf8",
+    porte_fenetre: "#c084fc",
+    pieceBord: "rgba(140, 160, 200, 0.55)",
+    pieceLecture: "#1a2030",
+    doute: "#f5a524",
+    douteFond: "rgba(245, 165, 36, 0.20)",
+    choisi: "#a78bfa",
+    meuble: "#d6a46a",
+    meubleFond: "rgba(214, 164, 106, 0.22)",
   };
+
   const NOMS_OUVERTURES = { porte: "Porte", fenetre: "Fenêtre", porte_fenetre: "Porte-fenêtre" };
   const CONSIGNES = {
     mur: "Cliquez le premier bout du mur, puis le second.",
@@ -38,7 +39,7 @@
     relier: "Cliquez sur le bout d'un mur, puis sur le bout de l'autre.",
     meuble: "Cliquez dans une pièce pour y poser un meuble, puis choisissez ce que c'est dans sa fiche.",
     limite: "Une limite SANS mur entre deux pièces d'un même espace : cliquez ses deux bouts (ils se collent aux murs). Cliquez sur une limite existante pour l'enlever.",
-    photo: "Cliquez là où se tenait le photographe, puis tirez vers ce qu'il regardait. (Maj + glisser : déplacer le plan.)",
+    photo: "",
   };
   const VISEE = 8; // pixels d'écran : à quelle distance un clic « touche » un élément
 
@@ -74,6 +75,10 @@
     historique: [],
     refaire: [],
     vue: { zoom: 1, dx: 0, dy: 0 },
+    fondu: 55, // photos : la pièce d'Atelya fondue avec la photo (0 = la photo seule, 100 = la pièce seule)
+    survol: null, // photos : la pièce survolée parmi les choix
+    imageSombre: null, // le plan déposé, en clair sur fond sombre (calculé une fois)
+    imageSombreDe: null,
   };
   window.Verification = { etat, choisir, reprendre }; // pour les tests automatiques
 
@@ -118,7 +123,7 @@
     const { photos, ...sansPhotos } = verification;
     verification = sansPhotos;
     etat.photos = photos && Array.isArray(photos.questions) && photos.questions.length
-      ? { questions: photos.questions, seules: !!photos.seules, rang: 0, endroits: {}, passees: [] } : null;
+      ? { questions: photos.questions, seules: !!photos.seules, rang: 0, endroits: {}, passees: [], pieces: {} } : null;
     // « a_suivre » : le client a déposé des photos ; après « Terminer » sur le plan, Atelya les range et pose ses questions ici même.
     clearTimeout(veille);
     etat.suite = photos && photos.a_suivre && (service || integre) ? { nombre: photos.nombre || 0, phase: "plan", tour: 1 } : null;
@@ -228,187 +233,400 @@
     rafraichir();
   }
 
-  // ---------- Photos du client : « d'où est prise cette photo ? » ----------
+  // ---------- Photos du client : « dans quelle pièce ? » et « la place est-elle bonne ? » ----------
   //
-  // Le client a nommé la pièce de chaque photo ; pour celles qu'Atelya ne sait pas ranger, on montre la photo et on demande
-  // de pointer sur le plan l'endroit d'où elle est prise (clic) et ce qu'elle regarde (on tire). Les réponses sortent à
-  // part du logement : resultat.photos = {endroits: {nom: [x, y, cap]}, passees: [nom]} (voir BRANCHEMENT.md).
+  // Refait le 8/12/2026 d'après NT (« pourquoi ne pas juste mettre […] un choix », « les traits 3D […] c'est une bonne idée
+  // […] mais je n'y comprends rien »). Deux sortes de questions, une par photo :
+  //   - Atelya hésite entre des pièces (sorte "piece") : de gros boutons, un par pièce possible (ou on touche la pièce sur
+  //     le plan). Atelya place ensuite la photo dans cette pièce et la remontre.
+  //   - Atelya a placé la photo (sortes "endroit" et "controle") : la pièce vue depuis sa place est peinte sur la photo
+  //     (sol, murs, fenêtres et portes), fondue avec elle ; sur le plan, l'appareil et ce qu'il voit (un cône). Si la pièce
+  //     peinte se pose sur la photo, c'est bon ; sinon on fait glisser l'appareil, on le tourne par son rond, et la pièce
+  //     peinte suit.
+  // Les réponses sortent à part du logement : resultat.photos = {endroits: {nom: [x, y, cap]}, pieces: {nom: id},
+  // passees: [nom]} (voir BRANCHEMENT.md).
 
   const clePhotos = () => `atelya-verification-photos|${etat.depart_lecture.logement.projet_id}`;
   const questionPhoto = () => (etat.photos ? etat.photos.questions[etat.photos.rang] : null);
-  const bilanPhotos = () => C.reponsesPhotos(etat.photos.questions, etat.photos.endroits, etat.photos.passees);
+  const bilanPhotos = () => C.reponsesPhotos(etat.photos.questions, etat.photos.endroits, etat.photos.passees, etat.photos.pieces);
+  const choixDePiece = (q) => q.sorte === "piece";
+  const COULEURS_PHOTO = { sol: [91, 140, 255], plafond: [226, 230, 238], mur: [196, 202, 214], porte: [52, 211, 153], fenetre: [56, 189, 248], porte_fenetre: [192, 132, 252] };
+  const NOMS_PHOTO = { sol: "Sol", mur: "Murs", fenetre: "Fenêtres", porte: "Portes", porte_fenetre: "Portes-fenêtres" };
+  const LONGUEUR_CONE = 2.2; // m : ce que l'appareil regarde, dessiné sur le plan
 
   /** À l'ouverture : les réponses déjà données dans ce navigateur, et la première photo sans réponse. */
   function reprendrePhotos() {
+    const ph = etat.photos;
+    ph.pieces = ph.pieces || {};
     if (!integre) {
       try {
         const t = JSON.parse(localStorage.getItem(clePhotos()));
-        if (t && t.endroits) { etat.photos.endroits = t.endroits; etat.photos.passees = t.passees || []; }
+        if (t && (t.endroits || t.pieces)) { ph.endroits = t.endroits || {}; ph.passees = t.passees || []; ph.pieces = t.pieces || {}; }
       } catch (e) { /* rien d'enregistré */ }
     }
     const r = bilanPhotos();
-    etat.photos.endroits = r.endroits;
-    etat.photos.passees = r.passees;
-    etat.photos.rang = Math.max(0, etat.photos.questions.findIndex((q) => r.sans_reponse.includes(q.nom)));
+    ph.endroits = r.endroits;
+    ph.passees = r.passees;
+    ph.pieces = r.pieces;
+    ph.rang = Math.max(0, ph.questions.findIndex((q) => r.sans_reponse.includes(q.nom)));
+    ph.cadree = null;
+    ph.autre = false;
   }
 
   function garderPhotos() {
     if (integre || !etat.photos) return;
-    try { localStorage.setItem(clePhotos(), JSON.stringify({ endroits: etat.photos.endroits, passees: etat.photos.passees })); } catch (e) { /* tant pis */ }
+    const ph = etat.photos;
+    try { localStorage.setItem(clePhotos(), JSON.stringify({ endroits: ph.endroits, passees: ph.passees, pieces: ph.pieces })); } catch (e) { /* tant pis */ }
+  }
+
+  const pieceDe = (id) => (etat.v.logement.pieces || []).find((p) => p.id === id) || null;
+  const nomPiece = (id) => (pieceDe(id) ? pieceDe(id).nom : id);
+  /** Les pièces entre lesquelles Atelya hésite pour cette photo (celle qu'il pense d'abord en premier). */
+  const piecesPossibles = (q) => [q.piece, ...(q.hesite_avec || [])].filter((id, i, l) => id && l.indexOf(id) === i && pieceDe(id));
+
+  /** La place de départ de l'appareil : celle d'Atelya, sinon le milieu de la pièce dite par le client. */
+  function placeDAtelya(q) {
+    if (q.proposition) return [q.proposition.x, q.proposition.y, q.proposition.cap];
+    const p = pieceDe(q.piece);
+    if (!p) return null;
+    const c = C.centrePolygone(p.contour);
+    return [c[0], c[1], 90];
+  }
+
+  /** La place montrée : la réponse donnée (ou en cours de geste), sinon celle d'Atelya. */
+  const placeMontree = (q) => etat.photos.endroits[q.nom] || placeDAtelya(q);
+
+  function placeChangee(q) {
+    const e = etat.photos.endroits[q.nom], d = placeDAtelya(q);
+    if (!e) return false;
+    if (!d || !q.proposition) return true;
+    const ecartCap = Math.abs((((e[2] ?? d[2]) - d[2]) % 360 + 540) % 360 - 180);
+    return Math.hypot(e[0] - d[0], e[1] - d[1]) > 0.01 || ecartCap > 0.5;
+  }
+
+  /** Où en est une photo : pour la bande des vignettes et le badge posé sur la photo. */
+  function etatPhoto(q) {
+    const ph = etat.photos;
+    if (ph.pieces[q.nom]) return { classe: "repondu", texte: nomPiece(ph.pieces[q.nom]) };
+    if (ph.endroits[q.nom]) return { classe: "repondu", texte: placeChangee(q) ? "Place corrigée" : "Bonne place" };
+    if (ph.passees.includes(q.nom)) return { classe: "passee", texte: "Passée" };
+    return { classe: q.sorte === "controle" ? "" : "question", texte: "" };
+  }
+
+  /** L'appareil complet pour peindre la pièce sur la photo : la place montrée, et d'Atelya ce que le plan ne montre pas
+   *  (hauteur, inclinaison, zoom). */
+  function appareilMontre(q) {
+    const e = placeMontree(q);
+    if (!e) return null;
+    const base = q.appareil || {};
+    const cap = e.length > 2 && e[2] !== null && e[2] !== undefined ? e[2] : base.cap;
+    return cap === null || cap === undefined ? null : { ...base, x: e[0], y: e[1], cap };
   }
 
   function afficherPhoto() {
     const q = questionPhoto();
     $("photos").hidden = !q;
     document.body.classList.toggle("avec-photos", !!q);
+    document.body.classList.toggle("phase-photos", !!q);
     $("point").hidden = planFini();
+    $("legende-plan").hidden = !q;
     if (!q) return;
     const ph = etat.photos;
-    const fait = ph.questions.length - bilanPhotos().sans_reponse.length;
-    $("photo-numero").textContent = `Photo ${ph.rang + 1} sur ${ph.questions.length} · ${fait} réponse${fait > 1 ? "s" : ""}`;
+    const n = ph.questions.length;
+    $("photo-numero").textContent = `Photo ${ph.rang + 1} sur ${n}`;
+    afficherBande();
     if ($("photo-image").getAttribute("src") !== q.image) { $("photo-image").src = q.image; $("photo-grande-image").src = q.image; }
-    $("photo-question").textContent = q.question;
-    const e = ph.endroits[q.nom];
-    const passee = ph.passees.includes(q.nom);
-    const controle = q.sorte === "controle"; // rangée seule par Atelya : un coup d'œil (8/12/2026)
-    const dEndroit = q.sorte === "endroit" || controle; // la pièce est sûre, la place se confirme d'un clic
-    $("photo-titre").textContent = controle ? "La place est-elle bonne ?" : dEndroit ? "Est-ce le bon endroit ?" : "D'où est prise cette photo ?";
-    $("photo-consigne").textContent = dEndroit
-      ? "En orange sur le plan : la place qu'Atelya a choisie. Si les traits bleus tombent sur les murs de la photo, elle est bonne : confirmez-la. Sinon cliquez sur le plan là où se tenait le photographe, puis tirez vers ce qu'il regardait : les traits suivent votre geste."
-      : "Sur le plan : cliquez là où se tenait le photographe, puis tirez vers ce qu'il regardait. Les traits bleus suivent votre geste : arrêtez-vous quand ils tombent sur les murs de la photo.";
-    $("photo-accepter").className = dEndroit ? "bouton principal" : "bouton";
-    $("photo-accepter").textContent = controle ? "C'est bien la place" : "C'est bien la place proposée";
-    $("photo-etat").textContent = e ? (e.length > 2 ? "✓ Endroit et sens notés. Refaites le geste pour corriger." : "Endroit noté, sans le sens : tirez vers ce que regardait le photographe.")
-      : passee ? (dEndroit ? "« Je ne sais pas » : Atelya garde la place qu'il a choisie." : "Photo laissée de côté (« je ne sais pas »).")
-        : (q.proposition && !dEndroit ? "En orange sur le plan : la place qu'Atelya propose, sans en être sûr." : "");
-    $("photo-etat").className = e && e.length > 2 ? "fait" : "";
-    $("photo-accepter").hidden = !q.proposition || !!e;
-    $("photo-effacer").hidden = !e && !passee;
-    $("photo-pointer").hidden = etat.outil === "photo";
+    const st = etatPhoto(q);
+    $("photo-badge").textContent = st.texte ? "✓ " + st.texte : st.classe === "question" ? "À regarder" : "";
+    $("photo-badge").className = "sur-photo" + (st.classe === "repondu" ? " ok" : "");
+    const choix = choixDePiece(q);
+    $("photo-fondu").hidden = choix;
+    $("photo-legende").hidden = choix;
+    const zoneChoix = $("photo-choix"), actions = $("photo-actions");
+    zoneChoix.innerHTML = "";
+    actions.innerHTML = "";
+    if (choix) {
+      const possibles = piecesPossibles(q);
+      $("photo-titre").textContent = "Dans quelle pièce ?";
+      $("photo-aide").textContent = ph.autre ? "Touchez la bonne pièce sur le plan."
+        : possibles.length > 1 ? "Atelya hésite entre ces pièces. Touchez la bonne."
+          : possibles.length ? "Atelya n'est pas sûr de la pièce. Est-ce bien celle-ci ?" : "Touchez la pièce sur le plan.";
+      $("legende-plan").textContent = "Touchez la pièce où la photo est prise";
+      for (const id of possibles) {
+        const b = el("button", { class: "bouton" + (ph.pieces[q.nom] === id ? " choisie" : ""), texte: (ph.pieces[q.nom] === id ? "✓ " : "") + nomPiece(id),
+          onclick: () => choisirPiece(id),
+          onmouseenter: () => { etat.survol = id; dessiner(); }, onmouseleave: () => { etat.survol = null; dessiner(); } });
+        zoneChoix.append(b);
+      }
+      const autreChoisie = ph.pieces[q.nom] && !possibles.includes(ph.pieces[q.nom]);
+      zoneChoix.append(el("button", { class: "bouton autre" + (autreChoisie ? " choisie" : ""),
+        texte: autreChoisie ? "✓ " + nomPiece(ph.pieces[q.nom]) : "Une autre pièce…",
+        onclick: () => { ph.autre = true; afficherPhoto(); message("Touchez la bonne pièce sur le plan."); } }));
+    } else {
+      const changee = placeChangee(q);
+      const aPlacer = !q.proposition;
+      $("photo-titre").textContent = aPlacer ? "D'où est prise cette photo ?" : "La place est-elle bonne ?";
+      $("photo-aide").textContent = aPlacer
+        ? "Sur le plan, faites glisser l'appareil là où se tenait le photographe, puis tournez-le par son rond."
+        : ph.corriger === q.nom || changee
+          ? "Sur le plan, faites glisser l'appareil et tournez-le par son rond : la pièce peinte suit. Arrêtez-vous quand elle se pose sur la photo."
+          : "Atelya a peint la pièce telle qu'il la voit depuis sa place. Si elle se pose sur la photo (sol, murs, fenêtres), la place est bonne.";
+      $("legende-plan").textContent = "Glissez l'appareil pour le déplacer · tirez son rond pour le tourner";
+      if (changee || aPlacer) {
+        actions.append(
+          el("button", { class: "bouton principal", texte: "✓ Valider cette place", onclick: () => { garderPhotos(); allerALaSuivante(); },
+            ...(placeChangee(q) ? {} : { disabled: "" }) }),
+          ...(aPlacer ? [] : [el("button", { class: "bouton", texte: "↶ Remettre la place d'Atelya", onclick: () => { delete ph.endroits[q.nom]; ph.corriger = q.nom; garderPhotos(); rafraichir(); } })]));
+      } else {
+        actions.append(
+          el("button", { class: "bouton principal", texte: "✓ Oui, c'est bon", onclick: () => repondrePhoto(placeDAtelya(q), false, true) }),
+          el("button", { class: "bouton", texte: "Non, je la corrige", onclick: () => { ph.corriger = q.nom; afficherPhoto(); } }));
+      }
+      afficherLegende(q);
+    }
+    $("photo-etat").textContent = "";
+    $("photo-passer").textContent = ph.passees.includes(q.nom) ? "Passée (je ne sais pas)" : "Je ne sais pas";
+    $("photo-passer").disabled = ph.passees.includes(q.nom);
     $("photo-precedente").disabled = ph.rang === 0;
-    $("photo-suivante").disabled = ph.rang === ph.questions.length - 1;
-    $("photo-traits").textContent = etat.sansTraits ? "Montrer les traits" : "Cacher les traits";
+    $("photo-suivante").disabled = ph.rang === n - 1;
+    $("fondu").value = etat.fondu;
+    if (ph.cadree !== q.nom) { ph.cadree = q.nom; cadrerPhoto(); }
     dessinerSquelette();
   }
 
-  /** La place montrée sur la photo : le geste en cours, sinon la réponse donnée, sinon la place proposée par Atelya. On
-   *  garde de l'appareil d'Atelya ce que le plan ne montre pas (hauteur, inclinaison, zoom). */
-  function appareilMontre(q) {
-    const ph = etat.photos;
-    const g = etat.glisse && etat.glisse.genre === "photo" ? etat.glisse : null;
-    const p = q.proposition;
-    const e = g ? C.endroitPointe(g.depart, g.point, metresPour(12, g.depart)) : ph.endroits[q.nom] || (p ? [p.x, p.y, p.cap] : null);
-    if (!e) return null;
-    const base = q.appareil || {};
-    const cap = e.length > 2 && e[2] !== null && e[2] !== undefined ? e[2] : base.cap !== undefined ? base.cap : p ? p.cap : null;
-    return cap === null || cap === undefined ? null : { ...base, x: e[0], y: e[1], cap };
+  /** Les vignettes de toutes les photos : un clic y va ; la pastille dit où en est chacune. */
+  function afficherBande() {
+    const ph = etat.photos, bande = $("bande-photos");
+    if (bande.childElementCount !== ph.questions.length || bande.dataset.de !== ph.questions.map((q) => q.nom).join("|")) {
+      bande.innerHTML = "";
+      bande.dataset.de = ph.questions.map((q) => q.nom).join("|");
+      ph.questions.forEach((q, i) => {
+        const b = el("button", { title: q.nom, onclick: () => { ph.rang = i; ph.autre = false; message(""); rafraichir(); } });
+        b.style.backgroundImage = `url("${q.image}")`;
+        bande.append(b);
+      });
+    }
+    [...bande.children].forEach((b, i) => {
+      const q = ph.questions[i];
+      b.className = etatPhoto(q).classe + (i === ph.rang ? " ici" : "");
+      if (i === ph.rang) b.scrollIntoView({ block: "nearest", inline: "nearest" });
+    });
   }
 
-  /** La pièce dessinée sur la photo (et sur la photo en grand), redessinée à chaque mouvement du geste. */
+  /** Sous la photo : ce que représente chaque couleur de la pièce peinte (seulement celles qu'on voit). */
+  function afficherLegende(q) {
+    const a = appareilMontre(q);
+    const sortes = new Set(a ? C.piecePhoto(etat.v.logement, a, q.largeur, q.hauteur).faces.map((f) => f.sorte) : []);
+    const leg = $("photo-legende");
+    leg.innerHTML = "";
+    for (const s of ["sol", "mur", "fenetre", "porte_fenetre", "porte"]) {
+      if (!sortes.has(s)) continue;
+      const pastille = el("i", { class: "pastille" });
+      pastille.style.background = `rgb(${COULEURS_PHOTO[s].join(",")})`;
+      leg.append(el("span", {}, pastille, NOMS_PHOTO[s]));
+    }
+  }
+
+  /** La pièce peinte sur la photo (et sur la photo en grand), redessinée à chaque mouvement de l'appareil. Elle est
+   *  peinte pleine (le plus proche cache le plus loin), puis tout le calque est fondu avec la photo (réglette). */
   function dessinerSquelette() {
     const q = etat.photos && etat.v ? questionPhoto() : null;
-    const a = q && !etat.sansTraits ? appareilMontre(q) : null;
-    const sq = a ? C.squelettePhoto(etat.v.logement, a, q.largeur, q.hauteur) : { traits: [] };
+    const a = q && !choixDePiece(q) ? appareilMontre(q) : null;
+    const faces = a ? C.piecePhoto(etat.v.logement, a, q.largeur, q.hauteur).faces : [];
     for (const id of ["photo-calque", "photo-grande-calque"]) {
       const cv = $(id);
       if (!cv) continue;
       if (q && (cv.width !== q.largeur || cv.height !== q.hauteur)) { cv.width = q.largeur; cv.height = q.hauteur; }
+      cv.style.opacity = String(etat.fondu / 100);
       const cx = cv.getContext("2d");
       cx.clearRect(0, 0, cv.width, cv.height);
-      const l = Math.max(1.5, (q ? q.largeur : 1000) / 380);
-      cx.lineCap = "round";
-      for (const passe of [0, 1]) { // un liseré sombre d'abord, pour que le trait se voie sur un mur clair comme sur un sol sombre
-        for (const t of sq.traits) {
-          cx.strokeStyle = passe ? (t.sorte === "ouverture" ? "#fb923c" : "#22d3ee") : "rgba(15, 23, 42, .6)";
-          cx.lineWidth = passe ? l : l * 2.4;
-          cx.beginPath();
-          cx.moveTo(t.a[0], t.a[1]);
-          cx.lineTo(t.b[0], t.b[1]);
-          cx.stroke();
-        }
+      const l = Math.max(1.2, (q ? q.largeur : 1000) / 500);
+      cx.lineJoin = "round";
+      for (const f of faces) {
+        const [r, g, b] = COULEURS_PHOTO[f.sorte] || COULEURS_PHOTO.mur;
+        const k = f.sorte === "mur" ? f.clair : 1;
+        cx.beginPath();
+        f.points.forEach((p, i) => (i ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1])));
+        cx.closePath();
+        cx.fillStyle = `rgb(${Math.round(r * k)}, ${Math.round(g * k)}, ${Math.round(b * k)})`;
+        cx.fill();
+        cx.lineWidth = l;
+        cx.strokeStyle = "rgba(255, 255, 255, .9)";
+        cx.stroke();
       }
     }
+  }
+
+  /** Cadre le plan sur ce qui compte pour la photo en cours : les pièces possibles, ou la pièce de l'appareil. */
+  function cadrerPhoto() {
+    const q = questionPhoto();
+    if (!q || !etat.image || etat.outil !== "photo") return false;
+    let pts = [];
+    if (choixDePiece(q)) pts = piecesPossibles(q).flatMap((id) => pieceDe(id).contour);
+    else {
+      const e = placeMontree(q);
+      const p = e && (etat.v.logement.pieces || []).find((x) => C.dansPolygone([e[0], e[1]], x.contour));
+      pts = p ? p.contour : pieceDe(q.piece) ? pieceDe(q.piece).contour : e ? [[e[0] - 2, e[1] - 2], [e[0] + 2, e[1] + 2]] : [];
+    }
+    if (!pts.length) return false;
+    cadrer(rectangleDe(pts.map(px)));
+    return true;
   }
 
   function allerALaPhoto(sens) {
     const ph = etat.photos;
     if (!ph) return;
     ph.rang = Math.min(ph.questions.length - 1, Math.max(0, ph.rang + sens));
+    ph.autre = false;
     message("");
     if (etat.outil !== "photo") changerOutil("photo"); else rafraichir();
   }
 
+  /** Après une réponse : la photo suivante qui attend encore une réponse (sinon on reste, et on le dit). */
+  function allerALaSuivante() {
+    const ph = etat.photos;
+    const sans = new Set(bilanPhotos().sans_reponse);
+    const ordre = [...ph.questions.keys()].map((k) => (ph.rang + 1 + k) % ph.questions.length);
+    const i = ordre.find((k) => sans.has(ph.questions[k].nom));
+    ph.autre = false;
+    ph.corriger = null;
+    if (i === undefined) { message("Toutes les photos ont une réponse : cliquez sur « Terminer les photos »."); rafraichir(); return; }
+    ph.rang = i;
+    message("");
+    rafraichir();
+  }
+
   /** La réponse pour la photo en cours : un endroit [x, y, cap], « je ne sais pas » (passer), ou rien (effacer). */
-  function repondrePhoto(endroit, passer = false) {
+  function repondrePhoto(endroit, passer = false, suivante = false) {
     const q = questionPhoto();
     if (!q) return;
     const ph = etat.photos;
     delete ph.endroits[q.nom];
+    delete ph.pieces[q.nom];
     ph.passees = ph.passees.filter((n) => n !== q.nom);
     if (endroit) ph.endroits[q.nom] = endroit;
     else if (passer) ph.passees.push(q.nom);
     garderPhotos();
-    rafraichir();
+    if (suivante) allerALaSuivante(); else rafraichir();
   }
 
-  /** Sur le plan : les photos déjà pointées (vert), la place proposée par Atelya pour la photo en cours (orange, en
-   *  pointillés) et le geste en cours. Un rond = où se tenait le photographe ; la flèche = ce qu'il regardait. */
+  /** Atelya hésitait : la pièce choisie (bouton ou plan). Un court instant pour voir le choix, puis la photo suivante. */
+  function choisirPiece(id) {
+    const q = questionPhoto();
+    if (!q || !pieceDe(id)) return;
+    const ph = etat.photos;
+    delete ph.endroits[q.nom];
+    ph.passees = ph.passees.filter((n) => n !== q.nom);
+    ph.pieces[q.nom] = id;
+    ph.autre = false;
+    garderPhotos();
+    rafraichir();
+    message(`Noté : ${nomPiece(id)}.`);
+    const nom = q.nom;
+    setTimeout(() => { if (questionPhoto() && questionPhoto().nom === nom) allerALaSuivante(); }, 450);
+  }
+
+  /** L'appareil de la photo en cours, sur l'écran : son corps, et le rond qui sert à le tourner (pixels d'écran). */
+  function appareilALEcran() {
+    const q = questionPhoto();
+    if (!q || choixDePiece(q) || etat.outil !== "photo") return null;
+    const e = placeMontree(q);
+    if (!e) return null;
+    const cap = (e[2] ?? 90) * Math.PI / 180;
+    const ecran = (m) => { const p = px(m); return [p[0] * etat.vue.zoom + etat.vue.dx, p[1] * etat.vue.zoom + etat.vue.dy]; };
+    return { e, corps: ecran([e[0], e[1]]), rond: ecran([e[0] + LONGUEUR_CONE * Math.cos(cap), e[1] + LONGUEUR_CONE * Math.sin(cap)]) };
+  }
+
+  /** Ce que touche un appui sur le plan pendant les photos : le rond (tourner), le corps (déplacer), ou rien. */
+  function toucheAppareil(ev) {
+    const a = appareilALEcran();
+    if (!a) return null;
+    const r = canvas.getBoundingClientRect();
+    const x = ev.clientX - r.left, y = ev.clientY - r.top;
+    if (Math.hypot(a.rond[0] - x, a.rond[1] - y) <= 14) return "tourner";
+    if (Math.hypot(a.corps[0] - x, a.corps[1] - y) <= 18) return "deplacer";
+    return null;
+  }
+
+  /** Sur le plan, pendant les photos : les pièces possibles (choix de pièce), ou l'appareil et ce qu'il voit (un cône),
+   *  avec, en pâle, la place d'Atelya quand la personne l'a déplacé. À la fin : où Atelya a rangé chaque photo. */
   function dessinerPhotos(trait) {
     if (etat.photos) dessinerSquelette();
     const ph = etat.photos;
     const places = etat.suite && etat.suite.phase === "fini" ? etat.suite.places || [] : [];
-    if (!ph && !places.length) return;
-    const marque = (e, couleur, gros, tirets) => {
-      const a = px([e[0], e[1]]);
-      ctx.strokeStyle = couleur;
-      ctx.fillStyle = couleur;
-      ctx.lineWidth = (gros ? 3.5 : 2.5) * trait;
-      if (e.length > 2 && e[2] !== null && e[2] !== undefined) {
-        const cap = e[2] * Math.PI / 180, l = metresPour(gros ? 52 : 32, e);
-        const b = px([e[0] + l * Math.cos(cap), e[1] + l * Math.sin(cap)]);
-        const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-        const u = [(b[0] - a[0]) / d, (b[1] - a[1]) / d];
-        ctx.setLineDash(tirets ? [6 * trait, 4 * trait] : []);
-        ctx.beginPath();
-        ctx.moveTo(a[0], a[1]);
-        ctx.lineTo(b[0], b[1]);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        const t = (gros ? 11 : 8) * trait;
-        ctx.beginPath();
-        ctx.moveTo(b[0] + u[0] * t * 0.6, b[1] + u[1] * t * 0.6);
-        ctx.lineTo(b[0] - u[0] * t - u[1] * t * 0.7, b[1] - u[1] * t + u[0] * t * 0.7);
-        ctx.lineTo(b[0] - u[0] * t + u[1] * t * 0.7, b[1] - u[1] * t - u[0] * t * 0.7);
-        ctx.closePath();
-        ctx.fill();
-      }
+    const appareil = (e, couleur, opacite, q) => {
+      const cap = (e[2] ?? 90) * Math.PI / 180;
+      const base = (q && q.appareil) || {};
+      const l = q ? q.largeur : 1000, f = base.f || 0.5 * l, u0 = base.u0 ?? l / 2;
+      const demi = Math.max(Math.atan2(u0, f), Math.atan2(l - u0, f)); // le demi-champ de l'appareil
+      const L = LONGUEUR_CONE;
+      const o = px([e[0], e[1]]);
+      const cote = (s) => px([e[0] + L * Math.cos(cap + s * demi), e[1] + L * Math.sin(cap + s * demi)]);
+      ctx.save();
+      ctx.globalAlpha = opacite;
+      const g = cote(1), d = cote(-1);
       ctx.beginPath();
-      ctx.arc(a[0], a[1], (gros ? 8 : 5.5) * trait, 0, 2 * Math.PI);
+      ctx.moveTo(o[0], o[1]);
+      ctx.lineTo(g[0], g[1]);
+      ctx.lineTo(d[0], d[1]);
+      ctx.closePath();
+      const degrade = ctx.createRadialGradient(o[0], o[1], 0, o[0], o[1], Math.hypot(g[0] - o[0], g[1] - o[1]));
+      degrade.addColorStop(0, `rgba(${couleur}, .55)`);
+      degrade.addColorStop(1, `rgba(${couleur}, .08)`);
+      ctx.fillStyle = degrade;
       ctx.fill();
-      ctx.lineWidth = 2 * trait;
-      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 1.5 * trait;
+      ctx.strokeStyle = `rgba(${couleur}, .9)`;
       ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(o[0], o[1], 9 * trait, 0, 2 * Math.PI);
+      ctx.fillStyle = `rgb(${couleur})`;
+      ctx.fill();
+      ctx.lineWidth = 2.5 * trait;
+      ctx.strokeStyle = "#0d1015";
+      ctx.stroke();
+      ctx.restore();
     };
     for (const p of places) { // à la fin de l'enchaînement : où Atelya a rangé chaque photo, avec son numéro
-      marque([p.x, p.y, p.cap], "#15803d", false, false);
+      appareil([p.x, p.y, p.cap], "52, 211, 153", 0.85, null);
       const a = px([p.x, p.y]);
       const numero = (String(p.nom).match(/(\d+)\D*$/) || [null, String(p.nom)])[1].replace(/^0+(?=\d)/, "");
-      ctx.font = `700 ${12 * trait}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+      ctx.font = `700 ${10 * trait}px "Segoe UI", sans-serif`;
       ctx.textAlign = "center";
-      ctx.lineWidth = 3.5 * trait;
-      ctx.strokeStyle = "#fff";
-      ctx.strokeText(numero, a[0], a[1] - 9 * trait);
-      ctx.fillStyle = "#14532d";
-      ctx.fillText(numero, a[0], a[1] - 9 * trait);
+      ctx.fillStyle = "#06281c";
+      ctx.fillText(numero, a[0], a[1] + 3.5 * trait);
     }
     if (!ph) return;
     const q = questionPhoto();
-    for (const x of ph.questions) if (x !== q && ph.endroits[x.nom]) marque(ph.endroits[x.nom], "#15803d", false, false);
     if (!q) return;
-    const g = etat.glisse && etat.glisse.genre === "photo" ? etat.glisse : null;
-    const e = g ? C.endroitPointe(g.depart, g.point, metresPour(12, g.depart)) : ph.endroits[q.nom];
-    if (!e && q.proposition) marque([q.proposition.x, q.proposition.y, q.proposition.cap], "#ea580c", true, true);
-    if (e) marque(e, "#15803d", true, false);
+    if (choixDePiece(q)) {
+      const possibles = new Set(piecesPossibles(q));
+      for (const p of etat.v.logement.pieces || []) {
+        const choisie = ph.pieces[q.nom] === p.id, survolee = etat.survol === p.id;
+        if (!possibles.has(p.id) && !choisie && !survolee) continue;
+        chemin(p.contour.map(px));
+        ctx.fillStyle = choisie ? "rgba(52, 211, 153, .30)" : survolee ? "rgba(91, 140, 255, .38)" : "rgba(91, 140, 255, .16)";
+        ctx.fill();
+        ctx.lineWidth = (choisie || survolee ? 3 : 2) * trait;
+        ctx.strokeStyle = choisie ? "#34d399" : "#5b8cff";
+        ctx.stroke();
+      }
+      return;
+    }
+    const e = placeMontree(q);
+    if (!e) return;
+    const d = placeDAtelya(q);
+    if (d && placeChangee(q) && q.proposition) appareil(d, "245, 165, 36", 0.45, q); // la place d'Atelya, en pâle
+    appareil(e, placeChangee(q) ? "52, 211, 153" : "91, 140, 255", 1, q);
+    const cap = (e[2] ?? 90) * Math.PI / 180;
+    const bout = px([e[0] + LONGUEUR_CONE * Math.cos(cap), e[1] + LONGUEUR_CONE * Math.sin(cap)]);
+    ctx.beginPath(); // le rond pour tourner l'appareil
+    ctx.arc(bout[0], bout[1], 7 * trait, 0, 2 * Math.PI);
+    ctx.fillStyle = "#fff";
+    ctx.fill();
+    ctx.lineWidth = 2.5 * trait;
+    ctx.strokeStyle = placeChangee(q) ? "#34d399" : "#5b8cff";
+    ctx.stroke();
   }
 
   // ---------- Le plan, puis les photos : l'enchaînement ----------
@@ -475,7 +693,7 @@
     etat.choisi = null;
     etat.fait = null;
     if (a.phase === "questions") {
-      etat.photos = { questions: a.questions, seules: true, rang: 0, endroits: {}, passees: [] };
+      etat.photos = { questions: a.questions, seules: true, rang: 0, endroits: {}, passees: [], pieces: {} };
       reprendrePhotos();
       etat.outil = "photo";
       if (etat.affichage === "plan") etat.affichage = "deux";
@@ -487,7 +705,7 @@
         if (etat.outil === "photo") etat.outil = "choisir";
         st.places = Array.isArray(s.places) ? s.places : []; // où Atelya a rangé chaque photo : dessiné sur le plan
       }
-      message(a.phase === "fini" ? a.texte + (st.places.length ? " Sur le plan, chaque rond vert est une photo, avec son numéro ; la flèche montre ce qu'elle regarde." : "") : "");
+      message(a.phase === "fini" ? a.texte + (st.places.length ? " Sur le plan, chaque appareil vert est une photo, avec son numéro." : "") : "");
       montrerAttente(a, s);
       if (a.phase === "calcul" && service) veille = setTimeout(surveiller, 1000);
     }
@@ -658,8 +876,9 @@
   }
 
   /** Montre tout le logement, cadré sur ses murs avec un peu de marge pour voir les cotes autour. */
-  function ajuster() {
+  function ajuster(tout = false) {
     if (!etat.image) return;
+    if (tout !== true && cadrerPhoto()) return; // pendant les photos : cadré sur la pièce de la photo en cours
     const r = canvas.getBoundingClientRect();
     let rect = [0, 0, etat.image.naturalWidth, etat.image.naturalHeight];
     if (etat.v) {
@@ -759,6 +978,31 @@
     ctx.closePath();
   }
 
+  /** Le plan déposé en clair sur fond sombre : le papier devient sombre, l'encre claire (calculé une fois par plan). */
+  function planSombre() {
+    if (etat.imageSombreDe === etat.image) return etat.imageSombre || etat.image;
+    etat.imageSombreDe = etat.image;
+    etat.imageSombre = null;
+    try {
+      const l = etat.image.naturalWidth, h = etat.image.naturalHeight;
+      const cv = document.createElement("canvas");
+      cv.width = l; cv.height = h;
+      const cx = cv.getContext("2d");
+      cx.drawImage(etat.image, 0, 0);
+      const d = cx.getImageData(0, 0, l, h), px4 = d.data;
+      const papier = [19, 24, 33], encre = [196, 205, 220];
+      for (let k = 0; k < px4.length; k += 4) {
+        const t = 1 - (0.3 * px4[k] + 0.59 * px4[k + 1] + 0.11 * px4[k + 2]) / 255; // la part d'encre
+        px4[k] = papier[0] + (encre[0] - papier[0]) * t;
+        px4[k + 1] = papier[1] + (encre[1] - papier[1]) * t;
+        px4[k + 2] = papier[2] + (encre[2] - papier[2]) * t;
+      }
+      cx.putImageData(d, 0, 0);
+      etat.imageSombre = cv;
+    } catch (e) { /* image d'un autre site : on la garde telle quelle */ }
+    return etat.imageSombre || etat.image;
+  }
+
   function dessiner() {
     const dpr = window.devicePixelRatio || 1;
     const r = canvas.getBoundingClientRect();
@@ -772,12 +1016,12 @@
     const z = etat.vue.zoom;
     ctx.setTransform(dpr * z, 0, 0, dpr * z, dpr * etat.vue.dx, dpr * etat.vue.dy);
     if (etat.affichage === "lecture") {
-      ctx.fillStyle = "#fff";
+      ctx.fillStyle = "#121722";
       ctx.fillRect(0, 0, etat.image.naturalWidth, etat.image.naturalHeight);
+    } else if (etat.affichage === "plan") {
+      ctx.drawImage(etat.image, 0, 0); // le plan tel qu'il a été déposé
     } else {
-      ctx.globalAlpha = etat.affichage === "deux" ? 0.75 : 1; // un peu estompé : la lecture ressort sans cacher le plan
-      ctx.drawImage(etat.image, 0, 0);
-      ctx.globalAlpha = 1;
+      ctx.drawImage(planSombre(), 0, 0); // en clair sur sombre : la lecture d'Atelya ressort sans cacher le plan
     }
     if (etat.affichage === "plan") return;
 
@@ -879,7 +1123,7 @@
       const [x, y, l, h] = etat.fait.zone_px;
       const m = 8 * trait;
       ctx.lineWidth = 3 * trait;
-      ctx.strokeStyle = "#16a34a";
+      ctx.strokeStyle = "#34d399";
       ctx.setLineDash([8 * trait, 5 * trait]);
       ctx.strokeRect(x - m, y - m, l + 2 * m, h + 2 * m);
       ctx.setLineDash([]);
@@ -899,7 +1143,7 @@
       const fin = C.aimanter(etat.v.logement, etat.souris, etat.depart, metresPour(VISEE * 1.5, etat.souris));
       if (C.longueur(etat.depart, fin) > 0.01) {
         chemin(C.polygoneMur({ debut: etat.depart, fin, epaisseur: epaisseurNouveauMur() }).map(px));
-        ctx.fillStyle = "rgba(29, 78, 216, 0.5)";
+        ctx.fillStyle = "rgba(91, 140, 255, 0.5)";
         ctx.fill();
       }
     }
@@ -928,12 +1172,12 @@
       ctx.moveTo(la[0], la[1]);
       ctx.lineTo(lb[0], lb[1]);
       ctx.lineWidth = 3 * trait;
-      ctx.strokeStyle = "#7c3aed";
+      ctx.strokeStyle = "#a78bfa";
       ctx.setLineDash([8 * trait, 6 * trait]);
       ctx.stroke();
       ctx.setLineDash([]);
     }
-    if (etat.outil === "limite" && etat.depart) rond(etat.depart, "#7c3aed", 6);
+    if (etat.outil === "limite" && etat.depart) rond(etat.depart, "#a78bfa", 6);
     const meubleChoisi = etat.outil === "choisir" && etat.choisi && (v.logement.meubles || []).find((q) => q.id === etat.choisi);
     if (meubleChoisi) { // le rond devant le meuble : à tourner autour de lui
       const [mc, pr] = [meubleChoisi.position, C.poigneeRotation(meubleChoisi)].map(px);
@@ -963,14 +1207,14 @@
       for (const m of v.logement.murs) { rond(m.debut, "#94a3b8", 4); rond(m.fin, "#94a3b8", 4); }
       if (etat.relier) rond(etat.relier.point, COULEURS.choisi, 7);
     }
-    if (etat.accroche) rond(etat.accroche, "#16a34a", 8);
+    if (etat.accroche) rond(etat.accroche, "#34d399", 8);
     if (point && point.trait_m) { // le trou dans les murs : un trait rouge à l'endroit exact, et le mur proposé en vert
       const [ta, tb] = point.trait_m.map(px);
       ctx.beginPath();
       ctx.moveTo(ta[0], ta[1]);
       ctx.lineTo(tb[0], tb[1]);
       ctx.lineWidth = 5 * trait;
-      ctx.strokeStyle = "#dc2626";
+      ctx.strokeStyle = "#f87171";
       ctx.setLineDash([10 * trait, 6 * trait]);
       ctx.stroke();
       ctx.setLineDash([]);
@@ -980,10 +1224,10 @@
         ctx.moveTo(ma[0], ma[1]);
         ctx.lineTo(mb[0], mb[1]);
         ctx.lineWidth = 3 * trait;
-        ctx.strokeStyle = "#16a34a";
+        ctx.strokeStyle = "#34d399";
         ctx.stroke();
-        rond(point.mur_propose.debut, "#16a34a", 5);
-        rond(point.mur_propose.fin, "#16a34a", 5);
+        rond(point.mur_propose.debut, "#34d399", 5);
+        rond(point.mur_propose.fin, "#34d399", 5);
       }
     }
     dessinerTrace(v, trait);
@@ -1015,12 +1259,12 @@
       const actuel = rang === etat.rangPoint && !etat.fait;
       ctx.beginPath();
       ctx.arc(x, y, actuel ? 13 : 10, 0, 2 * Math.PI);
-      ctx.fillStyle = actuel ? "#9a3412" : COULEURS.doute;
+      ctx.fillStyle = actuel ? "#ffc266" : COULEURS.doute;
       ctx.fill();
       ctx.lineWidth = 2;
-      ctx.strokeStyle = "#fff";
+      ctx.strokeStyle = "#0d1015";
       ctx.stroke();
-      ctx.fillStyle = "#fff";
+      ctx.fillStyle = "#1a1205";
       ctx.font = '700 11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
       ctx.fillText(String(rang + 1), x, y + 4);
     }
@@ -1068,14 +1312,14 @@
         ctx.moveTo(a[0], a[1]);
         ctx.lineTo(b[0], b[1]);
         ctx.lineWidth = 5 * trait;
-        ctx.strokeStyle = "#dc2626";
+        ctx.strokeStyle = "#f87171";
         ctx.stroke();
       }
     }
-    if (tr) for (const t of tr.t) marque(tr.id, t, "#dc2626");
+    if (tr) for (const t of tr.t) marque(tr.id, t, "#f87171");
     const vise = viseeSurMur(lg);
     if (!vise) return;
-    marque(vise.id, vise.t, "#7c3aed");
+    marque(vise.id, vise.t, "#a78bfa");
     const m = lg.murs.find((x) => x.id === vise.id);
     const { l, d } = sensMur(m);
     const c = px([m.debut[0] + d[0] * vise.t, m.debut[1] + d[1] * vise.t]);
@@ -1086,7 +1330,7 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.font = '600 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
     const larg = ctx.measureText(texte).width + 14;
-    ctx.fillStyle = "#1f2937";
+    ctx.fillStyle = "#232a37";
     ctx.beginPath();
     const haut = y - 40 < 64 ? y + 16 : y - 40; // sous le mur s'il passerait derrière la consigne
     ctx.roundRect(x - larg / 2, haut, larg, 24, 5);
@@ -1104,9 +1348,9 @@
     const avecPlace = [...f.pieces].sort((a, b) => (enCours.has(b.id) - enCours.has(a.id)) || (b.surface - a.surface));
     for (const p of avecPlace) {
       const x = p.centre[0] * etat.vue.zoom + etat.vue.dx, y = p.centre[1] * etat.vue.zoom + etat.vue.dy;
-      const lignes = [p.nom, `${formatM(p.surface, 1)} m²`];
-      ctx.font = '600 12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-      const larg = Math.max(...lignes.map((l) => ctx.measureText(l).width)) + 10, haut = 34;
+      const lignes = [p.nom];
+      ctx.font = '600 12px "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif';
+      const larg = Math.max(...lignes.map((l) => ctx.measureText(l).width)) + 16, haut = 22;
       const essais = [[0, 0], [0, -haut], [0, haut], [larg, 0], [-larg, 0]];
       const place = essais.map(([a, b]) => [x + a - larg / 2, y + b - haut / 2, larg, haut])
         .find((r) => !places.some((q) => r[0] < q[0] + q[2] && q[0] < r[0] + r[2] && r[1] < q[1] + q[3] && q[1] < r[1] + r[3]));
@@ -1118,17 +1362,17 @@
 
   function etiquette([x, y, larg, haut], lignes, doute) {
     ctx.textAlign = "center";
-    ctx.fillStyle = doute ? "rgba(255, 247, 237, 0.95)" : "rgba(255, 255, 255, 0.85)";
-    ctx.strokeStyle = doute ? COULEURS.doute : "rgba(59, 130, 246, 0.5)";
+    ctx.fillStyle = doute ? "rgba(58, 40, 10, 0.92)" : "rgba(13, 16, 21, 0.82)";
+    ctx.strokeStyle = doute ? COULEURS.doute : "rgba(255, 255, 255, 0.14)";
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.roundRect(x, y, larg, haut, 4);
+    ctx.roundRect(x, y, larg, haut, haut / 2);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = doute ? "#9a3412" : "#1e3a8a";
+    ctx.fillStyle = doute ? "#ffc266" : "#dfe4ec";
     lignes.forEach((l, i) => {
-      ctx.font = `${i ? 400 : 600} 12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
-      ctx.fillText(l, x + larg / 2, y + 14 + i * 14);
+      ctx.font = `${i ? 400 : 600} 12px "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif`;
+      ctx.fillText(l, x + larg / 2, y + 15 + i * 14);
     });
   }
 
@@ -1159,7 +1403,7 @@
     $("annuler").disabled = !etat.historique.length;
     const phase = etat.suite ? etat.suite.phase : null;
     $("valider").disabled = !etat.v || phase === "calcul" || phase === "fini";
-    $("valider").textContent = !phase ? "✓ Terminer" : phase === "plan" ? "✓ Terminer le plan" : "✓ Terminer les photos";
+    $("valider").textContent = !phase ? "Terminer" : phase === "plan" ? "Terminer le plan" : "Terminer les photos";
     $("valider").title = !phase ? "Enregistrer le logement corrigé" : phase === "plan" ? "Le plan est bon : Atelya range ensuite les photos, puis pose ses questions ici"
       : "Envoyer vos réponses sur les photos";
     $("etapes").hidden = !phase;
@@ -1167,14 +1411,15 @@
     $("etape-photos").className = phase === "plan" ? "" : phase === "fini" ? "fait" : "ici";
     $("refaire").hidden = !etat.refaire.length;
     document.querySelectorAll("[data-vue]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.vue === etat.affichage)));
-    const outilActif = etat.outil !== "choisir";
+    const outilActif = etat.outil !== "choisir" && etat.outil !== "photo"; // photos : la consigne est dans le panneau
     $("consigne-outil").hidden = !outilActif;
     if (outilActif) $("consigne").textContent = CONSIGNES[etat.outil];
     canvas.style.cursor = outilActif ? "crosshair" : "grab";
+    if (!etat.photos) { document.body.classList.remove("phase-photos"); $("legende-plan").hidden = true; }
     if (!v) return;
     const lg = v.logement;
     $("titre").textContent = lg.projet_id;
-    $("bandeau").textContent = etat.affichage === "plan" ? "Plan tel qu'il a été déposé. Pour corriger, revenez sur « Les deux »." : "";
+    $("bandeau").textContent = etat.affichage === "plan" ? "Le plan tel qu'il a été déposé. Pour corriger, revenez sur « Les deux »." : "";
 
     afficherPoint();
     afficherPrecision();
@@ -1624,9 +1869,14 @@
     const tol = metresPour(VISEE, p);
     const lg = etat.v.logement;
 
-    if (etat.outil === "photo") { // photo du client : on clique où se tenait le photographe, on tire vers ce qu'il regardait
-      if (etat.photos && !ev.shiftKey && etat.affichage !== "plan") etat.glisse = { genre: "photo", depart: p, point: p };
-      else etat.glisse = { genre: "vue", dernier: [ev.clientX, ev.clientY] }; // Maj + glisser : déplacer le plan
+    if (etat.outil === "photo") { // photos : l'appareil se glisse (corps) et se tourne (rond) ; ailleurs, on déplace le plan
+      const touche = etat.photos && etat.affichage !== "plan" ? toucheAppareil(ev) : null;
+      const q = questionPhoto();
+      if (touche && q) {
+        const e = placeMontree(q);
+        etat.glisse = { genre: "appareil", touche, decalage: [e[0] - p[0], e[1] - p[1]] };
+        etat.photos.corriger = q.nom;
+      } else etat.glisse = { genre: "vue", dernier: [ev.clientX, ev.clientY], debut: [ev.clientX, ev.clientY], clic: p };
       dessiner();
       return;
     }
@@ -1765,13 +2015,24 @@
     const p = ecranVersMetres(ev);
     etat.souris = p;
     if (!etat.glisse && etat.outil === "choisir") canvas.style.cursor = pastilleSous(ev) ? "pointer" : "grab";
+    if (!etat.glisse && etat.outil === "photo" && etat.photos) {
+      const touche = toucheAppareil(ev), q = questionPhoto();
+      canvas.style.cursor = touche === "tourner" ? "alias" : touche ? "move"
+        : q && choixDePiece(q) && (etat.v.logement.pieces || []).some((x) => C.dansPolygone(p, x.contour)) ? "pointer" : "grab";
+    }
     const g = etat.glisse;
     if (g && g.genre === "vue") {
       etat.vue.dx += ev.clientX - g.dernier[0];
       etat.vue.dy += ev.clientY - g.dernier[1];
       g.dernier = [ev.clientX, ev.clientY];
-    } else if (g && g.genre === "photo") {
-      g.point = p;
+    } else if (g && g.genre === "appareil") {
+      const q = questionPhoto(), e = placeMontree(q);
+      if (q && e) {
+        const r3 = (x) => Math.round(x * 1000) / 1000;
+        etat.photos.endroits[q.nom] = g.touche === "tourner"
+          ? [e[0], e[1], Math.round(Math.atan2(p[1] - e[1], p[0] - e[0]) * 1800 / Math.PI) / 10]
+          : [r3(p[0] + g.decalage[0]), r3(p[1] + g.decalage[1]), e[2] ?? 90];
+      }
     } else if (g && g.genre === "bout") {
       const a = C.accrocherBout(etat.v.logement, g.id, g.bout, p, metresPour(VISEE * 1.5, p));
       etat.accroche = a.accroche ? a.point : null;
@@ -1833,11 +2094,23 @@
     etat.glisse = null;
     etat.apercu = null;
     etat.accroche = null;
-    if (g && g.genre === "photo") {
-      const e = C.endroitPointe(g.depart, g.point, metresPour(12, g.depart));
-      repondrePhoto(e);
-      message(e.length > 2 ? "Endroit et sens notés. Passez à la photo suivante, ou refaites le geste pour corriger."
-        : "Endroit noté. Tirez vers ce que regardait le photographe pour donner aussi le sens.");
+    if (g && g.genre === "appareil") {
+      const q = questionPhoto();
+      if (q) { delete etat.photos.pieces[q.nom]; etat.photos.passees = etat.photos.passees.filter((n) => n !== q.nom); }
+      garderPhotos();
+      rafraichir();
+      return;
+    }
+    if (g && g.genre === "vue" && g.clic && etat.outil === "photo" && etat.photos && Math.hypot(g.dernier[0] - g.debut[0], g.dernier[1] - g.debut[1]) < 5) {
+      const q = questionPhoto(); // un simple clic sur le plan : la pièce choisie, ou l'appareil posé là
+      const piece = (etat.v.logement.pieces || []).find((x) => C.dansPolygone(g.clic, x.contour));
+      if (q && choixDePiece(q)) { if (piece) choisirPiece(piece.id); }
+      else if (q && placeMontree(q) && piece) {
+        etat.photos.endroits[q.nom] = [Math.round(g.clic[0] * 1000) / 1000, Math.round(g.clic[1] * 1000) / 1000, placeMontree(q)[2] ?? 90];
+        etat.photos.corriger = q.nom;
+        garderPhotos();
+        rafraichir();
+      }
       return;
     }
     if (g && g.genre === "bout") {
@@ -1900,13 +2173,17 @@
     if (etat.photos && bilanPhotos().sans_reponse.length > bilanPhotos().sans_reponse_controle.length) { // (une photo à contrôler sans réponse garde sa place : rien à demander)
       const b = bilanPhotos(), reste = b.sans_reponse.length - b.sans_reponse_controle.length, gardees = b.sans_reponse_endroit.length;
       const ok = await demander(`Il reste ${reste} photo${reste > 1 ? "s" : ""} sans réponse`,
-        "Vous pouvez revenir les pointer, ou terminer quand même : " + (gardees === reste ? "Atelya gardera la place qu'il propose pour ces photos."
+        "Vous pouvez y revenir, ou terminer quand même : " + (gardees === reste ? "Atelya gardera la place qu'il propose pour ces photos."
           : gardees ? "Atelya laissera de côté les photos qu'il n'a pas su ranger, et gardera sa place pour celles dont il doutait seulement de l'endroit."
             : "Atelya laissera ces photos de côté."));
       if (!ok) return;
     }
     const r = C.resultat(etat.v, { corrections: etat.historique.length });
-    if (etat.photos) { const b = bilanPhotos(); r.photos = { endroits: b.endroits, passees: b.passees }; }
+    if (etat.photos) {
+      const b = bilanPhotos();
+      r.photos = { endroits: b.endroits, passees: b.passees };
+      if (Object.keys(b.pieces).length) r.photos.pieces = b.pieces; // (8/12/2026) la pièce choisie quand Atelya hésitait
+    }
     etat.resultat = r;
     if (etat.suite && (etat.suite.phase === "plan" || etat.suite.phase === "questions")) return remettreAAtelya(r);
     if (integre && origineSite) {
@@ -1952,7 +2229,7 @@
   $("exemple").addEventListener("click", ouvrirExemple);
   $("zoom-plus").addEventListener("click", () => zoomer(1.25));
   $("zoom-moins").addEventListener("click", () => zoomer(0.8));
-  $("zoom-ajuster").addEventListener("click", ajuster);
+  $("zoom-ajuster").addEventListener("click", () => ajuster(true));
   $("annuler").addEventListener("click", annuler);
   $("valider").addEventListener("click", valider);
   document.querySelectorAll("[data-vue]").forEach((b) => b.addEventListener("click", () => {
@@ -1993,16 +2270,9 @@
   $("point-suivant").addEventListener("click", () => allerAuPoint(1));
   $("photo-precedente").addEventListener("click", () => allerALaPhoto(-1));
   $("photo-suivante").addEventListener("click", () => allerALaPhoto(1));
-  $("photo-pointer").addEventListener("click", () => changerOutil("photo"));
-  $("photo-accepter").addEventListener("click", () => {
-    const p = questionPhoto().proposition;
-    repondrePhoto([p.x, p.y, p.cap]);
-    message("Place gardée.");
-    if (etat.photos.rang < etat.photos.questions.length - 1) allerALaPhoto(1); // on enchaîne : la photo suivante
-  });
-  $("photo-traits").addEventListener("click", () => { etat.sansTraits = !etat.sansTraits; afficherPhoto(); });
-  $("photo-effacer").addEventListener("click", () => { repondrePhoto(null); message("Réponse effacée."); });
-  $("photo-passer").addEventListener("click", () => { repondrePhoto(null, true); message("Photo laissée de côté."); });
+  $("photo-passer").addEventListener("click", () => { repondrePhoto(null, true, true); });
+  $("fondu").addEventListener("input", (ev) => { etat.fondu = Number(ev.target.value); dessinerSquelette(); });
+  $("photo-agrandir").addEventListener("click", () => { $("photo-grande").hidden = false; });
   $("photo-image").addEventListener("click", () => { $("photo-grande").hidden = false; });
   $("photo-grande").addEventListener("click", () => { $("photo-grande").hidden = true; });
   $("attente-fermer").addEventListener("click", () => montrerAttente(null));
@@ -2047,6 +2317,7 @@
     if (ev.key === "-") zoomer(0.8);
   });
   window.addEventListener("resize", dessiner);
+  window.Verification.appareilALEcran = appareilALEcran; // pour les tests : où sont le corps et le rond de l'appareil
   rafraichir();
 
   // Au démarrage : dans le site, on se cache des boutons inutiles et on prévient qu'on est prêt.
