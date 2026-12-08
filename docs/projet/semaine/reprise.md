@@ -41,10 +41,10 @@
   photos et posées pièce par pièce (`moteur/habillage.py`, `moteur/murs_photos.py`) ; faïence et carrelage de mur posés ;
   boiserie, papier peint, brique, pierre, miroir : LUS mais pas encore posés ; sens des lames : `moteur/sens_des_lames.py`.
 
-## Prochaine action (état 8/12, 14 h 58)
+## Prochaine action (état 8/12, 15 h 22)
 
 **REPRISE demandée par NT le 8/12 à 11 h 48.** Le réveil automatique reste ANNULÉ depuis 1 h 26 : le lui PROPOSER (fait à
-11 h 50, sans réponse), ne pas le recréer sans son mot. **Tests : VERTS (1 429 réussis, 8/12 à 12 h 11).**
+11 h 50, sans réponse), ne pas le recréer sans son mot. **Tests (8/12, 15 h 22, série complète) : 1 439 réussis après réparation du test Blender des portes de cuisine ; 1 en échec, connu : l'écran dans Edge (« Edge n'a rien rendu » : Edge sans fenêtre rend la main en 0,1 s, cause hors du code ; à relancer Edge fermé).**
 
 **LA PLACE DES APPAREILS (chantier 11) : partie AUTOMATIQUE ARRÊTÉE le 8/12 à 12 h 25, mesures à l'appui** (journal de
 12 h 00 et de 12 h 25 ; CHANTIERS 11). Quatre mesures en mémoire, rien de changé au code : (1) contraintes levées : 2 photos
@@ -97,7 +97,7 @@ planche `n30/n30-parquet.jpg`). Les quatre parquets arrivent à moins de 4 % de 
 le bleu butait sur la borne du réglage). À FAIRE AILLEURS : mesurer de même la couleur des sols des autres logements.
 
 **ENSUITE, sans attendre NT** : mesurer la couleur des sols des autres logements comme pour app-001 (42) ; reste du chantier 44 (niches à étagères d'app-004 et app-005, marche du séjour d'app-006) ; 42 (sols : tolérance du réglage,
-app-006 trop orangé, tomettes) ; 47 (deux tests mis de côté) ; série complète des tests (22 min, PC au repos).
+app-006 trop orangé, tomettes) ; 47 (reste le test de l'écran dans Edge).
 
 **ESSAI SOURCE : n30 = 64,9 (n25 + placards bâtis + parquet d'app-001 remesuré). Référence montrée à NT : n15 = 64,9.** Copie de travail `../atelya-code-carrelage` sur la branche `fenetres`.
 

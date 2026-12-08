@@ -143,7 +143,10 @@ def test_meubles_sur_mesure_poses_tournes_et_mesures(tmp_path):
     mesures = mesurer(construire(chemin, tmp_path / "3d"), tmp_path / "mesures.json")
     ilot, haut = mesures["Bloc_ilot_t"], mesures["Bloc_haut_t"]
     # sur mesure dessiné en détail : portes des deux côtés de l'îlot (modules de ~60 cm), portes du meuble haut
-    assert {"Porte_ilot_t_av1", "Porte_ilot_t_av3", "Porte_ilot_t_ar1", "Porte_haut_t_av2"} <= set(mesures)
+    assert {"Porte_ilot_t_av1", "Porte_ilot_t_av3", "Porte_ilot_t_ar1"} <= set(mesures)
+    # (cuisine neuve, en service depuis le 4/12/2026 : les portes d'un meuble haut s'appellent « Porte_<meuble>_<rang> », suivies
+    # de « _panneau » et « _cadre… » quand la façade est à cadre ; un meuble de 1,2 m en a au moins deux)
+    assert any(nom.startswith("Porte_haut_t_0") for nom in mesures) and any(nom.startswith("Porte_haut_t_1") for nom in mesures)
     assert "Porte_ilot_t_av4" not in mesures
     # voilage de la porte-fenêtre : de 1 cm au-dessus du sol jusqu'à la tringle ; deux pans de rideaux
     voilage = mesures["Voilage_PF_sejour"]

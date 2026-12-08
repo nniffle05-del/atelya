@@ -2052,3 +2052,14 @@ la mesurer sur plusieurs rectangles de sol nu, comme ici, vaut mieux (entré au 
 d'app-002 y restent, comme tu l'as demandé le 6/12. Deux planches t'ont été montrées dans la discussion.
 **Sur le disque** : `atelya/b2/semaine/n29` devient un essai intermédiaire (à garder tant que tu n'as pas dit ton avis sur
 les placards) ; une copie de l'ancienne lecture d'app-001 est dans `n29/lecture-app-001-avant-parquet.json`.
+
+### Mardi 8/12, 15 h 22 : la série complète des tests : 1 438 réussis, 2 en échec déjà connus ; l'un des deux est réparé
+
+**Le résultat** (PC au repos, 22 minutes) : 1 438 tests réussis, 2 en échec. Ce sont les deux de la liste (chantier 47),
+sans rapport avec les placards ni le parquet.
+1. **Réparé** : un test de la maquette Blender cherchait une porte de meuble haut de cuisine sous son ancien nom. Depuis
+   la cuisine neuve (4/12) ces portes ont un autre nom : c'est le test qui était en retard, pas la maquette. Il passe.
+2. **Pas réparé** : le test qui fait tourner les calculs de l'écran de vérification dans le navigateur Edge. Edge, lancé
+   sans fenêtre, rend la main en un dixième de seconde sans rien afficher, même pour une page vide et avec un profil à
+   part (essayé, sans effet, retiré). La cause est hors du code d'Atelya : Edge est déjà ouvert sur le PC (75 processus),
+   ou il refuse d'être lancé depuis ma session. Je n'ai pas fermé ton Edge. À relancer Edge fermé.
