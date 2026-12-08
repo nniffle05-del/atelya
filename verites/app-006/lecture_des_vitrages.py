@@ -25,7 +25,10 @@ VITRAGES = {
         # cette baie était presque toute remplie d'une couleur moyenne)
         {"baie": "O14", "ouverte": True, "comme": "O13", "coins": [[925, 222], [1206, 185], [1206, 625], [925, 560]]},
     ],
-    "photo-02": [{"baie": "O12", "vue": "non"}],
+    # O13 (demandée le 8/12/2026, quand la photo 02 est placée dans la salle à manger) : à l'endroit attendu l'image montre le
+    # mur, la porte du placard et le BATTANT ouvert ; la baie est juste à droite et sort de la photo : non lue ici (elle
+    # l'est sur la photo 03)
+    "photo-02": [{"baie": "O12", "vue": "non"}, {"baie": "O13", "vue": "non"}],
     "photo-03": [
         # O13 : les deux battants grands ouverts ; le dessin dit fermé, chaque vantail prend la moitié de l'ouverture
         {"baie": "O13", "ouverte": True, "coins": [[296, 232], [370, 233], [370, 509], [296, 525]],
