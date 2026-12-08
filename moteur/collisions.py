@@ -149,6 +149,8 @@ def famille(m: dict) -> str:
 def mobile(m: dict) -> bool:
     """Posé par Atelya d'après les photos (repérage ou lecture) : peut être déplacé. Tout le reste a été placé par quelqu'un."""
     s = str(m.get("source", ""))
+    if m.get("bati"):  # un placard bâti (8/12/2026) tient à son mur : ce sont les meubles qui s'écartent de lui
+        return False
     return m.get("statut") == "estime" and ("repérage" in s or "lecture" in s)
 
 

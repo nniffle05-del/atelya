@@ -66,8 +66,9 @@ def _chemins(essai: Path, logement: str, a) -> tuple[Path, Path]:
 
 # ---------------------------------------------------------------- rendre
 # Ce qui reste dans la base vide : le bâti que NT range dans la base (6/12/2026 : « cheminées, placards et bibliothèques
-# encastrés, radiateurs, marches, poutres ») et que la chaîne pose déjà d'après les photos. Les placards et bibliothèques n'y
-# sont pas encore : la lecture ne dit pas s'ils sont encastrés (CHANTIERS 44) ; cuisine et salle de bains : CHANTIERS 46.
+# encastrés, radiateurs, marches, poutres ») et que la chaîne pose déjà d'après les photos. Les placards
+# y sont quand la lecture les dit bâtis (champ « bati » du meuble : moteur.meubles_photos.placard_bati) ; cuisine et salle
+# de bains : CHANTIERS 46.
 BATI_DE_LA_BASE = ("cheminee", "radiateur", "muret", "rosace")
 
 
@@ -86,7 +87,7 @@ def rendre(essai: Path, logements: list[str], echantillons: int, base: bool = Fa
         logement = json.loads(logement_f.read_text(encoding="utf-8"))
         if base:  # LA BASE VIDE (NT, 6/12/2026) : la même maquette SANS AUCUN MEUBLE, pour juger murs, sols, fenêtres, rideaux
             # et vue dehors sans rien devant ; il n'y reste que le BÂTI lu sur les photos (BATI_DE_LA_BASE)
-            logement["meubles"] = [m for m in logement.get("meubles", []) if m.get("categorie") in BATI_DE_LA_BASE]
+            logement["meubles"] = [m for m in logement.get("meubles", []) if m.get("categorie") in BATI_DE_LA_BASE or m.get("bati")]
             logement_f = d / "logement-base.json"
             logement_f.write_text(json.dumps(logement, ensure_ascii=False), encoding="utf-8")
         rendu = maquette_et_vues(logement_f, logement, json.loads(fiche_f.read_text(encoding="utf-8")), sortie, echantillons, nom=L)

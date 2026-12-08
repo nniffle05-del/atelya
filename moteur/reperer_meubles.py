@@ -255,6 +255,35 @@ DECRITS = ("muret",)  # meubles sur mesure dont le dessin suit les mots de la le
 DROITS_AUSSI = ("ilot", "muret")  # … et un îlot de cuisine (17/11/2026 : il sortait tourné de 16°, ses tabourets avec lui)
 
 
+PIECES_PLACARD = ("placard", "rangement", "dressing")  # les pièces du plan qui SONT un placard, derrière leur porte
+DEVANT_LE_PLACARD_M = 0.9  # un « placard » lu à moins de cela de la porte d'un placard du plan est ce placard-là
+
+
+def devant_un_placard_du_plan(position, logement: dict) -> str | None:
+    """La porte de placard du plan (son identifiant) devant laquelle tombe ce point, s'il y en a une (8/12/2026).
+    Pourquoi : quand le plan dessine déjà le placard (une petite pièce derrière une porte, souvent large), la lecture de la
+    photo voit ses portes et dit « placard » ; Atelya posait alors un MEUBLE placard devant le vrai, en plein passage
+    (entrée d'app-002 : la vue depuis la porte d'entrée était bouchée)."""
+    from moteur import realisateur as rz
+    from moteur.cinema import navigation
+
+    p = np.asarray(position, float)[:2]
+    for o in logement.get("ouvertures", []):
+        if o.get("type") != "porte":
+            continue
+        try:
+            cotes, a, d, _, _ = navigation._cotes(logement, o)
+        except (KeyError, StopIteration, ValueError):
+            continue
+        if not any(c is not None and rz._type(c) in PIECES_PLACARD for c in cotes):
+            continue
+        p0, p1 = a + d * float(o["position"]), a + d * (float(o["position"]) + float(o["largeur"]))
+        s = float(np.clip((p - p0) @ (p1 - p0) / max(float((p1 - p0) @ (p1 - p0)), 1e-9), 0.0, 1.0))
+        if float(np.linalg.norm(p - (p0 + s * (p1 - p0)))) <= DEVANT_LE_PLACARD_M:
+            return o["id"]
+    return None
+
+
 def vers_meubles_du_logement(trouves: list[dict], logement: dict) -> list[dict]:
     """Meubles trouvés → champ « meubles » du logement (statut « estime », source « repérage photos »)."""
     from moteur.sol_a_plat import piece_de
@@ -263,9 +292,11 @@ def vers_meubles_du_logement(trouves: list[dict], logement: dict) -> list[dict]:
         piece = piece_de(m["position"], logement["pieces"])
         if piece is None:
             continue
+        if m.get("categorie") == "placard" and devant_un_placard_du_plan(m["position"], logement) is not None:
+            continue  # ce que la photo montre EST le placard du plan (ses portes) : pas de meuble en double devant lui
         categorie, dims = TYPE_DE_GROUPE[m["groupe"]]
         face = round(orienter(m, piece), 1)
-        teinte = None
+        teinte, bati = None, False
         if m.get("categorie"):  # repérage précis (16/11/2026) : la sorte, la taille et la couleur vues sur les photos
             from moteur import meubles_photos
             categorie = m["categorie"]
@@ -284,11 +315,16 @@ def vers_meubles_du_logement(trouves: list[dict], logement: dict) -> list[dict]:
                     # une « bibliothèque » de plus de 2 m de large est un meuble mural (cases et portes sur tout un mur) : aucun
                     # modèle du catalogue n'a cette taille (il sortait une petite étagère échelle) ; il est bâti sur mesure
                     categorie, dims = "placard", (dims[0], PROFONDEUR_MURAL_M, max(dims[2], HAUTEUR_MURAL_M))
+            if meubles_photos.placard_bati(categorie, m.get("phrases")):  # (8/12/2026) bâti : jusqu'au plafond, et dans la base
+                dims = (dims[0], dims[1], round(float(logement.get("hauteur_sous_plafond", 2.5)), 2))
+                bati = True
         meuble = {"id": f"reperage_{k}", "categorie": categorie, "piece": piece["id"], "position": m["position"],
                   "face": face, "dimensions": list(dims), "statut": "estime",
                   "source": f"repérage photos ({m['vues']} photo(s))", "confiance": min(1.0, m["confiance"])}
         if teinte is not None and categorie != "lit":
             meuble["couleur"] = teinte
+        if bati:
+            meuble["bati"] = True
         if categorie in DECRITS:  # (2/12/2026) ce que la lecture a dit (« blanc, tablette bois ») guide le dessin sur mesure
             dits = [d for d in m.get("phrases", []) if d and d != categorie]
             if dits:

@@ -439,6 +439,19 @@ def selon_la_forme(categorie: str, dims, forme: str | None) -> tuple[float, floa
 # pas sur un dessus : moteur.photos_lues.points_du_dessus. Avant : un bloc de 1,20 × 0,30 × 1,20 m quel que soit le volume (la
 # cloison bleue toute hauteur d'app-001 sortait en muret bas, et ce qui y est accroché flottait en l'air).
 VOLUMES = ("caisson", "muret")
+# UN PLACARD BÂTI (8/12/2026 ; NT, 6/12 : « placards et bibliothèques encastrés » font partie de la BASE) : la lecture le dit
+# avec ses mots (« dressing toute hauteur », « bâti toute hauteur, portes blanches », « encastré »). Une « armoire » est un
+# meuble posé. Un placard bâti monte jusqu'au plafond et, du côté où il sort de la photo, va jusqu'au bout de son mur
+# (moteur.photos_lues.contre_le_mur) : ces deux mesures-là ne dépendent plus de la place exacte de l'appareil.
+MOTS_DU_BATI = ("bâti", "bati", "encastr", "dressing", "toute hauteur")
+
+
+def placard_bati(sorte: str | None, dits) -> bool:
+    """La lecture dit-elle que ce placard est bâti ? `dits` : sa phrase, ou ses phrases (une par photo)."""
+    texte = " ".join([dits] if isinstance(dits, str) else [str(d) for d in dits or []]).lower()
+    return sorte == "placard" and "armoire" not in texte and any(mot in texte for mot in MOTS_DU_BATI)
+
+
 VOLUME_EPAIS_MIN_M = 0.12  # un volume vu d'un seul côté n'a pas d'épaisseur mesurée : au moins celle d'une cloison
 # (2/12/2026) un MURET a l'épaisseur d'un muret (10 à 15 cm) : elle n'est PAS mesurée sur la photo (le relief est juste à 5-10 cm
 # près : du bruit à cette échelle) ; la lecture dit ce que c'est, Atelya prend l'épaisseur habituelle

@@ -495,13 +495,41 @@ def face_la_plus_proche(point, logement: dict, vers) -> dict | None:
     return meilleur
 
 
-def contre_le_mur(position, sorte: str, boite, cam, logement: dict, largeur: int, distance: float, bouts: dict | None = None) -> dict | None:
+def ouvertures_de_la_face(f: dict, logement: dict, base, t) -> list[tuple[float, float]]:
+    """Les portes et fenêtres percées dans cette face de mur : [(début, fin)] le long de `t`, comptés depuis `base`."""
+    murs = {m["id"]: m for m in logement.get("murs", [])}
+    sortie = []
+    for o in logement.get("ouvertures", []):
+        mur = murs.get(o.get("mur"))
+        if mur is None:
+            continue
+        a, b = np.asarray(mur["debut"], float), np.asarray(mur["fin"], float)
+        longueur = float(np.linalg.norm(b - a))
+        if longueur < 1e-6:
+            continue
+        d = (b - a) / longueur
+        p0, p1 = a + d * float(o["position"]), a + d * (float(o["position"]) + float(o["largeur"]))
+        if abs(float(d @ f["normale"])) > 0.2 or abs(float(((p0 + p1) / 2 - f["pied"]) @ f["normale"])) > FACE_ET_AXE_M:
+            continue  # un autre mur : pas parallèle à cette face, ou plus loin que l'épaisseur d'un mur
+        s0, s1 = sorted((float((p0 - base) @ t), float((p1 - base) @ t)))
+        sortie.append((s0, s1))
+    return sortie
+
+
+FACE_ET_AXE_M = 0.45  # de la face d'un mur à son axe : au plus cela (un mur porteur fait jusqu'à 60 à 80 cm)
+JEU_OUVERTURE_M = 0.05  # un placard bâti s'arrête à cela de l'embrasure d'une porte ou d'une fenêtre
+
+
+def contre_le_mur(position, sorte: str, boite, cam, logement: dict, largeur: int, distance: float, bouts: dict | None = None,
+                  bati: bool = False) -> dict | None:
     """Le meuble adossé que ce rectangle montre, mesuré SUR LE MUR : {"position" (son milieu), "largeur_mur", "coupe_mur"
     (un de ses bords est coupé par le cadre de la photo : la largeur est un minimum), "normale"}. None s'il n'est pas contre
     un mur (plus loin que ce dont la vue peut se tromper), ou si le regard rase le mur.
     `bouts` : où le meuble finit vraiment de chaque côté de l'image, d'après la lecture de la photo (moteur.lecture_photos :
     {"gauche" / "droite": "coin" (le bout de son mur), "cadre" (il sort de la photo) ou une abscisse en pixels}) ; le
-    résultat porte alors "mur_lu"."""
+    résultat porte alors "mur_lu".
+    `bati` (8/12/2026) : un placard BÂTI (moteur.meubles_photos.placard_bati). Du côté où il sort de la photo (« cadre »), il va
+    jusqu'au bout de son mur, sans passer devant une porte ni une fenêtre : sa largeur n'est plus « un minimum »."""
     from moteur import meubles_photos as mp
 
     bouts = bouts or {}
@@ -524,7 +552,7 @@ def contre_le_mur(position, sorte: str, boite, cam, logement: dict, largeur: int
         d = np.array([math.cos(angle), math.sin(angle)])
         k = float((base - origine) @ n) / float(d @ n) if abs(float(d @ n)) >= RASANT else -1.0
         if k <= 0:
-            if lu != "coin":
+            if lu != "coin" and not (bati and lu == "cadre"):
                 return None
             bords.append(None)  # le regard rase le mur de ce côté, mais la lecture dit que le meuble va jusqu'au coin
             biais.append(0.0)
@@ -545,15 +573,29 @@ def contre_le_mur(position, sorte: str, boite, cam, logement: dict, largeur: int
         bords[0] = sa if sens > 0 else sb
     if bouts.get("droite") == "coin":
         bords[1] = sb if sens > 0 else sa
+    vus = [b for b, c in zip(bords, ("gauche", "droite")) if b is not None and bouts.get(c) != "cadre"]  # ce que la photo montre
+    if bati and bouts.get("gauche") == "cadre":
+        bords[0] = sa if sens > 0 else sb
+    if bati and bouts.get("droite") == "cadre":
+        bords[1] = sb if sens > 0 else sa
     # le meuble ne dépasse pas des bouts de son mur
     s0, s1 = max(min(bords), sa), min(max(bords), sb)
+    if bati and "cadre" in bouts.values():
+        # … et ne passe devant aucune porte ni fenêtre de ce mur : il s'arrête à la première, de part et d'autre de ce que la
+        # photo en montre (le bout vu, sinon le milieu de ce qui reste)
+        ancre = min(max(float(np.mean(vus)) if vus else (s0 + s1) / 2, s0), s1)
+        for o0, o1 in ouvertures_de_la_face(f, logement, base, t):
+            if o1 <= ancre:
+                s0 = max(s0, o1 + JEU_OUVERTURE_M)
+            elif o0 >= ancre:
+                s1 = min(s1, o0 - JEU_OUVERTURE_M)
     mini, maxi = mp.TAILLES.get(sorte, mp.TAILLES["rangement"])[1]
     if bouts:  # la lecture a dit où il finit : sa largeur n'est plus bornée par celle des meubles courants de sa sorte
         maxi = sb - sa
     if s1 - s0 < 0.5 * mini:
         return None
     coupe = ((x0 <= mp.BORD_PX and "gauche" not in bouts) or (x1 >= largeur - mp.BORD_PX and "droite" not in bouts)
-             or "cadre" in bouts.values())
+             or ("cadre" in bouts.values() and not bati))
     large = min(max(s1 - s0, mini), maxi, sb - sa)
     milieu = min(max((s0 + s1) / 2, sa + large / 2), sb - large / 2)
     centre = base + milieu * t
@@ -561,6 +603,8 @@ def contre_le_mur(position, sorte: str, boite, cam, logement: dict, largeur: int
               "normale": [float(n[0]), float(n[1])]}
     if bouts:
         sortie["mur_lu"] = True
+    if bati:
+        sortie["bati"] = True
     return sortie
 
 
@@ -684,7 +728,8 @@ def au_sol_d_une_photo(objets: list[dict], cam, largeur: int, hauteur: int, piec
             # un rectangle approché (tracé à l'œil) ne mesure rien sur le mur, sauf si la lecture a dit où le meuble finit
             if adosser and o["sorte"] in ADOSSES and (not o.get("approche") or o.get("bouts")):
                 sur = contre_le_mur(vu["position"], o["sorte"], o["boite"], cam, logement, largeur,
-                                    float(np.linalg.norm(np.asarray(vu["position"], float) - origine)), bouts=o.get("bouts"))
+                                    float(np.linalg.norm(np.asarray(vu["position"], float) - origine)), bouts=o.get("bouts"),
+                                    bati=meubles_photos.placard_bati(o["sorte"], o.get("dit")))
                 if sur is not None and piece_de(sur["position"], logement["pieces"]) is not None:
                     vu.update(sur)
             vu["piece"] = (piece_de(vu["position"], logement["pieces"]) or {}).get("id")
