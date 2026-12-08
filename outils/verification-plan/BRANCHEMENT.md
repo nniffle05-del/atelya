@@ -235,6 +235,11 @@ Site                                                Écran de vérification (ifr
    photo. Si `resultat.logement` diffère du plan remis au premier message, il le remplace : Atelya l'enregistre comme plan
    vérifié, replace les photos dessus et remontre celles des pièces touchées (`moteur/service_verification.py`,
    `pieces_touchees`). Rien ne change pour un site qui l'ignore : le format est le même qu'au premier message.
+   (8/12/2026, champ FACULTATIF) `resultat.photos.appareils` = `{photo: {x, y, z, cap, tangage, f, u0, v0, largeur}}` : l'appareil
+   ENTIER de la photo, réglé à l'écran en glissant les coins et les lignes de la pièce peinte sur la photo (ou la place
+   d'Atelya confirmée telle quelle) ; f, u0, v0 en pixels de l'image montrée, large de `largeur`. Atelya le garde tel quel
+   (place, hauteur, inclinaison, zoom ; `photos_verification.imposer_appareils`). Un site qui l'ignore perd seulement ce
+   réglage : Atelya repart alors de `endroits` comme avant.
 
 Côté Atelya, sans site (essais, PC seul) : `outils\atelya\verifier_plan_et_photos.py <dossier de lecture> <dossier des photos>`
 fait exactement ce rôle sur le PC (petit service local, adresse 127.0.0.1 ; l'écran lui parle par `?service=/atelya`) ; les mêmes

@@ -2433,6 +2433,181 @@
     return { cap, pente, echelle, centre, ecran, decalage: [arrondi(-echelle * (x0 + x1) / 2, 1), arrondi(-echelle * (y0 + y1) / 2, 1)] }; // le logement au milieu
   }
 
+  /** UN POINT DU LOGEMENT VU PAR L'APPAREIL (8/12/2026) : [u, v] en pixels de l'image, ou null s'il est derrière l'appareil.
+   *  Même projection que regardDeLAppareil, sans arrondi (pour le calcul de l'appareil d'après les coins posés). */
+  function projeter(a, P) {
+    const r = Math.PI / 180, c = Math.cos(a.cap * r), s = Math.sin(a.cap * r), ct = Math.cos(a.tangage * r), st = Math.sin(a.tangage * r);
+    const vue = [c * ct, s * ct, st], droite = [s, -c, 0];
+    const haut = [droite[1] * vue[2], -droite[0] * vue[2], droite[0] * vue[1] - droite[1] * vue[0]];
+    const d = [P[0] - a.x, P[1] - a.y, P[2] - a.z];
+    const pt = (w) => d[0] * w[0] + d[1] * w[1] + d[2] * w[2];
+    const Z = pt(vue);
+    if (Z < PRES_APPAREIL) return null;
+    return [a.u0 + (a.f * pt(droite)) / Z, a.v0 - (a.f * pt(haut)) / Z];
+  }
+
+  /** Le segment [A, B] (m) vu par l'appareil : ses deux bouts en pixels, la part derrière l'appareil (moins de `pres` m
+   *  devant lui) coupée ; null s'il est tout entier derrière. */
+  function projeterSegment(a, A, B, pres = PRES_APPAREIL) {
+    const r = Math.PI / 180, c = Math.cos(a.cap * r), s = Math.sin(a.cap * r), ct = Math.cos(a.tangage * r), st = Math.sin(a.tangage * r);
+    const vue = [c * ct, s * ct, st], droite = [s, -c, 0];
+    const haut = [droite[1] * vue[2], -droite[0] * vue[2], droite[0] * vue[1] - droite[1] * vue[0]];
+    const rep = (P) => { const d = [P[0] - a.x, P[1] - a.y, P[2] - a.z]; return [droite, haut, vue].map((w) => d[0] * w[0] + d[1] * w[1] + d[2] * w[2]); };
+    let p = rep(A), q = rep(B);
+    if (p[2] < pres && q[2] < pres) return null;
+    const couper = (x, y) => { const t = (pres - x[2]) / (y[2] - x[2]); return x.map((v, k) => v + t * (y[k] - v)); };
+    if (p[2] < pres) p = couper(p, q);
+    else if (q[2] < pres) q = couper(q, p);
+    const uv = (m) => [a.u0 + (a.f * m[0]) / m[2], a.v0 - (a.f * m[1]) / m[2]];
+    return [uv(p), uv(q)];
+  }
+
+  /** La part d'un segment 2D [p, q] dans le rectangle [x0, x1] × [y0, y1] (Liang-Barsky) ; null si elle est vide. */
+  function couperAuCadre(p, q, x0, y0, x1, y1) {
+    let t0 = 0, t1 = 1;
+    const d = [q[0] - p[0], q[1] - p[1]];
+    for (const [pk, qk] of [[-d[0], p[0] - x0], [d[0], x1 - p[0]], [-d[1], p[1] - y0], [d[1], y1 - p[1]]]) {
+      if (pk === 0) { if (qk < 0) return null; continue; }
+      const t = qk / pk;
+      if (pk < 0) { if (t > t1) return null; t0 = Math.max(t0, t); } else { if (t < t0) return null; t1 = Math.min(t1, t); }
+    }
+    return [[p[0] + t0 * d[0], p[1] + t0 * d[1]], [p[0] + t1 * d[0], p[1] + t1 * d[1]]];
+  }
+
+  /** LES COINS DE LA PIÈCE PEINTE QU'ON PEUT ATTRAPER SUR LA PHOTO (8/12/2026, NT : « peu importe où je place la caméra, la
+   *  pièce […] est fondamentalement plus petite ») : chaque coin du contour de la pièce, au sol et au plafond, et les quatre
+   *  coins de chaque porte ou fenêtre, s'ils sont devant l'appareil et dans l'image (ou tout près du bord) ; puis les arêtes
+   *  (voir plus bas). Rend [{P: [x, y, z] (m), uv: [u, v] (pixels), sorte: "sol" | "plafond" | "ouverture"}], puis
+   *  [{A, B (m), uv, sorte: "arete-…"}]. */
+  function coinsPeints(lg, appareil, largeur, hauteur) {
+    const R = regardDeLAppareil(lg, appareil, largeur, hauteur);
+    if (!R) return [];
+    const marge = 0.03 * largeur, coins = [];
+    const ajouter = (P, sorte) => {
+      const uv = projeter(R.a, P);
+      if (!uv || uv[0] < -marge || uv[0] > largeur + marge || uv[1] < -marge || uv[1] > hauteur + marge) return;
+      if (R.repere(P)[2] < 0.3) return; // trop près de l'appareil : un coin pareil ne se pose pas
+      coins.push({ P: P.map((x) => arrondi(x, 3)), uv: uv.map((x) => arrondi(x, 1)), sorte });
+    };
+    for (const p of R.piece.contour) { ajouter([p[0], p[1], 0], "sol"); ajouter([p[0], p[1], R.hsp], "plafond"); }
+    for (const { ov, g, h } of ouverturesVues(lg, R.a, R.piece)) {
+      const bas = ov.allege || 0, dessus = Math.min(R.hsp, bas + (ov.hauteur || 2.1));
+      for (const q of [g, h]) for (const z of [bas, dessus]) if (z > 0.02 && z < R.hsp - 0.02) ajouter([q[0], q[1], z], "ouverture");
+    }
+    // Les ARÊTES (8/12/2026, essai sur la salle de bains d'app-002 : une photo de près ne montre souvent aucun coin, mais
+    // la ligne du sol, celle du plafond ou l'angle entre deux murs) : une poignée au milieu de leur part visible, si leurs deux
+    // bouts ne sont pas déjà des coins à attraper. {A, B, uv, sorte: "arete-sol" | "arete-plafond" | "arete-angle"}.
+    const vu = (P) => coins.some((c) => c.P[0] === arrondi(P[0], 3) && c.P[1] === arrondi(P[1], 3) && c.P[2] === arrondi(P[2], 3));
+    const aretes = [];
+    const arete = (A, B, sorte) => {
+      if (vu(A) && vu(B)) return;
+      const s = projeterSegment(R.a, A, B, 0.3);
+      const v = s && couperAuCadre(s[0], s[1], 0, 0, largeur, hauteur);
+      if (!v || Math.hypot(v[1][0] - v[0][0], v[1][1] - v[0][1]) < 0.08 * largeur) return;
+      aretes.push({ A: A.map((x) => arrondi(x, 3)), B: B.map((x) => arrondi(x, 3)),
+        uv: [arrondi((v[0][0] + v[1][0]) / 2, 1), arrondi((v[0][1] + v[1][1]) / 2, 1)], sorte });
+    };
+    const cs = R.piece.contour;
+    cs.forEach((p, i) => {
+      const q = cs[(i + 1) % cs.length];
+      arete([p[0], p[1], 0], [q[0], q[1], 0], "arete-sol");
+      arete([p[0], p[1], R.hsp], [q[0], q[1], R.hsp], "arete-plafond");
+      arete([p[0], p[1], 0], [p[0], p[1], R.hsp], "arete-angle");
+    });
+    return coins.concat(aretes);
+  }
+
+  /** L'APPAREIL D'APRÈS LES COINS POSÉS SUR LA PHOTO (8/12/2026). `epingles` = [{P: [x, y, z] (m), uv: [u, v] (pixels)}] :
+   *  des points du logement et l'endroit de la photo où ils sont vraiment ; ou {A, B, uv} : une arête (sol, plafond, angle
+   *  de deux murs) dont la ligne doit passer par uv. On cherche l'appareil complet (place x, y, hauteur
+   *  z, cap, tangage, zoom f) qui les y pose au mieux, sans s'éloigner sans raison de `depart` (l'appareil avant les coins) :
+   *  avec un ou deux coins, ce qui bouge le moins possible ; avec trois ou quatre, tout se règle. u0, v0 (le centre de
+   *  l'image) ne bougent pas. Moindres carrés pondérés (Levenberg-Marquardt, dérivées par petits écarts). Rend l'appareil
+   *  {x, y, z, cap, tangage, f, u0, v0} et l'écart moyen restant en pixels : {appareil, ecart}. */
+  function calerSurEpingles(depart, epingles, largeur, hauteur, hsp = 2.5) {
+    const a0 = { ...appareilParDefaut(largeur, hauteur), ...depart };
+    const sigmaPx = Math.max(1.5, 0.005 * largeur);
+    const vers = (p) => ({ ...a0, x: p[0], y: p[1], z: p[2], cap: p[3], tangage: p[4], f: Math.exp(p[5]) });
+    const p0 = [a0.x, a0.y, a0.z, a0.cap, a0.tangage, Math.log(a0.f)];
+    // ce qu'on accepte de bouger sans raison : m, m, m, degrés, degrés, zoom (log). La place a déjà été montrée sur le plan :
+    // c'est surtout le zoom, la hauteur et l'inclinaison, que le plan ne montre pas, qui se règlent ici.
+    const sigmas = [0.4, 0.4, 0.3, 15, 8, 0.4];
+    const ecartCap = (c) => ((((c - a0.cap) % 360) + 540) % 360) - 180;
+    const residus = (p) => {
+      const a = vers(p), r = [];
+      for (const e of epingles) {
+        if (e.A) { // une arête : la ligne doit passer par le point posé (un seul écart, de travers à la ligne)
+          const d = ecartALaLigne(a, e);
+          r.push(d === null ? 50 : d / sigmaPx);
+          continue;
+        }
+        const uv = projeter(a, e.P);
+        if (!uv) { r.push(50, 50); continue; } // derrière l'appareil : très mauvais, mais fini
+        r.push((uv[0] - e.uv[0]) / sigmaPx, (uv[1] - e.uv[1]) / sigmaPx);
+      }
+      r.push((p[0] - p0[0]) / sigmas[0], (p[1] - p0[1]) / sigmas[1], (p[2] - p0[2]) / sigmas[2], ecartCap(p[3]) / sigmas[3],
+        (p[4] - p0[4]) / sigmas[4], (p[5] - p0[5]) / sigmas[5]);
+      return r;
+    };
+    const somme = (r) => r.reduce((s, x) => s + x * x, 0);
+    const borner = (p) => [p[0], p[1], Math.min(hsp - 0.1, Math.max(0.3, p[2])), p[3], Math.min(50, Math.max(-50, p[4])),
+      Math.min(Math.log(3 * largeur), Math.max(Math.log(0.2 * largeur), p[5]))];
+    let p = p0.slice(), r = residus(p), cout = somme(r), lambda = 1e-2;
+    const pas = [1e-4, 1e-4, 1e-4, 1e-3, 1e-3, 1e-5];
+    for (let iter = 0; iter < 60; iter++) {
+      const J = pas.map((h, k) => { const q = p.slice(); q[k] += h; return residus(q).map((x, i) => (x - r[i]) / h); }); // J[k][i]
+      const n = p.length, A = [...Array(n)].map(() => Array(n).fill(0)), g = Array(n).fill(0);
+      for (let i = 0; i < r.length; i++) for (let k = 0; k < n; k++) {
+        g[k] += J[k][i] * r[i];
+        for (let l = 0; l < n; l++) A[k][l] += J[k][i] * J[l][i];
+      }
+      let mieux = false;
+      for (let essai = 0; essai < 8 && !mieux; essai++) {
+        const M = A.map((ligne, k) => ligne.map((x, l) => x + (k === l ? lambda * (A[k][k] + 1e-9) : 0)));
+        const d = resoudreLineaire(M, g.map((x) => -x));
+        if (!d) { lambda *= 10; continue; }
+        const q = borner(p.map((x, k) => x + d[k])), rq = residus(q), cq = somme(rq);
+        if (cq < cout) { p = q; r = rq; mieux = cout - cq > 1e-9 * cout; cout = cq; lambda = Math.max(1e-6, lambda / 3); if (!mieux) break; }
+        else lambda *= 10;
+      }
+      if (!mieux) break;
+    }
+    const a = vers(p);
+    a.cap = arrondi(((a.cap % 360) + 540) % 360 - 180, 2);
+    const ecarts = epingles.map((e) => {
+      if (e.A) { const d = ecartALaLigne(a, e); return d === null ? Infinity : Math.abs(d); }
+      const uv = projeter(a, e.P);
+      return uv ? Math.hypot(uv[0] - e.uv[0], uv[1] - e.uv[1]) : Infinity;
+    });
+    const appareil = { x: arrondi(a.x, 3), y: arrondi(a.y, 3), z: arrondi(a.z, 3), cap: a.cap, tangage: arrondi(a.tangage, 2),
+      f: arrondi(a.f, 2), u0: a.u0, v0: a.v0 };
+    return { appareil, ecart: ecarts.length ? arrondi(ecarts.reduce((s, x) => s + x, 0) / ecarts.length, 1) : 0 };
+  }
+
+  /** La distance (pixels, avec son signe) du point posé `e.uv` à la ligne de l'arête [e.A, e.B] vue par l'appareil. */
+  function ecartALaLigne(a, e) {
+    const s = projeterSegment(a, e.A, e.B);
+    if (!s) return null;
+    const d = [s[1][0] - s[0][0], s[1][1] - s[0][1]], l = Math.hypot(d[0], d[1]);
+    if (l < 1e-6) return Math.hypot(e.uv[0] - s[0][0], e.uv[1] - s[0][1]);
+    return ((e.uv[0] - s[0][0]) * d[1] - (e.uv[1] - s[0][1]) * d[0]) / l;
+  }
+
+  /** Un petit système linéaire M x = b (élimination de Gauss avec pivot) ; null s'il n'a pas de solution. */
+  function resoudreLineaire(M, b) {
+    const n = b.length, A = M.map((l, i) => [...l, b[i]]);
+    for (let c = 0; c < n; c++) {
+      let piv = c;
+      for (let i = c + 1; i < n; i++) if (Math.abs(A[i][c]) > Math.abs(A[piv][c])) piv = i;
+      if (Math.abs(A[piv][c]) < 1e-12) return null;
+      [A[c], A[piv]] = [A[piv], A[c]];
+      for (let i = c + 1; i < n; i++) { const k = A[i][c] / A[c][c]; for (let j = c; j <= n; j++) A[i][j] -= k * A[c][j]; }
+    }
+    const x = Array(n).fill(0);
+    for (let i = n - 1; i >= 0; i--) { let s = A[i][n]; for (let j = i + 1; j < n; j++) s -= A[i][j] * x[j]; x[i] = s / A[i][i]; }
+    return x;
+  }
+
   function distanceAuSegment(m, p, q) {
     const u = [q[0] - p[0], q[1] - p[1]], l2 = u[0] * u[0] + u[1] * u[1] || 1;
     const t = Math.max(0, Math.min(1, ((m[0] - p[0]) * u[0] + (m[1] - p[1]) * u[1]) / l2));
@@ -2544,6 +2719,9 @@
     appareilParDefaut,
     squelettePhoto,
     piecePhoto,
+    projeter,
+    coinsPeints,
+    calerSurEpingles,
     pointDeLaPhoto,
     maquette3D,
     vueDeLaMaquette,

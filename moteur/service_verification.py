@@ -151,6 +151,7 @@ class Enchainement:
             posees = set(questions)
             endroits = {n: v for n, v in (reponses.get("endroits") or {}).items() if n in posees}
             pieces = {n: v for n, v in (reponses.get("pieces") or {}).items() if n in posees}
+            appareils = {n: v for n, v in (reponses.get("appareils") or {}).items() if n in endroits}
             # (8/12/2026, demande de NT) le plan corrigé PENDANT les photos (une porte murée, une cloison abattue, vues sur une
             # photo) : il remplace le plan vérifié, et les photos des pièces touchées sont replacées puis remontrées.
             lg = resultat.get("logement")
@@ -160,7 +161,7 @@ class Enchainement:
             chemin = self.photos / PIECES_DES_PHOTOS
             avant = json.loads(chemin.read_text(encoding="utf-8")) if chemin.is_file() else None
             try:
-                apres = pv.ranger_les_reponses(avant, {"endroits": endroits, "pieces": pieces})
+                apres = pv.ranger_les_reponses(avant, {"endroits": endroits, "pieces": pieces, "appareils": appareils})
             except ValueError as e:
                 raise Refus(str(e)) from e
             chemin.write_text(json.dumps(apres, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -176,6 +177,8 @@ class Enchainement:
             self.passees |= posees - set(endroits) - set(pieces)  # « je ne sais pas » et photos laissées sans réponse : on n'y revient pas
             # une pièce choisie compte comme une correction : Atelya place la photo dans cette pièce et la remontre à contrôler
             self.corrigees = {n for n, v in endroits.items() if _ailleurs(v, questions[n].get("proposition"))} | set(pieces)
+            # (8/12/2026) un appareil réglé par les coins (hauteur, inclinaison, zoom) : Atelya le garde et remontre la photo
+            self.corrigees |= {n for n, a in appareils.items() if _autre_appareil(a, questions[n].get("appareil"))}
             self.corrigees |= {p["nom"] for p in self.places if p.get("piece") in touchees}  # replacées sur le plan corrigé : à revoir
             self.passees -= self.corrigees  # (une photo laissée sans réponse mais replacée sur le plan corrigé est remontrée)
             confirmees = set(endroits) - self.corrigees
@@ -249,6 +252,15 @@ class Enchainement:
         """Attend la fin du calcul en cours (tests)."""
         if self.fil is not None:
             self.fil.join(delai)
+
+
+def _autre_appareil(a: dict, montre: dict | None) -> bool:
+    """L'appareil rendu par l'écran diffère-t-il de celui qu'Atelya y avait montré (même échelle de pixels) ?"""
+    if not montre:
+        return True
+    return (abs(a["z"] - montre.get("z", 1.4)) > 0.02 or abs(a["tangage"] - montre.get("tangage", 0.0)) > 0.3
+            or abs(a["f"] / montre["f"] - 1) > 0.01 or abs(a["x"] - montre["x"]) > 0.01 or abs(a["y"] - montre["y"]) > 0.01
+            or abs((a["cap"] - montre["cap"] + 180) % 360 - 180) > 0.5)
 
 
 def pieces_touchees(avant: dict | None, apres: dict | None, marge: float = 0.4) -> set[str]:

@@ -1050,3 +1050,45 @@ test("la maquette 3D du logement : sols, murs percés, vitres, du plus loin au p
   const dessus = C.maquette3D(lg, { ...vue, pente: 90 });
   assert.ok(dessus.filter((x) => x.sorte === "dessus").every((x) => x.points.every((q) => Number.isFinite(q[0]))));
 });
+
+test("photos du client : l'appareil retrouvé d'après les coins posés sur la photo, zoom compris (8/12/2026)", () => {
+  const lg = {
+    hauteur_sous_plafond: 2.5,
+    pieces: [{ id: "sdb", contour: [[0, 0], [2.5, 0], [2.5, 2.5], [0, 2.5]] }],
+    murs: [{ id: "M1", debut: [2.6, 0], fin: [2.6, 2.5], epaisseur: 0.2 }],
+    ouvertures: [{ id: "F1", mur: "M1", type: "fenetre", position: 0.8, largeur: 1, allege: 1, hauteur: 1.2 }],
+  };
+  // le vrai appareil : à l'entrée de la salle de bains, assez serré (zoom 600 pour une image de 1000)
+  const vrai = { x: 0.3, y: 0.4, z: 1.5, cap: 20, tangage: -6, f: 600, u0: 500, v0: 333 };
+  const tout = C.coinsPeints(lg, vrai, 1000, 666);
+  const coins = tout.filter((c) => c.P), aretes = tout.filter((c) => c.A);
+  assert.ok(coins.length >= 6, `des coins visibles : ${coins.length}`);
+  assert.ok(coins.every((c) => c.uv[0] > -40 && c.uv[0] < 1040));
+  // Atelya s'est trompé : grand angle (zoom 450), un peu à côté, plus bas
+  const atelya = { x: 0.5, y: 0.6, z: 1.2, cap: 28, tangage: 0, f: 450, u0: 500, v0: 333 };
+  const epingles = coins.map((c) => ({ P: c.P, uv: c.uv }));
+  const r = C.calerSurEpingles(atelya, epingles, 1000, 666, 2.5);
+  assert.ok(r.ecart < 2, `les coins tombent sur la photo (écart ${r.ecart} px)`);
+  // (coins presque tous sur un même mur : reculer ou zoomer se ressemblent ; le zoom se rapproche nettement du vrai)
+  assert.ok(r.appareil.f > 530, `le zoom retrouvé : ${r.appareil.f}`);
+  assert.ok(Math.hypot(r.appareil.x - 0.3, r.appareil.y - 0.4) < 0.2 && Math.abs(r.appareil.z - 1.5) < 0.1, JSON.stringify(r.appareil));
+  // un seul coin : l'appareil bouge peu, mais ce coin vient se poser où on l'a mis
+  const un = C.calerSurEpingles(atelya, [{ P: coins[0].P, uv: [coins[0].uv[0] + 40, coins[0].uv[1] - 20] }], 1000, 666, 2.5);
+  assert.ok(un.ecart < 3);
+  assert.ok(Math.hypot(un.appareil.x - 0.5, un.appareil.y - 0.6) < 0.5);
+  // derrière l'appareil : pas de point
+  assert.equal(C.projeter(vrai, [-2, -2, 1]), null);
+  // LES ARÊTES (essai sur la salle de bains d'app-002 : une photo de près ne montre parfois aucun coin) : la ligne de chaque
+  // arête visible passe par le milieu de sa part visible ; posées seules, elles règlent aussi l'appareil
+  assert.ok(aretes.length >= 1 && aretes.every((e) => e.sorte.startsWith("arete-") && e.uv[0] >= 0 && e.uv[0] <= 1000));
+  const vertical = { ...vrai, x: 1.2, y: 1.2, cap: 40, tangage: 0, f: 900 }; // de près, serré : aucun coin entier dans l'image
+  const deP = C.coinsPeints(lg, vertical, 1000, 666);
+  assert.ok(deP.some((c) => c.A), "de près : au moins une arête à attraper");
+  const lignes = C.coinsPeints(lg, vrai, 1000, 666).map((c) => (c.A ? { A: c.A, B: c.B, uv: c.uv } : { P: c.P, uv: c.uv }));
+  const parLignes = C.calerSurEpingles(atelya, lignes, 1000, 666, 2.5);
+  assert.ok(parLignes.ecart < 2, `coins et arêtes tombent sur la photo (écart ${parLignes.ecart} px)`);
+  // une arête posée ailleurs : la ligne vient passer par le point posé
+  const e0 = aretes[0];
+  const une = C.calerSurEpingles(atelya, [{ A: e0.A, B: e0.B, uv: [e0.uv[0] + 30, e0.uv[1] + 30] }], 1000, 666, 2.5);
+  assert.ok(une.ecart < 3, `une arête : écart ${une.ecart} px`);
+});

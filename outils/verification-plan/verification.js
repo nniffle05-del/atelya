@@ -127,7 +127,7 @@
     const { photos, ...sansPhotos } = verification;
     verification = sansPhotos;
     etat.photos = photos && Array.isArray(photos.questions) && photos.questions.length
-      ? { questions: photos.questions, seules: !!photos.seules, rang: 0, endroits: {}, passees: [], pieces: {} } : null;
+      ? { questions: photos.questions, seules: !!photos.seules, rang: 0, endroits: {}, passees: [], pieces: {}, appareils: {}, epingles: {} } : null;
     // « a_suivre » : le client a déposé des photos ; après « Terminer » sur le plan, Atelya les range et pose ses questions ici même.
     clearTimeout(veille);
     etat.suite = photos && photos.a_suivre && (service || integre) ? { nombre: photos.nombre || 0, phase: "plan", tour: 1 } : null;
@@ -266,13 +266,19 @@
     if (!integre) {
       try {
         const t = JSON.parse(localStorage.getItem(clePhotos()));
-        if (t && (t.endroits || t.pieces)) { ph.endroits = t.endroits || {}; ph.passees = t.passees || []; ph.pieces = t.pieces || {}; }
+        if (t && (t.endroits || t.pieces)) {
+          ph.endroits = t.endroits || {}; ph.passees = t.passees || []; ph.pieces = t.pieces || {};
+          ph.appareils = t.appareils || {}; ph.epingles = t.epingles || {};
+        }
       } catch (e) { /* rien d'enregistré */ }
     }
     const r = bilanPhotos();
     ph.endroits = r.endroits;
     ph.passees = r.passees;
     ph.pieces = r.pieces;
+    ph.appareils = ph.appareils || {};
+    ph.epingles = ph.epingles || {};
+    for (const n of Object.keys(ph.appareils)) if (!(n in r.endroits)) { delete ph.appareils[n]; delete ph.epingles[n]; }
     ph.rang = Math.max(0, ph.questions.findIndex((q) => r.sans_reponse.includes(q.nom)));
     ph.cadree = null;
     ph.autre = false;
@@ -281,7 +287,7 @@
   function garderPhotos() {
     if (integre || !etat.photos) return;
     const ph = etat.photos;
-    try { localStorage.setItem(clePhotos(), JSON.stringify({ endroits: ph.endroits, passees: ph.passees, pieces: ph.pieces })); } catch (e) { /* tant pis */ }
+    try { localStorage.setItem(clePhotos(), JSON.stringify({ endroits: ph.endroits, passees: ph.passees, pieces: ph.pieces, appareils: ph.appareils, epingles: ph.epingles })); } catch (e) { /* tant pis */ }
   }
 
   const pieceDe = (id) => (etat.v.logement.pieces || []).find((p) => p.id === id) || null;
@@ -304,9 +310,34 @@
   function placeChangee(q) {
     const e = etat.photos.endroits[q.nom], d = placeDAtelya(q);
     if (!e) return false;
+    if ((etat.photos.appareils || {})[q.nom]) return true; // coins posés sur la photo : hauteur, inclinaison ou zoom réglés
     if (!d || !q.proposition) return true;
     const ecartCap = Math.abs((((e[2] ?? d[2]) - d[2]) % 360 + 540) % 360 - 180);
     return Math.hypot(e[0] - d[0], e[1] - d[1]) > 0.01 || ecartCap > 0.5;
+  }
+
+  /** Oublie ce que les coins posés sur la photo avaient réglé (hauteur, inclinaison, zoom). */
+  function oublierReglage(nom) {
+    const ph = etat.photos;
+    if (ph.appareils) delete ph.appareils[nom];
+    if (ph.epingles) delete ph.epingles[nom];
+  }
+
+  /** Les appareils à garder tels quels : ceux réglés par les coins posés sur la photo, et ceux d'Atelya confirmés sans
+   *  changement (« Oui, c'est bon » : Atelya ne doit plus les faire bouger). {nom: {x, y, z, cap, tangage, f, u0, v0, largeur}}. */
+  function appareilsDonnes(endroits) {
+    const ph = etat.photos, rendu = {};
+    for (const q of ph.questions) {
+      const e = endroits[q.nom];
+      if (!e || e.length < 3) continue;
+      const regle = (ph.appareils || {})[q.nom];
+      const confirme = !regle && q.appareil && Number.isFinite(q.appareil.f) && q.proposition && !placeChangee(q);
+      if (!regle && !confirme) continue;
+      const a = { ...C.appareilParDefaut(q.largeur, q.hauteur), ...(q.appareil || {}), ...(regle || {}), x: e[0], y: e[1], cap: e[2] };
+      if (![a.x, a.y, a.z, a.cap, a.tangage, a.f, a.u0, a.v0].every(Number.isFinite)) continue;
+      rendu[q.nom] = { x: a.x, y: a.y, z: a.z, cap: a.cap, tangage: a.tangage, f: a.f, u0: a.u0, v0: a.v0, largeur: q.largeur };
+    }
+    return rendu;
   }
 
   /** Où en est une photo : pour la bande des vignettes et le badge posé sur la photo. */
@@ -323,7 +354,7 @@
   function appareilMontre(q) {
     const e = placeMontree(q);
     if (!e) return null;
-    const base = q.appareil || {};
+    const base = { ...(q.appareil || {}), ...((etat.photos.appareils || {})[q.nom] || {}) };
     const cap = e.length > 2 && e[2] !== null && e[2] !== undefined ? e[2] : base.cap;
     return cap === null || cap === undefined ? null : { ...base, x: e[0], y: e[1], cap };
   }
@@ -393,22 +424,26 @@
     } else {
       const changee = placeChangee(q);
       const aPlacer = !q.proposition;
+      const corrige = ph.corriger === q.nom;
       $("photo-titre").textContent = aPlacer ? "D'où est prise cette photo ?" : "La place est-elle bonne ?";
       $("photo-aide").textContent = aPlacer
         ? "Sur le plan, faites glisser l'appareil là où se tenait le photographe, puis tournez-le par son rond."
-        : etat.pleinPlan || changee
+        : etat.pleinPlan
           ? "Faites glisser l'appareil sur le plan et tournez-le par son rond : la pièce peinte suit sur la photo. Arrêtez-vous quand elle se pose dessus."
-          : "Atelya a peint la pièce vue depuis sa place. Si la peinture se pose sur la photo (sol, murs, fenêtres), la place est bonne.";
+          : corrige || changee
+            ? "Glissez les ronds blancs (les coins de la pièce peinte) sur les vrais coins de la photo, et les petits carrés (les lignes du sol, du plafond, les angles entre deux murs) sur les vraies lignes. Trois ou quatre suffisent : Atelya règle alors la place, la hauteur, l'inclinaison et le zoom."
+            : "Atelya a peint la pièce vue depuis sa place. Si la peinture se pose sur la photo (sol, murs, fenêtres), la place est bonne. Sinon, glissez ses coins (ronds blancs) et ses lignes (petits carrés) sur la photo.";
       $("legende-plan").textContent = "Glissez l'appareil pour le déplacer · tirez son rond pour le tourner";
-      if (changee || aPlacer || etat.pleinPlan) {
+      if (changee || aPlacer || etat.pleinPlan || corrige) {
         actions.append(
           el("button", { class: "bouton principal", "data-touche": "o", onclick: () => validerPlace(), ...(changee ? {} : { disabled: "" }) }, "✓ Valider cette place", touche("O")),
           ...(aPlacer ? (etat.pleinPlan ? [] : [el("button", { class: "bouton", "data-touche": "n", onclick: () => planEnGrand(true, "photo") }, "Placer sur le plan", touche("N"))])
-            : [el("button", { class: "bouton", onclick: () => { delete ph.endroits[q.nom]; garderPhotos(); rafraichir(); }, ...(changee ? {} : { disabled: "" }) }, "↶ Place d'Atelya")]));
+            : [...(etat.pleinPlan ? [] : [el("button", { class: "bouton", "data-touche": "n", onclick: () => planEnGrand(true, "photo") }, "Déplacer sur le plan", touche("N"))]),
+              el("button", { class: "bouton", onclick: () => { delete ph.endroits[q.nom]; oublierReglage(q.nom); garderPhotos(); rafraichir(); }, ...(changee ? {} : { disabled: "" }) }, "↶ Place d'Atelya")]));
       } else {
         actions.append(
           el("button", { class: "bouton principal", "data-touche": "o", onclick: () => repondrePhoto(placeDAtelya(q), false, true) }, "✓ Oui, c'est bon", touche("O")),
-          el("button", { class: "bouton", "data-touche": "n", onclick: () => { ph.corriger = q.nom; planEnGrand(true, "photo"); } }, "Non, je la corrige", touche("N")));
+          el("button", { class: "bouton", "data-touche": "n", onclick: () => { ph.corriger = q.nom; rafraichir(); toast("Glissez les ronds blancs sur les vrais coins de la photo"); } }, "Non, je la corrige", touche("N")));
       }
       raccourcis.append(touche("O"), " oui · ", touche("N"), " non · ", touche("←"), " ", touche("→"), " photos");
       afficherLegende(q);
@@ -540,6 +575,167 @@
     const cv = $("scene-calque");
     peindre(cv, q, a ? C.piecePhoto(etat.v.logement, a, q.largeur, q.hauteur).faces : [], etat.survolPhoto);
     cv.style.opacity = String((etat.survolPhoto ? Math.max(etat.fondu, 75) : etat.fondu) / 100);
+    dessinerPoignees(q, a);
+  }
+
+  // ---------- Régler l'appareil en posant les coins sur la photo (8/12/2026, NT : « peu importe où je place la caméra, […] la
+  // pièce […] est fondamentalement plus petite que prévu ») ----------
+  //
+  // Le plan ne montre ni la hauteur de l'appareil, ni son inclinaison, ni son zoom. Les coins de la pièce peinte (sol, plafond,
+  // fenêtres) sont des ronds blancs : on en glisse deux ou trois sur les vrais coins de la photo, et Atelya recalcule tout
+  // l'appareil (C.calerSurEpingles). Un coin posé devient un point vert ; double-clic dessus pour l'enlever. L'appareil réglé
+  // part avec les réponses (photos.appareils) : Atelya le garde tel quel.
+
+  const RAYON_POIGNEE = 16; // px à l'écran : la distance où l'on attrape un coin
+
+  const memeCoin = (c, d) => JSON.stringify(c.P || [c.A, c.B]) === JSON.stringify(d.P || [d.A, d.B]); // un coin (P) ou une arête (A, B)
+  const sansUV = (c) => (c.P ? { P: c.P } : { A: c.A, B: c.B });
+  const hautPlafond = () => etat.v.logement.hauteur_sous_plafond || 2.5;
+
+  /** Les coins qu'on peut glisser sur la photo en cours (vide si la photo n'est pas en grand ou demande une pièce). */
+  function poigneesDe(q, a) {
+    if (!q || !a || choixDePiece(q) || etat.pleinPlan || $("scene-photo").hidden) return { coins: [], posees: [] };
+    const posees = ((etat.photos.epingles || {})[q.nom] || {}).liste || [];
+    const coins = C.coinsPeints(etat.v.logement, a, q.largeur, q.hauteur).filter((c) => !posees.some((e) => memeCoin(e, c)));
+    return { coins, posees };
+  }
+
+  function dessinerPoignees(q, a) {
+    const cv = $("scene-poignees");
+    if (!cv) return;
+    if (cv.width !== q.largeur || cv.height !== q.hauteur) { cv.width = q.largeur; cv.height = q.hauteur; }
+    const cx = cv.getContext("2d");
+    cx.clearRect(0, 0, cv.width, cv.height);
+    const { coins, posees } = poigneesDe(q, a);
+    const r = $("scene-calque").getBoundingClientRect();
+    const k = r.width ? q.largeur / r.width : 1; // pixels de la photo par pixel d'écran
+    const tire = etat.tireCoin && etat.tireCoin.nom === q.nom ? etat.tireCoin : null;
+    const forme = (c, r) => { // un coin : un rond ; une arête : un petit carré
+      cx.beginPath();
+      if (c.A) cx.rect(c.uv[0] - r, c.uv[1] - r, 2 * r, 2 * r);
+      else cx.arc(c.uv[0], c.uv[1], r, 0, 2 * Math.PI);
+    };
+    for (const c of coins) {
+      if (tire && memeCoin(tire.poignee, c)) continue;
+      forme(c, 6 * k);
+      cx.lineWidth = 2.5 * k;
+      cx.strokeStyle = "rgba(0, 0, 0, .55)";
+      cx.stroke();
+      cx.lineWidth = 1.6 * k;
+      cx.strokeStyle = "#fff";
+      cx.stroke();
+    }
+    const vertes = tire ? [...posees.filter((e) => !memeCoin(e, tire.poignee)), { ...tire.poignee, uv: tire.uv }] : posees;
+    for (const e of vertes) {
+      forme(e, 6.5 * k);
+      cx.fillStyle = "#34d399";
+      cx.fill();
+      cx.lineWidth = 2 * k;
+      cx.strokeStyle = "#fff";
+      cx.stroke();
+    }
+  }
+
+  /** Le coin sous le doigt : un point vert déjà posé d'abord, sinon un rond blanc ; null si rien à moins de RAYON_POIGNEE. */
+  function poigneeSous(ev) {
+    const q = questionPhoto();
+    const a = q && !choixDePiece(q) ? appareilMontre(q) : null;
+    const { coins, posees } = poigneesDe(q, a);
+    if (!coins.length && !posees.length) return null;
+    const r = $("scene-calque").getBoundingClientRect();
+    if (!r.width) return null;
+    const k = q.largeur / r.width;
+    const u = (ev.clientX - r.left) * k, v = (ev.clientY - r.top) * k;
+    let mieux = null, dmin = RAYON_POIGNEE * k;
+    for (const [liste, posee] of [[posees, true], [coins, false]]) {
+      for (const c of liste) {
+        const d = Math.hypot(c.uv[0] - u, c.uv[1] - v);
+        if (d < dmin) { dmin = d; mieux = { poignee: sansUV(c), uv: c.uv, posee }; }
+      }
+      if (mieux) break;
+    }
+    return mieux ? { ...mieux, q, a, u, v } : null;
+  }
+
+  /** Recalcule l'appareil d'après les coins posés (« base » = l'appareil d'avant le premier coin) et le montre. */
+  function caleAppareil(q, base, liste) {
+    const ph = etat.photos;
+    if (!liste.length) {
+      oublierReglage(q.nom);
+      ph.endroits[q.nom] = [base.x, base.y, base.cap];
+      if (q.proposition && !placeChangee(q)) delete ph.endroits[q.nom];
+      return;
+    }
+    const { appareil: s } = C.calerSurEpingles(base, liste, q.largeur, q.hauteur, hautPlafond());
+    const r = (x, n) => Math.round(x * 10 ** n) / 10 ** n;
+    ph.endroits[q.nom] = [r(s.x, 3), r(s.y, 3), r(((s.cap % 360) + 360) % 360, 1)];
+    ph.appareils = ph.appareils || {};
+    ph.appareils[q.nom] = { z: r(s.z, 3), tangage: r(s.tangage, 2), f: r(s.f, 1), u0: r(s.u0, 1), v0: r(s.v0, 1) };
+  }
+
+  function appuiCoin(ev) {
+    if (ev.button !== 0) return;
+    const t = poigneeSous(ev);
+    if (!t) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    const ph = etat.photos;
+    const ep = (ph.epingles || {})[t.q.nom];
+    const base = ep && ep.base ? ep.base : { ...C.appareilParDefaut(t.q.largeur, t.q.hauteur), ...t.a };
+    const autres = ep ? ep.liste.filter((e) => !memeCoin(e, t.poignee)) : [];
+    etat.tireCoin = { nom: t.q.nom, poignee: t.poignee, uv: t.uv, base, autres, depart: [ev.clientX, ev.clientY], bouge: false };
+    ph.corriger = t.q.nom;
+    fermerBulle();
+    $("scene-calque").setPointerCapture(ev.pointerId);
+    $("scene-calque").style.cursor = "grabbing";
+  }
+
+  function glisseCoin(ev) {
+    const g = etat.tireCoin, q = questionPhoto();
+    if (!g || !q || q.nom !== g.nom) return false;
+    if (Math.hypot(ev.clientX - g.depart[0], ev.clientY - g.depart[1]) < 3 && !g.bouge) return true;
+    g.bouge = true;
+    const r = $("scene-calque").getBoundingClientRect(), k = q.largeur / r.width;
+    g.uv = [Math.round((ev.clientX - r.left) * k * 10) / 10, Math.round((ev.clientY - r.top) * k * 10) / 10];
+    if (!g.attente) {
+      g.attente = requestAnimationFrame(() => {
+        g.attente = null;
+        if (etat.tireCoin !== g) return;
+        caleAppareil(q, g.base, [...g.autres, { ...g.poignee, uv: g.uv }]);
+        dessinerSquelette();
+        dessiner();
+      });
+    }
+    return true;
+  }
+
+  function relacheCoin() {
+    const g = etat.tireCoin, q = questionPhoto();
+    if (!g) return false;
+    etat.tireCoin = null;
+    if (g.attente) cancelAnimationFrame(g.attente);
+    etat.ignorerClic = true;
+    if (!g.bouge || !q || q.nom !== g.nom) { dessinerSquelette(); return true; }
+    const liste = [...g.autres, { ...g.poignee, uv: g.uv }];
+    caleAppareil(q, g.base, liste);
+    etat.photos.epingles = etat.photos.epingles || {};
+    etat.photos.epingles[q.nom] = { base: g.base, liste };
+    garderPhotos();
+    rafraichir();
+    return true;
+  }
+
+  /** Double-clic sur un point vert : ce coin est enlevé, l'appareil se recalcule avec les autres. */
+  function enleverCoin(ev) {
+    const t = poigneeSous(ev);
+    if (!t || !t.posee) return;
+    const ep = etat.photos.epingles[t.q.nom];
+    ep.liste = ep.liste.filter((e) => !memeCoin(e, t.poignee));
+    caleAppareil(t.q, ep.base, ep.liste);
+    if (!ep.liste.length) delete etat.photos.epingles[t.q.nom];
+    garderPhotos();
+    rafraichir();
+    toast("Coin enlevé");
   }
 
   // ---------- Corriger le plan en touchant la photo (8/12/2026, NT : « des portes qui ont été […] enlevées […] je peux le
@@ -835,6 +1031,7 @@
     const ph = etat.photos;
     delete ph.endroits[q.nom];
     delete ph.pieces[q.nom];
+    oublierReglage(q.nom);
     ph.passees = ph.passees.filter((n) => n !== q.nom);
     if (endroit) ph.endroits[q.nom] = endroit;
     else if (passer) ph.passees.push(q.nom);
@@ -849,6 +1046,7 @@
     if (!q || !pieceDe(id)) return;
     const ph = etat.photos;
     delete ph.endroits[q.nom];
+    oublierReglage(q.nom);
     ph.passees = ph.passees.filter((n) => n !== q.nom);
     ph.pieces[q.nom] = id;
     ph.autre = false;
@@ -1028,7 +1226,7 @@
     etat.choisi = null;
     etat.fait = null;
     if (a.phase === "questions") {
-      etat.photos = { questions: a.questions, seules: true, rang: 0, endroits: {}, passees: [], pieces: {} };
+      etat.photos = { questions: a.questions, seules: true, rang: 0, endroits: {}, passees: [], pieces: {}, appareils: {}, epingles: {} };
       reprendrePhotos();
       etat.outil = "photo";
       etat.pleinPlan = false;
@@ -2237,6 +2435,7 @@
         const e = placeMontree(q);
         etat.glisse = { genre: "appareil", touche, decalage: [e[0] - p[0], e[1] - p[1]] };
         etat.photos.corriger = q.nom;
+        if (etat.photos.epingles) delete etat.photos.epingles[q.nom];
       } else etat.glisse = { genre: "vue", dernier: [ev.clientX, ev.clientY], debut: [ev.clientX, ev.clientY], clic: p };
       dessiner();
       return;
@@ -2475,6 +2674,7 @@
       else if (q && placeMontree(q) && piece) {
         etat.photos.endroits[q.nom] = [Math.round(g.clic[0] * 1000) / 1000, Math.round(g.clic[1] * 1000) / 1000, placeMontree(q)[2] ?? 90];
         etat.photos.corriger = q.nom;
+        if (etat.photos.epingles) delete etat.photos.epingles[q.nom];
         garderPhotos();
         rafraichir();
       }
@@ -2549,6 +2749,8 @@
     if (etat.photos) {
       const b = bilanPhotos();
       r.photos = { endroits: b.endroits, passees: b.passees };
+      const appareils = appareilsDonnes(b.endroits);
+      if (Object.keys(appareils).length) r.photos.appareils = appareils; // (8/12/2026) l'appareil entier, réglé par les coins
       if (Object.keys(b.pieces).length) r.photos.pieces = b.pieces; // (8/12/2026) la pièce choisie quand Atelya hésitait
     }
     etat.resultat = r;
@@ -2647,7 +2849,21 @@
   $("revoir-visite").addEventListener("click", () => visite(0));
   $("visite-passer").addEventListener("click", () => visite(VISITE.length));
   const calque = $("scene-calque");
+  calque.addEventListener("pointerdown", appuiCoin);
+  calque.addEventListener("pointerup", relacheCoin);
+  calque.addEventListener("pointercancel", relacheCoin);
+  calque.addEventListener("dblclick", enleverCoin);
   calque.addEventListener("pointermove", (ev) => {
+    if (glisseCoin(ev)) return;
+    const coin = !etat.pleinPlan ? poigneeSous(ev) : null;
+    if (coin) {
+      calque.style.cursor = "grab";
+      calque.title = coin.posee ? "Posé : glissez-le encore, ou double-cliquez pour l'enlever"
+        : coin.poignee.A ? "Glissez cette arête (ligne du sol, du plafond, angle de deux murs) sur la vraie ligne de la photo"
+          : "Glissez ce coin sur le vrai coin de la photo";
+      if (etat.survolPhoto) { etat.survolPhoto = null; dessinerSquelette(); }
+      return;
+    }
     const t = pointSurPhoto(ev);
     const id = t && t.sorte === "ouverture" ? t.id : null;
     calque.style.cursor = etat.pleinPlan ? "pointer" : t && (t.sorte === "ouverture" || t.sorte === "mur") ? "pointer" : "default";
@@ -2658,6 +2874,8 @@
   $("scene-photo").addEventListener("click", (ev) => {
     if (etat.pleinPlan) { planEnGrand(false); return; }
     if (ev.target !== calque) return;
+    if (etat.ignorerClic) { etat.ignorerClic = false; return; }
+    if (poigneeSous(ev)) return; // un coin : il se glisse, il ne s'ouvre pas
     const t = pointSurPhoto(ev);
     if (t && (t.sorte === "ouverture" || t.sorte === "mur")) ouvrirBulle(t, ev);
     else { fermerBulle(); if (etat.choisi) { etat.choisi = null; rafraichir(); } }

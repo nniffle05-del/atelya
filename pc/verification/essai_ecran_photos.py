@@ -6,6 +6,7 @@ lieu de calage. Tout est copié dans <dossier d'essai> : les vraies données ne 
 <dossier de lecture> : verification.json et plan.png (ex. ..\\atelya\\b2\\app-002\\ecran-enchaine) ; <fiche> : une fiche
 du calage (cameras-photos-seul.json ou cameras-photos-affinees.json d'un essai). S'arrête seul quand l'écran a fini.
 """
+import copy
 import json
 import shutil
 import sys
@@ -16,6 +17,10 @@ from pathlib import Path
 DEPOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(DEPOT))
 from moteur import service_verification as sv  # noqa: E402
+from moteur import photos_verification as pv  # noqa: E402
+sys.path.insert(0, str(DEPOT / "outils" / "habillage"))
+import caler_photos_seul as cps  # noqa: E402
+from PIL import Image  # noqa: E402
 
 
 def main() -> int:
@@ -33,7 +38,18 @@ def main() -> int:
     def ranger(logement, journal):
         journal("  (essai : une fiche déjà faite tient lieu de calage)")
         time.sleep(1)
-        return fiche
+        f = copy.deepcopy(fiche)
+        # comme la vraie chaîne : les appareils réglés à l'écran (coins posés sur la photo) sont gardés tels quels
+        appareils = cps.lire_appareils(photos / cps.PIECES_DES_PHOTOS, {p.stem: None for p in photos.iterdir()})
+        if appareils:
+            tailles = {}
+            for nom in appareils:
+                p = next(photos.glob(nom + ".*"))
+                with Image.open(p) as im:
+                    tailles[nom] = im.size
+            pv.imposer_appareils(f, appareils, tailles, logement)
+            journal(f"  appareils gardés tels que réglés : {', '.join(sorted(appareils))}")
+        return f
 
     e = sv.Enchainement(lecture, photos, ranger, journal=lambda *a: print(*a, flush=True))
     serveur, adresse = sv.servir(e, port)

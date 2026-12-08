@@ -100,3 +100,29 @@ def test_toutes_les_photos_a_controler_les_moins_sures_d_abord(tmp_path):
     assert [(x["nom"], x["sorte"]) for x in revue] == [("photo-04", "piece"), ("photo-03", "controle")]
     assert pv.appareil_a_l_ecran({"x": 1, "y": 2, "cap": 0, "f": 600.0, "u0": 500.0, "v0": 300.0}, None, 500)["u0"] == 250.0   # fiche sans « largeur »
     assert pv.appareil_a_l_ecran(None, 1000, 500) is None and pv.appareil_a_l_ecran({"x": 1, "y": 2, "cap": 0}, 1000, 500) is None
+
+
+def test_appareil_regle_a_l_ecran_range_puis_impose():
+    """(8/12/2026, NT : la salle de bains peinte plus petite que la photo, « peu importe où je place la caméra ») : l'appareil
+    réglé en posant les coins sur la photo part avec les réponses, et Atelya le garde TEL QUEL, zoom compris."""
+    a = {"x": 1.2, "y": 0.8, "z": 1.55, "cap": 30.0, "tangage": -7.5, "f": 330.0, "u0": 250.0, "v0": 166.0, "largeur": 500}
+    d = pv.ranger_les_reponses({"photo-04": "sejour"}, {"endroits": {"photo-04": [1.2, 0.8, 30.0]}, "appareils": {"photo-04": a}})
+    assert d["appareils"]["photo-04"]["f"] == 330.0 and d["appareils"]["photo-04"]["z"] == 1.55
+    d2 = pv.ranger_les_reponses(d, {"endroits": {"photo-04": [2.0, 1.0, 10.0]}})       # déplacé ensuite sans coins : l'ancien réglage s'en va
+    assert "appareils" not in d2
+    d3 = pv.ranger_les_reponses(d, {"pieces": {"photo-04": "chambre_1"}})                # une pièce choisie : idem
+    assert "appareils" not in d3
+    with pytest.raises(ValueError):
+        pv.ranger_les_reponses(None, {"endroits": {"photo-04": [1, 1, 0]}, "appareils": {"photo-04": {**a, "f": "grand"}}})
+    with pytest.raises(ValueError):
+        pv.ranger_les_reponses(None, {"endroits": {"photo-04": [1, 1, 0]}, "appareils": {"photo-04": {**a, "largeur": 0}}})
+
+    fiche = _fiche()
+    logement = {"pieces": [{"id": "sejour_1", "contour": [[0, 0], [4, 0], [4, 4], [0, 4]]}, {"id": "chambre_1", "contour": [[4, 0], [8, 0], [8, 4], [4, 4]]}]}
+    pv.imposer_appareils(fiche, d["appareils"], {"photo-04": (2000, 1333)}, logement)
+    c = fiche["cameras"]["photo-04"]
+    assert c["impose"] and c["piece"] == "sejour_1" and c["largeur"] == 2000 and c["hauteur"] == 1333
+    assert c["camera"]["f"] == 1320.0 and c["camera"]["u0"] == 1000.0 and c["camera"]["z"] == 1.55 and c["camera"]["tangage"] == -7.5
+    assert "photo-04" not in fiche["incertaines"] and "photo-04" not in fiche["a_pointer"]
+    pv.imposer_appareils(fiche, {"photo-09": a}, {"photo-04": (2000, 1333)})              # photo inconnue : rien
+    assert "photo-09" not in fiche["cameras"]

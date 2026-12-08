@@ -2173,3 +2173,31 @@ par le plan en grand) ; une place CONFIRMÉE bouge encore un peu à l'affinage ;
 la photo sur un écran étroit ; ton temps n'est pas encore mesuré sur ce nouvel écran.
 **La note d'ensemble** : pas de nouvel essai (rien ne change dans la chaîne seule tant que personne ne répond à l'écran).
 **Tests** : 1 449 réussis (Python) + 84 de l'écran (dans Chrome), 0 échec.
+
+### Mardi 8/12, 21 h 43 : régler l'appareil en glissant les coins de la pièce sur la photo
+
+**Ce que tu as dit** : « sur la salle de bain, la photo est mal prise et quand je mets […] la vision 3D, peu importe où je
+place la caméra, […] la pièce que retranscrit la caméra est fondamentalement plus petite que prévu. Comment faire? » Puis,
+après ma proposition, « Vas y ».
+**Pourquoi** : le plan ne montre que la place et la direction de l'appareil. Sa HAUTEUR, son INCLINAISON et surtout son
+ZOOM (grand angle ou serré) restaient ceux d'Atelya : si Atelya s'est trompé de zoom, aucune place sur le plan ne pose la
+pièce sur la photo.
+**Ce que j'ai fait** (chantier 51), pour tous les logements :
+1. Sur la photo en grand, les **coins** de la pièce peinte (sol, plafond, portes, fenêtres) sont des **ronds blancs**, et
+   les **lignes** (sol-mur, plafond-mur, angle de deux murs) ont un **petit carré** en leur milieu : une photo de près, dans
+   une petite salle de bains, ne montre souvent aucun coin entier, seulement des lignes.
+2. On les **glisse** sur les vrais coins et les vraies lignes de la photo : à chaque geste, Atelya recalcule l'appareil
+   entier (place, hauteur, inclinaison, zoom) et repeint la pièce. Un point posé devient vert ; double-clic pour l'enlever.
+3. « Non, je la corrige » reste sur la photo (avant, il ouvrait le plan en grand) ; « Déplacer sur le plan » reste possible.
+4. **Atelya garde cet appareil tel quel** : il part avec les réponses, va dans le fichier des pièces des photos, et la
+   chaîne l'impose au lieu de recalculer. Même chose pour une place qu'on confirme d'un « Oui, c'est bon » : elle ne bouge
+   plus à l'affinage (défaut vu à ton essai de 20 h 17, photos 04 et 07).
+**Essayé** dans Chrome sur la photo 12 d'app-002 (la douche et le lavabo) : 4 points posés (coin du plafond, coin du sol,
+ligne du sol sous le lavabo, ligne du plafond) : la peinture suit la plinthe et le plafond ; après « Terminer », Atelya
+remontre la photo avec exactement le même appareil. Un 5e point que j'avais mal posé (la barre de la douche prise pour la
+ligne du plafond) a aussitôt faussé la peinture : un point faux se voit, et un double-clic l'enlève.
+**Ce qui reste faux ou limité** : la photo 13 (lavabo vu de près) n'offre qu'un coin et deux lignes à attraper ; le
+réglage le plus fin demande 3 ou 4 points bien choisis ; pièces ouvertes peintes avec un mur en trop ; ton temps sur cet
+écran n'est pas encore mesuré.
+**La note d'ensemble** : pas de nouvel essai (rien ne change dans la chaîne seule tant que personne ne répond à l'écran).
+**Tests** : 1 451 réussis (Python) + 85 de l'écran (dans Chrome), 0 échec.

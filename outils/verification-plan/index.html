@@ -195,6 +195,7 @@
     #scene-image.arrive { animation: apparait .28s ease; }
     @keyframes apparait { from { opacity: .2; transform: scale(.995); } to { opacity: 1; transform: none; } }
     #scene-calque { position: absolute; inset: 0; width: 100%; height: 100%; cursor: default; transition: opacity .15s; }
+    #scene-poignees { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
     #scene-badge { position: absolute; left: 12px; top: 12px; line-height: 1.2; border-radius: 999px; padding: 4px 11px; font-size: 12px; font-weight: 600;
                    background: rgba(10, 12, 16, .75); color: #fff; backdrop-filter: blur(4px); }
     #scene-badge:empty { display: none; }
@@ -373,7 +374,7 @@
   <section id="scene-photo" hidden>
     <div id="scene-cadre-hors">
       <div id="scene-cadre">
-        <img id="scene-image" alt="Photo du client"><canvas id="scene-calque"></canvas>
+        <img id="scene-image" alt="Photo du client"><canvas id="scene-calque"></canvas><canvas id="scene-poignees"></canvas>
         <span id="scene-badge"></span>
       </div>
     </div>
