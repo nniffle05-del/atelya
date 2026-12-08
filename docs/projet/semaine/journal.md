@@ -2217,3 +2217,11 @@ points que tu as rajoutés sur les murs je ne comprends pas à quoi ils servent 
 la photo avec exactement ce réglage. Photo 13 (lavabo vu de près) : les réglettes marchent, mais la peinture n'y montre
 presque qu'un mur : il reste difficile de juger cette photo-là.
 **Tests** : 86 de l'écran (dans Chrome), 20 de la partie Atelya touchée ; rien d'autre n'a changé côté Atelya.
+
+### Mardi 8/12, 23 h 06 : « je ne peux plus valider cette place » (corrigé)
+
+**Ce que tu as dit** (photo 9, avec une capture) : « j'ai un peu déplacé la porte mais je ne peux plus valider cette place ».
+**Cause** : après « Non, je la corrige », tant que l'appareil n'avait pas bougé, « Valider cette place » restait grisé et
+« Oui, c'est bon » avait disparu : impasse quand on corrige le plan (une porte) et non l'appareil.
+**Corrigé** : « Valider cette place » est toujours possible ; si l'appareil n'a pas bougé, il garde la place d'Atelya et
+passe à la photo suivante. Essayé dans Chrome sur la photo 9 d'app-002. Tests de l'écran : 86 réussis.

@@ -436,7 +436,9 @@
       $("legende-plan").textContent = "Glissez l'appareil pour le déplacer · tirez son rond pour le tourner";
       if (changee || aPlacer || etat.pleinPlan || corrige) {
         actions.append(
-          el("button", { class: "bouton principal", "data-touche": "o", onclick: () => validerPlace(), ...(changee ? {} : { disabled: "" }) }, "✓ Valider cette place", touche("O")),
+          // (8/12/2026, NT bloqué : « je ne peux plus valider cette place ») rien n'a bougé : Valider garde la place d'Atelya
+          el("button", { class: "bouton principal", "data-touche": "o", onclick: () => (changee ? validerPlace() : repondrePhoto(placeDAtelya(q), false, true)),
+            ...(changee || !aPlacer ? {} : { disabled: "" }) }, "✓ Valider cette place", touche("O")),
           ...(aPlacer ? (etat.pleinPlan ? [] : [el("button", { class: "bouton", "data-touche": "n", onclick: () => planEnGrand(true, "photo") }, "Placer sur le plan", touche("N"))])
             : [...(etat.pleinPlan ? [] : [el("button", { class: "bouton", "data-touche": "n", onclick: () => planEnGrand(true, "photo") }, "Déplacer sur le plan", touche("N"))]),
               el("button", { class: "bouton", onclick: () => { delete ph.endroits[q.nom]; oublierReglage(q.nom); garderPhotos(); rafraichir(); }, ...(changee ? {} : { disabled: "" }) }, "↶ Place d'Atelya")]));
