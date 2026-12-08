@@ -2065,3 +2065,15 @@ sans rapport avec les placards ni le parquet.
    sans fenêtre, rend la main en un dixième de seconde sans rien afficher, même pour une page vide et avec un profil à
    part (essayé, sans effet, retiré). La cause est hors du code d'Atelya : Edge est déjà ouvert sur le PC (75 processus),
    ou il refuse d'être lancé depuis ma session. Je n'ai pas fermé ton Edge. À relancer Edge fermé.
+
+### Mardi 8/12, 16 h 00 : NT répond : placards « assez bon », accord pour l'écran de vérification, et la suite à mon choix
+
+**Ses mots** : « Alors, c'est pas parfait pour les placards, mais dans l'ensemble, c'est assez bon. Pour le deuxième
+point, je suis d'accord. Et fais tout ce qui te semble mieux pour la suite. »
+**Ce que j'en fais** :
+1. Les placards bâtis restent en service (l'exception à ma règle est levée par son regard). Ce qui n'est pas parfait est
+   dans la liste (couleur, moulures, niche, panneau derrière le lit).
+2. Le deuxième point était son « vas-y » pour l'écran de vérification : montrer la place de l'appareil de CHAQUE photo,
+   avec le squelette de la pièce dessiné sur la photo, et respecter de près l'endroit qu'il pointe. Je commence.
+3. Il n'a pas répondu sur la porte hors plan d'app-001 ni sur le ménage du disque : je ne fais ni l'un ni l'autre
+   (« fais ce qui te semble mieux » ne vaut pas accord pour ajouter une porte ni pour supprimer des dossiers).

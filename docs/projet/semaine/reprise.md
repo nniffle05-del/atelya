@@ -62,7 +62,9 @@ calage a déplacé le point de 1 m et tourné de 23° (`RAYON_POINTE` 1 m, `SENS
 (il ne connaît pas l'endroit pointé) : appareil au milieu de la table, mur rose du séjour perdu. Mes estimations à la main
 ne s'accordent pas non plus (cap 31°, 57°, 65°). **CHANTIER 11 ARRÊTÉ le 8/12 (règle d'arrêt) : ne pas y revenir sans NT.**
 
-**ATTEND LE MOT DE NT** : (1) l'écran de vérification : montrer la place de l'appareil de TOUTES les photos, le squelette
+**RÉPONSE DE NT (16 h 00)** : placards bâtis « pas parfait mais assez bon » → GARDÉS ; **« vas-y » DONNÉ pour l'écran de vérification** (place de l'appareil de TOUTES les photos, squelette de la pièce sur la photo, endroit pointé respecté de près) : EN COURS ; « fais tout ce qui te semble mieux pour la suite ». Pas de réponse sur la porte hors plan ni sur le ménage : toujours en attente.
+
+**ATTEND ENCORE LE MOT DE NT** : (1) [FAIT : accord donné] l'écran de vérification : montrer la place de l'appareil de TOUTES les photos, le squelette
 de la pièce dessiné sur la photo, douteuses d'abord (ma recommandation) : ne rien toucher avant son « vas-y » ; (2) le
 réveil automatique ; (3) ajouter une porte ou une fenêtre hors plan ; (4) son regard sur les sols et sur la base vide (`n25/base/`, `n29/base/`) ; (5) le ménage refusé (s'y ajoutent n27 et n28) ; (6) son regard sur les placards bâtis (gardés alors que la note ne monte pas).
 
