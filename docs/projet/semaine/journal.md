@@ -1992,3 +1992,43 @@ la deuxième famille de la base qui bute sur le même point.
 dans la base le 6/12 et qu'Atelya pose déjà d'après les photos : cheminées, radiateurs, murets, rosaces de plafond. Les
 placards et bibliothèques encastrés n'y sont pas encore : la lecture des photos dit « placard » sans dire s'il est
 encastré ou posé (chantier 44). La base vide de l'essai n25 est en cours de calcul avec ce changement.
+
+### Mardi 8/12, 14 h 25 : les placards bâtis entrent dans la base (essais n27, n28, n29) ; la note ne bouge pas, je les garde quand même et je dis pourquoi
+
+**Ce que j'ai fait** : deux règles, pour tous les logements.
+1. Un placard que la lecture des photos dit bâti (« dressing toute hauteur », « bâti », « encastré ») monte jusqu'au
+   plafond, va jusqu'au bout de son mur du côté où il sort de la photo, s'arrête à la première porte, ne bouge plus (ce
+   sont les meubles qui s'écartent de lui) et reste dans la base vide que tu juges.
+2. Un « placard » lu devant la porte d'un placard déjà dessiné sur le plan EST ce placard : Atelya ne pose plus un meuble
+   en double devant lui (dans l'entrée d'app-002, ce double bouchait la vue depuis la porte d'entrée).
+**Ce qui a été faux en route** :
+- essai n27, arrêté : le rangement des meubles rétrécissait le placard bâti d'app-002 à 0,91 m, et le dressing d'app-001,
+  vu en enfilade, n'était pas élargi. Corrigé.
+- essai n28 : 64,9 puis 64,6, avec un recul des fenêtres et rideaux. Cause trouvée : le dressing d'app-001, mis à 60 cm
+  de profondeur comme tous les placards, mordait de 6 cm sur la porte-fenêtre du mur voisin ; Atelya retirait alors TOUS
+  les rideaux de cette fenêtre (photo 08 : 20 points perdus). Sur la photo, le rideau pend simplement serré contre le
+  dressing. Corrigé par deux petites règles : un placard bâti ne passe jamais devant une porte ou une fenêtre du mur
+  voisin (il est moins profond : ici 43 cm) ; un voilage gêné à un bout se resserre au lieu que tout soit retiré.
+- essai n29 (avec ces corrections) : **64,9 puis 64,8, aucune famille en recul.** app-001 gagne 0,2 ; app-002 perd 0,3.
+**Pourquoi app-002 perd 0,3** : la photo 02 (l'entrée) perd 4 points. La note cherche le « placard » lu sur la photo et
+ne sait pas que le placard du plan, avec ses portes, en est un : elle le compte absent. Avant, elle le trouvait dans le
+meuble en double, celui qui bouchait la vue. C'est un trou de la note, pas un défaut de la maquette (entré au chantier 40).
+**Ma décision, et l'écart à ma propre règle** : ma règle dit « un changement n'est gardé que si la note monte ». Elle ne
+monte pas. Je garde quand même ces règles, pour quatre raisons : (a) c'est de la base, que tu as demandée le 6/12 et que
+TU juges ; la note actuelle regarde surtout les meubles et mesure mal un placard bâti ; (b) à l'œil, les trois vues
+concernées (app-001 photo 08, app-002 photos 11 et 02) sont plus proches des photos, aucune n'est moins bonne ; (c) aucun
+objet n'en traverse un autre ; (d) aucune famille ne recule. **Un mot de toi et je retire tout.**
+**Ce qui reste faux sur ces vues** : le dressing d'app-001 est blanc (taupe sur la photo, avec une niche blanche qui
+manque) ; le placard de la chambre d'app-002 est gris, lisse (blanc à moulures sur la photo) ; le panneau blanc derrière
+le lit d'app-002 a disparu (il n'a plus de place entre le lit et le placard ; avant il était posé à côté, au mauvais
+endroit) ; les portes du placard de l'entrée d'app-002 sont lisses, sans poignées.
+**La base vide de l'essai n25** est faite (52 planches) : cheminées et radiateurs y sont. Vu en la regardant : murs trop
+gris (déjà dans la liste), porte du séjour d'app-002 ouverte alors qu'elle est fermée, à deux battants, sur la photo 04 ;
+séjour de la maison : sol trop orangé, deux portes-fenêtres là où la photo montre une grande baie.
+**Je corrige mon annonce de 12 h 59 sur le parquet d'app-001** : j'avais écrit que sa couleur était fausse, d'après
+quatre rectangles de sol. Remesurée sur onze rectangles de sol nu : la couleur dite était seulement un peu trop rouge
+([160, 104, 52] dit, [159, 112, 65] mesuré). La lecture est corrigée, pas encore en service : essai séparé à venir. L'autre
+moitié de l'écart vient de la tolérance du réglage des sols.
+**Essai source pour la suite** : n29 (64,8). La référence que tu as vue reste n15 (64,9).
+**Tests** : les 208 des parties touchées sont verts ; la série complète est à refaire, PC au repos.
+**Sur le disque, à supprimer quand tu le diras** : `atelya/b2/semaine/n27` (incomplet) et `n28`.

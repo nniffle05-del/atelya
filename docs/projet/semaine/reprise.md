@@ -41,7 +41,7 @@
   photos et posées pièce par pièce (`moteur/habillage.py`, `moteur/murs_photos.py`) ; faïence et carrelage de mur posés ;
   boiserie, papier peint, brique, pierre, miroir : LUS mais pas encore posés ; sens des lames : `moteur/sens_des_lames.py`.
 
-## Prochaine action (état 8/12, 12 h 51)
+## Prochaine action (état 8/12, 14 h 25)
 
 **REPRISE demandée par NT le 8/12 à 11 h 48.** Le réveil automatique reste ANNULÉ depuis 1 h 26 : le lui PROPOSER (fait à
 11 h 50, sans réponse), ne pas le recréer sans son mot. **Tests : VERTS (1 429 réussis, 8/12 à 12 h 11).**
@@ -64,7 +64,7 @@ ne s'accordent pas non plus (cap 31°, 57°, 65°). **CHANTIER 11 ARRÊTÉ le 8/
 
 **ATTEND LE MOT DE NT** : (1) l'écran de vérification : montrer la place de l'appareil de TOUTES les photos, le squelette
 de la pièce dessiné sur la photo, douteuses d'abord (ma recommandation) : ne rien toucher avant son « vas-y » ; (2) le
-réveil automatique ; (3) ajouter une porte ou une fenêtre hors plan ; (4) son regard sur les sols ; (5) le ménage refusé.
+réveil automatique ; (3) ajouter une porte ou une fenêtre hors plan ; (4) son regard sur les sols et sur la base vide (`n25/base/`, `n29/base/`) ; (5) le ménage refusé (s'y ajoutent n27 et n28) ; (6) son regard sur les placards bâtis (gardés alors que la note ne monte pas).
 
 **FENÊTRES (chantier 41), REVUE DU 8/12 À 12 h 51 (journal)** : les 23 photos qui perdent des points sur une ouverture
 regardées une à une (`voir_ouvertures.py`, copié dans `../atelya/b2/semaine/mesures-appareils/`) : presque tout vient de la
@@ -74,13 +74,31 @@ lue en deux morceaux (app-002 04) ou d'une porte hors plan (app-001 07 et 01 : a
 trouvée avec un appareil bien placé : RIEN À RÉGLER SEUL sur les fenêtres. Sens des lames des chambres d'app-001 : BON.
 
 **BASE VIDE** : elle garde le bâti lu (`BATI_DE_LA_BASE` de `outils/atelya/note_d_ensemble.py` : cheminée, radiateur,
-muret, rosace). Base de n25 lancée à 12 h 50 (`note_d_ensemble.py base n25`, journal `n25/base-vide.log`, planches dans
-`n25/base/`) : à regarder, puis à montrer à NT.
+muret, rosace) et tout meuble marqué `bati` (placards bâtis). Base de n25 FAITE (`n25/base/`, 52 planches) et regardée ;
+base de n29 pour app-001 et app-002 lancée à 14 h 25 (`n29/base/`, journal `n29/base-vide.log`) : à regarder, à montrer à NT.
 
-**ENSUITE, sans attendre NT** : regarder la base de n25 ; chantier 44 (placards encastrés : la lecture doit dire
-« encastré ») ; 42 (sols : chambre 1 d'app-001 trop rouge-orangé, tomettes) ; 47 (deux tests mis de côté).
+**PLACARDS BÂTIS (chantier 44), état 14 h 25, journal** : EN SERVICE par défaut. (1) `moteur.meubles_photos.placard_bati`
+(mots de la lecture) → plafond, bout du mur côté « cadre » ou vu en enfilade, arrêt à la première ouverture du mur
+(`photos_lues.contre_le_mur(bati=True)`), moins profond devant une baie du mur VOISIN
+(`reperer_meubles.sans_couvrir_une_baie`), champ `bati` du meuble : fixe (`collisions.mobile`, `ranger_meubles._fixe`),
+gardé dans la base vide ; (2) pas de meuble devant un placard du plan (`reperer_meubles.devant_un_placard_du_plan`) ;
+(3) voilage resserré contre un objet fixe (`collisions.resserrer_le_voilage`, champs `debord_debut` / `debord_fin` des
+rideaux, suivis par la maquette et le juge). Essais : n27 arrêté, n28 64,6 (rideaux d'app-001 retirés : corrigé),
+**n29 = 64,8 (n25 64,9 ; aucune famille en recul ; app-001 +0,2, app-002 −0,3 = photo 02, placard du plan non compté par
+le juge).** GARDÉ PAR EXCEPTION à la règle « la note monte » (raisons au journal) : ATTEND LE REGARD DE NT sur la planche
+`n29-placards.jpg` (copiée dans `../atelya/b2/semaine/n29/`) ; s'il dit non : retirer les commits 8b81499, 3eac4ba, c24ccaf.
+Restes : couleur et moulures des placards bâtis, niche du dressing d'app-001, panneau derrière le lit d'app-002 retiré
+faute de place, bibliothèques encastrées, marches, poutres.
 
-**ESSAI SOURCE : n25 = 64,9.** Copie de travail `../atelya-code-carrelage` sur la branche `fenetres`.
+**PARQUET D'app-001 (chantier 42)** : couleur remesurée sur onze rectangles, lecture corrigée ([160, 112, 64]) dans
+`verites/app-001/lecture_des_photos.py`, `lecture.json` PAS refaite. À FAIRE quand aucun calcul ne tourne :
+`ecrire_lecture.py app-001`, puis `bash pc/semaine/nuit_depuis.sh n30 n29 sols app-001` + note des cinq ; gardé seulement
+si la note monte sans recul.
+
+**ENSUITE, sans attendre NT** : l'essai du parquet d'app-001 ; reste du chantier 44 ; 42 (sols : tolérance du réglage,
+app-006 trop orangé, tomettes) ; 47 (deux tests mis de côté) ; série complète des tests (22 min, PC au repos).
+
+**ESSAI SOURCE : n29 = 64,8 (n25 + placards bâtis). Référence montrée à NT : n15 = 64,9.** Copie de travail `../atelya-code-carrelage` sur la branche `fenetres`.
 
 **Où on en est**
 - JUGE 0.5.1 (une fenêtre a pour rectangle son CADRE lu, `moteur/lecture_photos.fenetres_par_leur_cadre`). Ne comparer que
