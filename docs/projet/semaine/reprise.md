@@ -44,7 +44,9 @@
 ## Prochaine action (état 8/12, 1 h 00)
 
 **ARRÊT DEMANDÉ PAR NT le 8/12 vers 0 h 50 : « quand tu auras fini cette tâche, on s'arrêtera et on reprendra demain ».**
-**AUX RÉVEILS AUTOMATIQUES, tant que NT n'a pas écrit : contrôle de santé SEULEMENT, aucun nouveau travail, aucun calcul.**
+**ARRÊT COMPLET (NT, 8/12 vers 1 h 25) : « arrête complètement, on ne relance rien sur le PC pour l'instant. On reprendra demain
+quand je te demanderai. » Le RÉVEIL AUTOMATIQUE (toutes les heures à la minute 17) a été ANNULÉ à 1 h 26 : ne RIEN lancer,
+ni calcul, ni tests, ni contrôle, avant que NT le demande. Quand il dira de reprendre : lui proposer de recréer le réveil.**
 
 PLUS RIEN NE TOURNE depuis 1 h 18 (série des tests coupée). NT met le PC en veille.
 
