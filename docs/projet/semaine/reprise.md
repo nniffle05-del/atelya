@@ -46,11 +46,11 @@
 **ARRÊT DEMANDÉ PAR NT le 8/12 vers 0 h 50 : « quand tu auras fini cette tâche, on s'arrêtera et on reprendra demain ».**
 **AUX RÉVEILS AUTOMATIQUES, tant que NT n'a pas écrit : contrôle de santé SEULEMENT, aucun nouveau travail, aucun calcul.**
 
-Aucun calcul de la chaîne ne tourne. Seule la série complète des tests tourne en fond depuis 0 h 58 (27 minutes), résultat
-dans `../atelya/b2/semaine/tests-2026-12-08.log` (2 échecs connus écartés, chantier 47).
+PLUS RIEN NE TOURNE depuis 1 h 18 (série des tests coupée). NT met le PC en veille.
 
 **À LA REPRISE (quand NT revient), dans l'ordre**
-1. Lire `tests-2026-12-08.log` : tout doit être vert ; sinon réparer avant tout.
+1. RELANCER la série complète des tests (27 minutes) : elle a été COUPÉE à 1 h 18 à la demande de NT (le PC devait
+   s'arrêter), vers 80 % et sans échec jusque-là ; `tests-2026-12-08.log` est donc incomplet. Tout doit être vert.
    DISCUSSION OUVERTE par NT le 8/12 à 1 h 05 (journal de 1 h 10) : la place des appareils se corrige AUSSI à l'écran de
    vérification (étape « d'où est prise cette photo ? », aujourd'hui posée seulement pour les photos non rangées).
    Proposition faite, PAS validée : attendre son « vas-y » avant de toucher à l'écran ou à la chaîne. La mesure, elle, peut se faire.
