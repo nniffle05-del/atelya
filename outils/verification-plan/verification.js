@@ -323,16 +323,16 @@
     if (ph.epingles) delete ph.epingles[nom];
   }
 
-  /** Les appareils à garder tels quels : ceux réglés par les coins posés sur la photo, et ceux d'Atelya confirmés sans
-   *  changement (« Oui, c'est bon » : Atelya ne doit plus les faire bouger). {nom: {x, y, z, cap, tangage, f, u0, v0, largeur}}. */
+  /** Les appareils à garder tels quels : pour chaque place validée, l'appareil exact de la pièce peinte qu'on a vue (réglé
+   *  à l'écran, déplacé sur le plan, ou celui d'Atelya confirmé) ; Atelya ne le fait plus bouger et ne le redemande pas
+   *  (NT, 8/12 : « si j'ai validé […] c'est que je pensais que c'était bon »). {nom: {x, y, z, cap, tangage, f, u0, v0, largeur}}. */
   function appareilsDonnes(endroits) {
     const ph = etat.photos, rendu = {};
     for (const q of ph.questions) {
       const e = endroits[q.nom];
       if (!e || e.length < 3) continue;
       const regle = (ph.appareils || {})[q.nom];
-      const confirme = !regle && q.appareil && Number.isFinite(q.appareil.f) && q.proposition && !placeChangee(q);
-      if (!regle && !confirme) continue;
+      if (!regle && !(q.appareil && Number.isFinite(q.appareil.f))) continue; // (sans appareil d'Atelya : il replace lui-même)
       const a = { ...C.appareilParDefaut(q.largeur, q.hauteur), ...(q.appareil || {}), ...(regle || {}), x: e[0], y: e[1], cap: e[2] };
       if (![a.x, a.y, a.z, a.cap, a.tangage, a.f, a.u0, a.v0].every(Number.isFinite)) continue;
       rendu[q.nom] = { x: a.x, y: a.y, z: a.z, cap: a.cap, tangage: a.tangage, f: a.f, u0: a.u0, v0: a.v0, largeur: q.largeur };
