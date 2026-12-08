@@ -80,6 +80,12 @@ COLLE_MIN = 0.6                             # pièce donnée : en dessous de cet
 LOIN_M, TOURNE_DEG = 1.0, 60.0              # « endroit douteux » : une autre place à plus de 1 m, ou le même endroit tourné de plus de 60°
 AUTRE_POSE_MIN = 0.95                       # … douteux si une autre pose du bloc, ailleurs dans la pièce, vaut au moins 95 % de la pose choisie
 ACCORD_MIN = 0.6                            # … ou si une photo du bloc est à moins de 60 % de sa propre meilleure place
+# (8/12/2026, accord de NT) Un endroit pointé À LA MAIN à l'écran de vérification est tenu de bien plus près : depuis que
+# l'écran dessine la pièce sur la photo pendant le geste, celui qui pointe voit ce qu'il fait. Avant, Atelya s'écartait du
+# point d'un mètre et de 23° au placement, puis d'un mètre encore à l'affinage (essai n26, photo 02 d'app-006). Le « seuil
+# supposé » d'une pièce d'eau, lui, reste une supposition : RAYON_POINTE et SENS_POINTE_DEG.
+RAYON_POINTE_MAIN = 0.4                     # m : l'appareil reste à moins de cela de l'endroit pointé à la main…
+SENS_POINTE_MAIN_DEG = 15.0                 # … et son cap à moins de cela du sens tiré (au placement ET à l'affinage)
 ECART_POINTE = 0.75                         # photo pointée par NT que son bloc met à plus de 75 cm du point : elle se place seule, près du point
 PETITES_PIECES = ("cuisine", "salle_d_eau", "entree", "wc", "degagement")  # … et toujours dans ces petites pièces (demande de NT)
 AFFINER = True                              # l'appareil de chaque photo affiné dans l'image après le calage (moteur/affiner_appareils.py, 24/11/2026)
@@ -675,7 +681,8 @@ def pieces_montrees(plan: dict, G: np.ndarray, pg: np.ndarray, permises: list[in
     return r, permis
 
 
-def zone_pointee(plan: dict, G: np.ndarray, pg: np.ndarray, point, donnee: list[int] | None) -> tuple[list[int], np.ndarray, bool]:
+def zone_pointee(plan: dict, G: np.ndarray, pg: np.ndarray, point, donnee: list[int] | None,
+                 rayon: float = RAYON_POINTE) -> tuple[list[int], np.ndarray, bool]:
     """L'endroit pointé à l'écran de vérification (« d'où est prise cette photo ? ») → (pièces permises, places de la grille à
     moins de RAYON_POINTE du point, True si le point contredit la pièce donnée par le client). La pièce est celle du point :
     c'est elle qui départage deux chambres jumelles. Si le point tombe hors de la pièce donnée mais sur son seuil (une cuisine
@@ -683,7 +690,7 @@ def zone_pointee(plan: dict, G: np.ndarray, pg: np.ndarray, point, donnee: list[
     d'eau sur le même couloir), c'est celle vers laquelle on regarde si le sens est indiqué, sinon celle dont la porte est la
     plus proche ; si le point tombe franchement ailleurs, c'est le point qui compte."""
     ecart = np.hypot(G[:, 0] - point[0], G[:, 1] - point[1])
-    pres, pointee = ecart < RAYON_POINTE, int(pg[ecart.argmin()])
+    pres, pointee = ecart < max(rayon, float(ecart.min()) + 1e-6), int(pg[ecart.argmin()])  # (au moins la place la plus proche)
     ailleurs = donnee is not None and pointee not in donnee
     if ailleurs:
         seuils = []  # (écart au sens du regard, distance de la porte, pièce) pour chaque pièce donnée dont une porte est à portée
@@ -1137,6 +1144,7 @@ def _caler(logement: dict, photos: dict[str, np.ndarray], outils: Outils | None 
         elif nom in photos:
             journal(f"  {nom} : pièce donnée inconnue du plan ({valeur}), photo calée comme si rien n'était dit")
 
+    a_la_main = {n: tuple(v) for n, v in (endroits_donnes or {}).items()}  # ce que quelqu'un a pointé à l'écran de vérification
     supposes = endroits_du_seuil(logement, pieces_donnees, deja=endroits_donnes or ()) if SEUIL_SUPPOSE else {}
     if supposes:
         endroits_donnes = {**supposes, **(endroits_donnes or {})}
@@ -1145,9 +1153,10 @@ def _caler(logement: dict, photos: dict[str, np.ndarray], outils: Outils | None 
     for nom, point in (endroits_donnes or {}).items():
         if nom not in photos:
             continue
-        donnees[nom], pres_du_point[nom], contredit = zone_pointee(plan, G, pg, point, donnees.get(nom))
+        main = nom in a_la_main  # pointé par quelqu'un (tenu de près), ou seuil supposé par Atelya
+        donnees[nom], pres_du_point[nom], contredit = zone_pointee(plan, G, pg, point, donnees.get(nom), RAYON_POINTE_MAIN if main else RAYON_POINTE)
         if len(point) > 2 and point[2] is not None:  # le sens du regard est indiqué aussi (cliquer puis tirer vers ce qu'on voit)
-            sens_pointes[nom] = np.abs((np.arange(360.0) - float(point[2]) + 180) % 360 - 180) <= SENS_POINTE_DEG
+            sens_pointes[nom] = np.abs((np.arange(360.0) - float(point[2]) + 180) % 360 - 180) <= (SENS_POINTE_MAIN_DEG if main else SENS_POINTE_DEG)
         if contredit:
             journal(f"  {nom} : l'endroit pointé n'est pas dans la pièce donnée, c'est l'endroit pointé qui compte")
 
@@ -1301,7 +1310,8 @@ def _caler(logement: dict, photos: dict[str, np.ndarray], outils: Outils | None 
             sure = marge > seuil_sure(len(u[k]["photos"]))
             for n, p in u[k]["photos"].items():
                 cam, note, montree = np.array(p["cam"]), p["note"], p["piece"]
-                if n in PM and n in pres_du_point and (note <= 0 or math.hypot(cam[0] - endroits_donnes[n][0], cam[1] - endroits_donnes[n][1]) > ECART_POINTE):
+                if n in PM and n in pres_du_point and (note <= 0 or math.hypot(cam[0] - endroits_donnes[n][0], cam[1] - endroits_donnes[n][1])
+                                                       > (RAYON_POINTE_MAIN if n in a_la_main else ECART_POINTE)):
                     # la photo a été POINTÉE par NT et son bloc la met ailleurs (bloc mal recoupé : cuisine d'app-002, une photo
                     # confirmée, l'autre pointée à 2 m) : la réponse de NT passe avant le bloc, la photo prend sa propre
                     # meilleure place près du point (ses notes sont déjà limitées à la zone pointée)
@@ -1357,6 +1367,9 @@ def _caler(logement: dict, photos: dict[str, np.ndarray], outils: Outils | None 
         from . import affiner_appareils
         lignes = {n: {**(fu[n] if n in fu else fuites.mesurer(photos[n])), "largeur": photos[n].shape[1]} for n in cameras}
         journal("  appareils affinés dans l'image (murs du plan posés sur les lignes du plafond et du sol de chaque photo) :")
+        for n, point in a_la_main.items():  # gardé dans la fiche : le second affinage (fenêtres lues) le respecte aussi
+            if n in cameras:
+                cameras[n]["pointe"] = [round(float(v), 3) for v in point[:3] if v is not None]
         affiner_appareils.affiner_les_appareils(logement, photos, cameras, mes, owl=getattr(o.pds, "owl", None),
                                                 zoom_du_lot=zoom_impose or fuites.zoom_du_lot(lignes), journal=journal)
 

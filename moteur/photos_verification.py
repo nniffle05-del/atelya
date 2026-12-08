@@ -7,9 +7,15 @@ là où se tenait le photographe et tire vers ce qu'il regardait. Ce module fait
     « photos » donné à l'écran (une question par photo à pointer, avec la photo réduite et la place qu'Atelya propose) ;
   - `ranger_les_reponses` : ce que l'écran rend → le fichier « pieces-des-photos.json » complété (« endroits »), que le
     calage relit tout seul.
+(8/12/2026, accord de NT) L'écran montre aussi les photos qu'Atelya a rangées SANS question (`sorte` = "controle") : la
+place d'un appareil se trompe sans le savoir, et c'est elle qui décide de tout ce qui est posé d'après la photo. Chaque
+question porte l'APPAREIL complet (`appareil`) : l'écran dessine avec lui les murs de la pièce sur la photo, et ce dessin
+suit le geste de la personne. Un dessin qui ne tombe pas sur les murs = une place fausse, visible d'un coup d'œil.
 Format (ajout FACULTATIF au format verification/0.1, qui ne change pas pour le reste) :
   verification["photos"] = {"questions": [{"nom", "image" (data URL), "question", "piece", "hesite_avec", "proposition":
-                                           {"x", "y", "cap"} ou None, "largeur", "hauteur"}]}
+                                           {"x", "y", "cap"} ou None, "largeur", "hauteur", "sorte": "piece" | "endroit" |
+                                           "controle", "appareil": {"x", "y", "z", "cap", "tangage", "f", "u0", "v0"} ou
+                                           None (f, u0, v0 en pixels de l'image donnée)}]}
   resultat["photos"]     = {"endroits": {nom: [x, y, cap]}, "passees": [nom]}   (mètres du plan ; cap en degrés, 0 = vers les
                                                                                  x croissants, sens inverse des aiguilles)
 """
@@ -50,11 +56,31 @@ def avec_les_noms(texte: str, logement: dict | None) -> str:
     return texte
 
 
-def questions_pour_l_ecran(fiche: dict, dossier: Path, largeur: int = LARGEUR_PHOTO, logement: dict | None = None, endroits: bool = True) -> dict:
+def appareil_a_l_ecran(cam: dict | None, largeur_calee: float | None, largeur_montree: int) -> dict | None:
+    """L'appareil de la fiche, ramené aux pixels de l'image MONTRÉE à l'écran (elle est plus petite que celle du calage)."""
+    if not cam or not all(k in cam for k in ("x", "y", "cap", "f", "u0", "v0")):
+        return None
+    k = largeur_montree / float(largeur_calee or 2.0 * cam["u0"])  # (fiche ancienne sans « largeur » : le centre est au milieu)
+    return {"x": cam["x"], "y": cam["y"], "z": cam.get("z", 1.4), "cap": cam["cap"], "tangage": cam.get("tangage", 0.0),
+            "f": round(cam["f"] * k, 2), "u0": round(cam["u0"] * k, 2), "v0": round(cam["v0"] * k, 2)}
+
+
+def doute_sur_la_place(d: dict) -> tuple:
+    """Pour trier les photos à contrôler, les moins sûres d'abord : celles que l'affinage dans l'image n'a pas pu améliorer
+    (l'appareil est resté à sa place de départ), puis celles placées d'après une photo voisine, puis celles qui collent le
+    moins bien au plan."""
+    comment = (d.get("affine") or {}).get("comment", "depart")
+    return (0 if comment == "depart" else 1 if "rangees" in comment else 2, float(d.get("colle", 1.0)))
+
+
+def questions_pour_l_ecran(fiche: dict, dossier: Path, largeur: int = LARGEUR_PHOTO, logement: dict | None = None, endroits: bool = True,
+                           controles=False) -> dict:
     """La fiche du calage → le bloc « photos » de l'écran de vérification. Une question par photo de `fiche["a_pointer"]`,
     dans l'ordre : d'abord celles où Atelya hésite entre des pièces qui se ressemblent, puis les doutes, puis les autres, et
     à la fin les « endroits douteux » (15/11/2026 : la pièce est sûre, pas la place dans la pièce ; `sorte` = "endroit" : la
     photo est déjà rangée, sans réponse elle garde la place proposée). endroits=False : sans ces dernières.
+    controles : True = à la suite, une photo « à contrôler » (`sorte` = "controle") par AUTRE photo rangée, les moins sûres
+    d'abord ; une liste de noms = seulement celles-là ; False = aucune. Sans réponse, une photo contrôlée garde sa place.
     logement : pour écrire les questions avec les NOMS des pièces affichés à l'écran plutôt qu'avec leurs identifiants."""
     modele = fiche.get("fichier", "{nom}.jpg")
     douteuses = {n: d for n, d in fiche.get("cameras", {}).items() if d.get("endroit_douteux")}
@@ -69,7 +95,19 @@ def questions_pour_l_ecran(fiche: dict, dossier: Path, largeur: int = LARGEUR_PH
         cam = d.get("camera")
         questions.append({"nom": nom, "image": image, "largeur": w, "hauteur": h, "question": avec_les_noms(fiche["a_pointer"][nom], logement),
                           "piece": d.get("piece"), "hesite_avec": d.get("hesite_avec", []), "sorte": "endroit" if nom in douteuses else "piece",
-                          "proposition": {"x": cam["x"], "y": cam["y"], "cap": cam["cap"]} if cam else None})
+                          "proposition": {"x": cam["x"], "y": cam["y"], "cap": cam["cap"]} if cam else None,
+                          "appareil": appareil_a_l_ecran(cam, d.get("largeur"), w)})
+    posees = {q["nom"] for q in questions}
+    rangees = fiche.get("cameras", {})
+    a_controler = [n for n in rangees if n not in posees and (controles is True or n in (controles or ()))]  # (une douteuse non reposée : montrée à contrôler)
+    for nom in sorted(a_controler, key=lambda n: (doute_sur_la_place(rangees[n]), n)):
+        d = rangees[nom]
+        image, w, h = _photo_reduite(Path(dossier) / modele.format(nom=nom), largeur)
+        cam = d["camera"]
+        texte = f"Atelya a rangé cette photo dans {d['piece']}." if d.get("piece") else "Atelya a rangé cette photo ici."
+        questions.append({"nom": nom, "image": image, "largeur": w, "hauteur": h, "question": avec_les_noms(texte, logement),
+                          "piece": d.get("piece"), "hesite_avec": [], "sorte": "controle",
+                          "proposition": {"x": cam["x"], "y": cam["y"], "cap": cam["cap"]}, "appareil": appareil_a_l_ecran(cam, d.get("largeur"), w)})
     return {"questions": questions}
 
 

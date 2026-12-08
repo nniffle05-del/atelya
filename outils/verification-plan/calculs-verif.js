@@ -2174,6 +2174,75 @@
     return [...ici, arrondi(Math.atan2(dy, dx) * 180 / Math.PI, 1)];
   }
 
+  /** L'appareil supposé quand Atelya n'a pas pu placer la photo : tenu à 1,40 m, de niveau, avec le grand angle courant
+   *  des photos d'annonce (focale = la moitié de la largeur de l'image : environ 90° de champ), centre au milieu. */
+  function appareilParDefaut(largeur, hauteur) {
+    return { z: 1.4, tangage: 0, f: 0.5 * largeur, u0: largeur / 2, v0: hauteur / 2 };
+  }
+
+  /** LA PIÈCE DESSINÉE SUR LA PHOTO (8/12/2026) : les murs de la pièce où se tient l'appareil, vus par lui. Lignes du sol et
+   *  du plafond le long de son contour, angles des murs, et le cadre de ses portes et fenêtres. Si ces traits tombent sur
+   *  les murs de la photo, la place est bonne ; sinon on le voit d'un coup d'œil, et ils suivent le geste de la personne
+   *  pendant qu'elle montre la bonne place sur le plan.
+   *  appareil = {x, y, cap (degrés), et, s'ils sont connus : z, tangage, f, u0, v0 (pixels de l'image)} ; même projection
+   *  que moteur/camera_photo.py (cap 0 = vers les x croissants, sens inverse des aiguilles ; tangage > 0 = vers le haut).
+   *  Rend {piece (id), traits: [{a: [u, v], b: [u, v], sorte: "sol" | "plafond" | "angle" | "ouverture"}]}. */
+  function squelettePhoto(lg, appareil, largeur, hauteur) {
+    const a = { ...appareilParDefaut(largeur, hauteur) };
+    for (const [k, v] of Object.entries(appareil || {})) if (v !== null && v !== undefined) a[k] = v;
+    const pieces = (lg && lg.pieces || []).filter((p) => Array.isArray(p.contour) && p.contour.length >= 3);
+    const ici = [a.x, a.y];
+    const piece = pieces.find((p) => dansPolygone(ici, p.contour))
+      || pieces.slice().sort((p, q) => distanceAuContour(ici, p.contour) - distanceAuContour(ici, q.contour))[0];
+    if (!piece || !Number.isFinite(a.x) || !Number.isFinite(a.y) || !Number.isFinite(a.cap)) return { piece: null, traits: [] };
+    const hsp = lg.hauteur_sous_plafond || 2.5;
+    const r = Math.PI / 180, c = Math.cos(a.cap * r), s = Math.sin(a.cap * r), ct = Math.cos(a.tangage * r), st = Math.sin(a.tangage * r);
+    const vue = [c * ct, s * ct, st], droite = [s, -c, 0];
+    const haut = [droite[1] * vue[2], -droite[0] * vue[2], droite[0] * vue[1] - droite[1] * vue[0]];
+    const PRES = 0.05; // m : ce qui est plus près (ou derrière) est coupé
+    const repere = (P) => {
+      const d = [P[0] - a.x, P[1] - a.y, P[2] - a.z];
+      const pt = (w) => d[0] * w[0] + d[1] * w[1] + d[2] * w[2];
+      return [pt(droite), pt(haut), pt(vue)];
+    };
+    const image = (q) => [arrondi(a.u0 + a.f * q[0] / q[2], 1), arrondi(a.v0 - a.f * q[1] / q[2], 1)];
+    const traits = [];
+    const trait = (P, Q, sorte) => {
+      let p = repere(P), q = repere(Q);
+      if (p[2] < PRES && q[2] < PRES) return;
+      const coupe = (x, y) => { const t = (PRES - x[2]) / (y[2] - x[2]); return x.map((v, i) => v + (y[i] - v) * t); };
+      if (p[2] < PRES) p = coupe(p, q);
+      else if (q[2] < PRES) q = coupe(q, p);
+      traits.push({ a: image(p), b: image(q), sorte });
+    };
+    const K = piece.contour, n = K.length;
+    for (let i = 0; i < n; i++) {
+      const p = K[i], q = K[(i + 1) % n], o = K[(i + n - 1) % n];
+      trait([p[0], p[1], 0], [q[0], q[1], 0], "sol");
+      trait([p[0], p[1], hsp], [q[0], q[1], hsp], "plafond");
+      const u = [p[0] - o[0], p[1] - o[1]], w = [q[0] - p[0], q[1] - p[1]]; // un vrai angle (pas un point posé sur un côté droit)
+      const sinus = Math.abs(u[0] * w[1] - u[1] * w[0]) / ((Math.hypot(...u) * Math.hypot(...w)) || 1);
+      if (sinus > 0.17) trait([p[0], p[1], 0], [p[0], p[1], hsp], "angle");
+    }
+    const murs = new Map((lg.murs || []).map((m) => [m.id, m]));
+    for (const ov of lg.ouvertures || []) {
+      const m = murs.get(ov.mur);
+      if (!m || !(ov.largeur > 0)) continue;
+      const { d, n: nm } = axes(m);
+      const cote = Math.sign(nm[0] * (a.x - m.debut[0]) + nm[1] * (a.y - m.debut[1])) || 1; // la face du mur tournée vers l'appareil
+      const e = cote * (m.epaisseur || 0) / 2;
+      const pied = (t) => [m.debut[0] + d[0] * t + nm[0] * e, m.debut[1] + d[1] * t + nm[1] * e];
+      const g = pied(ov.position), h = pied(ov.position + ov.largeur), milieu = pied(ov.position + ov.largeur / 2);
+      if (!dansPolygone(milieu, piece.contour) && distanceAuContour(milieu, piece.contour) > 0.15) continue; // pas une baie de cette pièce
+      const bas = ov.allege || 0, dessus = Math.min(hsp, bas + (ov.hauteur || 2.1));
+      trait([g[0], g[1], bas], [h[0], h[1], bas], "ouverture");
+      trait([g[0], g[1], dessus], [h[0], h[1], dessus], "ouverture");
+      trait([g[0], g[1], bas], [g[0], g[1], dessus], "ouverture");
+      trait([h[0], h[1], bas], [h[0], h[1], dessus], "ouverture");
+    }
+    return { piece: piece.id, traits };
+  }
+
   /** Ce que l'écran rend pour les photos : les endroits pointés, les photos passées (« je ne sais pas ») et celles qui
    *  restent sans réponse. Seules les photos des questions comptent ; une photo pointée n'est plus « passée ». */
   function reponsesPhotos(questions, endroits = {}, passees = []) {
@@ -2184,7 +2253,10 @@
     const sans = noms.filter((n) => !(n in gardes) && !laissees.includes(n));
     // « endroit douteux » : la photo est déjà rangée ; sans réponse, elle garde la place proposée (elle n'est pas laissée de côté)
     const dEndroit = new Set((questions || []).filter((q) => q.sorte === "endroit").map((q) => q.nom));
-    return { endroits: gardes, passees: laissees, sans_reponse: sans, sans_reponse_endroit: sans.filter((n) => dEndroit.has(n)) };
+    // « controle » (8/12/2026) : photo rangée seule par Atelya, montrée pour un coup d'œil ; sans réponse, elle garde sa place
+    const aControler = new Set((questions || []).filter((q) => q.sorte === "controle").map((q) => q.nom));
+    return { endroits: gardes, passees: laissees, sans_reponse: sans, sans_reponse_endroit: sans.filter((n) => dEndroit.has(n)),
+      sans_reponse_controle: sans.filter((n) => aControler.has(n)) };
   }
 
   // ---------- Le plan, puis les photos : l'enchaînement ----------
@@ -2211,12 +2283,23 @@
     }
     if (s.etape === "questions" && questions.length) {
       const endroits = questions.filter((q) => q.sorte === "endroit").length; // pièce sûre, place dans la pièce incertaine
+      const controles = questions.filter((q) => q.sorte === "controle").length; // rangées seules : un coup d'œil
+      if (controles === questions.length) {
+        return {
+          phase: "questions", questions, part: null,
+          titre: tour > 1 ? "Vos photos replacées" : pluriel(controles, "photo") + " à regarder",
+          texte: (tour > 1 ? "Atelya a replacé les photos que vous avez corrigées. " : `Atelya a rangé seul ${pluriel(rangees, "photo")} sur ${total}. `)
+            + "Pour chacune, les traits bleus dessinent sur la photo les murs de la pièce vus depuis la place choisie : s'ils tombent sur les vrais murs, la place est bonne. Sinon, montrez la bonne place sur le plan.",
+        };
+      }
+      const vraies = questions.length - controles;
       return {
         phase: "questions", questions, part: null,
-        titre: pluriel(questions.length, "question") + " sur les photos",
-        texte: `Atelya a rangé seul ${pluriel(rangees, "photo")} sur ${total}. Il lui reste ${pluriel(questions.length, "question")} : pour chaque photo, montrez sur le plan d'où elle est prise.`
-          + (!endroits ? "" : (endroits === questions.length ? " Il" : ` Pour ${endroits} d'entre elles, il`)
-            + " connaît la pièce et doute seulement de l'endroit : un clic suffit si sa proposition est bonne."),
+        titre: pluriel(vraies, "question") + " sur les photos",
+        texte: `Atelya a rangé seul ${pluriel(rangees, "photo")} sur ${total}. Il lui reste ${pluriel(vraies, "question")} : pour chaque photo, montrez sur le plan d'où elle est prise.`
+          + (!endroits ? "" : (endroits === vraies ? " Il" : ` Pour ${endroits} d'entre elles, il`)
+            + " connaît la pièce et doute seulement de l'endroit : un clic suffit si sa proposition est bonne.")
+          + (!controles ? "" : ` Ensuite, ${controles > 1 ? `les ${controles} photos qu'il a rangées seul sont` : "la photo qu'il a rangée seul est"} à regarder d'un coup d'œil.`),
       };
     }
     if (s.etape === "fini" || s.etape === "questions") {
@@ -2263,6 +2346,8 @@
     trouverDoutes,
     verifierFichier,
     endroitPointe,
+    appareilParDefaut,
+    squelettePhoto,
     reponsesPhotos,
     suitePhotos,
     VERSION_RESULTAT,

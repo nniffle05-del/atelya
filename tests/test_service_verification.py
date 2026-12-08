@@ -71,33 +71,64 @@ def test_le_plan_puis_les_questions_puis_la_fin(tmp_path):
     assert json.loads((lecture / "logement-verifie.json").read_text(encoding="utf-8")) == corrige
     s = e.etat()
     assert s["etape"] == "questions" and s["rangees"] == 1 and s["total"] == 3 and s["tour"] == 1
-    assert [q["nom"] for q in s["photos"]["questions"]] == ["photo-02", "photo-03"]
+    # les deux questions, puis la photo rangée sans question : montrée quand même, à contrôler (8/12/2026)
+    assert [(q["nom"], q["sorte"]) for q in s["photos"]["questions"]] == [("photo-02", "piece"), ("photo-03", "piece"), ("photo-01", "controle")]
     assert "« Chambre 2 »" in s["photos"]["questions"][0]["question"]  # les noms affichés à l'écran, pas les identifiants
+    assert "« Chambre 2 »" in s["photos"]["questions"][2]["question"]
     assert e.verification()["logement"] == corrige and e.verification()["doutes"] == []  # page rouverte : le plan vérifié
     assert not e.fin_vue.is_set()
     with pytest.raises(sv.Refus):  # le plan est déjà terminé
         e.plan_valide({"logement": corrige})
 
     # une photo pointée, une « je ne sais pas », et une photo qui n'était pas demandée (ignorée)
-    e.photos_repondues({"photos": {"endroits": {"photo-02": [1.5, 2.25, 45.0], "photo-01": [9, 9, 0]}, "passees": ["photo-03"]}})
+    e.photos_repondues({"photos": {"endroits": {"photo-02": [1.5, 2.25, 45.0], "photo-09": [9, 9, 0]}, "passees": ["photo-03"]}})
     e.attendre(10)
     rangement = json.loads((photos / sv.PIECES_DES_PHOTOS).read_text(encoding="utf-8"))
     assert rangement["endroits"] == {"photo-02": [1.5, 2.25, 45.0]} and appels[1]["endroits"] == rangement["endroits"]
     s = e.etat()
-    assert s["etape"] == "fini" and s["rangees"] == 2 and s["laissees"] == 1 and s["tour"] == 2  # la photo passée n'est pas redemandée
+    # la photo CORRIGÉE est remontrée une fois, pour voir où Atelya l'a mise ; la photo passée n'est pas redemandée
+    assert s["etape"] == "questions" and s["rangees"] == 2 and s["tour"] == 2
+    assert [(q["nom"], q["sorte"]) for q in s["photos"]["questions"]] == [("photo-02", "controle")]
+    e.photos_repondues({"photos": {"endroits": {}, "passees": []}})   # rien à redire : pas de nouveau calcul
+    e.attendre(10)
+    s = e.etat()
+    assert len(appels) == 2 and s["etape"] == "fini" and s["rangees"] == 2 and s["laissees"] == 1 and s["tour"] == 3
     temps = json.loads((lecture / "temps-verification.json").read_text(encoding="utf-8"))   # le chronomètre de la personne
     assert set(temps) == {"plan_s", "photos_s"} and all(0 <= v < 30 for v in temps.values())
     assert s["places"] == [{"nom": n, "x": 1.0, "y": 2.0, "cap": 90.0, "piece": "chambre_1"} for n in ("photo-01", "photo-02")]  # dessinées sur le plan
     assert e.fin_vue.is_set()
 
 
-def test_aucune_question(tmp_path):
+def test_aucune_question_la_photo_est_montree_a_controler(tmp_path):
     lecture, photos = _dossiers(tmp_path, n=1)
-    e = sv.Enchainement(lecture, photos, _faux_calage(photos, []), journal=lambda *a: None)
+    appels = []
+    e = sv.Enchainement(lecture, photos, _faux_calage(photos, appels), journal=lambda *a: None)
     e.plan_valide({"logement": LOGEMENT})
     e.attendre(10)
     s = e.etat()
-    assert s["etape"] == "fini" and s["rangees"] == 1 and s["total"] == 1 and s["laissees"] == 0 and "photos" not in s
+    assert s["etape"] == "questions" and s["rangees"] == 1 and s["total"] == 1
+    assert [(q["nom"], q["sorte"]) for q in s["photos"]["questions"]] == [("photo-01", "controle")]
+    e.photos_repondues({"photos": {"endroits": {"photo-01": [1.0, 2.0, 90.0]}}})   # « c'est bien là » : gardé, sans nouveau calcul
+    e.attendre(10)
+    s = e.etat()
+    assert len(appels) == 1 and s["etape"] == "fini" and s["rangees"] == 1 and s["laissees"] == 0 and "photos" not in s
+    assert json.loads((photos / sv.PIECES_DES_PHOTOS).read_text(encoding="utf-8"))["endroits"] == {"photo-01": [1.0, 2.0, 90.0]}
+
+
+def test_rien_de_place_rien_a_montrer(tmp_path):
+    lecture, photos = _dossiers(tmp_path, n=1)
+    e = sv.Enchainement(lecture, photos, lambda logement, journal: {"fichier": "{nom}.jpg", "cameras": {}, "a_pointer": {}}, journal=lambda *a: None)
+    e.plan_valide({"logement": LOGEMENT})
+    e.attendre(10)
+    s = e.etat()
+    assert s["etape"] == "fini" and s["rangees"] == 0 and "photos" not in s
+
+
+def test_endroit_rendu_ailleurs_que_la_proposition():
+    p = {"x": 1.0, "y": 2.0, "cap": 90.0}
+    assert not sv._ailleurs([1.0, 2.0, 90.0], p) and not sv._ailleurs([1.0, 2.0], p) and not sv._ailleurs([1.004, 2.0, 90.3], p)
+    assert sv._ailleurs([1.3, 2.0, 90.0], p) and sv._ailleurs([1.0, 2.0, 60.0], p) and sv._ailleurs([1.0, 2.0, 90.0], None)
+    assert not sv._ailleurs([1.0, 2.0, -270.0], p)
 
 
 def test_le_calcul_plante_on_peut_recommencer(tmp_path):
@@ -159,9 +190,12 @@ def test_le_service_par_le_navigateur(tmp_path):
         assert lire("/atelya/plan", {"logement": LOGEMENT}, {"Origin": adresse.rstrip("/")})[0] == 202
         e.attendre(10)
         s = json.loads(lire("/atelya/etat")[1])
-        assert s["etape"] == "questions" and len(s["photos"]["questions"]) == 2 and s["photos"]["questions"][0]["image"].startswith("data:image/jpeg")
+        assert s["etape"] == "questions" and len(s["photos"]["questions"]) == 3 and s["photos"]["questions"][0]["image"].startswith("data:image/jpeg")
         assert lire("/atelya/photos", {"photos": {"endroits": {"photo-02": [1, 2, 3], "photo-03": [2, 2]}}})[0] == 202
         e.attendre(10)
+        s = json.loads(lire("/atelya/etat")[1])
+        assert s["etape"] == "questions" and s["rangees"] == 3 and [q["sorte"] for q in s["photos"]["questions"]] == ["controle", "controle"]
+        assert lire("/atelya/photos", {"photos": {"endroits": {}}})[0] == 202   # les deux photos corrigées sont revues : rien à redire
         s = json.loads(lire("/atelya/etat")[1])
         assert s["etape"] == "fini" and s["rangees"] == 3 and e.fin_vue.is_set()
     finally:
@@ -188,7 +222,8 @@ def test_endroit_douteux_demande_une_fois_et_garde_sa_place(tmp_path):
     e.attendre(10)
     s = e.etat()
     assert s["etape"] == "questions" and s["rangees"] == 1                        # « rangées » = sans question en attente
-    assert [(q["nom"], q["sorte"], q["proposition"]) for q in s["photos"]["questions"]] == [("photo-01", "endroit", cam), ("photo-02", "endroit", cam)]
+    assert [(q["nom"], q["sorte"], q["proposition"]) for q in s["photos"]["questions"]] == [("photo-01", "endroit", cam), ("photo-02", "endroit", cam),
+                                                                                            ("photo-03", "controle", cam)]
     assert "« Séjour »" in s["photos"]["questions"][0]["question"]
     e.photos_repondues({"photos": {"endroits": {"photo-02": [1.0, 2.0, 90.0]}, "passees": []}})  # photo-02 confirmée, photo-01 sans réponse
     e.attendre(10)

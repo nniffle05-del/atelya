@@ -7,6 +7,9 @@ Une page imite les deux outils de Node (`node:test`, `node:assert/strict`) et `r
 calculs-verif.js puis verif.test.js, et écrit les résultats ; Edge l'ouvre sans fenêtre (--headless) et rend la page.
 Contrôle aussi la SYNTAXE de verification.js (une faute de frappe y casserait tout l'écran sans qu'aucun test le voie).
 Rend (résultats, nombre d'échecs) ; None si Edge est absent.
+(8/12/2026) Edge lancé depuis une session de Claude Code rend la main sans rien afficher (Edge déjà ouvert, ou lancement
+refusé) ; Google Chrome, s'il est sur le PC, prend alors le relais, avec un profil jetable (rien n'est touché au profil de
+la personne).
 """
 from __future__ import annotations
 
@@ -20,6 +23,8 @@ from pathlib import Path
 DOSSIER = Path(__file__).resolve().parents[1]
 EDGES = [Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
          Path(r"C:\Program Files\Microsoft\Edge\Application\msedge.exe")]
+CHROMES = [Path(r"C:\Program Files\Google\Chrome\Application\chrome.exe"),
+           Path(r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe")]
 
 PAGE = """<!doctype html><html><head><meta charset="utf-8"></head><body><pre id="r"></pre>
 <script>
@@ -55,20 +60,23 @@ def trouver_edge() -> Path | None:
 
 
 def lancer() -> tuple[list[str], int] | None:
-    edge = trouver_edge()
-    if edge is None:
+    navigateurs = [n for n in [trouver_edge()] + CHROMES if n is not None and n.is_file()]
+    if not navigateurs:
         return None
-    with tempfile.TemporaryDirectory() as d:
+    rien = []
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:  # (Edge garde son profil ouvert un moment)
         page = Path(d) / "tests-ecran.html"
         page.write_text(PAGE.replace("BASE", DOSSIER.as_uri() + "/"), encoding="utf-8")
-        r = subprocess.run([str(edge), "--headless=new", "--disable-gpu", "--allow-file-access-from-files",
-                            "--virtual-time-budget=5000", "--dump-dom", page.as_uri()],
-                           capture_output=True, text=True, encoding="utf-8", timeout=180)
-    m = re.search(r'<pre id="r">(.*?)</pre>', r.stdout, re.S)
-    if not m or not m.group(1).strip():
-        raise RuntimeError(f"Edge n'a rien rendu : {r.stdout[:300]} {r.stderr[-500:]}")
-    lignes = html.unescape(m.group(1)).splitlines()
-    return lignes, sum(not l.startswith("OK") for l in lignes)
+        for nav in navigateurs:
+            r = subprocess.run([str(nav), "--headless=new", "--disable-gpu", "--no-first-run", "--allow-file-access-from-files",
+                                f"--user-data-dir={Path(d) / ('profil-' + nav.stem)}", "--virtual-time-budget=5000", "--dump-dom", page.as_uri()],
+                               capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=180)
+            m = re.search(r'<pre id="r">(.*?)</pre>', r.stdout, re.S)
+            if m and m.group(1).strip():
+                lignes = html.unescape(m.group(1)).splitlines()
+                return lignes, sum(not l.startswith("OK") for l in lignes)
+            rien.append(f"{nav.name} n'a rien rendu : {r.stdout[:200]} {r.stderr[-300:]}")
+    raise RuntimeError(" ; ".join(rien))
 
 
 if __name__ == "__main__":
