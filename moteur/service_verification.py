@@ -150,21 +150,24 @@ class Enchainement:
             questions = {q["nom"]: q for q in (self.bloc or {}).get("questions", [])}
             posees = set(questions)
             endroits = {n: v for n, v in (reponses.get("endroits") or {}).items() if n in posees}
+            pieces = {n: v for n, v in (reponses.get("pieces") or {}).items() if n in posees}
             chemin = self.photos / PIECES_DES_PHOTOS
             avant = json.loads(chemin.read_text(encoding="utf-8")) if chemin.is_file() else None
             try:
-                apres = pv.ranger_les_reponses(avant, {"endroits": endroits})
+                apres = pv.ranger_les_reponses(avant, {"endroits": endroits, "pieces": pieces})
             except ValueError as e:
                 raise Refus(str(e)) from e
             chemin.write_text(json.dumps(apres, ensure_ascii=False, indent=1), encoding="utf-8")
             if self._t_questions is not None:
                 self._chronometrer("photos_s", self.temps.get("photos_s", 0.0) + time.time() - self._t_questions)
                 self._t_questions = None
-            self.passees |= posees - set(endroits)  # « je ne sais pas » et photos laissées sans réponse : on n'y revient pas
-            self.corrigees = {n for n, v in endroits.items() if _ailleurs(v, questions[n].get("proposition"))}
+            self.passees |= posees - set(endroits) - set(pieces)  # « je ne sais pas » et photos laissées sans réponse : on n'y revient pas
+            # une pièce choisie compte comme une correction : Atelya place la photo dans cette pièce et la remontre à contrôler
+            self.corrigees = {n for n, v in endroits.items() if _ailleurs(v, questions[n].get("proposition"))} | set(pieces)
             confirmees = set(endroits) - self.corrigees
-            sans_avis = len({n for n in posees - set(endroits) if questions[n].get("sorte") != "controle"})
-            self.journal(f"Réponses reçues : {len(self.corrigees)} places corrigées, {len(confirmees)} confirmées, {sans_avis} questions sans réponse.")
+            sans_avis = len({n for n in posees - set(endroits) - set(pieces) if questions[n].get("sorte") != "controle"})
+            self.journal(f"Réponses reçues : {len(pieces)} pièces choisies, {len(self.corrigees - set(pieces))} places corrigées, {len(confirmees)} confirmées,"
+                         f" {sans_avis} questions sans réponse.")
             if self.corrigees or not confirmees <= self.placees:
                 self._lancer("questions")
             else:  # rien de nouveau à calculer : chaque photo garde la place montrée à l'écran (les confirmées y sont tenues)

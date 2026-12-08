@@ -3,196 +3,251 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Vérification de plan — Atelya</title>
+  <title>Vérification — Atelya</title>
   <style>
+    /* 8/12/2026, demande de NT (« l'interface blanche […] ça fait pas pro. Trop d'informations ») : un thème sombre, une
+       seule couleur d'accent, peu de texte. Le plan déposé est montré en clair sur fond sombre (calque calculé à l'ouverture). */
     :root {
-      --fond: #eef0f3; --panneau: #ffffff; --bord: #d9dce1; --texte: #1f2328;
-      --doux: #636c76; --accent: #2563eb; --accent-doux: #e8effd; --ok: #15803d;
-      --doute: #ea580c; --doute-doux: #fff1e6; --erreur: #b91c1c;
+      --fond: #0d1015; --panneau: #141820; --carte: #1a1f29; --carte-2: #212734; --bord: #262c38; --bord-fort: #363e4d;
+      --texte: #e8ebf1; --doux: #8d96a6; --tres-doux: #5f6878;
+      --accent: #5b8cff; --accent-fort: #7aa2ff; --accent-doux: rgba(91, 140, 255, .14);
+      --ok: #34d399; --ok-doux: rgba(52, 211, 153, .14); --doute: #f5a524; --doute-doux: rgba(245, 165, 36, .13); --erreur: #f87171;
+      --rayon: 10px;
     }
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
     html, body { height: 100%; margin: 0; }
     body {
-      font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      color: var(--texte); background: var(--fond);
-      display: grid; grid-template-rows: auto auto 1fr; grid-template-columns: 1fr 360px;
+      font: 14px/1.5 "Inter", "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--texte); background: var(--fond); -webkit-font-smoothing: antialiased;
+      display: grid; grid-template-rows: 56px auto 1fr; grid-template-columns: 1fr 380px;
       grid-template-areas: "barre barre" "bandeau panneau" "plan panneau";
     }
-    button { font: inherit; cursor: pointer; }
-    button:disabled { opacity: .4; cursor: default; }
-    .bouton { border: 1px solid var(--bord); background: var(--panneau); color: var(--texte); border-radius: 7px; padding: 7px 12px; }
-    .bouton:hover:not(:disabled) { border-color: #9aa3ad; }
-    .bouton.principal { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
-    .bouton.danger { color: var(--erreur); border-color: #e5b4b4; }
-    .bouton.terminer { background: var(--ok); border-color: var(--ok); color: #fff; font-weight: 600; }
-
-    header {
-      grid-area: barre; display: flex; gap: 12px; align-items: center;
-      padding: 8px 14px; background: var(--panneau); border-bottom: 1px solid var(--bord);
+    button { font: inherit; cursor: pointer; color: inherit; }
+    button:disabled { opacity: .35; cursor: default; }
+    ::selection { background: var(--accent-doux); }
+    .bouton {
+      border: 1px solid var(--bord-fort); background: var(--carte-2); color: var(--texte); border-radius: 8px; padding: 8px 14px;
+      transition: background .15s, border-color .15s, transform .05s;
     }
-    header h1 { font-size: 15px; margin: 0; font-weight: 600; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .espace { flex: 1; }
-    .vues { display: flex; margin: 0 auto; border: 1px solid var(--bord); border-radius: 8px; overflow: hidden; }
-    .vues button { border: 0; background: var(--panneau); color: var(--texte); padding: 7px 14px; border-right: 1px solid var(--bord); }
-    .vues button:last-child { border-right: 0; }
-    .vues button[aria-pressed="true"] { background: var(--accent); color: #fff; font-weight: 600; }
+    .bouton:hover:not(:disabled) { border-color: #4a5466; background: #283041; }
+    .bouton:active:not(:disabled) { transform: translateY(1px); }
+    .bouton.principal { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+    .bouton.principal:hover:not(:disabled) { background: var(--accent-fort); border-color: var(--accent-fort); }
+    .bouton.danger { color: var(--erreur); }
+    .bouton.terminer { background: var(--ok); border-color: var(--ok); color: #06281c; font-weight: 650; }
+    .bouton.terminer:hover:not(:disabled) { background: #5ee0ad; border-color: #5ee0ad; }
+    .bouton.icone { padding: 6px 0; width: 36px; text-align: center; font-size: 16px; line-height: 1.2; }
+    .lien { border: 0; background: none; color: var(--doux); padding: 4px 2px; text-decoration: underline; text-underline-offset: 3px; }
+    .lien:hover { color: var(--texte); }
+    select, input { color-scheme: dark; }
 
-    #bandeau { grid-area: bandeau; padding: 7px 14px; background: var(--doute-doux); color: #9a3412; border-bottom: 1px solid #fed7aa; }
+    header { position: relative;
+      grid-area: barre; display: flex; gap: 10px; align-items: center; padding: 0 16px;
+      background: var(--panneau); border-bottom: 1px solid var(--bord);
+    }
+    .marque { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .logo { width: 22px; height: 22px; border-radius: 6px; background: linear-gradient(135deg, #7aa2ff, #3d63d9); flex: none;
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,.15); position: relative; }
+    .logo::after { content: ""; position: absolute; inset: 6px 5px 5px 6px; border: 2px solid rgba(255,255,255,.9); border-top: 0; border-right: 0; }
+    .nom-marque { font-weight: 700; letter-spacing: .2px; }
+    .separe { color: var(--tres-doux); }
+    header h1 { font-size: 14px; margin: 0; font-weight: 500; color: var(--doux); max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .espace { flex: 1; }
+    #etapes { display: flex; gap: 10px; align-items: center; font-size: 13px; color: var(--doux); white-space: nowrap; position: absolute; left: 50%; transform: translateX(-50%); }
+    #etapes span { display: flex; align-items: center; gap: 7px; }
+    #etapes b { width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+                font-size: 12px; border: 1px solid var(--bord-fort); color: var(--doux); }
+    #etapes i { width: 34px; height: 1px; background: var(--bord-fort); }
+    #etapes span.ici { color: var(--texte); font-weight: 600; }
+    #etapes span.ici b { background: var(--accent); border-color: var(--accent); color: #fff; }
+    #etapes span.fait b { background: var(--ok-doux); border-color: var(--ok); color: var(--ok); font-size: 0; }
+    #etapes span.fait b::after { content: "✓"; font-size: 12px; }
+    #sauvegarde { color: var(--tres-doux); font-size: 12px; white-space: nowrap; }
+
+    #bandeau { grid-area: bandeau; padding: 8px 16px; background: var(--doute-doux); color: var(--doute); border-bottom: 1px solid var(--bord); font-size: 13px; }
     #bandeau:empty { display: none; }
 
-    #zone { grid-area: plan; position: relative; overflow: hidden; }
+    #zone { grid-area: plan; position: relative; overflow: hidden; background: radial-gradient(circle at 50% 40%, #131820, #0b0e13 75%); }
     #plan { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
-    #zone.depot { outline: 3px dashed var(--accent); outline-offset: -8px; }
+    #zone.depot { outline: 2px dashed var(--accent); outline-offset: -10px; }
     #accueil {
-      position: absolute; inset: 0; display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center;
+      position: absolute; inset: 0; display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center;
       color: var(--doux); text-align: center; padding: 24px;
     }
     #accueil .ligne { display: flex; gap: 8px; }
     input[type=file] { display: none; }
-    #commandes-vue { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 4px; }
-    #commandes-vue .bouton { box-shadow: 0 1px 3px rgba(0,0,0,.15); min-width: 38px; }
+    .flottant { position: absolute; display: flex; gap: 4px; padding: 4px; background: rgba(20, 24, 32, .88); border: 1px solid var(--bord);
+                border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.35); backdrop-filter: blur(6px); }
+    .flottant .bouton { border-color: transparent; background: transparent; padding: 5px 10px; min-width: 32px; }
+    .flottant .bouton:hover:not(:disabled) { background: var(--carte-2); border-color: transparent; }
+    #commandes-vue { right: 14px; bottom: 14px; }
+    #vues { left: 14px; bottom: 14px; }
+    #vues button[aria-pressed="true"] { background: var(--accent-doux); color: var(--accent-fort); font-weight: 600; }
     #consigne-outil {
-      position: absolute; left: 50%; top: 12px; transform: translateX(-50%); display: flex; gap: 10px; align-items: center;
-      background: #1f2937; color: #fff; padding: 7px 8px 7px 14px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.25); white-space: nowrap;
+      left: 50%; top: 14px; transform: translateX(-50%); align-items: center; gap: 12px; padding: 6px 6px 6px 14px; white-space: nowrap; font-size: 13px;
     }
-    #consigne-outil button { border: 0; border-radius: 6px; padding: 3px 10px; background: #fff; color: #1f2937; }
+    #consigne-outil button { border: 0; border-radius: 7px; padding: 4px 10px; background: var(--carte-2); }
+    #legende-plan { left: 14px; top: 14px; padding: 8px 12px; gap: 14px; font-size: 12px; color: var(--doux); align-items: center; }
+    #legende-plan span { display: flex; gap: 6px; align-items: center; }
 
     aside { grid-area: panneau; background: var(--panneau); border-left: 1px solid var(--bord); display: flex; flex-direction: column; min-height: 0; }
-    #defile { flex: 1; overflow-y: auto; padding: 14px 16px; min-height: 0; }
+    #defile { flex: 1; overflow-y: auto; padding: 16px; min-height: 0; scrollbar-color: var(--bord-fort) transparent; }
     #bas { border-top: 1px solid var(--bord); padding: 10px 12px; display: flex; gap: 6px; position: relative; }
-    #bas .bouton { flex: 1; padding: 7px 4px; white-space: nowrap; }
-    #bas .bouton[aria-expanded="true"] { background: var(--accent-doux); border-color: var(--accent); color: var(--accent); }
+    #bas .bouton { flex: 1; padding: 7px 4px; white-space: nowrap; font-size: 13px; background: transparent; border-color: var(--bord); color: var(--doux); }
+    #bas .bouton:hover { color: var(--texte); }
+    #bas .bouton[aria-expanded="true"] { background: var(--accent-doux); border-color: var(--accent); color: var(--accent-fort); }
     #menu-ajouter {
-      position: absolute; left: 12px; bottom: 54px; width: 210px; background: #fff; border: 1px solid var(--bord); border-radius: 8px;
-      box-shadow: 0 4px 16px rgba(0,0,0,.18); padding: 4px; z-index: 5;
+      position: absolute; left: 12px; bottom: 56px; width: 230px; background: var(--carte); border: 1px solid var(--bord-fort); border-radius: 10px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.45); padding: 4px; z-index: 5;
     }
-    #menu-ajouter button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 8px 10px; border-radius: 6px; }
+    #menu-ajouter button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 8px 10px; border-radius: 7px; }
     #menu-ajouter button:hover { background: var(--accent-doux); }
-    .titre-menu { color: var(--doux); font-size: 12px; padding: 6px 10px 2px; }
-    #alerte-pieces { margin-top: 12px; background: #fefce8; border: 1px solid #fde68a; border-radius: 10px; padding: 10px 12px; }
-    #alerte-pieces p { margin: 0 0 8px; font-size: 14px; }
+    .titre-menu { color: var(--tres-doux); font-size: 11px; text-transform: uppercase; letter-spacing: .6px; padding: 8px 10px 2px; }
+    .carte { background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon); padding: 14px 16px; }
+    #alerte-pieces { margin-top: 12px; border-color: rgba(245, 165, 36, .35); }
+    #alerte-pieces p { margin: 0 0 10px; font-size: 13px; color: var(--doute); }
     #alerte-pieces .bouton, #liste-pieces .bouton { width: 100%; }
-    #liste-pieces .bouton { margin-top: 8px; }
+    #liste-pieces .bouton { margin-top: 10px; }
     #mesure, #precision { margin-top: 10px; }
-    #mesure label, #precision label { display: block; margin: 8px 0 2px; color: var(--doux); font-size: 13px; }
-    #mesure input, #precision input { width: 100%; padding: 6px 8px; border: 1px solid var(--bord); border-radius: 7px; font: inherit; }
+    #mesure label, #precision label { display: block; margin: 8px 0 3px; color: var(--doux); font-size: 12px; }
+    #mesure input, #precision input, #fiche input, #fiche select, #point-actions select {
+      width: 100%; padding: 7px 9px; border: 1px solid var(--bord-fort); border-radius: 8px; font: inherit; background: var(--fond); color: var(--texte);
+    }
     #mesure .bouton, #precision .bouton { width: 100%; margin-top: 8px; }
-    #m-conseil { margin: 8px 0 0; font-size: 14px; }
-    #precision { border: 1px solid var(--bord); border-radius: 10px; padding: 12px 14px; }
-    #precision h2 { font-size: 15px; margin: 0 0 4px; }
+    #m-conseil { margin: 8px 0 0; font-size: 13px; color: var(--doux); }
+    #precision h2 { font-size: 14px; margin: 0 0 4px; }
     #precision p { margin: 0; color: var(--doux); font-size: 13px; }
     .deux-colonnes { display: flex; gap: 6px; }
     .deux-colonnes > * { flex: 1; }
-    #reprise { background: var(--accent-doux); border: 1px solid #bfd3fb; border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
+    #reprise { margin-bottom: 12px; border-color: rgba(91, 140, 255, .35); }
     #reprise p { margin: 0 0 8px; }
     #reprise .bouton { width: 100%; margin-top: 6px; }
-    #sauvegarde { color: var(--doux); font-size: 13px; white-space: nowrap; }
-    #fichiers-travail .bouton { display: block; width: 100%; text-align: center; margin-top: 6px; box-sizing: border-box; cursor: pointer; }
-    #fichiers-travail h3 { font-size: 14px; margin: 12px 0 2px; }
+    #fichiers-travail .bouton { display: block; width: 100%; text-align: center; margin-top: 6px; cursor: pointer; }
+    #fichiers-travail h3 { font-size: 13px; margin: 14px 0 2px; }
     #fichier-travail { display: none; }
     .reglage { display: flex; gap: 6px; align-items: center; }
     .reglage input { text-align: center; }
     .reglage .bouton { flex: none !important; width: 38px; padding: 5px 0; }
 
-    #point { background: var(--doute-doux); border: 1px solid #fed7aa; border-radius: 10px; padding: 12px 14px; }
-    #point.fini { background: #ecfdf3; border-color: #a7e3bd; }
-    #point-numero { color: #9a3412; font-size: 13px; }
+    /* Le point à vérifier (étape du plan) */
+    #point { border-left: 3px solid var(--doute); }
+    #point.fini { border-left-color: var(--ok); }
+    #point-numero { color: var(--doute); font-size: 12px; font-weight: 600; letter-spacing: .3px; }
     #point.fini #point-numero { color: var(--ok); }
-    #point h2 { font-size: 17px; margin: 2px 0 6px; }
-    #point p { margin: 0 0 10px; }
+    #point h2 { font-size: 17px; margin: 4px 0 6px; font-weight: 650; }
+    #point p { margin: 0 0 12px; color: #c3c9d4; }
     #point-actions { display: flex; flex-direction: column; gap: 6px; }
-    #point-actions select { width: 100%; padding: 7px; border: 1px solid var(--bord); border-radius: 7px; font: inherit; }
     #point-nav { display: flex; justify-content: space-between; margin-top: 10px; }
-    #point-nav button { border: 0; background: none; color: var(--accent); padding: 4px 2px; }
-    #message { margin: 10px 0 0; font-size: 14px; color: var(--doux); min-height: 1.4em; }
+    #point-nav button { border: 0; background: none; color: var(--doux); padding: 4px 2px; }
+    #point-nav button:hover:not(:disabled) { color: var(--texte); }
+    #message { margin: 12px 2px 0; font-size: 13px; color: var(--doux); min-height: 1.4em; }
     #message.erreur { color: var(--erreur); font-weight: 600; }
 
-    #choix { margin-top: 14px; border: 1px solid var(--bord); border-radius: 10px; padding: 12px 14px; }
-    #choix h2 { font-size: 15px; margin: 0 0 8px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    #choix { margin-top: 14px; }
+    #choix h2 { font-size: 14px; margin: 0 0 8px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
     #fermer-choix { border: 0; background: none; color: var(--doux); padding: 0 2px; font-size: 18px; line-height: 1; }
-    #fiche label { display: block; margin: 8px 0 2px; color: var(--doux); font-size: 13px; }
+    #fiche label { display: block; margin: 8px 0 3px; color: var(--doux); font-size: 12px; }
     #fiche p.aide { margin: 3px 0 0; color: var(--doux); font-size: 12px; }
-    #fiche input, #fiche select { width: 100%; padding: 6px 8px; border: 1px solid var(--bord); border-radius: 7px; font: inherit; }
     #fiche .ligne { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
     #fiche .ligne > * { flex: 1; }
-    #fiche details { margin-top: 8px; color: var(--doux); font-size: 14px; }
+    #fiche details { margin-top: 8px; color: var(--doux); font-size: 13px; }
     #fiche summary { cursor: pointer; }
-    #fiche .info { color: var(--doux); font-size: 13px; margin: 6px 0 0; }
+    #fiche .info { color: var(--doux); font-size: 12px; margin: 6px 0 0; }
 
-    #liste-pieces, #aide { margin-top: 14px; border-top: 1px solid var(--bord); padding-top: 12px; }
-    #liste-pieces h2, #aide h2 { font-size: 15px; margin: 0 0 8px; }
-    table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    td { padding: 5px 4px; border-bottom: 1px solid #eef0f2; }
+    #liste-pieces, #aide { margin-top: 16px; border-top: 1px solid var(--bord); padding-top: 14px; }
+    #liste-pieces h2, #aide h2 { font-size: 13px; margin: 0 0 8px; color: var(--doux); text-transform: uppercase; letter-spacing: .6px; font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    td { padding: 6px 4px; border-bottom: 1px solid var(--bord); }
     tr { cursor: pointer; }
-    tr:hover td { background: var(--accent-doux); }
-    td.nb { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    tr:hover td { background: var(--carte-2); }
+    td.nb { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--doux); }
     tr.douteux td:first-child { color: var(--doute); font-weight: 600; }
-    #resume { color: var(--doux); font-size: 13px; margin: 8px 0 0; }
+    #resume { color: var(--doux); font-size: 12px; margin: 8px 0 0; }
     #aide ul { list-style: none; padding: 0; margin: 0 0 10px; }
-    #aide li { display: flex; gap: 8px; align-items: center; margin: 4px 0; }
-    #aide p { margin: 0 0 8px; font-size: 14px; }
-    .pastille { width: 16px; height: 12px; border-radius: 3px; flex: none; }
+    #aide li { display: flex; gap: 8px; align-items: center; margin: 4px 0; font-size: 13px; }
+    #aide p { margin: 0 0 8px; font-size: 13px; color: #c3c9d4; }
+    .pastille { width: 14px; height: 10px; border-radius: 3px; flex: none; }
 
-    #fond-confirmation { position: fixed; inset: 0; background: rgba(15, 23, 42, .45); display: flex; align-items: center; justify-content: center; z-index: 10; }
-    #confirmation { background: #fff; border-radius: 10px; padding: 18px 20px; max-width: 440px; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+    .fond-fenetre { position: fixed; inset: 0; background: rgba(5, 7, 10, .62); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; }
+    #fond-confirmation { z-index: 10; }
+    #confirmation { background: var(--carte); border: 1px solid var(--bord-fort); border-radius: 14px; padding: 20px 22px; max-width: 440px; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
     #confirmation h3 { margin: 0 0 8px; font-size: 16px; }
-    #confirmation .ligne { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
-    /* Photos du client : « d'où est prise cette photo ? » */
-    body.avec-photos { grid-template-columns: 1fr 540px; }
+    #confirmation p { color: #c3c9d4; }
+    #confirmation .ligne { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+
+    /* Les photos du client (étape 2) */
+    body.avec-photos { grid-template-columns: 1fr 560px; }
+    body.phase-photos #bas { display: none; }
+    #photos { padding: 0; }
+    .photos-tete { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    #photo-numero { font-size: 12px; color: var(--doux); letter-spacing: .3px; }
+    .photo-fleches { display: flex; gap: 4px; }
+    #bande-photos { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 8px; margin-bottom: 12px; scrollbar-width: thin; scrollbar-color: var(--bord-fort) transparent; }
+    #bande-photos button { flex: none; width: 58px; height: 40px; border-radius: 6px; padding: 0; border: 2px solid transparent; position: relative;
+                           background: var(--carte-2) center / cover no-repeat; opacity: .55; transition: opacity .15s, border-color .15s; }
+    #bande-photos button:hover { opacity: .9; }
+    #bande-photos button.ici { opacity: 1; border-color: var(--accent); }
+    #bande-photos button::after { content: ""; position: absolute; right: -3px; top: -3px; width: 10px; height: 10px; border-radius: 50%;
+                                  border: 2px solid var(--panneau); background: var(--tres-doux); }
+    #bande-photos button.question::after { background: var(--doute); }
+    #bande-photos button.repondu::after { background: var(--ok); }
+    #bande-photos button.passee::after { background: var(--tres-doux); }
+    #photo-titre { font-size: 20px; margin: 0 0 4px; font-weight: 650; letter-spacing: -.2px; }
+    #photo-aide { margin: 0 0 12px; color: var(--doux); font-size: 13px; }
     #photo-cadre, #photo-grande-cadre { position: relative; line-height: 0; }
+    #photo-cadre { border-radius: 10px; overflow: hidden; background: #000; box-shadow: 0 0 0 1px var(--bord); }
     #photo-calque, #photo-grande-calque { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-    #photo-aide { margin: 6px 0 0; font-size: 12px; color: var(--doux); }
-    #photo-aide .bleu { color: #0891b2; font-weight: 600; } #photo-aide .orange { color: #ea580c; font-weight: 600; }
-    #photo-traits { font-size: 12px; padding: 1px 6px; margin-left: 4px; }
-    #photos { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
-    #photos h2 { margin: 2px 0 8px; font-size: 17px; }
-    #photo-numero { color: var(--doux); font-size: 12px; }
-    #photo-image { width: 100%; border-radius: 6px; cursor: zoom-in; display: block; }
-    #photo-question { margin: 8px 0 4px; font-size: 14px; }
-    #photo-consigne { margin: 0 0 6px; font-size: 13px; color: var(--doux); }
-    #photo-etat { margin: 0 0 8px; font-size: 13px; min-height: 1em; }
-    #photo-etat.fait { color: #15803d; font-weight: 600; }
-    #photo-actions, #photo-nav { display: flex; flex-wrap: wrap; gap: 6px; }
-    #photo-actions .bouton, #photo-nav .bouton { flex: 1 1 auto; }
-    #photo-nav { margin-top: 8px; }
-    #photo-grande { position: fixed; inset: 0; background: rgba(0,0,0,.84); z-index: 30; display: flex; align-items: center; justify-content: center; cursor: zoom-out; }
-    #photo-grande[hidden] { display: none; }
-    #photo-grande img { max-width: 94vw; max-height: 94vh; border-radius: 6px; }
-    /* Le plan, puis les photos : l'étape en cours, et l'attente pendant qu'Atelya range les photos */
-    #etapes { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--doux); white-space: nowrap; }
-    #etapes span { padding: 3px 9px; border-radius: 999px; border: 1px solid var(--bord); }
-    #etapes span.ici { background: var(--accent-doux); border-color: #bfd3fb; color: var(--accent); font-weight: 600; }
-    #etapes span.fait { background: #ecfdf3; border-color: #a7e3bd; color: var(--ok); }
-    #fond-attente { position: fixed; inset: 0; background: rgba(15, 23, 42, .45); display: flex; align-items: center; justify-content: center; z-index: 20; }
-    #attente { background: #fff; border-radius: 12px; padding: 22px 26px; width: 460px; max-width: 92vw; box-shadow: 0 10px 30px rgba(0,0,0,.25); text-align: center; }
-    #attente h3 { margin: 10px 0 6px; font-size: 18px; }
-    #attente p { margin: 0 0 10px; }
-    #attente-rond { width: 38px; height: 38px; margin: 0 auto; border-radius: 50%; border: 4px solid var(--accent-doux); border-top-color: var(--accent); animation: tourne 1s linear infinite; }
-    #attente.fini #attente-rond { animation: none; border-color: var(--ok); background: var(--ok); position: relative; }
-    #attente.fini #attente-rond::after { content: "✓"; color: #fff; font-weight: 700; font-size: 22px; line-height: 30px; }
-    #attente.erreur #attente-rond { animation: none; border-color: var(--erreur); background: var(--erreur); }
-    #attente.erreur #attente-rond::after { content: "!"; color: #fff; font-weight: 700; font-size: 22px; line-height: 30px; }
-    #attente-barre { height: 8px; border-radius: 4px; background: var(--accent-doux); overflow: hidden; margin: 4px 0 8px; }
+    #photo-image { width: 100%; display: block; cursor: zoom-in; }
+    .sur-photo { position: absolute; line-height: 1.2; }
+    #photo-agrandir { right: 8px; top: 8px; border: 0; border-radius: 7px; background: rgba(10, 12, 16, .7); color: #fff; width: 30px; height: 30px; font-size: 15px; }
+    #photo-badge { left: 8px; top: 8px; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; background: rgba(10, 12, 16, .72); color: #fff; }
+    #photo-badge:empty { display: none; }
+    #photo-badge.ok { color: var(--ok); }
+    #photo-fondu { display: flex; align-items: center; gap: 10px; margin: 10px 2px 0; font-size: 12px; color: var(--doux); }
+    #photo-fondu input { flex: 1; accent-color: var(--accent); }
+    #photo-legende { display: flex; gap: 12px; flex-wrap: wrap; margin: 8px 2px 0; font-size: 12px; color: var(--doux); }
+    #photo-legende span { display: flex; align-items: center; gap: 5px; }
+    #photo-choix { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+    #photo-choix .bouton { padding: 14px 10px; font-size: 15px; font-weight: 600; }
+    #photo-choix .bouton.choisie { background: var(--accent-doux); border-color: var(--accent); color: var(--accent-fort); }
+    #photo-choix .bouton.autre { font-weight: 400; color: var(--doux); font-size: 13px; }
+    #photo-actions { display: flex; gap: 8px; margin-top: 14px; }
+    #photo-actions .bouton { flex: 1; padding: 11px 10px; }
+    #photo-pied { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+    #photo-etat { font-size: 13px; color: var(--doux); }
+    #photo-etat.fait { color: var(--ok); }
+    #photo-grande { position: fixed; inset: 0; background: rgba(0,0,0,.9); z-index: 30; display: flex; align-items: center; justify-content: center; cursor: zoom-out; }
+    #photo-grande img { max-width: 94vw; max-height: 94vh; display: block; }
+    #photo-grande-cadre { border-radius: 8px; overflow: hidden; }
+
+    /* L'attente pendant qu'Atelya range les photos */
+    #fond-attente { z-index: 20; }
+    #attente { background: var(--carte); border: 1px solid var(--bord-fort); border-radius: 16px; padding: 26px 28px; width: 440px; max-width: 92vw;
+               box-shadow: 0 20px 60px rgba(0,0,0,.5); text-align: center; }
+    #attente h3 { margin: 14px 0 6px; font-size: 18px; }
+    #attente p { margin: 0 0 12px; color: #c3c9d4; }
+    #attente-rond { width: 40px; height: 40px; margin: 0 auto; border-radius: 50%; border: 3px solid var(--accent-doux); border-top-color: var(--accent); animation: tourne 1s linear infinite; }
+    #attente.fini #attente-rond { animation: none; border-color: var(--ok); background: var(--ok-doux); position: relative; }
+    #attente.fini #attente-rond::after { content: "✓"; color: var(--ok); font-weight: 700; font-size: 20px; line-height: 34px; }
+    #attente.erreur #attente-rond { animation: none; border-color: var(--erreur); }
+    #attente.erreur #attente-rond::after { content: "!"; color: var(--erreur); font-weight: 700; font-size: 20px; line-height: 34px; }
+    #attente-barre { height: 4px; border-radius: 2px; background: var(--carte-2); overflow: hidden; margin: 4px 0 10px; }
     #attente-part { height: 100%; width: 0; background: var(--accent); transition: width .6s; }
-    #attente-detail { color: var(--doux); font-size: 13px; min-height: 1.4em; }
+    #attente-detail { color: var(--doux); font-size: 12px; min-height: 1.4em; }
     @keyframes tourne { to { transform: rotate(360deg); } }
   </style>
 </head>
 <body>
   <header>
-    <h1 id="titre">Vérification de plan</h1>
-    <div class="vues" role="group" aria-label="Ce qu'on affiche">
-      <button data-vue="plan" title="Le plan tel qu'il a été déposé, sans rien par-dessus">Plan d'origine</button>
-      <button data-vue="lecture" title="Seulement ce qu'Atelya a compris, sans le plan">Lecture d'Atelya</button>
-      <button data-vue="deux" title="La lecture d'Atelya posée sur le plan">Les deux</button>
-    </div>
-    <div id="etapes" hidden><span id="etape-plan">1 · Le plan</span>›<span id="etape-photos">2 · Les photos</span></div>
+    <div class="marque"><span class="logo" aria-hidden="true"></span><span class="nom-marque">Atelya</span><span class="separe">/</span><h1 id="titre">Vérification</h1></div>
+    <div id="etapes" hidden><span id="etape-plan"><b>1</b>Le plan</span><i></i><span id="etape-photos"><b>2</b>Les photos</span></div>
+    <div class="espace"></div>
     <span id="sauvegarde"></span>
-    <button class="bouton" id="annuler" title="Défaire la dernière correction (Ctrl+Z)" disabled>↶ Annuler</button>
-    <button class="bouton" id="refaire" title="Remettre la correction annulée (Ctrl+Y)" hidden>↷ Rétablir</button>
+    <button class="bouton icone" id="annuler" title="Annuler la dernière correction (Ctrl+Z)" disabled>↶</button>
+    <button class="bouton icone" id="refaire" title="Rétablir (Ctrl+Y)" hidden>↷</button>
     <button class="bouton" id="abandonner" hidden title="Fermer sans rien enregistrer">Abandonner</button>
-    <button class="bouton terminer" id="valider" disabled title="Enregistrer le logement corrigé">✓ Terminer</button>
+    <button class="bouton terminer" id="valider" disabled title="Enregistrer le logement corrigé">Terminer</button>
   </header>
 
   <div id="bandeau"></div>
@@ -207,8 +262,14 @@
       </div>
       <input type="file" id="fichiers" multiple accept="application/json,.json,image/png,image/jpeg">
     </div>
-    <div id="consigne-outil" hidden><span id="consigne"></span><button id="arreter-outil">Arrêter</button></div>
-    <div id="commandes-vue">
+    <div id="consigne-outil" class="flottant" hidden><span id="consigne"></span><button id="arreter-outil">Arrêter</button></div>
+    <div id="legende-plan" class="flottant" hidden></div>
+    <div id="vues" class="flottant" role="group" aria-label="Ce qu'on affiche">
+      <button class="bouton" data-vue="plan" title="Le plan tel qu'il a été déposé, sans rien par-dessus">Plan</button>
+      <button class="bouton" data-vue="lecture" title="Seulement ce qu'Atelya a compris, sans le plan">Atelya</button>
+      <button class="bouton" data-vue="deux" title="La lecture d'Atelya posée sur le plan">Les deux</button>
+    </div>
+    <div id="commandes-vue" class="flottant">
       <button class="bouton" id="zoom-moins" title="Voir plus large">−</button>
       <button class="bouton" id="zoom-plus" title="Voir de plus près">+</button>
       <button class="bouton" id="zoom-ajuster" title="Revoir tout le logement">Tout voir</button>
@@ -217,32 +278,34 @@
 
   <aside>
     <div id="defile">
-      <section id="reprise" hidden>
+      <section id="reprise" class="carte" hidden>
         <p id="reprise-texte"></p>
         <button class="bouton principal" id="reprise-oui">Reprendre là où j'en étais</button>
         <button class="bouton" id="reprise-non">Repartir de la lecture d'Atelya</button>
       </section>
       <section id="photos" hidden>
-        <div id="photo-numero"></div>
-        <h2 id="photo-titre">D'où est prise cette photo ?</h2>
-        <div id="photo-cadre"><img id="photo-image" alt="Photo du client" title="Cliquer pour agrandir"><canvas id="photo-calque"></canvas></div>
-        <p id="photo-aide"><span class="bleu">En bleu</span> : les murs de la pièce vus depuis la place choisie ; <span class="orange">en orange</span> : ses portes et fenêtres.
-          S'ils tombent sur ceux de la photo, la place est bonne. <button class="bouton" id="photo-traits" type="button">Cacher les traits</button></p>
-        <p id="photo-question"></p>
-        <p id="photo-consigne">Sur le plan : cliquez là où se tenait le photographe, puis tirez vers ce qu'il regardait.</p>
-        <p id="photo-etat"></p>
-        <div id="photo-actions">
-          <button class="bouton principal" id="photo-pointer" hidden>Pointer sur le plan</button>
-          <button class="bouton" id="photo-accepter" hidden>C'est bien la place proposée</button>
-          <button class="bouton" id="photo-effacer" hidden>Effacer ma réponse</button>
-          <button class="bouton" id="photo-passer">Je ne sais pas</button>
+        <div class="photos-tete">
+          <span id="photo-numero"></span>
+          <div class="photo-fleches">
+            <button class="bouton icone" id="photo-precedente" title="Photo précédente">‹</button>
+            <button class="bouton icone" id="photo-suivante" title="Photo suivante">›</button>
+          </div>
         </div>
-        <div id="photo-nav">
-          <button class="bouton" id="photo-precedente">‹ Photo précédente</button>
-          <button class="bouton" id="photo-suivante">Photo suivante ›</button>
+        <div id="bande-photos"></div>
+        <h2 id="photo-titre"></h2>
+        <p id="photo-aide"></p>
+        <div id="photo-cadre">
+          <img id="photo-image" alt="Photo du client" title="Cliquer pour agrandir"><canvas id="photo-calque"></canvas>
+          <span id="photo-badge" class="sur-photo"></span>
+          <button id="photo-agrandir" class="sur-photo" title="Agrandir la photo">⤢</button>
         </div>
+        <div id="photo-fondu"><span>Photo</span><input type="range" id="fondu" min="0" max="100" value="55" aria-label="Fondu entre la photo et la pièce d'Atelya"><span>Atelya</span></div>
+        <div id="photo-legende"></div>
+        <div id="photo-choix"></div>
+        <div id="photo-actions"></div>
+        <div id="photo-pied"><span id="photo-etat"></span><button class="lien" id="photo-passer">Je ne sais pas</button></div>
       </section>
-      <section id="point" aria-live="polite">
+      <section id="point" class="carte" aria-live="polite">
         <div id="point-numero"></div>
         <h2 id="point-titre">Aucun plan ouvert</h2>
         <p id="point-texte"></p>
@@ -254,14 +317,14 @@
       </section>
       <p id="message"></p>
 
-      <section id="precision" hidden></section>
+      <section id="precision" class="carte" hidden></section>
 
-      <section id="alerte-pieces" hidden>
-        <p>Les murs ont changé : les pièces et leurs surfaces ne sont plus à jour.</p>
+      <section id="alerte-pieces" class="carte" hidden>
+        <p>Les murs ont changé : les pièces ne sont plus à jour.</p>
         <button class="bouton principal" id="recalculer-pieces">Recalculer les pièces</button>
       </section>
 
-      <section id="choix" hidden>
+      <section id="choix" class="carte" hidden>
         <h2><span id="choix-titre"></span><button id="fermer-choix" title="Fermer" aria-label="Fermer">×</button></h2>
         <div id="fiche"></div>
       </section>
@@ -277,17 +340,17 @@
         <h2>Comment ça marche</h2>
         <p>Atelya a lu votre plan. Comparez sa lecture au plan et corrigez ce qui est faux, point par point.</p>
         <ul>
-          <li><span class="pastille" style="background:#1d4ed8"></span>Murs lus par Atelya</li>
-          <li><span class="pastille" style="background:#16a34a"></span>Portes</li>
-          <li><span class="pastille" style="background:#0891b2"></span>Fenêtres</li>
-          <li><span class="pastille" style="background:#9333ea"></span>Portes-fenêtres</li>
-          <li><span class="pastille" style="background:#ea580c"></span>Le point en cours de vérification</li>
+          <li><span class="pastille" style="background:#5b8cff"></span>Murs lus par Atelya</li>
+          <li><span class="pastille" style="background:#34d399"></span>Portes</li>
+          <li><span class="pastille" style="background:#38bdf8"></span>Fenêtres</li>
+          <li><span class="pastille" style="background:#c084fc"></span>Portes-fenêtres</li>
+          <li><span class="pastille" style="background:#f5a524"></span>Le point en cours de vérification</li>
         </ul>
         <p><strong>Corriger un élément :</strong> cliquez dessus sur le plan. Un mur se déplace en le faisant glisser.</p>
         <p><strong>Rallonger un mur :</strong> cliquez dessus, puis tirez un des ronds à ses bouts. Il s'accroche tout seul au mur voisin.</p>
         <p><strong>Se déplacer :</strong> faites glisser le plan, et utilisez la molette pour zoomer.</p>
-        <p><strong>Les pastilles numérotées</strong> marquent tous les points à vérifier. Cliquez sur une pastille pour y aller.</p>
-        <p><strong>L'orange</strong> montre un doute d'Atelya, pas une erreur certaine. Atelya peut aussi se tromper sans le savoir : regardez aussi le reste du plan.</p>
+        <p><strong>Les pastilles numérotées</strong> marquent les points à vérifier. Cliquez sur une pastille pour y aller.</p>
+        <p><strong>L'orange</strong> montre un doute d'Atelya, pas une erreur certaine : regardez aussi le reste du plan.</p>
         <div id="fichiers-travail">
           <h3>Votre travail</h3>
           <p>Il s'enregistre tout seul dans ce navigateur, sur ce PC. Pour le garder ailleurs, téléchargez-le.</p>
@@ -299,9 +362,9 @@
       </section>
     </div>
     <div id="bas">
-      <button class="bouton" id="ouvrir-ajouter" aria-expanded="false">✎ Outils ▾</button>
+      <button class="bouton" id="ouvrir-ajouter" aria-expanded="false">Outils ▾</button>
       <button class="bouton" id="ouvrir-pieces" aria-expanded="false">Pièces</button>
-      <button class="bouton" id="ouvrir-aide" aria-expanded="false">? Aide</button>
+      <button class="bouton" id="ouvrir-aide" aria-expanded="false">Aide</button>
       <div id="menu-ajouter" hidden>
         <div class="titre-menu">Retoucher un mur</div>
         <button data-outil="couper">Couper un mur en deux</button>
@@ -321,7 +384,7 @@
 
   <div id="photo-grande" hidden><div id="photo-grande-cadre"><img id="photo-grande-image" alt="Photo du client, en grand"><canvas id="photo-grande-calque"></canvas></div></div>
 
-  <div id="fond-attente" hidden>
+  <div id="fond-attente" class="fond-fenetre" hidden>
     <div id="attente" role="status" aria-live="polite">
       <div id="attente-rond"></div>
       <h3 id="attente-titre"></h3>
@@ -332,7 +395,7 @@
     </div>
   </div>
 
-  <div id="fond-confirmation" hidden>
+  <div id="fond-confirmation" class="fond-fenetre" hidden>
     <div id="confirmation" role="dialog" aria-modal="true">
       <h3 id="confirmation-titre"></h3>
       <p id="confirmation-texte"></p>

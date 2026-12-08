@@ -884,7 +884,7 @@ test("photos du client : ce que l'écran rend (endroits, « je ne sais pas », s
   assert.deepEqual(r.endroits, { "photo-02": [7, 2, 90] });   // une photo qui n'est pas dans les questions ne sort pas
   assert.deepEqual(r.passees, ["photo-07"]);                   // une photo pointée n'est plus « passée »
   assert.deepEqual(r.sans_reponse, ["photo-09"]);
-  assert.deepEqual(C.reponsesPhotos(null), { endroits: {}, passees: [], sans_reponse: [], sans_reponse_endroit: [], sans_reponse_controle: [] });
+  assert.deepEqual(C.reponsesPhotos(null), { endroits: {}, pieces: {}, passees: [], sans_reponse: [], sans_reponse_endroit: [], sans_reponse_controle: [] });
 });
 
 test("photos du client : « endroit douteux », la photo sans réponse garde la place proposée", () => {
@@ -893,11 +893,7 @@ test("photos du client : « endroit douteux », la photo sans réponse garde la 
   assert.deepEqual(r.sans_reponse, ["photo-10", "photo-08", "photo-12"]);
   assert.deepEqual(r.sans_reponse_endroit, ["photo-08"]);        // celle-ci n'est pas laissée de côté : Atelya garde sa place
   const s = C.suitePhotos({ etape: "questions", total: 15, rangees: 11, photos: { questions } });
-  assert.match(s.texte, /rangé seul 11 photos sur 15\. Il lui reste 4 questions/);
-  assert.match(s.texte, /Pour 2 d'entre elles, il connaît la pièce et doute seulement de l'endroit : un clic suffit/);
-  const tout = C.suitePhotos({ etape: "questions", total: 3, rangees: 2, photos: { questions: [{ nom: "a", sorte: "endroit" }] } });
-  assert.match(tout.texte, /d'où elle est prise\. Il connaît la pièce et doute seulement de l'endroit/);
-  assert.ok(!/doute seulement/.test(C.suitePhotos({ etape: "questions", total: 3, rangees: 2, photos: { questions: [{ nom: "a" }] } }).texte));
+  assert.equal(s.texte, "Atelya a placé seul 11 photos sur 15. Il lui reste 4 questions.");
 });
 
 test("le plan, puis les photos : ce que l'écran dit pendant qu'Atelya range les photos", () => {
@@ -915,8 +911,8 @@ test("le plan, puis les photos : ce que l'écran dit pendant qu'Atelya range les
   const q = C.suitePhotos({ etape: "questions", total: 15, rangees: 13, photos: { questions } });
   assert.equal(q.phase, "questions");
   assert.deepEqual(q.questions, questions);
-  assert.match(q.texte, /rangé seul 13 photos sur 15\. Il lui reste 2 questions/);
-  assert.match(C.suitePhotos({ etape: "questions", total: 2, rangees: 1, photos: { questions: [{ nom: "a" }] } }).texte, /rangé seul 1 photo sur 2\. Il lui reste 1 question :/);
+  assert.match(q.texte, /placé seul 13 photos sur 15\. Il lui reste 2 questions/);
+  assert.equal(C.suitePhotos({ etape: "questions", total: 2, rangees: 1, photos: { questions: [{ nom: "a" }] } }).texte, "Atelya a placé seul 1 photo sur 2. Il lui reste 1 question.");
 });
 
 test("le plan, puis les photos : la fin, avec ou sans question", () => {
@@ -975,12 +971,42 @@ test("photos du client : les photos rangées seules, à contrôler d'un coup d'�
   assert.deepEqual(r.sans_reponse_controle, ["photo-06"]);          // sans réponse, elle garde sa place
   const m = C.suitePhotos({ etape: "questions", total: 6, rangees: 5, photos: { questions } });
   assert.equal(m.titre, "1 question sur les photos");
-  assert.match(m.texte, /Il lui reste 1 question :/);
-  assert.match(m.texte, /Ensuite, les 2 photos qu'il a rangées seul sont à regarder d'un coup d'œil\./);
+  assert.equal(m.texte, "Atelya a placé seul 5 photos sur 6. Il lui reste 1 question, puis 2 photos à regarder.");
   const seules = C.suitePhotos({ etape: "questions", total: 4, rangees: 4, photos: { questions: [{ nom: "a", sorte: "controle" }, { nom: "b", sorte: "controle" }] } });
   assert.equal(seules.titre, "2 photos à regarder");
-  assert.match(seules.texte, /^Atelya a rangé seul 4 photos sur 4\. Pour chacune, les traits bleus/);
+  assert.equal(seules.texte, "Atelya a placé seul 4 photos sur 4. Regardez si chaque place est bonne.");
   const apres = C.suitePhotos({ etape: "questions", total: 4, rangees: 4, tour: 2, photos: { questions: [{ nom: "a", sorte: "controle" }] } });
   assert.equal(apres.titre, "Vos photos replacées");
-  assert.match(apres.texte, /^Atelya a replacé les photos que vous avez corrigées\./);
+  assert.equal(apres.texte, "Atelya a replacé les photos corrigées. Regardez si leur place est bonne.");
+});
+
+test("photos du client : la pièce choisie d'un bouton quand Atelya hésite (8/12/2026)", () => {
+  const questions = [{ nom: "photo-10", sorte: "piece" }, { nom: "photo-11", sorte: "piece" }, { nom: "photo-05", sorte: "controle" }];
+  const r = C.reponsesPhotos(questions, {}, ["photo-10"], { "photo-10": "chambre_2", "photo-99": "sejour_1", "photo-11": "" });
+  assert.deepEqual(r.pieces, { "photo-10": "chambre_2" });       // une pièce choisie n'est plus « passée » ; une pièce vide ne compte pas
+  assert.deepEqual(r.passees, []);
+  assert.deepEqual(r.sans_reponse, ["photo-11", "photo-05"]);
+  const e = C.reponsesPhotos(questions, { "photo-10": [1, 2, 3] }, [], { "photo-10": "chambre_2" });
+  assert.deepEqual([e.endroits, e.pieces], [{ "photo-10": [1, 2, 3] }, {}]); // un endroit pointé l'emporte sur la pièce
+});
+
+test("photos du client : la pièce en surfaces pleines, du plus loin au plus proche (8/12/2026)", () => {
+  const lg = {
+    hauteur_sous_plafond: 2.5,
+    pieces: [{ id: "sejour_1", contour: [[0, 0], [4, 0], [4, 3], [0, 3]] }],
+    murs: [{ id: "M2", debut: [4.1, 0], fin: [4.1, 3], epaisseur: 0.2 }],
+    ouvertures: [{ id: "F1", mur: "M2", type: "fenetre", position: 1, largeur: 1, allege: 1, hauteur: 1.2 }],
+  };
+  const appareil = { x: 1, y: 1.5, z: 1.3, cap: 0, tangage: 0, f: 500, u0: 500, v0: 300 }; // regarde le mur est
+  const p = C.piecePhoto(lg, appareil, 1000, 600);
+  assert.equal(p.piece, "sejour_1");
+  assert.deepEqual(p.faces.map((f) => f.sorte), ["sol", "plafond", "mur", "fenetre", "mur", "mur"]); // le mur ouest est derrière : coupé ; la fenêtre juste après son mur
+  const est = p.faces[2];                                         // le mur du fond (est), à 3 m : le plus loin, peint en premier
+  assert.ok(est.points.some((q) => Math.abs(q[0] - 750) < 0.2 && Math.abs(q[1] - 516.7) < 0.2));
+  const f = p.faces[3];                                           // la fenêtre, juste devant son mur : de 1 m à 2,20 m du sol
+  assert.ok(f.points.some((q) => Math.abs(q[1] - (300 + 500 * 0.3 / 3)) < 0.3) && f.points.some((q) => Math.abs(q[1] - (300 - 500 * 0.9 / 3)) < 0.3));
+  assert.ok(p.faces.every((x) => x.points.length >= 3 && x.points.flat().every(Number.isFinite) && x.clair > 0 && x.clair <= 1));
+  const sol = p.faces[0];                                         // le sol est coupé juste devant l'appareil : ses points restent sous l'horizon
+  assert.ok(sol.points.every((q) => q[1] > 300));
+  assert.deepEqual(C.piecePhoto(lg, { x: 1, y: 1.5 }, 1000, 600), { piece: null, faces: [] });
 });

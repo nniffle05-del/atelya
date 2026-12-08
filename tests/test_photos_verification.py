@@ -49,6 +49,14 @@ def test_ranger_les_reponses():
     assert pv.ranger_les_reponses(None, None) == {"pieces": {}}
     with pytest.raises(ValueError):
         pv.ranger_les_reponses(client, {"endroits": {"photo-02": [7.0]}})
+    # (8/12/2026) une pièce choisie d'un bouton : elle remplace celle du client, devient sûre, et l'ancien endroit pointé s'en va
+    d3 = pv.ranger_les_reponses(d2, {"pieces": {"photo-02": "chambre_2"}})
+    assert d3["pieces"] == {"photo-02": "chambre_2", "photo-03": "cuisine"} and d3["confirmees"] == ["photo-02"]
+    assert d3["endroits"] == {"photo-05": [1.0, 1.0]}
+    d4 = pv.ranger_les_reponses(d3, {"pieces": {"photo-05": "sejour_1"}, "endroits": {"photo-05": [2, 2, 0]}})  # pièce ET endroit : gardés
+    assert d4["endroits"] == {"photo-05": [2.0, 2.0, 0.0]} and d4["confirmees"] == ["photo-02", "photo-05"]
+    with pytest.raises(ValueError):
+        pv.ranger_les_reponses(client, {"pieces": {"photo-02": 3}})
 
 
 def test_endroits_douteux_a_la_fin_avec_la_place_proposee(tmp_path):

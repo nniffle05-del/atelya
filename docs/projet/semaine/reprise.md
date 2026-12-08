@@ -62,6 +62,13 @@ calage a déplacé le point de 1 m et tourné de 23° (`RAYON_POINTE` 1 m, `SENS
 (il ne connaît pas l'endroit pointé) : appareil au milieu de la table, mur rose du séjour perdu. Mes estimations à la main
 ne s'accordent pas non plus (cap 31°, 57°, 65°). **CHANTIER 11 ARRÊTÉ le 8/12 (règle d'arrêt) : ne pas y revenir sans NT.**
 
+**ÉCRAN REFAIT d'après l'essai de NT (8/12, 19 h 53)** : thème sombre (`index.html`), plan en clair sur sombre
+(`verification.js` `planSombre`), noms seuls sur le plan ; choix de pièce par boutons quand Atelya hésite (réponse
+`photos.pieces`, rangée par `photos_verification.ranger_les_reponses` dans `pieces` + `confirmees`, comptée comme correction
+par `service_verification.photos_repondues`) ; pièce PEINTE sur la photo (`calculs-verif.js` `piecePhoto`, faces du plus loin
+au plus proche) fondue par une réglette ; appareil + cône sur le plan, glissé / tourné (`appareilALEcran`, `toucheAppareil`) ;
+vignettes. Essai des gestes : `scratchpad/gestes_refonte.py`. ATTEND : le nouvel essai de NT.
+
 **ÉCRAN DES PHOTOS (chantiers 11 et 51), FAIT le 8/12 à 17 h 16** : toutes les photos à l'écran (questions, puis
 « controle » : rangées seules, moins sûres d'abord : `photos_verification.questions_pour_l_ecran(controles=…)`,
 `doute_sur_la_place`) ; chaque question porte `appareil` ; l'écran dessine la pièce sur la photo
