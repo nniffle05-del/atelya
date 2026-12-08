@@ -1,7 +1,9 @@
 """LES PLACARDS BÂTIS (8/12/2026, CHANTIERS 44 ; NT, 6/12 : placards et bibliothèques encastrés font partie de la BASE).
 1. Un placard que la lecture dit bâti (« dressing toute hauteur », « bâti », « encastré ») monte jusqu'au plafond et, du côté
    où il sort de la photo, va jusqu'au bout de son mur sans passer devant une porte ; il ne se déplace pas et reste dans la base.
-2. Un « placard » lu devant la porte d'un placard du plan est ce placard : aucun meuble n'est posé en double devant lui."""
+2. Un « placard » lu devant la porte d'un placard du plan est ce placard : aucun meuble n'est posé en double devant lui.
+3. (après l'essai n28) Il ne passe pas devant la baie du mur voisin : il est moins profond ; et le voilage de cette baie se
+   resserre contre lui au lieu que tous les rideaux de la fenêtre soient retirés."""
 from moteur import collisions
 from moteur import meubles_photos as mp
 from moteur import photos_lues as pl
@@ -106,3 +108,62 @@ def test_le_rangement_ne_deplace_pas_un_bati():
     apres = {m["id"]: m for m in ranges}
     assert apres["b"]["position"] == [5.0, 5.67] and apres["b"]["dimensions"] == [4.0, 0.6, 2.7]  # ni déplacé ni rétréci
     assert "c" in apres and apres["c"]["position"] != [5.0, 5.6]  # la commode, elle, s'est écartée
+
+
+def _dans_le_coin():
+    # un dressing de 3 m contre le mur nord, qui va jusqu'au coin nord-est (de x = 7 à x = 10)
+    return {**_trouve(["dressing toute hauteur"]), "position": [8.5, 5.69]}
+
+
+def test_moins_profond_devant_la_baie_du_mur_voisin():
+    seul, = rm.vers_meubles_du_logement([_dans_le_coin()], LOGEMENT)
+    profondeur = seul["dimensions"][1]
+    assert profondeur >= 0.55 and seul["position"] == [8.5, 5.69]
+    dos = 5.69 + profondeur / 2
+    # une fenêtre dans le mur est (x = 10,1), qui finit à 49 cm du mur nord : le dressing ne fait plus que 41 cm, dos au mur
+    fenetre = lambda debut, large: {**LOGEMENT, "ouvertures": [{"id": "O1", "type": "fenetre", "mur": "M1", "position": debut, "largeur": large}]}
+    bati, = rm.vers_meubles_du_logement([_dans_le_coin()], fenetre(dos - 0.49 - 1.3, 1.3))
+    assert bati["bati"] and abs(bati["dimensions"][1] - 0.41) < 0.011 and bati["dimensions"][0] == seul["dimensions"][0]
+    assert abs(bati["position"][1] + bati["dimensions"][1] / 2 - dos) < 0.006 and bati["position"][0] == 8.5
+    # la fenêtre est plus loin que la profondeur du dressing : rien ne change
+    loin, = rm.vers_meubles_du_logement([_dans_le_coin()], fenetre(dos - 0.75 - 1.3, 1.3))
+    assert loin["dimensions"] == seul["dimensions"] and loin["position"] == seul["position"]
+    # elle est tout contre le coin (19 cm) : un placard de 11 cm n'existe pas, rien ne change
+    contre, = rm.vers_meubles_du_logement([_dans_le_coin()], fenetre(dos - 0.19 - 1.3, 1.3))
+    assert contre["dimensions"] == seul["dimensions"]
+    # une fenêtre du mur OUEST, à l'autre bout de la pièce, ne compte pas
+    ouest, = rm.vers_meubles_du_logement([_dans_le_coin()], {**LOGEMENT, "ouvertures": [
+        {"id": "O2", "type": "fenetre", "mur": "M5", "position": dos - 0.49 - 1.3, "largeur": 1.3}]})
+    assert ouest["dimensions"] == seul["dimensions"]
+    # une armoire (meuble posé) n'est pas concernée
+    armoire, = rm.vers_meubles_du_logement([{**_dans_le_coin(), "phrases": ["armoire blanche"]}], fenetre(dos - 0.49 - 1.3, 1.3))
+    assert armoire["dimensions"][1] == profondeur
+
+
+def test_le_voilage_se_resserre_contre_un_placard_bati():
+    from moteur.habillage import rideaux_du_plan
+    from moteur.logement import Logement
+    from moteur import note_d_ensemble as ne
+    from tests.test_collisions import logement as piece, meuble
+
+    # la baie du mur nord va de x = 1,90 à 3,30 ; son voilage dépasse de 15 cm : jusqu'à 3,45. Un placard bâti contre le même
+    # mur commence à x = 3,40 : avant, tout l'habillage de la fenêtre était retiré
+    placard = {**meuble("dressing", "placard", [4.0, 3.69], 270.0, [1.2, 0.6, 2.5], source="repérage photos (1 photo(s))"), "bati": True}
+    lg = piece([placard], rideaux={"baie": {"voilage": [244, 243, 238], "rideaux": [160, 130, 106]}})
+    assert {c["type"] for c in collisions.mesurer(lg)} == {"rideau"}
+    repare, actions = collisions.reparer(lg)
+    assert collisions.mesurer(repare) == [] and [a["action"] for a in actions if a["categorie"] == "rideaux"] == ["rideau rétréci"]
+    assert next(m for m in repare["meubles"] if m["id"] == "dressing")["position"] == [4.0, 3.69]  # le bâti n'a pas bougé
+    r = next(o for o in repare["ouvertures"] if o["id"] == "baie")["rideaux"]
+    assert r["voilage"] and r["rideaux"] and r.get("debord_debut") in (None, 0.15) and abs(r["debord_fin"] - 0.09) < 0.002
+    # la maquette et le juge suivent : le voilage s'arrête à 9 cm de la baie de ce côté, 15 cm de l'autre
+    (vu,) = [x for x in rideaux_du_plan(Logement.model_validate(repare)) if x["id"] == "baie"]
+    assert sorted(round(abs(v), 2) for v in vu["voilage_x"]) == [0.79, 0.85]
+    mur = next(m for m in repare["murs"] if m["id"] == "nord")
+    baie = next(o for o in repare["ouvertures"] if o["id"] == "baie")
+    voile = next(x for x in ne.rideaux_de_la_maquette(baie, mur, 2.5) if x["id"].endswith("voilage"))
+    xs = sorted({round(float(pt[0]), 2) for pt in voile["points"]})
+    assert xs[0] == 1.75 and xs[-1] == 3.39
+    # sans objet fixe : rien ne change, aucun champ nouveau
+    libre, _ = collisions.reparer(piece([], rideaux={"baie": {"voilage": [244, 243, 238]}}))
+    assert "debord_fin" not in next(o for o in libre["ouvertures"] if o["id"] == "baie")["rideaux"]

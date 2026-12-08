@@ -111,7 +111,8 @@ def rideaux_de_la_maquette(o: dict, mur: dict, plafond: float) -> list[dict]:
             interieur, exterieur = pr.etendue(demi, pan)
             morceaux.append(("debut" if sens < 0 else "fin", milieu + sens * interieur, milieu + sens * exterieur))
     if r.get("voilage"):
-        morceaux.append(("voilage", milieu - demi - pr.DEBORD_RIDEAUX, milieu + demi + pr.DEBORD_RIDEAUX))
+        dd, df = pr.debords_du_voilage(r)
+        morceaux.append(("voilage", milieu - demi - dd, milieu + demi + df))
     sortie = []
     for nom, s0, s1 in morceaux:
         pts = _pan_de_mur(a, t, min(s0, s1), max(s0, s1), haut)

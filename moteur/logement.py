@@ -123,6 +123,11 @@ class Rideaux(BaseModel):
     bas: Annotated[float, Field(ge=0)] | None = Field(
         default=None, description="Hauteur du bas du tissu (m). Par défaut au ras du sol. Réglée par moteur/collisions.py quand "
                                   "le rideau s'arrête au-dessus de ce qui est bâti sous la fenêtre.")
+    debord_debut: Annotated[float, Field(ge=0, le=0.15)] | None = Field(
+        default=None, description="Ce dont le voilage dépasse le bord de la baie du côté du DÉBUT du mur (m). Par défaut 15 cm. "
+                                  "Réduit par moteur/collisions.py quand un objet fixe (placard bâti) occupe ce bout.")
+    debord_fin: Annotated[float, Field(ge=0, le=0.15)] | None = Field(
+        default=None, description="Pareil du côté de la FIN du mur.")
     statut: Statut
     source: str = Field(min_length=1)
     confiance: float = Field(default=1.0, ge=0, le=1)
