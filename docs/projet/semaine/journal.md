@@ -2294,7 +2294,7 @@ fonctions, tu te baladais, tu doutais) et tu iras plus vite. La page « coup d'�
 **Vu en relisant la liste** : la porte du séjour d'app-002 (chantier 57) était déjà notée au chantier 41 : c'est une porte à
 deux battants, fermée sur la photo 04. Le 57 est rangé avec le 41.
 
-### Mercredi 9/12, 16 h : « Revenir en arrière » sur chaque geste
+### Mercredi 9/12, 15 h 48 : « Revenir en arrière » sur chaque geste
 
 **Ce que tu as demandé** : pouvoir revenir en arrière sur chaque micro-action (un mur bougé, mais la place d'avant était mieux).
 **Fait** : en haut de l'écran, à côté de « Terminer », un bouton « Revenir en arrière » écrit en toutes lettres (avant : une
