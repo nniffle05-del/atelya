@@ -31,6 +31,7 @@
   const NOMS_OUVERTURES = { porte: "Porte", fenetre: "Fenêtre", porte_fenetre: "Porte-fenêtre" };
   const CONSIGNES = {
     mur: "Cliquez le premier bout du mur, puis le second.",
+    retracer: "Cliquez les angles du mur sur le dessin du plan, l'un après l'autre : Atelya remplace les morceaux qui le longent. Pour finir : « Terminer le tracé », Entrée, ou recliquez le dernier angle.",
     porte: "Cliquez sur un mur, à l'endroit de la porte.",
     fenetre: "Cliquez sur un mur, à l'endroit de la fenêtre.",
     porte_fenetre: "Cliquez sur un mur, à l'endroit de la porte-fenêtre.",
@@ -1790,6 +1791,27 @@
       ctx.stroke();
     }
 
+    // Le mur en cours de tracé (« Retracer un mur ») : les angles cliqués, et le morceau jusqu'à la souris.
+    if (etat.outil === "retracer" && etat.retrace && etat.retrace.length) {
+      const t = etat.retrace, souris = etat.souris ? C.aimanter(etat.v.logement, etat.souris, null, metresPour(VISEE * 1.5, etat.souris)) : null;
+      const suite = souris && C.longueur(souris, t[t.length - 1]) > 0.01 ? [...t, souris] : t;
+      for (let i = 1; i < suite.length; i++) {
+        chemin(C.polygoneMur({ debut: suite[i - 1], fin: suite[i], epaisseur: 0.12 }).map(px));
+        ctx.fillStyle = i < t.length ? "rgba(52, 211, 153, 0.75)" : "rgba(52, 211, 153, 0.35)";
+        ctx.fill();
+      }
+      for (const q of t) {
+        const c = px(q);
+        ctx.beginPath();
+        ctx.arc(c[0], c[1], 5 * trait, 0, 2 * Math.PI);
+        ctx.fillStyle = "#34d399";
+        ctx.fill();
+        ctx.lineWidth = 1.5 * trait;
+        ctx.strokeStyle = "#fff";
+        ctx.stroke();
+      }
+    }
+
     // Le mur en cours d'ajout.
     if (etat.outil === "mur" && etat.depart && etat.souris) {
       const fin = C.aimanter(etat.v.logement, etat.souris, etat.depart, metresPour(VISEE * 1.5, etat.souris));
@@ -2067,6 +2089,7 @@
     const outilActif = etat.outil !== "choisir" && etat.outil !== "photo"; // photos : la consigne est dans le panneau
     $("consigne-outil").hidden = !outilActif;
     if (outilActif) $("consigne").textContent = CONSIGNES[etat.outil];
+    $("arreter-outil").textContent = etat.outil === "retracer" && etat.retrace && etat.retrace.length >= 2 ? "Terminer le tracé" : "Arrêter";
     canvas.style.cursor = outilActif ? "crosshair" : "grab";
     document.querySelectorAll("[data-outil]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.outil === etat.outil)));
     document.querySelector('[data-outil="photo"]').hidden = !etat.photos;
@@ -2502,6 +2525,18 @@
     rafraichir();
   }
 
+  /** Fin du tracé de « Retracer un mur » : les angles cliqués remplacent les morceaux de mur qui les longent. */
+  function terminerRetrace() {
+    const t = etat.retrace || [];
+    if (t.length < 2) { message("Cliquez au moins deux angles.", true); return; }
+    const avant = etat.v.logement.murs.length;
+    if (corrigerMurs((x) => C.retracerMurs(x, t, epaisseurNouveauMur()), `Mur retracé en ${t.length - 1} morceau${t.length > 2 ? "x" : ""}.`)) {
+      etat.retrace = null;
+      changerOutil("choisir");
+      if (etat.v.logement.murs.length >= avant + t.length - 1) message("Mur tracé : aucun morceau n'a été remplacé (le tracé ne longeait aucun mur). « Revenir en arrière » pour l'enlever.");
+    }
+  }
+
   function epaisseurNouveauMur() {
     return 0.1; // une cloison ; à corriger ensuite dans la fiche si c'est un mur porteur
   }
@@ -2509,6 +2544,7 @@
   function changerOutil(outil) {
     etat.outil = outil;
     etat.depart = null;
+    etat.retrace = null;
     etat.trace = null;
     etat.relier = null;
     if (outil !== "choisir" && (etat.affichage === "plan" || etat.affichage === "3d")) etat.affichage = "deux";
@@ -2557,6 +2593,14 @@
     }
     if (etat.affichage === "plan") { // le plan seul : on ne fait que le regarder
       etat.glisse = { genre: "vue", dernier: [ev.clientX, ev.clientY] };
+      return;
+    }
+    if (etat.outil === "retracer") {
+      const r = metresPour(VISEE * 1.5, p), q = C.aimanter(lg, p, null, r);
+      const t = etat.retrace || (etat.retrace = []);
+      if (t.length >= 2 && C.longueur(q, t[t.length - 1]) <= r) { terminerRetrace(); return; }
+      if (!t.length || C.longueur(q, t[t.length - 1]) > 0.05) t.push(q);
+      rafraichir();
       return;
     }
     if (etat.outil === "mur") {
@@ -3002,7 +3046,7 @@
   });
   $("attente-fermer").addEventListener("click", () => montrerAttente(null));
   $("fermer-choix").addEventListener("click", () => choisir(null));
-  $("arreter-outil").addEventListener("click", () => changerOutil("choisir"));
+  $("arreter-outil").addEventListener("click", () => (etat.outil === "retracer" && etat.retrace && etat.retrace.length >= 2 ? terminerRetrace() : changerOutil("choisir")));
   const volet = (bouton, cible) => $(bouton).addEventListener("click", () => {
     const ouvert = $(cible).hidden;
     $(cible).hidden = !ouvert;
@@ -3044,6 +3088,7 @@
     }
     if (!$("ensemble").hidden) { if (ev.key === "Escape") $("ensemble").hidden = true; return; }
     if (dansChamp) return;
+    if (ev.key === "Enter" && etat.outil === "retracer") { ev.preventDefault(); terminerRetrace(); return; }
     if (ev.key === "Escape") {
       if (!$("photo-bulle").hidden) { fermerBulle(); return; }
       etat.depart = null;
