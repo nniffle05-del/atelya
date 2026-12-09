@@ -2344,3 +2344,5 @@ moyenne des cinq 75,5 → 75,0. Le recul reste sur les deux logements dont des P
 (le séjour) : commode, table basse, fauteuil absents ; app-004 : évier de la photo 06 et cheminée de la photo 04 absents.
 
 **9/12, 20 h 06 : tests complets** (après le retrait de la relecture des chiffres, l'écran sobre et le juge 0.6.0) : 1 453 réussis, 1 attendu en échec, en 20 min 20 s (la série complète dépasse 20 min : ne plus la borner à 1 200 s).
+
+**9/12, 20 h 23 : plus aucune pièce lue perdue en silence** (accord de NT, « Vsy »). Causes : app-006, Séjour et Dgt fondus dans la salle à manger dès l'ouverture de l'écran (rien ne les fermait dans la lecture) ; app-001, placard de 0,3 m² pris pour un vide ; app-004, non retrouvée. En service : limites posées à l'ouverture sur les côtés ouverts d'une pièce lue, petit placard gardé, question « n'est plus une pièce à part » (remettre / voulu), journal des gestes dans le résultat. Tests de l'écran : 91 (Node) et 92 (Chrome), tous verts ; essayé dans Chrome sur le plan d'app-006 tel que NT l'a laissé (Séjour puis Dgt remis). NT repasse app-004 et app-006.
