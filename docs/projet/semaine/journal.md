@@ -2335,6 +2335,4 @@ foncé, et la maquette l'a clair). Ce qui baisse : les meubles (ressemblance, pl
 photo de plus (la 09, montage de deux photos de la salle d'eau, rangée par NT, jamais placée par Atelya seul : 22/100, lue ce soir
 par Claude avec la fenêtre O11 de la photo 01) ; app-004 : la Cuisine et l'Entrée ont DISPARU du plan de NT (fondues dans le
 Séjour : les limites en pointillés n'y sont plus), d'où la cuisine 51 → 46 ; app-006 : le Séjour et le Dgt aussi (une photo
-rangée dans le Séjour). Question posée à NT : voulu ou non ? Note et tableaux : ..telya2\semaine
-35
-ote\.
+rangée dans le Séjour). Question posée à NT : voulu ou non ? Note et tableaux : ..\atelya\b2\semaine\n35\note\.
