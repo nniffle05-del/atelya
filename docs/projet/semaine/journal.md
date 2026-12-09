@@ -2311,3 +2311,9 @@ quelques minutes) ; arrêtée aussitôt. Les essais suivants se font avec un fau
 courbe de la salle de bains : corriger morceau par morceau faisait des trous). Nouveau bouton de la barre de gauche : on clique les
 angles du mur sur le dessin, Atelya remplace d'un coup les morceaux qui le suivent et repose portes et fenêtres dessus. Essayé sur
 une copie d'app-004 (pièce refermée sans trou ; retour en arrière exact). Tests de l'écran : 87 réussis dans Chrome, 86 en Node.
+
+**9/12, 17 h 08 : l'écran fondé sur la lecture de Claude, et plus sobre.** NT : « l'écran de vérification doit être basé que sur
+Claude » : la relecture des chiffres par Atelya (qui avait « vu » 61,51 m² au lieu de 51,51 sur app-005) est retirée ; les contrôles
+gardés confrontent Claude au DESSIN. NT : « le mélange de plein de couleurs, des murs très gros » : lecture d'Atelya en une couleur, en
+contour fin ; portes et fenêtres reconnues à leur forme ; orange = la question ; blanc = survol et choix. Fait sur la branche
+fenetres, montré à NT (avant / après d'app-004) ; mis en service après ses deux derniers logements.
