@@ -44,3 +44,51 @@ Les meubles mobiles : seulement présence, place, taille approximative, zéro co
 ## Suite
 Audit lancé le 9/12/2026 au soir (six volets : bâti et niveaux, sols, ouvertures et rideaux, plinthes / murs / plafonds,
 éléments fixes, inventaire visuel de la base vide d'n30). Résultat et plan : à ajouter ici et dans CHANTIERS.md.
+
+## Bilan de l'audit (9/12/2026, 21 h 45 ; six volets, cinq sur le code, un sur les 53 photos contre la base vide de n30)
+
+**Le moteur, en une phrase** : tout le bâti est fait de « briques » (un polygone monté tout droit entre deux altitudes,
+`moteur/geometrie.py`), habillées par `moteur/habillage.py` (sols, plinthes, corniches, peaux de murs, menuiseries) et posées
+une à une par `moteur/blender/poser_briques.py` ; les éléments fixes (cuisine, sanitaires, radiateurs, cheminées, placards bâtis)
+passent par la chaîne des MEUBLES (`moteur/photos_lues.py`, `moteur/equipements.py`, `moteur/collisions.py`).
+
+**Les faiblesses de fond** (lues dans le code, vues sur les images) :
+1. **Le modèle est trop pauvre** (`moteur/logement.py`) : un seul sol à z = 0 et une seule hauteur sous plafond pour tout le
+   logement ; ni marche, ni sol surélevé, ni poutre, ni retombée, ni poteau, ni faux plafond, ni escalier, ni niveaux ; ni sorte
+   ni couleur de menuiserie ; ni hauteur ni couleur de plinthe ; murs d'une seule matière sur leurs deux faces.
+2. **Pas de règle unique fixe / mobile** : trois règles qui se contredisent (`collisions.mobile`, `ranger_meubles._fixe`,
+   `BATI_DE_LA_BASE`) ; la réparation des collisions retire en premier un évier ou une plaque, même contre une chaise (app-004
+   photo 06, n36) ; le bâti est posé APRÈS et AUTOUR des meubles mobiles ; tailles de baignoire, douche, WC fixes ; four inventé
+   dans les colonnes ; niche en saillie au lieu d'en creux. La base vide n'a ni cuisine ni sanitaires.
+3. **Deux géométries des murs** : les trous sont percés dans les murs recalés, les fenêtres et les portes posées d'après les murs
+   d'origine (`habillage.menuiseries` lit `logement.murs`) ; porte avec allège mal faite ; passe-plats qui glissent au raccord.
+4. **Des valeurs inventées sans le dire** : seuil gris sous chaque porte, plinthe blanche de 10 cm partout, menuiseries toutes
+   blanches, porte d'entrée sombre supposée, rideaux (écart, longueur, opacité), angle du point de Hongrie, taille des carreaux.
+5. **Ce qui est lu mais pas posé** : papier peint, boiserie, brique, pierre, miroir, mur à deux couleurs ; hauteurs de crédence.
+6. **Vu sur les images** (classé) : couleur des parquets fausse sur trois logements sur cinq (~35 photos) ; point de Hongrie
+   d'app-001 tourné d'un quart de tour et trop large (vérifié) ; volume bleu du séjour d'app-001 absent ; bibliothèques, niches et
+   trumeaux encastrés absents (9 photos) ; faïences fausses (motif, couleur, étendue) ; portes plates, grises ou posées là où la
+   photo montre un passage ; garde-corps blancs au lieu de fer noir (app-005) ; baies de la maison en châssis opaques ; papier peint,
+   marches et poutres absents. Justes : fenêtres à la française et ferronnerie d'app-004, murs de couleur, carrelages, corniches,
+   rosaces, rideaux d'app-001.
+
+**Ressources sans installation** : shapely et pyclipper sont déjà dans le Python du PC (unions et découpes de polygones exactes).
+
+## L'ordre des travaux (choisi par Claude, § 000)
+- **Lot 1, les fondations** (une seule vérité, des défauts francs) : (a) un seul champ `bati` pour tout élément fixe, posé AVANT
+  les meubles mobiles, jamais retiré au profit d'un meuble mobile ; la base vide garde cuisine et sanitaires ; (b) une seule
+  géométrie des murs pour les trous ET les menuiseries ; porte avec allège ; passe-plats ; (c) seuils dans la matière du sol ;
+  (d) plinthes et peaux de murs qui ne sautent plus un mur fin, pas de plinthe devant une faïence.
+- **Lot 2, les sols** : sens et largeur du point de Hongrie, limites entre deux parquets droites, couleur (app-001, 002, 006),
+  largeur et longueur des lames dites par la lecture quand elles ne se mesurent pas, règles de pose, chanfrein, transitions ;
+  pierre, marbre, béton, tomettes ; puis un ESSAI MESURÉ de vraies lames en géométrie contre la texture actuelle.
+- **Lot 3, le modèle étendu** : hauteur et niveau de sol par pièce (marches), poutres, retombées, poteaux, faux plafonds,
+  couleur du plafond ; lus sur le plan et les photos ; une information incertaine devient une question à l'écran.
+- **Lot 4, les menuiseries** : sorte (battant, coulissant, fixe), couleur lue, dormant et ouvrant séparés, portes doubles,
+  moulurées, vitrées, passages sans porte, volets intérieurs, garde-corps de la bonne couleur.
+- **Lot 5, les murs et l'encastré** : poser papier peint, brique, boiserie, miroir, trumeau ; faïence à la bonne étendue ;
+  bibliothèques et niches EN CREUX ; placards (couleur, moulures) ; plinthes (hauteur, couleur) ; corniche continue.
+- **Lot 6, le maillage** : murs en un seul tenant par union exacte des emprises (shapely), UV en mètres, petits chanfreins,
+  matières par face (fin des « peaux » de 3 mm).
+**Mesure** : la note d'ensemble (sans recul d'une famille) ET la note de la base vide (`note_d_ensemble.py base`) ; ce que le
+juge ne voit pas (profil des plinthes, joints, chanfreins) se juge sur les planches « photo | base avant | base après » par NT.
