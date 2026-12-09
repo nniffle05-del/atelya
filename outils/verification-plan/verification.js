@@ -12,18 +12,20 @@
   "use strict";
 
   const C = window.CalculsVerif;
-  const COULEURS = { // sur fond sombre (8/12/2026) : le plan déposé est montré en clair sur sombre
-    mur: "#5b8cff",
-    murFond: "rgba(91, 140, 255, 0.30)",
+  // Sur fond sombre (8/12/2026) : le plan déposé est montré en clair sur sombre. PLUS SOBRE (9/12/2026, NT : « le mélange
+  // de plein de couleurs, des murs très gros ») : la lecture d'Atelya en UNE couleur et en contour fin (on voit le trait du
+  // plan à travers) ; portes et fenêtres reconnues à leur FORME (arc, trait au milieu), plus à leur couleur ; l'orange pour
+  // la question en cours ; le blanc pour ce que la souris survole ou ce qu'on a choisi.
+  const COULEURS = {
+    mur: "#7aa2ff",
+    murFond: "rgba(122, 162, 255, 0.07)",
+    vise: "#ffffff",
     murLecture: "#aab4c4",
-    porte: "#34d399",
-    fenetre: "#38bdf8",
-    porte_fenetre: "#c084fc",
     pieceBord: "rgba(140, 160, 200, 0.55)",
     pieceLecture: "#1a2030",
     doute: "#f5a524",
-    douteFond: "rgba(245, 165, 36, 0.20)",
-    choisi: "#a78bfa",
+    douteFond: "rgba(245, 165, 36, 0.12)",
+    choisi: "#ffffff",
     meuble: "#d6a46a",
     meubleFond: "rgba(214, 164, 106, 0.22)",
   };
@@ -84,6 +86,7 @@
     imageSombreDe: null,
     pleinPlan: false, // photos : le plan en grand (la photo passe dans le coin) au lieu de la photo en grand
     survolPhoto: null, // photos : la porte ou la fenêtre survolée sur la photo
+    vise: null, // le plan : le mur, la porte ou la pièce sous la souris (ressort en blanc)
     disposition: null, // la dernière disposition de l'écran (pour recadrer quand elle change)
     vue3d: null, // la vue 3D : {cap, pente, zoom, dx, dy, echelle}
   };
@@ -1685,33 +1688,51 @@
     const point = etat.fait ? null : etat.points[etat.rangPoint];
     const enCours = new Set(point ? point.elements : []);
 
+    const vise = etat.outil === "choisir" && !etat.glisse ? etat.vise : null; // ce que la souris survole ressort en blanc
     for (const p of f.pieces) {
       chemin(p.points);
       if (propre) { ctx.fillStyle = seule ? COULEURS.pieceLecture : "rgba(36, 46, 68, .62)"; ctx.fill(); }
       if (enCours.has(p.id)) { ctx.fillStyle = COULEURS.douteFond; ctx.fill(); }
-      ctx.lineWidth = trait;
-      ctx.strokeStyle = COULEURS.pieceBord;
-      ctx.setLineDash(propre ? [] : [5 * trait, 4 * trait]);
+      if (!propre && p.id !== vise) continue; // sur le plan, une pièce n'a pas de trait à elle : ses murs suffisent
+      ctx.lineWidth = (propre ? 1 : 2) * trait;
+      ctx.strokeStyle = propre ? COULEURS.pieceBord : COULEURS.vise;
       ctx.stroke();
-      ctx.setLineDash([]);
     }
     for (const m of f.murs) {
       chemin(m.points);
       ctx.fillStyle = propre ? COULEURS.murLecture : COULEURS.murFond;
       ctx.fill();
       if (!propre) {
-        ctx.lineWidth = trait;
-        ctx.strokeStyle = COULEURS.mur;
+        ctx.lineWidth = (m.id === vise ? 2 : 1) * trait;
+        ctx.strokeStyle = m.id === vise ? COULEURS.vise : COULEURS.mur;
         ctx.stroke();
       }
     }
-    ctx.globalAlpha = propre ? 1 : 0.6; // on doit voir le symbole du plan à travers
-    for (const o of f.ouvertures) {
-      chemin(o.points);
-      ctx.fillStyle = COULEURS[o.type] || COULEURS.porte;
-      ctx.fill();
+    // Portes et fenêtres : le trou dans le mur, à l'épaisseur du mur ; une fenêtre a un trait au milieu, une porte-fenêtre
+    // deux, une porte son arc (plus bas).
+    const mursParId = new Map(v.logement.murs.map((m) => [m.id, m]));
+    for (const o of v.logement.ouvertures || []) {
+      const m = mursParId.get(o.mur);
+      if (!m) continue;
+      const { l, d } = sensMur(m);
+      if (!l) continue;
+      const e = m.epaisseur, n = [-d[1], d[0]];
+      const a = [m.debut[0] + d[0] * o.position, m.debut[1] + d[1] * o.position];
+      const b = [a[0] + d[0] * o.largeur, a[1] + d[1] * o.largeur];
+      chemin(C.polygoneMur({ debut: a, fin: b, epaisseur: e }).map(px));
+      if (propre) { ctx.fillStyle = "#121722"; ctx.fill(); }
+      ctx.lineWidth = (o.id === vise ? 2 : 1.2) * trait;
+      ctx.strokeStyle = o.id === vise ? COULEURS.vise : COULEURS.mur;
+      ctx.stroke();
+      const decalages = o.type === "fenetre" ? [0] : o.type === "porte_fenetre" ? [-e / 5, e / 5] : [];
+      for (const k of decalages) {
+        const [pa, pb] = [a, b].map((q) => px([q[0] + n[0] * k, q[1] + n[1] * k]));
+        ctx.beginPath();
+        ctx.moveTo(pa[0], pa[1]);
+        ctx.lineTo(pb[0], pb[1]);
+        ctx.stroke();
+      }
     }
-    ctx.globalAlpha = 1;
     // Le sens d'ouverture des portes : le battant ouvert et son arc (pointillés tant que personne ne l'a réglé).
     for (const o of v.logement.ouvertures || []) {
       if (o.type !== "porte") continue;
@@ -1728,7 +1749,7 @@
       ctx.lineTo(po[0], po[1]);
       ctx.arc(pv[0], pv[1], r, a2, a1, delta > 0);
       ctx.lineWidth = 1.2 * trait;
-      ctx.strokeStyle = COULEURS.porte;
+      ctx.strokeStyle = o.id === vise ? COULEURS.vise : COULEURS.mur;
       ctx.setLineDash(a.regle ? [] : [4 * trait, 3 * trait]);
       ctx.stroke();
       ctx.setLineDash([]);
@@ -1786,7 +1807,7 @@
     const choisi = etat.choisi && [...f.murs, ...f.ouvertures, ...f.pieces].find((x) => x.id === etat.choisi);
     if (choisi) {
       chemin(choisi.points);
-      ctx.lineWidth = 4 * trait;
+      ctx.lineWidth = 2.5 * trait;
       ctx.strokeStyle = COULEURS.choisi;
       ctx.stroke();
     }
@@ -1845,13 +1866,13 @@
       ctx.beginPath();
       ctx.moveTo(la[0], la[1]);
       ctx.lineTo(lb[0], lb[1]);
-      ctx.lineWidth = 3 * trait;
-      ctx.strokeStyle = "#a78bfa";
+      ctx.lineWidth = 1.5 * trait;
+      ctx.strokeStyle = COULEURS.mur;
       ctx.setLineDash([8 * trait, 6 * trait]);
       ctx.stroke();
       ctx.setLineDash([]);
     }
-    if (etat.outil === "limite" && etat.depart) rond(etat.depart, "#a78bfa", 6);
+    if (etat.outil === "limite" && etat.depart) rond(etat.depart, COULEURS.mur, 6);
     const meubleChoisi = etat.outil === "choisir" && etat.choisi && (v.logement.meubles || []).find((q) => q.id === etat.choisi);
     if (meubleChoisi) { // le rond devant le meuble : à tourner autour de lui
       const [mc, pr] = [meubleChoisi.position, C.poigneeRotation(meubleChoisi)].map(px);
@@ -2722,6 +2743,11 @@
     const p = ecranVersMetres(ev);
     etat.souris = p;
     if (!etat.glisse && etat.outil === "choisir") canvas.style.cursor = pastilleSous(ev) ? "pointer" : "grab";
+    if (!etat.glisse) {
+      const s = etat.outil === "choisir" && !etat.photos && etat.affichage !== "plan" && etat.affichage !== "3d"
+        ? C.elementSous(etat.v.logement, p, metresPour(VISEE, p)) : null;
+      etat.vise = s ? s.id : null;
+    }
     if (!etat.glisse && etat.outil === "photo" && etat.photos) {
       const touche = toucheAppareil(ev), q = questionPhoto();
       canvas.style.cursor = touche === "tourner" ? "alias" : touche ? "move"
@@ -3066,6 +3092,7 @@
 
   canvas.addEventListener("pointerdown", appui);
   canvas.addEventListener("pointermove", mouvement);
+  canvas.addEventListener("pointerleave", () => { if (etat.vise) { etat.vise = null; dessiner(); } });
   canvas.addEventListener("pointerup", relache);
   canvas.addEventListener("pointercancel", relache);
   canvas.addEventListener("dblclick", () => { if (etat.affichage === "3d") { etat.vue3d = null; dessiner(); } });
