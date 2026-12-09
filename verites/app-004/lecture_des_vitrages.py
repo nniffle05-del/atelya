@@ -31,7 +31,8 @@ VITRAGES = {
     "photo-02": [{"baie": "O4", "vue": "non"}],
     "photo-06": [{"baie": "O6", "vue": "non"}],
     # photo-04 : la fenêtre est loin et la marque de l'agence (un grand cercle) passe en travers de ses vitres
-    "photo-04": [{"baie": "O6", "vue": "non"}],
+    # O7 (lu le 9/12/2026, plan de NT) : une fine bande vue par l'embrasure d'une porte, à moitié derrière un rideau
+    "photo-04": [{"baie": "O6", "vue": "non"}, {"baie": "O7", "vue": "non"}],
     "photo-05": [  # la cuisine : fenêtre sur allège, deux battants sans traverse ; une hotte cache le haut du battant de droite
         {"baie": "O4", "coins": [[144, 232.5], [221.5, 242], [221.5, 436.5], [144, 438]],
          "cadre": [[127, 211.5], [324, 243], [324, 446.5], [127, 455.5]],  # bord droit estimé (hotte)

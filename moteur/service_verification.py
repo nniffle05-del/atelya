@@ -58,6 +58,9 @@ def avancement(lignes: list[str], total: int) -> tuple[int, str]:
     return faites, "Il compare les photos entre elles…"
 
 
+JOURNAL_DES_GESTES = "journal-des-gestes.json"
+
+
 class Enchainement:
     """Le plan, puis les photos. `ranger(logement, journal)` cale les photos sur ce logement et rend la fiche du calage
     (format de outils/habillage/caler_photos_seul.py : cameras, a_pointer, incertaines, a_verifier, non_calees, fichier)."""
@@ -135,8 +138,17 @@ class Enchainement:
                 self._chronometrer("plan_s", time.time() - self._t_ouverture)
             (self.lecture / "resultat-verification.json").write_text(json.dumps(resultat, ensure_ascii=False, indent=1), encoding="utf-8")
             (self.lecture / "logement-verifie.json").write_text(json.dumps(lg, ensure_ascii=False, indent=1), encoding="utf-8")
+            self._garder_le_journal(resultat)
             self.journal(f"Plan vérifié reçu ({len(lg['murs'])} murs, {len(lg['pieces'])} pièces) : Atelya range les {len(self.noms)} photos.")
             self._lancer("plan")
+
+    def _garder_le_journal(self, resultat: dict) -> None:
+        """Le journal des gestes de la personne (rapport.journal, depuis le 9/12/2026), à chaque « Terminer » : il grandit d'un
+        tour à l'autre, le dernier rendu le contient en entier. POURQUOI un fichier à part : resultat-verification.json n'est
+        réécrit pendant les photos que si le plan y a été corrigé, et les gestes sur les photos se perdaient."""
+        journal = (resultat.get("rapport") or {}).get("journal") if isinstance(resultat, dict) else None
+        if isinstance(journal, list) and journal:
+            (self.lecture / JOURNAL_DES_GESTES).write_text(json.dumps(journal, ensure_ascii=False, indent=1), encoding="utf-8")
 
     def photos_repondues(self, resultat: dict) -> None:
         """« Terminer » sur les photos : les endroits pointés sont rangés avec ce que le client a dit, puis Atelya replace les
@@ -165,6 +177,7 @@ class Enchainement:
             except ValueError as e:
                 raise Refus(str(e)) from e
             chemin.write_text(json.dumps(apres, ensure_ascii=False, indent=1), encoding="utf-8")
+            self._garder_le_journal(resultat)
             if plan_change:
                 self.logement = lg
                 (self.lecture / "resultat-verification.json").write_text(json.dumps(resultat, ensure_ascii=False, indent=1), encoding="utf-8")
