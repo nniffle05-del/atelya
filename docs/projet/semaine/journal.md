@@ -2317,3 +2317,7 @@ Claude » : la relecture des chiffres par Atelya (qui avait « vu » 61,51 m² a
 gardés confrontent Claude au DESSIN. NT : « le mélange de plein de couleurs, des murs très gros » : lecture d'Atelya en une couleur, en
 contour fin ; portes et fenêtres reconnues à leur forme ; orange = la question ; blanc = survol et choix. Fait sur la branche
 fenetres, montré à NT (avant / après d'app-004) ; mis en service après ses deux derniers logements.
+
+**9/12, 18 h 03 : écran sobre mis en service à la demande de NT (17 h 07), puis corrigé** : NT sur app-005, « plein de traits qui
+dépassent » (chaque morceau de mur rallongé de sa demi-épaisseur, son contour visible dans le mur voisin). Désormais un seul contour
+autour de l'ensemble des murs, et un bout n'est rallongé que jusqu'à la face du mur qu'il touche. Tests de l'écran : 88 réussis.
