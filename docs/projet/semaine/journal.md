@@ -2260,3 +2260,13 @@ pas tes appareils (seulement tes endroits) : corrigé, `caler_photos_seul` les i
 **Planche** (photo | Atelya seul | avec tes appareils, photos 08, 03, 13, 02) : `..\atelya\b2\semaine\n32\planche-nt.jpg`.
 **Suite** : essai n33 = tes appareils ET tes corrections du plan (porte retirée, deux portes déplacées, un mur).
 
+### Mercredi 9/12, 1 h 06 : tes appareils ET ton plan corrigé (essai n33, app-002)
+
+**Mesure** : la chaîne refaite comme pour un vrai client (ton plan corrigé + tes 13 appareils) : 66,4 → 67,9 (+1,5) ;
+appareils seuls (n32) : 67,4. Familles face à Atelya seul : cuisine 45 → 62, sol 49 → 55, murs 79 → 80, meubles 67 → 68 ;
+reculent : objets accrochés 61 → 52, fenêtres et portes 70 → 68, salle d'eau 78 → 76.
+**Pourquoi les accrochés reculent** (photos 12 et 13, salle d'eau 2) : avec ton appareil, le lavabo est posé 0,8 m plus près
+du coin et le miroir part sur le mur d'à côté au lieu d'être au-dessus du lavabo. Défaut d'Atelya (où il accroche), pas de
+ton réglage : rangé en chantier. Photo 02 (couloir) : le bout du couloir montre une porte fermée au lieu du passage ouvert.
+**Planche** (photo | Atelya seul | avec toi, photos 12, 13, 02, 05) : `..\atelya\b2\semaine\n33\planche-recul.jpg`.
+
