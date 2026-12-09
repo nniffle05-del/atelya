@@ -176,9 +176,10 @@ def poser_dessus(objet: dict, h: dict) -> dict:
 def _fixe(m: dict) -> bool:
     """Un meuble relevé ou placé par quelqu'un : on n'y touche pas. Un placard BÂTI non plus (8/12/2026) : il tient à son
     mur, ce sont les meubles posés au même endroit qui s'écartent de lui."""
-    from moteur.bati import est_bati  # (9/12/2026) une seule règle du bâti pour tout Atelya
-
-    return m.get("statut") != "estime" or "repérage" not in str(m.get("source", "")) or est_bati(m)
+    # (9/12/2026, essai n37) PAS moteur.bati.est_bati ici : « bâti » dit la SORTE d'objet, pas que sa PLACE est sûre. Un îlot
+    # ou un meuble de cuisine repéré sur une photo reste une estimation à ajuster ou à retirer (n37 : les tabourets
+    # d'app-001 poussés de travers autour d'un îlot figé, un meuble de cuisine mal repéré gardé dans l'entrée d'app-004).
+    return m.get("statut") != "estime" or "repérage" not in str(m.get("source", "")) or bool(m.get("bati"))
 
 
 def _sorte_lue(m: dict) -> bool:

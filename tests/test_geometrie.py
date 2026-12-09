@@ -50,7 +50,7 @@ def aire(brique):
 def test_nombre_de_briques(briques):
     categories = [b.categorie for b in briques]
     assert categories.count("mur") == 23
-    assert categories.count("sol") == 4 + 5  # 4 pièces + 5 seuils de porte
+    assert categories.count("sol") == 4 + 2 * 5  # 4 pièces + 5 seuils de porte, chacun en deux moitiés (une par pièce)
     assert categories.count("plafond") == 4
 
 
@@ -125,7 +125,7 @@ def test_plan_lisible_en_json(logement):
     plan = json.loads(json.dumps(plan_de_construction(logement)))
     assert plan["schema"] == "construction/0.1"
     assert plan["projet_id"] == "CAS-TEST-00"
-    assert len(plan["briques"]) == 36 + 2  # + une dalle au-dessus des plafonds et une sous les sols (d'un seul tenant, 7/12/2026)
+    assert len(plan["briques"]) == 36 + 5 + 2  # + la 2e moitié des 5 seuils (9/12/2026) + une dalle au-dessus des plafonds et une sous les sols (d'un seul tenant, 7/12/2026)
 
 
 def _donnees():
