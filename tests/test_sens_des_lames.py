@@ -124,3 +124,20 @@ def test_sans_photo_les_lames_suivent_le_grand_cote_de_la_piece():
                    {"matiere": "stratifie", "sens": 0.0, "statut": "estime", "source": "brique photos (2 photos pour la couleur)"})
     sol = next(b for b in calculer_briques(lu) if b.id == "sol__chambre_1")
     assert materiau_de(sol, lu) == "stratifie^0"
+
+
+def test_le_sens_vote_photo_par_photo_quand_le_melange_hesite():
+    """(10/12/2026) Deux photos sûres disent 90°, une seule 0° : mélangés, leurs peignes se brouillent ; photo par photo, 90°."""
+    from moteur import sens_des_lames as sl
+
+    def joints(photo, angle, n, decalage):
+        a = math.radians(angle)
+        u, v = (math.cos(a), math.sin(a)), (-math.sin(a), math.cos(a))
+        return [{"photo": photo, "angle": angle % 180.0, "longueur": 0.6,
+                 "milieu": (v[0] * (0.1 * k + decalage) + u[0], v[1] * (0.1 * k + decalage) + u[1])} for k in range(n)]
+
+    traits = joints("p1", 90.0, 15, 0.0) + joints("p3", 90.0, 15, 0.033) + joints("p2", 0.0, 12, 0.0)
+    choix = sl.sens_par_photos(traits, (0.0, 90.0))
+    assert choix["sens"] == 90.0 and choix["sur"] and choix["par_photos"]
+    # une photo de chaque côté, autant de joints : pas sûr
+    assert not sl.sens_par_photos(joints("p1", 90.0, 15, 0.0) + joints("p2", 0.0, 15, 0.0), (0.0, 90.0))["sur"]

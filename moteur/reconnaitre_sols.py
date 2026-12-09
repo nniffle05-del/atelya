@@ -538,7 +538,7 @@ def sens_des_sols(pieces: dict, vues, logement: dict, pas_du_sol=None) -> None:
         if vue.photo is None:
             continue
         masque = pas_du_sol(nom, vue.photo) if pas_du_sol is not None else None
-        traits += sl.traits_du_sol(vue.photo, vue.camera, logement, masque)
+        traits += [{**t, "photo": nom} for t in sl.traits_du_sol(vue.photo, vue.camera, logement, masque)]
     for pid, s in pieces.items():
         groupes: dict[str, tuple[list, list]] = {"": ([s], [])}  # "" : le sol de la pièce ; sinon les zones d'une même famille
         for z in s["zones"]:
@@ -553,6 +553,8 @@ def sens_des_sols(pieces: dict, vues, logement: dict, pas_du_sol=None) -> None:
             if sols[0]["famille"] not in BOIS:
                 continue
             choix = sl.sens_parmi(les_traits, axes)
+            if choix is not None and not choix["sur"]:  # (10/12/2026) le mélange hésite : chaque photo sûre vote
+                choix = sl.sens_par_photos(les_traits, axes) or choix
             if choix is None or not choix["sur"]:
                 continue
             droites = sols[0]["famille"] == "lames"
