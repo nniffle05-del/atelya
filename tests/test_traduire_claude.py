@@ -249,13 +249,12 @@ def test_texte_invente_dans_un_pdf():
     assert doute["gravite"] == "fort" and "4,00" in doute["raison"]
 
 
-def test_ocr_voit_un_autre_nombre(plan):
+def test_la_lecture_d_atelya_ne_contredit_plus_claude(plan):
+    """9/12/2026, NT : l'écran se fonde sur la lecture de Claude ; plus de doute « Atelya relit un autre nombre »."""
     d = _fiche()
     d["cotes"][0].update(texte="6,50", valeur_m=6.5)  # le dessin dit « 6,00 »
     lu = _lire(plan, d)
-    doute = _doute(lu, "texte_different")
-    assert doute["gravite"] == "faible" and "6,00" in doute["raison"]
-    assert lu.decision == "a_verifier"
+    assert _doute(lu, "texte_different") is None
 
 
 def test_cote_contre_le_dessin(plan):

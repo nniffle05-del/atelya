@@ -80,7 +80,7 @@ def main() -> int:
             continue
         source = plans_du_fichier(image)[0]
         k = fiche["image"]["largeur"] / source.image.shape[1]
-        lu = traduire(source, controler_fiche(fiche, (fiche["image"]["largeur"], fiche["image"]["hauteur"])), k, ocr=False)
+        lu = traduire(source, controler_fiche(fiche, (fiche["image"]["largeur"], fiche["image"]["hauteur"])), k)
         if lu.gardee.logement is None:
             print(f"{nom} : traduction refusée ({lu.gardee.erreur})", flush=True)
             lignes.append({"plan": nom, "erreur": lu.gardee.erreur})
