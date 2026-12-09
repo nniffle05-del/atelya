@@ -96,6 +96,24 @@
     return bande(mur, -h, l + h, mur.epaisseur);
   }
 
+  /**
+   * Le mur tel que l'écran le DESSINE (9/12/2026, NT : « plein de traits qui dépassent ») : chaque bout n'est rallongé que
+   * s'il touche un autre mur, et seulement de la demi-épaisseur de CE mur (il s'arrête à sa face d'en face) ; un bout libre
+   * n'est pas rallongé. polygoneMur (rallongé de sa propre demi-épaisseur) reste pour le reste des calculs.
+   */
+  function polygoneMurDessine(lg, mur) {
+    const { l } = axes(mur);
+    const rallonge = (bout) => {
+      let r = 0;
+      for (const o of lg.murs) {
+        if (o === mur || o.id === mur.id) continue;
+        if (projection(bout, o.debut, o.fin).dist <= o.epaisseur / 2 + 0.02) r = Math.max(r, o.epaisseur / 2);
+      }
+      return r;
+    };
+    return bande(mur, -rallonge(mur.debut), l + rallonge(mur.fin), mur.epaisseur);
+  }
+
   /** L'ouverture dessinée : un rectangle un peu plus épais que son mur, à sa place. */
   function polygoneOuverture(ouverture, mur) {
     return bande(mur, ouverture.position, ouverture.position + ouverture.largeur, mur.epaisseur * 1.6);
@@ -2693,6 +2711,7 @@
     versPixel,
     longueur,
     polygoneMur,
+    polygoneMurDessine,
     polygoneOuverture,
     surfacePolygone,
     centrePolygone,
