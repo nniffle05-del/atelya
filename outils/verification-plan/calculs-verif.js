@@ -1663,10 +1663,13 @@
     const pieces = [], gardees = new Set();
     let idsPris = { murs: lg.murs, ouvertures: lg.ouvertures, pieces: [] };
     espaces.forEach((e, k) => {
-      if (e.exterieur || e.cellules.length * c * c < PIECE_MIN) return;
+      if (e.exterieur) return;
       // L'ancienne pièce qui a le plus de surface dans cet espace donne son nom ; la plus grande en cas de morceaux.
       let meilleure = null, plus = 0;
       anciennes.forEach((p, i) => { const n = recouvrement[i].get(k) || 0; if (n > plus) { plus = n; meilleure = p; } });
+      // Un tout petit espace n'est une pièce que si une pièce lue l'occupe (9/12/2026, app-001 : un placard de 0,3 m²
+      // disparaissait dès que NT touchait un mur, pris pour un vide entre deux murs).
+      if (e.cellules.length * c * c < PIECE_MIN && !(meilleure && plus >= e.cellules.length / 2)) return;
       const grille = new Uint8Array(l * h);
       for (const q of e.cellules) grille[q] = 1;
       const contour = bordDeLaGrille(voisinageGrille(grille, l, h, 1), l, h, X, Y); // rend la cellule prise par le rebouchage
@@ -1852,6 +1855,20 @@
         actions: [{ libelle: "Compris, je continue", action: { type: "regler" }, principal: true }] });
     }
     doutes = doutes.filter((x) => x.code !== "plusieurs_niveaux");
+    // 0 bis. UNE PIÈCE DU PLAN LU A DISPARU (9/12/2026 : sur deux logements, NT a vu la Cuisine et l'Entrée, puis le Séjour,
+    //    se fondre dans une autre pièce sans s'en rendre compte : « j'ai juste fait la vérification normale »). Dès qu'une
+    //    pièce de la lecture n'existe plus, on le dit, à son endroit, et on propose de remettre la séparation.
+    for (const d of piecesDisparues(v, options.lecture)) {
+      const cle = `disparue|${d.piece.id}`;
+      if (resolus.has(cle)) continue;
+      points.push({ cle, genre: "disparue", titre: `« ${d.piece.nom} » n'est plus une pièce à part`, doutes: [],
+        texte: d.dans
+          ? `Sur le plan lu, « ${d.piece.nom} » était une pièce à part. Elle est maintenant réunie à « ${d.dans.nom} » : il n'y a plus de mur ni de séparation entre elles. Est-ce voulu ?`
+          : `Sur le plan lu, « ${d.piece.nom} » était une pièce à part. Elle n'existe plus. Est-ce voulu ?`,
+        elements: d.dans ? [d.dans.id] : [], zone_px: boitePixels(d.piece.contour.map(px)),
+        actions: [{ libelle: "Non, remettre la séparation", action: { type: "remettre", piece: d.piece, murs: d.murs, limites: d.limites }, principal: true },
+          { libelle: "Oui, c'est voulu", action: { type: "regler" } }] });
+    }
     if (options.fermeture) {
       // Après un recalcul des pièces : ce qui n'est pas fermé, montré à son endroit exact, avant tout le reste.
       for (const f of piecesDepuisMurs(lg, v.limites || []).fuites) {
@@ -2006,8 +2023,113 @@
   }
 
   /** Applique le choix fait sur un point. Renvoie une copie corrigée. */
+  /**
+   * Les pièces du plan LU (`lecture` : la vérification de départ) qui n'existent plus dans `v`, avec la pièce où elles sont
+   * tombées (celle qui contient leur centre) et ce qu'il faudrait remettre : les murs et les séparations de la lecture qui
+   * longeaient leur contour et qui ont disparu depuis.
+   */
+  function piecesDisparues(v, lecture) {
+    if (!lecture || !lecture.logement) return [];
+    const ici = new Set((v.logement.pieces || []).flatMap((p) => [p.id, `nom|${p.nom}`])); // même pièce, ou une pièce qui a repris son nom
+    const longe = (a, b, contour, marge) => {
+      const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      return contour.some((q, i) => projection(m, q, contour[(i + 1) % contour.length]).dist <= marge);
+    };
+    const memeLimite = (x, y) => (longueur(x.debut, y.debut) < 0.02 && longueur(x.fin, y.fin) < 0.02) || (longueur(x.debut, y.fin) < 0.02 && longueur(x.fin, y.debut) < 0.02);
+    const actuels = new Map(v.logement.murs.map((m) => [m.id, m]));
+    const bouge = (m) => { const a = actuels.get(m.id); return !a || longueur(a.debut, m.debut) > 0.02 || longueur(a.fin, m.fin) > 0.02; };
+    return (lecture.logement.pieces || []).filter((p) => !ici.has(p.id) && !ici.has(`nom|${p.nom}`) && p.contour && p.contour.length >= 3).map((p) => {
+      const centre = centrePolygone(p.contour);
+      return {
+        piece: copie(p),
+        dans: (v.logement.pieces || []).find((q) => q.contour && dansPolygone(centre, q.contour)) || null,
+        // les murs de son contour supprimés OU déplacés depuis la lecture (un déplacé reprend sa place lue)
+        murs: lecture.logement.murs.filter((m) => bouge(m) && longe(m.debut, m.fin, p.contour, m.epaisseur / 2 + 0.2)).map(copie),
+        limites: (lecture.limites || []).filter((l) => !(v.limites || []).some((x) => memeLimite(x, l)) && longe(l.debut, l.fin, p.contour, 0.2)).map(copie),
+      };
+    });
+  }
+
+  /**
+   * Les côtés d'un contour de pièce qui ne longent aucun mur ni aucune limite, en limites sans mur. Chacune entre de
+   * jusqu'au mur qu'elle rejoint à chaque bout, et 4 cm dedans (au plus 30 cm en tout), pour fermer la pièce sans jour.
+   */
+  function limitesOuvertes(v, contour) {
+    const murs = v.logement.murs, limites = v.limites || [];
+    const surMur = (q, marge) => murs.some((m) => projection(q, m.debut, m.fin).dist <= m.epaisseur / 2 + marge);
+    const libre = (q) => !surMur(q, 0.08) && !limites.some((l) => projection(q, l.debut, l.fin).dist <= 0.05);
+    const sortie = [];
+    contour.forEach((a, i) => {
+      const b = contour[(i + 1) % contour.length], L = longueur(a, b);
+      if (L < 0.3) return;
+      const d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], pt = (s) => [a[0] + d[0] * s, a[1] + d[1] * s];
+      const pas = [];
+      for (let s = 0; s <= L + 1e-9; s += 0.02) pas.push(s);
+      for (let k = 0; k < pas.length; k++) {
+        if (!libre(pt(pas[k]))) continue;
+        let j = k;
+        while (j + 1 < pas.length && libre(pt(pas[j + 1]))) j++;
+        if (pas[j] - pas[k] >= 0.3) {
+          // jusqu'au mur qu'elle rejoint, puis 4 cm dedans (au plus 30 cm en tout)
+          let s0 = pas[k], s1 = pas[j];
+          while (pas[k] - s0 < 0.3 && !surMur(pt(s0), 0)) s0 -= 0.01;
+          while (s1 - pas[j] < 0.3 && !surMur(pt(s1), 0)) s1 += 0.01;
+          s0 -= 0.04; s1 += 0.04;
+          const r3 = (q) => q.map((x) => Math.round(x * 1000) / 1000);
+          sortie.push({ debut: r3(pt(s0)), fin: r3(pt(s1)) });
+        }
+        k = j;
+      }
+    });
+    return sortie;
+  }
+
+  /**
+   * L'écran à l'ouverture : les pièces recalculées depuis les murs (apresMurs), SANS perdre une pièce lue. Une pièce que la
+   * lecture ne fermait ni par des murs ni par des limites reçoit des limites sans mur le long de ses côtés ouverts (9/12/2026,
+   * app-006 : le séjour et le dégagement, ouverts sur la salle à manger, y fondaient dès l'ouverture, avant tout geste de NT).
+   */
+  function ouvertureSansPerte(v0) {
+    let r = apresMurs(v0);
+    const perdues = piecesDisparues(r.v, v0);
+    if (!perdues.length) return r.v;
+    const v = copie(v0);
+    v.limites = [...(v.limites || [])];
+    for (const d of perdues) v.limites.push(...limitesOuvertes(v, d.piece.contour));
+    r = apresMurs(v);
+    return r.v;
+  }
+
+  /** « Remettre la séparation » : les murs et séparations de la lecture qui manquent, puis la pièce reprend son nom. */
+  function remettrePiece(v0, action) {
+    const v = copie(v0);
+    const remis = new Map((action.murs || []).map((m) => [m.id, m]));
+    v.logement.murs = [...v.logement.murs.map((m) => (remis.has(m.id) ? { ...m, debut: remis.get(m.id).debut.slice(), fin: remis.get(m.id).fin.slice() } : m)),
+      ...[...remis.values()].filter((m) => !v.logement.murs.some((x) => x.id === m.id)).map(copie)];
+    v.limites = [...(v.limites || []), ...(action.limites || []).map(copie)];
+    // en tête : à surface égale, l'espace retrouvé reprend CETTE pièce plutôt que celle où elle était tombée
+    v.logement.pieces = [copie(action.piece), ...(v.logement.pieces || [])];
+    let r = apresMurs(v);
+    const perdue = (r) => r.ouvertes.includes(action.piece.nom) || !r.v.logement.pieces.some((p) => p.id === action.piece.id);
+    if (perdue(r)) {
+      // La lecture ne la fermait pas par des murs (9/12/2026, app-006 : séjour ouvert sur la salle à manger, rien entre
+      // les deux) : une limite sans mur le long de chaque côté de son contour qui ne longe aucun mur.
+      v.limites = [...v.limites, ...limitesOuvertes(v, action.piece.contour)];
+      r = apresMurs(v);
+    }
+    if (perdue(r)) {
+      throw new Error(`Atelya ne retrouve pas seul la séparation de « ${action.piece.nom} » : tracez-la avec l'outil « Limite entre deux pièces (sans mur) » ou « Mur », dans la barre de gauche.`);
+    }
+    return r.v;
+  }
+
   function reglerPoint(v0, point, action, nom = null) {
     let v = v0;
+    if (action.type === "remettre") {
+      v = copie(remettrePiece(v, action));
+      v.resolus = [...new Set([...(v.resolus || []), point.cle])];
+      return v;
+    }
     if (action.type === "fusionner") return fusionnerPieces(v, point.elements, nom);
     if (action.type === "fermer") return recalculerPieces(ajouterMur(v, action.debut, action.fin, action.epaisseur));
     if (action.type === "garder_une") {
@@ -2031,8 +2153,8 @@
   const VERSION_TRAVAIL = "travail-verification/0.1";
 
   /** Tout ce qu'il faut pour reprendre une vérification plus tard (l'image du plan n'y est pas : elle reste à part). */
-  function travail(v, { detail = [], fermeture = false, murs_calcules = null, quand = new Date().toISOString() } = {}) {
-    return { schema: VERSION_TRAVAIL, date: quand, projet_id: v.logement.projet_id, verification: v, detail: [...detail], fermeture, murs_calcules };
+  function travail(v, { detail = [], fermeture = false, murs_calcules = null, quand = new Date().toISOString(), journal = [] } = {}) {
+    return { schema: VERSION_TRAVAIL, date: quand, projet_id: v.logement.projet_id, verification: v, detail: [...detail], fermeture, murs_calcules, journal: [...journal] };
   }
 
   /**
@@ -2048,7 +2170,8 @@
       if (contenu.projet_id !== projet) throw mauvaisPlan(contenu.projet_id);
       const erreurs = verifierFichier(contenu.verification);
       if (erreurs.length) throw new Error(erreurs.join(" ; "));
-      return { v: copie(contenu.verification), detail: contenu.detail || [], fermeture: !!contenu.fermeture, murs_calcules: contenu.murs_calcules || null };
+      return { v: copie(contenu.verification), detail: contenu.detail || [], fermeture: !!contenu.fermeture, murs_calcules: contenu.murs_calcules || null,
+        journal: Array.isArray(contenu.journal) ? copie(contenu.journal) : [] };
     }
     const lg = contenu.schema === VERSION_RESULTAT ? contenu.logement : contenu;
     if (!lg || lg.schema !== "logement/0.1" || !Array.isArray(lg.murs) || !lg.murs.length) throw new Error("ce fichier n'est pas un travail de vérification");
@@ -2207,7 +2330,7 @@
    * et un petit rapport (qui a été corrigé, ce qui restait en doute).
    * Lève une erreur si le logement n'est pas lisible par le moteur.
    */
-  function resultat(v, { quand = new Date().toISOString(), corrections = 0 } = {}) {
+  function resultat(v, { quand = new Date().toISOString(), corrections = 0, journal = null } = {}) {
     const lg = copie(v.logement);
     const erreurs = verifierCoherence(lg);
     if (erreurs.length) throw new Error("le logement n'est pas encore cohérent : " + erreurs.join(" ; "));
@@ -2223,6 +2346,7 @@
         elements_verifies: (v.verifies || []).length,
         doutes_restants: restants.map((d) => ({ element: d.element, raison: d.raison })),
         echelle: v.echelle || null,
+        ...(journal && journal.length ? { journal: copie(journal) } : {}), // (9/12/2026) facultatif : les gestes, datés
       },
     };
   }
@@ -2740,6 +2864,9 @@
     longueurMur,
     mettreAEchelle,
     ajouterMur,
+    piecesDisparues,
+    remettrePiece,
+    ouvertureSansPerte,
     retracerMurs,
     ajouterOuverture,
     modifierOuverture,

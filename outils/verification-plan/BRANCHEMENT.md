@@ -115,6 +115,11 @@ Produit par le moteur (côté Atelya) pour chaque plan à vérifier.
 - Les éléments corrigés par la personne ont `confiance: 1` et une `source` qui finit par `+verification`.
   À garder : ces logements corrigés pourront plus tard servir à réentraîner Atelya
   (avec l'accord des clients, à prévoir dans les conditions d'utilisation).
+- `rapport.journal` (facultatif, depuis le 9/12/2026) : la liste des gestes de la personne, dans l'ordre,
+  `[{"heure": "…Z", "quoi": "la phrase que l'écran a dite", "element": "M5", "pieces_avant": [...],
+  "pieces_apres": [...], "photo": "photo-03.jpg"}]` (seuls `heure` et `quoi` sont toujours là ; les pièces
+  seulement quand le geste les a changées). Il sert à comprendre après coup une correction inattendue
+  (deux pièces réunies, par exemple). Un site qui ne le lit pas peut l'ignorer.
 
 ## 6. Le plan 2D propre à livrer au client (PDF)
 
