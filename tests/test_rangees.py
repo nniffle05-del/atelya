@@ -106,3 +106,21 @@ def test_un_mur_a_pilier_et_petit_decroche():
     placard = rg.ranger(mur["suite"], long(apres_le_pilier))
     assert rg.sens_de_l_image(apres_le_pilier, cam) * (1.0 if apres_le_pilier["b"][0] > apres_le_pilier["a"][0] else -1.0) == 1.0  # la droite : l'est
     assert [(round(x["debut"], 2), round(x["fin"], 2)) for x in placard] == [(0.0, 0.9)]
+
+
+def test_deux_rangees_voisines_ne_se_chevauchent_jamais():
+    """(9/12/2026, mission « base ») Sur app-004 (n36), une colonne d'un mur voisin était posée dans le meuble de l'évier ;
+    la réparation des collisions retirait ensuite l'évier. Le mur le mieux dit est rangé d'abord ; l'élément voisin est
+    raccourci à sa partie libre, ou n'est pas posé."""
+    deja = [{"id": "rangee_1", "position": [5.0, 5.7], "face": -90.0, "dimensions": [9.8, 0.6, 0.9]}]
+    e = np.array([0.0, 1.0])
+    # une colonne de 1,20 m le long du mur ouest, dont le bout nord entre de 30 cm dans le meuble bas du fond
+    m = {"position": [0.3, 5.1], "face": 0.0, "dimensions": [1.2, 0.6, 2.2]}
+    assert rg._hors_des_autres(m, e, deja)
+    assert m["dimensions"][0] < 0.95 and m["position"][1] + m["dimensions"][0] / 2 <= 5.4 + 0.02
+    # une colonne entièrement dans le meuble bas : pas posée
+    m = {"position": [0.3, 5.7], "face": 0.0, "dimensions": [0.4, 0.6, 2.2]}
+    assert not rg._hors_des_autres(m, e, deja)
+    # deux éléments qui se touchent seulement : rien ne change
+    m = {"position": [0.3, 4.8], "face": 0.0, "dimensions": [1.2, 0.6, 2.2]}
+    assert rg._hors_des_autres(m, e, deja) and m["dimensions"][0] == 1.2

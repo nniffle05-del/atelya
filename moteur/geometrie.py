@@ -90,6 +90,24 @@ def plan_de_construction(logement: Logement) -> dict:
     }
 
 
+def logement_construit(logement: Logement) -> Logement:
+    """Le logement avec ses murs tels qu'ils sont CONSTRUITS (bouts voisins réunis, B1) et ses ouvertures et passe-plats
+    recalés sur eux (9/12/2026, mission « base » de NT) : UNE seule version des murs pour toute la maquette (trous, portes,
+    fenêtres, plinthes, rideaux). Avant, seuls les trous suivaient les murs réunis ; les menuiseries, plinthes et rideaux
+    suivaient les murs lus : quand un bout de mur bougeait (jusqu'à la moitié de son épaisseur), un cadre pouvait sortir de
+    son trou. Refaire le calcul sur un logement déjà construit ne change rien."""
+    trous = [Ouverture(id=t.id, type="fenetre", mur=t.mur, position=t.position, largeur=t.largeur, hauteur=t.hauteur,
+                       allege=t.allege, statut=t.statut, source=t.source, confiance=t.confiance) for t in logement.passe_plats]
+    murs, ouvertures = _reunir_les_bouts(logement.murs, [*logement.ouvertures, *trous])
+    if murs is logement.murs:
+        return logement
+    place = {o.id: o.position for o in ouvertures}
+    return logement.model_copy(update={
+        "murs": murs,
+        "ouvertures": [o.model_copy(update={"position": place[o.id]}) for o in logement.ouvertures],
+        "passe_plats": [t.model_copy(update={"position": place[t.id]}) for t in logement.passe_plats]})
+
+
 def calculer_briques(logement: Logement) -> list[Brique]:
     briques: list[Brique] = []
     # un passe-plat (trou sans menuiserie, lu sur les photos) se découpe dans son mur comme une fenêtre ; lui seul : rien
@@ -129,8 +147,7 @@ def calculer_briques(logement: Logement) -> list[Brique]:
     murs = {m.id: m for m in murs_lus}
     for o in ouvertures:
         if o.allege == 0:
-            contour = _rectangle(murs[o.mur], o.position, o.position + o.largeur)
-            briques.append(Brique(f"seuil__{o.id}", "sol", o.id, contour, 0.0, 0.0))
+            briques.extend(_seuils(murs[o.mur], o, logement))
 
     from moteur.controle_maquette import jours_a_boucher  # importé ici : il importe Brique de ce module
 
@@ -551,6 +568,41 @@ def _briques_du_mur(
                    _rectangle(mur, curseur, t_fin), 0.0, hauteur)
         )
     return briques
+
+
+SONDE_SEUIL_M = 0.15  # m : de chaque côté du mur, où l'on cherche la pièce dont le seuil prend le sol
+
+
+def _dans_le_contour(point: Point, contour) -> bool:
+    x, y = point
+    dedans = False
+    for (x1, y1), (x2, y2) in zip(contour, [*contour[1:], contour[0]]):
+        if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1):
+            dedans = not dedans
+    return dedans
+
+
+def _seuils(mur: Mur, o: Ouverture, logement: Logement) -> list[Brique]:
+    """Le sol sous une porte (9/12/2026, mission « base » de NT) : chaque moitié de l'épaisseur du mur prend le sol de la
+    pièce de son côté (la limite tombe sous le vantail, comme dans un vrai logement), au lieu d'un gris uni qui coupait le
+    parquet à chaque porte. Un côté sans pièce (palier, dehors) prend le sol de l'autre côté. Sans pièce d'aucun côté :
+    l'ancien seuil gris (élément = la porte)."""
+    ux, uy = _direction(mur)
+    gx, gy = -uy, ux
+    t = o.position + o.largeur / 2
+    milieu = (mur.debut[0] + ux * t, mur.debut[1] + uy * t)
+    cote = []
+    for signe in (-1.0, 1.0):
+        d = mur.epaisseur / 2 + SONDE_SEUIL_M
+        point = (milieu[0] + gx * d * signe, milieu[1] + gy * d * signe)
+        cote.append(next((p.id for p in logement.pieces if _dans_le_contour(point, p.contour)), None))
+    droite, gauche = cote
+    if droite is None and gauche is None:
+        return [Brique(f"seuil__{o.id}", "sol", o.id, _rectangle(mur, o.position, o.position + o.largeur), 0.0, 0.0)]
+    droite, gauche = droite or gauche, gauche or droite
+    e = mur.epaisseur / 2
+    return [Brique(f"seuil__{o.id}__d", "sol", droite, _rectangle(mur, o.position, o.position + o.largeur, -e, 0.0), 0.0, 0.0),
+            Brique(f"seuil__{o.id}__g", "sol", gauche, _rectangle(mur, o.position, o.position + o.largeur, 0.0, e), 0.0, 0.0)]
 
 
 def _rectangle(

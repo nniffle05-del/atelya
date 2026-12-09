@@ -45,7 +45,7 @@ def test_plan_habille_lisible(plan):
     # les briques de l'étape 2 + les menuiseries + (B2-1) 24 chambranles, 4 appuis et 24 morceaux de plinthes
     # + (B2-3) une copie sous le sol de chacune des 4 pièces
     # + les dalles de l'immeuble : une au-dessus des plafonds et une sous les sols (d'un seul tenant depuis le 7/12/2026)
-    assert len(plan["briques"]) == 36 + 45 + 24 + 4 + 24 + 4 + 2
+    assert len(plan["briques"]) == 36 + 5 + 45 + 24 + 4 + 24 + 4 + 2  # (+ 5 : les seuils en deux moitiés, 9/12/2026)
     assert all(b["materiau"] for b in plan["briques"])
 
 
@@ -478,3 +478,32 @@ def test_sens_d_ouverture_d_une_porte():
     assert centre(apres["porte__battant"]) != pytest.approx(centre(avant["porte__battant"]), abs=0.02)
     porte["sens"] = None
     assert {b["id"]: b["contour"] for b in plan_habille(Logement.model_validate(lg))["briques"]} == {i: b["contour"] for i, b in avant.items()}
+
+
+def test_le_seuil_d_une_porte_prend_le_sol_de_chaque_piece(plan, logement):
+    """(9/12/2026, mission « base » de NT) Plus de seuil gris qui coupe le parquet : chaque moitié du seuil prend le sol
+    de la pièce de son côté."""
+    seuils = [b for b in plan["briques"] if b["id"].startswith("seuil__")]
+    assert seuils and all(b["materiau"] != "seuil" for b in seuils)
+    sols = {b["element"]: b["materiau"] for b in plan["briques"] if b["id"] == f"sol__{b['element']}"}
+    for b in seuils:
+        assert b["materiau"] == sols[b["element"]]
+
+
+def test_une_seule_version_des_murs_pour_les_trous_et_les_menuiseries(logement):
+    """(9/12/2026, mission « base » de NT) Un bout de mur lu 4 cm à côté de son angle est réuni à l'angle par la géométrie ;
+    les menuiseries suivent désormais le même mur que le trou (logement_construit), et le refaire ne change rien."""
+    from moteur.geometrie import logement_construit
+
+    murs = list(logement.murs)
+    m = murs[0]
+    murs[0] = m.model_copy(update={"debut": (m.debut[0] + 0.04, m.debut[1] + 0.03)})
+    decale = logement.model_copy(update={"murs": murs})
+    construit = logement_construit(decale)
+    assert construit.murs[0].debut != murs[0].debut  # le bout est revenu à l'angle
+    assert logement_construit(construit).murs == construit.murs
+    centre = lambda lg, o: (lambda w: (w.debut[0] + (w.fin[0] - w.debut[0]) / w.longueur * (o.position + o.largeur / 2),
+                                       w.debut[1] + (w.fin[1] - w.debut[1]) / w.longueur * (o.position + o.largeur / 2)))(
+        next(w for w in lg.murs if w.id == o.mur))
+    for avant, apres in zip(decale.ouvertures, construit.ouvertures):
+        assert math.dist(centre(decale, avant), centre(construit, apres)) < 0.06  # chaque ouverture reste à sa place

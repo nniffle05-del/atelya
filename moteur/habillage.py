@@ -137,6 +137,9 @@ PUISSANCE_PAR_M2 = 6.0  # watts (unité Blender)
 
 def plan_habille(logement: Logement) -> dict:
     """Le plan de construction complet, habillé, prêt pour Blender."""
+    from moteur.geometrie import logement_construit
+
+    logement = logement_construit(logement)  # une seule version des murs pour toute la maquette (9/12/2026)
     briques = [replace(b, materiau=materiau_de(b, logement)) for b in calculer_briques(logement)]
     # B2-3 : les bandes qui raccordent deux sols (B1) passent un demi-millimètre plus bas : posées à la même hauteur que les
     # sols qu'elles touchent, elles se chevauchaient et faisaient de fines lignes sombres au rendu.
@@ -1098,6 +1101,7 @@ def _cotes_dans_une_piece(o: Ouverture, mur: Mur, logement: Logement) -> tuple[b
 PROFILS_CORNICHE = {"simple": [(0.03, 0.08)], "moulure": [(0.02, 0.15), (0.045, 0.11), (0.075, 0.065), (0.10, 0.03)]}
 CORNICHE_PAR_DEFAUT = "aucune"  # rien de vu : pas de corniche (un logement récent n'en a pas)
 SONDES_CORNICHE = (0.02, 0.05, 0.09)  # m : distances derrière le bord du plafond où l'on cherche le mur
+SONDES_PLINTHE = tuple(sorted({SONDE_MUR, *SONDES_CORNICHE}))  # les mêmes, pour les plinthes (9/12/2026)
 TROU_CORNICHE = 0.12  # m : un trou plus petit dans la corniche est refermé
 BOUT_CORNICHE = 0.06  # m : un morceau qui s'arrête plus près d'un angle va jusqu'à l'angle
 
@@ -1219,7 +1223,14 @@ def plinthes(briques: list[Brique], logement: Logement) -> list[Brique]:
                 continue
             u = ((b[0] - a[0]) / longueur, (b[1] - a[1]) / longueur)
             gauche = (-u[1], u[0])
-            morceaux = _morceaux_contre_un_mur(a, u, gauche, longueur, murs_au_sol, boites)
+            # (9/12/2026, mission « base » de NT) comme les corniches : le contour lu s'arrête parfois à quelques centimètres
+            # d'un mur fin ; une seule sonde à SONDE_MUR ne le trouvait pas et la plinthe sautait tout le mur. Plusieurs sondes,
+            # petits trous refermés, et un morceau qui s'arrête tout près d'un angle va jusqu'à l'angle (biseau).
+            morceaux = _reunir([m for sonde in SONDES_PLINTHE
+                                for m in _morceaux_contre_un_mur(a, u, gauche, longueur, murs_au_sol, boites, sonde)])
+            morceaux = _refermer(morceaux, TROU_CORNICHE)
+            morceaux = [(0.0 if s0 < BOUT_CORNICHE else s0, longueur if s1 > longueur - BOUT_CORNICHE else s1)
+                        for s0, s1 in morceaux]
             for o, mur in portes:
                 place = _place_du_chambranle(a, u, longueur, o, mur)
                 if place:
