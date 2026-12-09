@@ -73,6 +73,8 @@
     glisse: null, // {genre: "vue"|"mur", ...}
     apercu: null, // copie corrigée affichée pendant qu'on glisse un mur
     historique: [],
+    gestes: [], // chaque geste, du plan ({genre: "plan"}) ou d'une photo ({genre: "photo", avant, nom}), pour « Revenir en arrière »
+    gestesRefaire: [],
     refaire: [],
     vue: { zoom: 1, dx: 0, dy: 0 },
     fondu: 55, // photos : la pièce d'Atelya fondue avec la photo (0 = la photo seule, 100 = la pièce seule)
@@ -84,7 +86,7 @@
     disposition: null, // la dernière disposition de l'écran (pour recadrer quand elle change)
     vue3d: null, // la vue 3D : {cap, pente, zoom, dx, dy, echelle}
   };
-  window.Verification = { etat, choisir, reprendre }; // pour les tests automatiques
+  window.Verification = { etat, choisir, reprendre, corriger: (f, t) => corriger(f, t) }; // pour les tests automatiques
 
   // ---------- Branchement au site interne ----------
   //
@@ -140,6 +142,8 @@
     etat.image = image;
     etat.historique = [];
     etat.refaire = [];
+    etat.gestes = [];
+    etat.gestesRefaire = [];
     etat.choisi = null;
     etat.rangPoint = 0;
     etat.fait = null;
@@ -200,6 +204,8 @@
       etat.v = r.v;
       etat.historique = [];
       etat.refaire = [];
+      etat.gestes = [];
+      etat.gestesRefaire = [];
       etat.detail = new Set(r.detail);
       etat.fermeture = r.fermeture;
       etat.references.set(r.v, r.murs_calcules || empreinteMurs(r.v));
@@ -224,6 +230,8 @@
     etat.references.set(etat.v, empreinteMurs(etat.v));
     etat.historique = [];
     etat.refaire = [];
+    etat.gestes = [];
+    etat.gestesRefaire = [];
     etat.detail = new Set();
     etat.fermeture = false;
     etat.choisi = null;
@@ -282,12 +290,28 @@
     ph.rang = Math.max(0, ph.questions.findIndex((q) => r.sans_reponse.includes(q.nom)));
     ph.cadree = null;
     ph.autre = false;
+    etat.photosAvant = instantanePhotos();
   }
 
-  function garderPhotos() {
-    if (integre || !etat.photos) return;
+  /** Ce qu'on a répondu sur les photos, en texte (pour l'enregistrer, et pour revenir en arrière). */
+  function instantanePhotos() {
     const ph = etat.photos;
-    try { localStorage.setItem(clePhotos(), JSON.stringify({ endroits: ph.endroits, passees: ph.passees, pieces: ph.pieces, appareils: ph.appareils, epingles: ph.epingles })); } catch (e) { /* tant pis */ }
+    return JSON.stringify({ endroits: ph.endroits, passees: ph.passees, pieces: ph.pieces, appareils: ph.appareils, epingles: ph.epingles });
+  }
+
+  /** Après chaque geste sur une photo (réglette lâchée, coin posé, place déplacée, réponse…) : il est enregistré, et la façon
+   *  d'avant est gardée pour « Revenir en arrière » (NT, 9/12/2026 : « revenir en arrière sur chaque micro-action »). */
+  function garderPhotos() {
+    if (!etat.photos) return;
+    const maintenant = instantanePhotos();
+    if (etat.photosAvant !== undefined && etat.photosAvant !== maintenant) {
+      etat.gestes.push({ genre: "photo", avant: etat.photosAvant, nom: (questionPhoto() || {}).nom });
+      etat.gestesRefaire = [];
+      etat.refaire = [];
+    }
+    etat.photosAvant = maintenant;
+    if (integre) return;
+    try { localStorage.setItem(clePhotos(), maintenant); } catch (e) { /* tant pis */ }
   }
 
   const pieceDe = (id) => (etat.v.logement.pieces || []).find((p) => p.id === id) || null;
@@ -441,7 +465,7 @@
             ...(changee || !aPlacer ? {} : { disabled: "" }) }, "✓ Valider cette place", touche("O")),
           ...(aPlacer ? (etat.pleinPlan ? [] : [el("button", { class: "bouton", "data-touche": "n", onclick: () => planEnGrand(true, "photo") }, "Placer sur le plan", touche("N"))])
             : [...(etat.pleinPlan ? [] : [el("button", { class: "bouton", "data-touche": "n", onclick: () => planEnGrand(true, "photo") }, "Déplacer sur le plan", touche("N"))]),
-              el("button", { class: "bouton", onclick: () => { delete ph.endroits[q.nom]; oublierReglage(q.nom); garderPhotos(); rafraichir(); }, ...(changee ? {} : { disabled: "" }) }, "↶ Place d'Atelya")]));
+              el("button", { class: "bouton", onclick: () => { delete ph.endroits[q.nom]; oublierReglage(q.nom); garderPhotos(); rafraichir(); }, ...(changee ? {} : { disabled: "" }) }, "Place d'Atelya")]));
       } else {
         actions.append(
           el("button", { class: "bouton principal", "data-touche": "o", onclick: () => repondrePhoto(placeDAtelya(q), false, true) }, "✓ Oui, c'est bon", touche("O")),
@@ -1370,6 +1394,8 @@
       const pointAvant = etat.fait ? null : etat.points[etat.rangPoint];
       etat.historique.push(etat.v);
       etat.refaire = [];
+      etat.gestes.push({ genre: "plan" });
+      etat.gestesRefaire = [];
       etat.references.set(nouveau, etat.references.get(etat.v));
       etat.v = nouveau;
       recalculer();
@@ -1421,26 +1447,63 @@
     return ok;
   }
 
-  function annuler() {
-    if (!etat.historique.length) return;
-    etat.refaire.push(etat.v);
-    etat.v = etat.historique.pop();
-    etat.fait = null;
-    recalculer();
-    message("Dernière correction annulée.");
-    rafraichir();
-    sauvegarder();
+  /** Remet les réponses sur les photos telles qu'elles étaient (un instantané), sans en faire un geste, et montre la photo
+   *  touchée (en correction si son appareil y était réglé). */
+  function remettrePhotos(texte, nom) {
+    const ph = etat.photos, t = JSON.parse(texte);
+    ph.endroits = t.endroits || {}; ph.passees = t.passees || []; ph.pieces = t.pieces || {};
+    ph.appareils = t.appareils || {}; ph.epingles = t.epingles || {};
+    etat.photosAvant = texte;
+    etat.tireCoin = null;
+    if (!integre) { try { localStorage.setItem(clePhotos(), texte); } catch (e) { /* tant pis */ } }
+    const i = nom ? ph.questions.findIndex((q) => q.nom === nom) : -1;
+    if (i >= 0) { ph.rang = i; ph.autre = false; }
+    const q = questionPhoto();
+    ph.corriger = q && (ph.appareils[q.nom] || ph.epingles[q.nom] || ph.endroits[q.nom]) ? q.nom : null;
   }
 
-  function refaire() {
-    if (!etat.refaire.length) return;
-    etat.historique.push(etat.v);
-    etat.v = etat.refaire.pop();
-    etat.fait = null;
-    recalculer();
-    message("Correction rétablie.");
+  /** « Revenir en arrière » : défait le DERNIER geste, sur le plan ou sur une photo ; autant de fois qu'on veut. */
+  function annuler() {
+    const g = etat.gestes.pop();
+    if (!g) return;
+    if (g.genre === "plan") {
+      if (!etat.historique.length) return;
+      etat.refaire.push(etat.v);
+      etat.v = etat.historique.pop();
+      etat.fait = null;
+      recalculer();
+      message("Dernière correction du plan défaite.");
+      sauvegarder();
+      etat.gestesRefaire.push(g);
+    } else if (etat.photos) {
+      etat.gestesRefaire.push({ genre: "photo", avant: instantanePhotos(), nom: g.nom });
+      remettrePhotos(g.avant, g.nom);
+      message("");
+      toast("↶ Geste défait");
+    }
     rafraichir();
-    sauvegarder();
+  }
+
+  /** « Rétablir » : refait le dernier geste défait. */
+  function refaire() {
+    const g = etat.gestesRefaire.pop();
+    if (!g) return;
+    if (g.genre === "plan") {
+      if (!etat.refaire.length) return;
+      etat.historique.push(etat.v);
+      etat.v = etat.refaire.pop();
+      etat.fait = null;
+      recalculer();
+      message("Correction rétablie.");
+      sauvegarder();
+      etat.gestes.push(g);
+    } else if (etat.photos) {
+      etat.gestes.push({ genre: "photo", avant: instantanePhotos(), nom: g.nom });
+      remettrePhotos(g.avant, g.nom);
+      message("");
+      toast("Geste rétabli");
+    }
+    rafraichir();
   }
 
   // ---------- Vue ----------
@@ -1990,7 +2053,7 @@
 
   function rafraichir() {
     const v = etat.v;
-    $("annuler").disabled = !etat.historique.length;
+    $("annuler").disabled = !etat.gestes.length;
     const phase = etat.suite ? etat.suite.phase : null;
     $("valider").disabled = !etat.v || phase === "calcul" || phase === "fini";
     $("valider").textContent = !phase ? "Terminer" : phase === "plan" ? "Terminer le plan" : "Terminer les photos";
@@ -1999,7 +2062,7 @@
     $("etapes").hidden = !phase;
     $("etape-plan").className = phase === "plan" ? "ici" : "fait";
     $("etape-photos").className = phase === "plan" ? "" : phase === "fini" ? "fait" : "ici";
-    $("refaire").hidden = !etat.refaire.length;
+    $("refaire").hidden = !etat.gestesRefaire.length;
     document.querySelectorAll("[data-vue]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.vue === etat.affichage)));
     const outilActif = etat.outil !== "choisir" && etat.outil !== "photo"; // photos : la consigne est dans le panneau
     $("consigne-outil").hidden = !outilActif;

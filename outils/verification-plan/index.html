@@ -236,6 +236,8 @@
     #actions-element { transform: translate(-50%, calc(-100% - 10px)); padding: 4px; gap: 4px; z-index: 3; align-items: center; }
     #actions-element .bouton[aria-pressed="true"] { background: var(--accent-doux); color: var(--accent-fort); }
     #actions-element span { color: var(--doux); font-size: 12px; padding: 0 8px; white-space: nowrap; }
+    #annuler, #refaire { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+    #annuler:disabled { opacity: .45; }
     svg.icone { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; display: block; }
 
     /* Le panneau des photos */
@@ -325,8 +327,8 @@
     <div id="etapes" hidden><span id="etape-plan"><b>1</b>Le plan</span><i></i><span id="etape-photos"><b>2</b>Les photos<em id="etape-compte"></em></span></div>
     <div class="espace"></div>
     <span id="sauvegarde"></span>
-    <button class="bouton icone" id="annuler" title="Annuler la dernière correction (Ctrl+Z)" disabled><svg class="icone" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
-    <button class="bouton icone" id="refaire" title="Rétablir (Ctrl+Y)" hidden><svg class="icone" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
+    <button class="bouton" id="annuler" title="Défaire le dernier geste, sur le plan ou sur une photo (Ctrl+Z)" disabled><svg class="icone" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Revenir en arrière</button>
+    <button class="bouton" id="refaire" title="Refaire le geste défait (Ctrl+Y)" hidden><svg class="icone" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>Rétablir</button>
     <button class="bouton" id="abandonner" hidden title="Fermer sans rien enregistrer">Abandonner</button>
     <button class="bouton terminer" id="valider" disabled title="Enregistrer le logement corrigé">Terminer</button>
   </header>
