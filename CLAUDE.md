@@ -476,6 +476,7 @@ sert un jour, CLUF Unreal : zones grises) ; l'API de Claude attend son accord (�
 | **L'histoire d'Atelya du 3/11 au 3/12/2026 (ancienne section 5, mot pour mot)**, les restes qui en sont extraits | `../historique/etat-d-atelya-2026-11-03--2026-12-03.md`, `../historique/restes-extraits-2026-12-04.md`, `../historique/reprise-semaine-2026-11-30--12-03.md` |
 | **Analyse du projet et plan d'action (4/12/2026)**, la méthode du § 000 | `plan-d-action-2026-12-04.md`, `../CHANTIERS.md` |
 | **LA NOUVELLE CHAÎNE (décision de NT, 6/12/2026)** : structure par Atelya, vrais meubles à la main, outils humains intuitifs | `nouvelle-chaine-2026-12-06.md` |
+| **MISSION PRIORITAIRE (NT, 9/12/2026 au soir) : la meilleure base architecturale 3D** (tout le bâti sauf les meubles mobiles ; audit intégral puis refonte profonde) | `mission-base-architecturale-2026-12-09.md` |
 | Façon de parler à NT, note /100 | `preference-explications-simples.md`, `preference-note-realiste.md` |
 
 Règle inchangée : tout ce que tu apprends d'important (décision de NT, règle, chiffre, piège, état d'une étape) s'écrit dans le fichier de `docs/projet/memoire/` qui couvre le sujet (ou un nouveau, ajouté à ce tableau et à `MEMORY.md`), dans le même tour, puis se pousse sur GitHub avec le reste.
