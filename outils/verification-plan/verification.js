@@ -529,7 +529,7 @@
     else {
       const hors = $("scene-cadre-hors");
       const L = hors.clientWidth - 36, Hh = hors.clientHeight - 26;
-      const plein = tient(L, Hh), libre = L - cl - 20;
+      const plein = tient(L, Hh), libre = document.body.classList.contains("carte-cachee") ? 0 : L - cl - 20;
       const serre = libre > 240 ? tient(libre, Hh) : [0, 0];
       if (serre[0] * serre[1] >= 0.72 * plein[0] * plein[1]) { taille = serre; gauche = Math.max(0, (libre - serre[0]) / 2); }
       else { taille = plein; gauche = Math.max(0, (L - plein[0]) / 2); }
@@ -3030,6 +3030,15 @@
   $("photo-passer").addEventListener("click", () => { repondrePhoto(null, true, true); });
   $("fondu").addEventListener("input", (ev) => { etat.fondu = Number(ev.target.value); dessinerSquelette(); });
   $("plan-en-grand").addEventListener("click", () => planEnGrand(true, "photo"));
+  // La petite carte des photos : cachée ou montrée d'un clic, et gardée ainsi d'une photo à l'autre et d'une visite à l'autre.
+  const cacherCarte = (oui) => {
+    document.body.classList.toggle("carte-cachee", oui);
+    try { localStorage.setItem("atelya-carte-cachee", oui ? "1" : "0"); } catch (e) { /* navigateur sans mémoire */ }
+    disposer();
+  };
+  $("cacher-carte").addEventListener("click", () => cacherCarte(true));
+  $("bouton-montrer-carte").addEventListener("click", () => cacherCarte(false));
+  try { if (localStorage.getItem("atelya-carte-cachee") === "1") document.body.classList.add("carte-cachee"); } catch (e) { /* idem */ }
   $("corriger-plan").addEventListener("click", () => planEnGrand(!etat.pleinPlan, "choisir"));
   $("vue-ensemble").addEventListener("click", ouvrirEnsemble);
   $("ensemble-fermer").addEventListener("click", () => { $("ensemble").hidden = true; });

@@ -187,6 +187,12 @@
     #zone-agrandir, #scene-agrandir { top: 8px; right: 8px; padding: 3px; z-index: 2; }
     #zone-agrandir .bouton, #scene-agrandir .bouton { padding: 4px 9px; font-size: 12px; }
     body:not(.phase-photos) #zone-agrandir, body.plan-en-grand #zone-agrandir { display: none !important; }
+    /* La petite carte se cache et revient d'un clic (9/12/2026, NT : « le mini plan prend trop de place ») ; la photo prend alors
+       toute la largeur. */
+    body.phase-photos.carte-cachee:not(.plan-en-grand) #zone { display: none; }
+    #montrer-carte { right: 16px; bottom: 100px; z-index: 4; }
+    #montrer-carte .bouton { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; font-size: 13px; }
+    body:not(.phase-photos) #montrer-carte, body.plan-en-grand #montrer-carte, body:not(.carte-cachee) #montrer-carte { display: none !important; }
     #scene-photo { position: absolute; inset: 0; display: flex; flex-direction: column; background: #07090c; }
     #scene-cadre-hors { flex: 1; min-height: 0; display: flex; align-items: center; padding: 18px 18px 8px; }
     #scene-cadre { position: relative; line-height: 0; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px var(--bord), 0 20px 60px rgba(0,0,0,.5);
@@ -376,7 +382,7 @@
       <button class="bouton" id="zoom-plus" title="Voir de plus près">+</button>
       <button class="bouton" id="zoom-ajuster" title="Revoir tout le logement">Tout voir</button>
     </div>
-    <div id="zone-agrandir" class="flottant"><button class="bouton" id="plan-en-grand" title="Mettre le plan en grand (la photo passe dans le coin)"><svg class="icone" viewBox="0 0 24 24" style="width:15px;height:15px"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button></div>
+    <div id="zone-agrandir" class="flottant"><button class="bouton" id="cacher-carte" title="Cacher le petit plan"><svg class="icone" viewBox="0 0 24 24" style="width:15px;height:15px"><path d="M5 12h14"/></svg></button><button class="bouton" id="plan-en-grand" title="Mettre le plan en grand (la photo passe dans le coin)"><svg class="icone" viewBox="0 0 24 24" style="width:15px;height:15px"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button></div>
   </div>
 
   <section id="scene-photo" hidden>
@@ -387,6 +393,7 @@
       </div>
     </div>
     <div id="scene-agrandir" class="flottant"><button class="bouton" id="photo-en-grand" title="Remettre la photo en grand"><svg class="icone" viewBox="0 0 24 24" style="width:15px;height:15px"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button></div>
+    <div id="montrer-carte" class="flottant"><button class="bouton" id="bouton-montrer-carte" title="Montrer le petit plan"><svg class="icone" viewBox="0 0 24 24" style="width:15px;height:15px"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z M9 4v14 M15 6v14"/></svg>Afficher le plan</button></div>
     <div id="photo-bulle" hidden></div>
     <div id="bande-photos"></div>
   </section>
