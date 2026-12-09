@@ -18,7 +18,6 @@
   // la question en cours ; le blanc pour ce que la souris survole ou ce qu'on a choisi.
   const COULEURS = {
     mur: "#7aa2ff",
-    murFond: "rgba(122, 162, 255, 0.07)",
     vise: "#ffffff",
     murLecture: "#aab4c4",
     pieceBord: "rgba(140, 160, 200, 0.55)",
@@ -1586,7 +1585,7 @@
     const lg = v.logement;
     const murs = new Map(lg.murs.map((m) => [m.id, m]));
     return {
-      murs: lg.murs.map((m) => ({ id: m.id, points: C.polygoneMur(m).map(px) })),
+      murs: lg.murs.map((m) => ({ id: m.id, points: C.polygoneMurDessine(lg, m).map(px) })),
       ouvertures: (lg.ouvertures || []).filter((o) => murs.has(o.mur)).map((o) => ({
         id: o.id, type: o.type, points: C.polygoneOuverture(o, murs.get(o.mur)).map(px),
       })),
@@ -1698,15 +1697,31 @@
       ctx.strokeStyle = propre ? COULEURS.pieceBord : COULEURS.vise;
       ctx.stroke();
     }
-    for (const m of f.murs) {
-      chemin(m.points);
-      ctx.fillStyle = propre ? COULEURS.murLecture : COULEURS.murFond;
-      ctx.fill();
-      if (!propre) {
-        ctx.lineWidth = (m.id === vise ? 2 : 1) * trait;
-        ctx.strokeStyle = m.id === vise ? COULEURS.vise : COULEURS.mur;
-        ctx.stroke();
-      }
+    if (propre) {
+      for (const m of f.murs) { chemin(m.points); ctx.fillStyle = COULEURS.murLecture; ctx.fill(); }
+    } else {
+      // Sur le plan : le contour de l'ENSEMBLE des murs, pas celui de chaque morceau (9/12/2026, NT : « plein de traits qui
+      // dépassent ») : chaque morceau est rallongé pour fermer les angles, et ses bouts se voyaient dans le mur voisin. On trace
+      // tous les contours sur une couche à part, puis on efface ce qui tombe à l'intérieur d'un mur : il reste le bord extérieur.
+      const couche = etat.coucheMurs || (etat.coucheMurs = document.createElement("canvas"));
+      if (couche.width !== canvas.width || couche.height !== canvas.height) { couche.width = canvas.width; couche.height = canvas.height; }
+      const cc = couche.getContext("2d");
+      const trace = (points) => { cc.beginPath(); points.forEach((q, i) => (i ? cc.lineTo(q[0], q[1]) : cc.moveTo(q[0], q[1]))); cc.closePath(); };
+      cc.setTransform(1, 0, 0, 1, 0, 0);
+      cc.clearRect(0, 0, couche.width, couche.height);
+      cc.setTransform(ctx.getTransform());
+      cc.lineWidth = 2 * trait;
+      cc.strokeStyle = COULEURS.mur;
+      for (const m of f.murs) { trace(m.points); cc.stroke(); }
+      cc.globalCompositeOperation = "destination-out";
+      for (const m of f.murs) { trace(m.points); cc.fill(); }
+      cc.globalCompositeOperation = "source-over";
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(couche, 0, 0);
+      ctx.restore();
+      const murVise = f.murs.find((m) => m.id === vise);
+      if (murVise) { chemin(murVise.points); ctx.lineWidth = 2 * trait; ctx.strokeStyle = COULEURS.vise; ctx.stroke(); }
     }
     // Portes et fenêtres : le trou dans le mur, à l'épaisseur du mur ; une fenêtre a un trait au milieu, une porte-fenêtre
     // deux, une porte son arc (plus bas).

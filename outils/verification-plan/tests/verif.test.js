@@ -1109,3 +1109,15 @@ test("retracer un mur : les angles cliqués remplacent les morceaux qui le longe
   assert.equal(C.retracerMurs(salle(), [[1, 1], [1, 2]]).logement.murs.length, 6);
   assert.throws(() => C.retracerMurs(salle(), [[1, 1]]));
 });
+
+test("le mur dessiné s'arrête à la face du mur qu'il touche ; un bout libre n'est pas rallongé (9/12/2026)", () => {
+  const lg = { murs: [
+    { id: "A", debut: [0, 0], fin: [4, 0], epaisseur: 0.3 }, // mur épais
+    { id: "B", debut: [0, 0], fin: [0, 3], epaisseur: 0.1 }, // cloison fine, en angle avec A
+  ] };
+  const xs = C.polygoneMurDessine(lg, lg.murs[0]).map((q) => q[0]);
+  assert.ok(Math.abs(Math.min(...xs) + 0.05) < 1e-9, "A s'arrête à la face extérieure de B (0,05), pas à 0,15");
+  assert.ok(Math.abs(Math.max(...xs) - 4) < 1e-9, "le bout libre de A n'est pas rallongé");
+  const ys = C.polygoneMurDessine(lg, lg.murs[1]).map((q) => q[1]);
+  assert.ok(Math.abs(Math.min(...ys) + 0.15) < 1e-9, "B va jusqu'à la face extérieure de A");
+});
