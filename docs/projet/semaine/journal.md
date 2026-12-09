@@ -2294,3 +2294,16 @@ fonctions, tu te baladais, tu doutais) et tu iras plus vite. La page « coup d'�
 **Vu en relisant la liste** : la porte du séjour d'app-002 (chantier 57) était déjà notée au chantier 41 : c'est une porte à
 deux battants, fermée sur la photo 04. Le 57 est rangé avec le 41.
 
+### Mercredi 9/12, 15 h 48 : « Revenir en arrière » sur chaque geste
+
+**Ce que tu as demandé** : pouvoir revenir en arrière sur chaque micro-action (un mur bougé, mais la place d'avant était mieux).
+**Fait** : en haut de l'écran, à côté de « Terminer », un bouton « Revenir en arrière » écrit en toutes lettres (avant : une
+petite flèche seule, pour le plan seulement). Il défait le dernier geste, sur le plan comme sur une photo (réglette lâchée,
+molette, coin posé, appareil déplacé, réponse), un par un, autant de fois qu'on veut ; « Rétablir » refait. Ctrl+Z et Ctrl+Y
+aussi. Le bouton « Place d'Atelya » n'a plus de flèche (pour ne pas le confondre).
+**Essayé** dans Chrome, sur une copie d'app-002, sans calcul : deux réglettes puis une correction du plan, défaites une à une
+(le plan d'abord, puis la hauteur, puis le zoom), rétablies, puis Ctrl+Z. Tests de l'écran : 86 réussis ; service : 18 réussis.
+**Pas encore en service** : ton écran tourne pendant que tu passes les 4 logements ; je le mets en place après.
+**Incident** : ma première copie d'essai a fait calculer la carte graphique en même temps que ton écran (mémoire pleine
+quelques minutes) ; arrêtée aussitôt. Les essais suivants se font avec un faux calcul, sans carte graphique.
+

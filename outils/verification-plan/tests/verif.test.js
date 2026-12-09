@@ -1084,3 +1084,28 @@ test("photos du client : le zoom de la réglette (angle de vue en degrés ↔ f 
   assert.equal(Math.round(C.zoomPourAngle(90, 1000)), 500);
   for (const a of [35, 60, 100]) assert.ok(Math.abs(C.angleDeVue(C.zoomPourAngle(a, 1206), 1206) - a) < 1e-9);
 });
+
+test("retracer un mur : les angles cliqués remplacent les morceaux qui le longent, portes reposées (9/12/2026)", () => {
+  const v0 = salle();
+  const lg0 = v0.logement;
+  // le mur du bas, en biais, lu en DEUX morceaux qui se chevauchent (comme la salle de bains d'app-004) ; la porte sur le premier
+  lg0.murs[0] = { id: "Ma", debut: [0, 0], fin: [2.2, 0.42], epaisseur: 0.2, statut: "estime", source: "atelya" };
+  lg0.murs.push({ id: "Mb", debut: [1.8, 0.3], fin: [4, 0.08], epaisseur: 0.2, statut: "estime", source: "atelya" });
+  lg0.ouvertures[0].mur = "Ma";
+  const v = C.retracerMurs(v0, [[0, 0], [2, 0.4], [4, 0]]);
+  const ids = v.logement.murs.map((m) => m.id);
+  assert.ok(!ids.includes("Ma") && !ids.includes("Mb"), "les deux morceaux lus sont partis");
+  for (const id of ["M2", "M3", "M4", "M5"]) assert.ok(ids.includes(id), `${id} reste`);
+  const neufs = v.logement.murs.filter((m) => m.source === "verification");
+  assert.equal(neufs.length, 2);
+  assert.ok(neufs.every((m) => m.epaisseur === 0.2), "l'épaisseur des murs remplacés");
+  const p1 = v.logement.ouvertures.find((o) => o.id === "P1");
+  assert.equal(p1.mur, neufs[0].id); // reposée sur le premier morceau, au même endroit
+  proche(p1.position, 0.5 * Math.hypot(2, 0.4) / Math.hypot(2.2, 0.42), 0.06);
+  assert.equal(p1.largeur, 0.8);
+  assert.deepEqual(C.verifierCoherence(v.logement), []);
+  C.apresMurs(v); // ne doit pas lever d'erreur
+  // un tracé loin de tout mur : un mur ajouté, rien d'enlevé ; deux angles au moins
+  assert.equal(C.retracerMurs(salle(), [[1, 1], [1, 2]]).logement.murs.length, 6);
+  assert.throws(() => C.retracerMurs(salle(), [[1, 1]]));
+});

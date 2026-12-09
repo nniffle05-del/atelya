@@ -31,6 +31,7 @@
   const NOMS_OUVERTURES = { porte: "Porte", fenetre: "Fenêtre", porte_fenetre: "Porte-fenêtre" };
   const CONSIGNES = {
     mur: "Cliquez le premier bout du mur, puis le second.",
+    retracer: "Cliquez les angles du mur sur le dessin du plan, l'un après l'autre : Atelya remplace les morceaux qui le longent. Pour finir : « Terminer le tracé », Entrée, ou recliquez le dernier angle.",
     porte: "Cliquez sur un mur, à l'endroit de la porte.",
     fenetre: "Cliquez sur un mur, à l'endroit de la fenêtre.",
     porte_fenetre: "Cliquez sur un mur, à l'endroit de la porte-fenêtre.",
@@ -73,6 +74,8 @@
     glisse: null, // {genre: "vue"|"mur", ...}
     apercu: null, // copie corrigée affichée pendant qu'on glisse un mur
     historique: [],
+    gestes: [], // chaque geste, du plan ({genre: "plan"}) ou d'une photo ({genre: "photo", avant, nom}), pour « Revenir en arrière »
+    gestesRefaire: [],
     refaire: [],
     vue: { zoom: 1, dx: 0, dy: 0 },
     fondu: 55, // photos : la pièce d'Atelya fondue avec la photo (0 = la photo seule, 100 = la pièce seule)
@@ -84,7 +87,7 @@
     disposition: null, // la dernière disposition de l'écran (pour recadrer quand elle change)
     vue3d: null, // la vue 3D : {cap, pente, zoom, dx, dy, echelle}
   };
-  window.Verification = { etat, choisir, reprendre }; // pour les tests automatiques
+  window.Verification = { etat, choisir, reprendre, corriger: (f, t) => corriger(f, t) }; // pour les tests automatiques
 
   // ---------- Branchement au site interne ----------
   //
@@ -140,6 +143,8 @@
     etat.image = image;
     etat.historique = [];
     etat.refaire = [];
+    etat.gestes = [];
+    etat.gestesRefaire = [];
     etat.choisi = null;
     etat.rangPoint = 0;
     etat.fait = null;
@@ -200,6 +205,8 @@
       etat.v = r.v;
       etat.historique = [];
       etat.refaire = [];
+      etat.gestes = [];
+      etat.gestesRefaire = [];
       etat.detail = new Set(r.detail);
       etat.fermeture = r.fermeture;
       etat.references.set(r.v, r.murs_calcules || empreinteMurs(r.v));
@@ -224,6 +231,8 @@
     etat.references.set(etat.v, empreinteMurs(etat.v));
     etat.historique = [];
     etat.refaire = [];
+    etat.gestes = [];
+    etat.gestesRefaire = [];
     etat.detail = new Set();
     etat.fermeture = false;
     etat.choisi = null;
@@ -282,12 +291,28 @@
     ph.rang = Math.max(0, ph.questions.findIndex((q) => r.sans_reponse.includes(q.nom)));
     ph.cadree = null;
     ph.autre = false;
+    etat.photosAvant = instantanePhotos();
   }
 
-  function garderPhotos() {
-    if (integre || !etat.photos) return;
+  /** Ce qu'on a répondu sur les photos, en texte (pour l'enregistrer, et pour revenir en arrière). */
+  function instantanePhotos() {
     const ph = etat.photos;
-    try { localStorage.setItem(clePhotos(), JSON.stringify({ endroits: ph.endroits, passees: ph.passees, pieces: ph.pieces, appareils: ph.appareils, epingles: ph.epingles })); } catch (e) { /* tant pis */ }
+    return JSON.stringify({ endroits: ph.endroits, passees: ph.passees, pieces: ph.pieces, appareils: ph.appareils, epingles: ph.epingles });
+  }
+
+  /** Après chaque geste sur une photo (réglette lâchée, coin posé, place déplacée, réponse…) : il est enregistré, et la façon
+   *  d'avant est gardée pour « Revenir en arrière » (NT, 9/12/2026 : « revenir en arrière sur chaque micro-action »). */
+  function garderPhotos() {
+    if (!etat.photos) return;
+    const maintenant = instantanePhotos();
+    if (etat.photosAvant !== undefined && etat.photosAvant !== maintenant) {
+      etat.gestes.push({ genre: "photo", avant: etat.photosAvant, nom: (questionPhoto() || {}).nom });
+      etat.gestesRefaire = [];
+      etat.refaire = [];
+    }
+    etat.photosAvant = maintenant;
+    if (integre) return;
+    try { localStorage.setItem(clePhotos(), maintenant); } catch (e) { /* tant pis */ }
   }
 
   const pieceDe = (id) => (etat.v.logement.pieces || []).find((p) => p.id === id) || null;
@@ -441,7 +466,7 @@
             ...(changee || !aPlacer ? {} : { disabled: "" }) }, "✓ Valider cette place", touche("O")),
           ...(aPlacer ? (etat.pleinPlan ? [] : [el("button", { class: "bouton", "data-touche": "n", onclick: () => planEnGrand(true, "photo") }, "Placer sur le plan", touche("N"))])
             : [...(etat.pleinPlan ? [] : [el("button", { class: "bouton", "data-touche": "n", onclick: () => planEnGrand(true, "photo") }, "Déplacer sur le plan", touche("N"))]),
-              el("button", { class: "bouton", onclick: () => { delete ph.endroits[q.nom]; oublierReglage(q.nom); garderPhotos(); rafraichir(); }, ...(changee ? {} : { disabled: "" }) }, "↶ Place d'Atelya")]));
+              el("button", { class: "bouton", onclick: () => { delete ph.endroits[q.nom]; oublierReglage(q.nom); garderPhotos(); rafraichir(); }, ...(changee ? {} : { disabled: "" }) }, "Place d'Atelya")]));
       } else {
         actions.append(
           el("button", { class: "bouton principal", "data-touche": "o", onclick: () => repondrePhoto(placeDAtelya(q), false, true) }, "✓ Oui, c'est bon", touche("O")),
@@ -1370,6 +1395,8 @@
       const pointAvant = etat.fait ? null : etat.points[etat.rangPoint];
       etat.historique.push(etat.v);
       etat.refaire = [];
+      etat.gestes.push({ genre: "plan" });
+      etat.gestesRefaire = [];
       etat.references.set(nouveau, etat.references.get(etat.v));
       etat.v = nouveau;
       recalculer();
@@ -1421,26 +1448,63 @@
     return ok;
   }
 
-  function annuler() {
-    if (!etat.historique.length) return;
-    etat.refaire.push(etat.v);
-    etat.v = etat.historique.pop();
-    etat.fait = null;
-    recalculer();
-    message("Dernière correction annulée.");
-    rafraichir();
-    sauvegarder();
+  /** Remet les réponses sur les photos telles qu'elles étaient (un instantané), sans en faire un geste, et montre la photo
+   *  touchée (en correction si son appareil y était réglé). */
+  function remettrePhotos(texte, nom) {
+    const ph = etat.photos, t = JSON.parse(texte);
+    ph.endroits = t.endroits || {}; ph.passees = t.passees || []; ph.pieces = t.pieces || {};
+    ph.appareils = t.appareils || {}; ph.epingles = t.epingles || {};
+    etat.photosAvant = texte;
+    etat.tireCoin = null;
+    if (!integre) { try { localStorage.setItem(clePhotos(), texte); } catch (e) { /* tant pis */ } }
+    const i = nom ? ph.questions.findIndex((q) => q.nom === nom) : -1;
+    if (i >= 0) { ph.rang = i; ph.autre = false; }
+    const q = questionPhoto();
+    ph.corriger = q && (ph.appareils[q.nom] || ph.epingles[q.nom] || ph.endroits[q.nom]) ? q.nom : null;
   }
 
-  function refaire() {
-    if (!etat.refaire.length) return;
-    etat.historique.push(etat.v);
-    etat.v = etat.refaire.pop();
-    etat.fait = null;
-    recalculer();
-    message("Correction rétablie.");
+  /** « Revenir en arrière » : défait le DERNIER geste, sur le plan ou sur une photo ; autant de fois qu'on veut. */
+  function annuler() {
+    const g = etat.gestes.pop();
+    if (!g) return;
+    if (g.genre === "plan") {
+      if (!etat.historique.length) return;
+      etat.refaire.push(etat.v);
+      etat.v = etat.historique.pop();
+      etat.fait = null;
+      recalculer();
+      message("Dernière correction du plan défaite.");
+      sauvegarder();
+      etat.gestesRefaire.push(g);
+    } else if (etat.photos) {
+      etat.gestesRefaire.push({ genre: "photo", avant: instantanePhotos(), nom: g.nom });
+      remettrePhotos(g.avant, g.nom);
+      message("");
+      toast("↶ Geste défait");
+    }
     rafraichir();
-    sauvegarder();
+  }
+
+  /** « Rétablir » : refait le dernier geste défait. */
+  function refaire() {
+    const g = etat.gestesRefaire.pop();
+    if (!g) return;
+    if (g.genre === "plan") {
+      if (!etat.refaire.length) return;
+      etat.historique.push(etat.v);
+      etat.v = etat.refaire.pop();
+      etat.fait = null;
+      recalculer();
+      message("Correction rétablie.");
+      sauvegarder();
+      etat.gestes.push(g);
+    } else if (etat.photos) {
+      etat.gestes.push({ genre: "photo", avant: instantanePhotos(), nom: g.nom });
+      remettrePhotos(g.avant, g.nom);
+      message("");
+      toast("Geste rétabli");
+    }
+    rafraichir();
   }
 
   // ---------- Vue ----------
@@ -1727,6 +1791,27 @@
       ctx.stroke();
     }
 
+    // Le mur en cours de tracé (« Retracer un mur ») : les angles cliqués, et le morceau jusqu'à la souris.
+    if (etat.outil === "retracer" && etat.retrace && etat.retrace.length) {
+      const t = etat.retrace, souris = etat.souris ? C.aimanter(etat.v.logement, etat.souris, null, metresPour(VISEE * 1.5, etat.souris)) : null;
+      const suite = souris && C.longueur(souris, t[t.length - 1]) > 0.01 ? [...t, souris] : t;
+      for (let i = 1; i < suite.length; i++) {
+        chemin(C.polygoneMur({ debut: suite[i - 1], fin: suite[i], epaisseur: 0.12 }).map(px));
+        ctx.fillStyle = i < t.length ? "rgba(52, 211, 153, 0.75)" : "rgba(52, 211, 153, 0.35)";
+        ctx.fill();
+      }
+      for (const q of t) {
+        const c = px(q);
+        ctx.beginPath();
+        ctx.arc(c[0], c[1], 5 * trait, 0, 2 * Math.PI);
+        ctx.fillStyle = "#34d399";
+        ctx.fill();
+        ctx.lineWidth = 1.5 * trait;
+        ctx.strokeStyle = "#fff";
+        ctx.stroke();
+      }
+    }
+
     // Le mur en cours d'ajout.
     if (etat.outil === "mur" && etat.depart && etat.souris) {
       const fin = C.aimanter(etat.v.logement, etat.souris, etat.depart, metresPour(VISEE * 1.5, etat.souris));
@@ -1990,7 +2075,7 @@
 
   function rafraichir() {
     const v = etat.v;
-    $("annuler").disabled = !etat.historique.length;
+    $("annuler").disabled = !etat.gestes.length;
     const phase = etat.suite ? etat.suite.phase : null;
     $("valider").disabled = !etat.v || phase === "calcul" || phase === "fini";
     $("valider").textContent = !phase ? "Terminer" : phase === "plan" ? "Terminer le plan" : "Terminer les photos";
@@ -1999,11 +2084,12 @@
     $("etapes").hidden = !phase;
     $("etape-plan").className = phase === "plan" ? "ici" : "fait";
     $("etape-photos").className = phase === "plan" ? "" : phase === "fini" ? "fait" : "ici";
-    $("refaire").hidden = !etat.refaire.length;
+    $("refaire").hidden = !etat.gestesRefaire.length;
     document.querySelectorAll("[data-vue]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.vue === etat.affichage)));
     const outilActif = etat.outil !== "choisir" && etat.outil !== "photo"; // photos : la consigne est dans le panneau
     $("consigne-outil").hidden = !outilActif;
     if (outilActif) $("consigne").textContent = CONSIGNES[etat.outil];
+    $("arreter-outil").textContent = etat.outil === "retracer" && etat.retrace && etat.retrace.length >= 2 ? "Terminer le tracé" : "Arrêter";
     canvas.style.cursor = outilActif ? "crosshair" : "grab";
     document.querySelectorAll("[data-outil]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.outil === etat.outil)));
     document.querySelector('[data-outil="photo"]').hidden = !etat.photos;
@@ -2439,6 +2525,18 @@
     rafraichir();
   }
 
+  /** Fin du tracé de « Retracer un mur » : les angles cliqués remplacent les morceaux de mur qui les longent. */
+  function terminerRetrace() {
+    const t = etat.retrace || [];
+    if (t.length < 2) { message("Cliquez au moins deux angles.", true); return; }
+    const avant = etat.v.logement.murs.length;
+    if (corrigerMurs((x) => C.retracerMurs(x, t, epaisseurNouveauMur()), `Mur retracé en ${t.length - 1} morceau${t.length > 2 ? "x" : ""}.`)) {
+      etat.retrace = null;
+      changerOutil("choisir");
+      if (etat.v.logement.murs.length >= avant + t.length - 1) message("Mur tracé : aucun morceau n'a été remplacé (le tracé ne longeait aucun mur). « Revenir en arrière » pour l'enlever.");
+    }
+  }
+
   function epaisseurNouveauMur() {
     return 0.1; // une cloison ; à corriger ensuite dans la fiche si c'est un mur porteur
   }
@@ -2446,6 +2544,7 @@
   function changerOutil(outil) {
     etat.outil = outil;
     etat.depart = null;
+    etat.retrace = null;
     etat.trace = null;
     etat.relier = null;
     if (outil !== "choisir" && (etat.affichage === "plan" || etat.affichage === "3d")) etat.affichage = "deux";
@@ -2494,6 +2593,14 @@
     }
     if (etat.affichage === "plan") { // le plan seul : on ne fait que le regarder
       etat.glisse = { genre: "vue", dernier: [ev.clientX, ev.clientY] };
+      return;
+    }
+    if (etat.outil === "retracer") {
+      const r = metresPour(VISEE * 1.5, p), q = C.aimanter(lg, p, null, r);
+      const t = etat.retrace || (etat.retrace = []);
+      if (t.length >= 2 && C.longueur(q, t[t.length - 1]) <= r) { terminerRetrace(); return; }
+      if (!t.length || C.longueur(q, t[t.length - 1]) > 0.05) t.push(q);
+      rafraichir();
       return;
     }
     if (etat.outil === "mur") {
@@ -2939,7 +3046,7 @@
   });
   $("attente-fermer").addEventListener("click", () => montrerAttente(null));
   $("fermer-choix").addEventListener("click", () => choisir(null));
-  $("arreter-outil").addEventListener("click", () => changerOutil("choisir"));
+  $("arreter-outil").addEventListener("click", () => (etat.outil === "retracer" && etat.retrace && etat.retrace.length >= 2 ? terminerRetrace() : changerOutil("choisir")));
   const volet = (bouton, cible) => $(bouton).addEventListener("click", () => {
     const ouvert = $(cible).hidden;
     $(cible).hidden = !ouvert;
@@ -2981,6 +3088,7 @@
     }
     if (!$("ensemble").hidden) { if (ev.key === "Escape") $("ensemble").hidden = true; return; }
     if (dansChamp) return;
+    if (ev.key === "Enter" && etat.outil === "retracer") { ev.preventDefault(); terminerRetrace(); return; }
     if (ev.key === "Escape") {
       if (!$("photo-bulle").hidden) { fermerBulle(); return; }
       etat.depart = null;

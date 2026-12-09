@@ -330,6 +330,52 @@
     return v;
   }
 
+  /**
+   * « Retracer un mur » (9/12/2026, NT : un mur en biais lu en morceaux « fait des trous » quand on le corrige pièce par pièce) :
+   * les angles cliqués sur le dessin du plan deviennent une suite de murs. Les murs qui LONGENT ce tracé (cinq points de chacun à
+   * moins de `marge` du tracé, ou de son épaisseur) sont retirés ; leurs portes et fenêtres sont reposées, au même endroit, sur
+   * le nouveau morceau le plus proche. Les nouveaux murs prennent l'épaisseur des murs remplacés (sinon `epaisseur`).
+   * Les pièces sont recalculées ensuite par apresMurs (comme après tout changement de murs).
+   */
+  function retracerMurs(v0, points, epaisseur = 0.1, marge = 0.3) {
+    const pts = (points || []).map(ar).filter((p, i, l) => i === 0 || longueur(p, l[i - 1]) >= 0.05);
+    if (pts.length < 2) throw new Error("il faut au moins deux angles");
+    const v = copie(v0);
+    const lg = v.logement;
+    const segments = pts.slice(1).map((b, i) => [pts[i], b]);
+    const auTrace = (p) => Math.min(...segments.map(([a, b]) => projection(p, a, b).dist));
+    const longe = (m) => [0, 0.25, 0.5, 0.75, 1].every((s) => auTrace([m.debut[0] + (m.fin[0] - m.debut[0]) * s,
+      m.debut[1] + (m.fin[1] - m.debut[1]) * s]) <= Math.max(marge, m.epaisseur));
+    const remplaces = lg.murs.filter(longe);
+    const eps = remplaces.map((m) => m.epaisseur).sort((a, b) => a - b);
+    const ep = eps.length ? eps[Math.floor(eps.length / 2)] : epaisseur;
+    const partis = new Set(remplaces.map((m) => m.id));
+    const ouvertures = (lg.ouvertures || []).filter((o) => partis.has(o.mur)).map((o) => {
+      const m = remplaces.find((x) => x.id === o.mur);
+      const l = longueur(m.debut, m.fin), s = (o.position + o.largeur / 2) / l;
+      return { o, centre: [m.debut[0] + (m.fin[0] - m.debut[0]) * s, m.debut[1] + (m.fin[1] - m.debut[1]) * s] };
+    });
+    lg.murs = lg.murs.filter((m) => !partis.has(m.id));
+    const nouveaux = segments.map(([a, b]) => {
+      const mur = { id: nouvelId(lg, "M_v"), debut: ar(a), fin: ar(b), epaisseur: ep, statut: "estime", source: "verification", confiance: 1 };
+      lg.murs.push(mur);
+      return mur;
+    });
+    v.verifies = [...(v.verifies || []).filter((id) => !partis.has(id)), ...nouveaux.map((m) => m.id)];
+    for (const { o, centre } of ouvertures) {
+      let mieux = null;
+      for (const m of nouveaux) {
+        const pr = projection(centre, m.debut, m.fin);
+        if (!mieux || pr.dist < mieux.pr.dist) mieux = { m, pr };
+      }
+      const l = longueur(mieux.m.debut, mieux.m.fin);
+      o.largeur = arrondi(Math.min(o.largeur, l - 1e-3), 3);
+      o.mur = mieux.m.id;
+      o.position = arrondi(Math.max(0, Math.min(l - o.largeur, mieux.pr.tt - o.largeur / 2)), 3);
+    }
+    return v;
+  }
+
   /** Ajoute une porte (ou fenêtre…) centrée sur le point du mur où l'on a cliqué. */
   function ajouterOuverture(v0, murId, type, centre, largeur = LARGEURS[type]) {
     const v = copie(v0);
@@ -2674,6 +2720,7 @@
     longueurMur,
     mettreAEchelle,
     ajouterMur,
+    retracerMurs,
     ajouterOuverture,
     modifierOuverture,
     deplacerOuverture,
