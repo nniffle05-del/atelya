@@ -355,7 +355,7 @@ def _refus(source: PlanSource, raison: str, echelle: dict | None = None, coloria
 
 
 def traduire(source: PlanSource, controlee: FicheControlee, facteur: float = 1.0, *, projet_id: str | None = None,
-             recaler: bool = True, ocr: bool = True, hauteur_estimee: float | None = None) -> PlanLu:
+             recaler: bool = True, hauteur_estimee: float | None = None) -> PlanLu:
     """La lecture complète d'un plan à partir de la fiche de Claude.
 
     `source` : le plan tel que l'écran l'affichera (image pleine taille, textes exacts du PDF s'il y en a) ;
@@ -609,7 +609,7 @@ def traduire(source: PlanSource, controlee: FicheControlee, facteur: float = 1.0
     ids = {**ids_murs, **ids_ouv, **ids_pieces}
     for d in autres:  # les doutes écrits jusqu'ici désignent les éléments par leur id dans la fiche de Claude
         d["element"] = ids.get(d["element"]) if d.get("element") else None
-    autres += doutes_des_textes(fiche, f, gris, source.textes, ocr=ocr)
+    autres += doutes_des_textes(fiche, f, gris, source.textes)
     if etat == "lue":  # sans échelle lue, chaque cote et chaque surface seraient accusées à tort
         autres += doutes_des_cotes(fiche, f, s, e.cotes, ids)
         autres += doutes_des_surfaces(fiche, f, logement, ids, lambda u, v: m_(u, v))

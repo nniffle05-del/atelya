@@ -3,14 +3,16 @@ r"""Les DOUTES propres à la lecture de Claude : ce que Claude affirme, contrôl
 
 Pourquoi : Claude lit bien un plan mais peut se tromper sans le savoir, et le dire avec aplomb. Chaque contrôle ci-dessous
 confronte une affirmation de Claude à quelque chose qu'il n'a pas produit lui-même (le trait du plan, les textes exacts d'un
-PDF, la lecture de textes d'Atelya), et montre l'endroit à la personne qui vérifie au lieu de le laisser passer en silence.
+PDF), et montre l'endroit à la personne qui vérifie au lieu de le laisser passer en silence.
 
 1. Les textes recopiés existent-ils ? Claude pourrait inventer une cote ou une surface, que notre lecteur d'échelle croirait
    (une surface suffit à donner l'échelle, sans marque à retrouver sur le dessin). À l'endroit annoncé :
    - PDF vectoriel : un texte exact du PDF doit s'y trouver avec le même nombre, sinon doute fort ;
-   - image : s'il n'y a presque pas d'encre, il n'y a pas de texte → doute fort ; sinon la lecture de textes d'Atelya (OCR) est
-     faite sur ce petit cadre : si elle lit d'autres chiffres → doute FAIBLE (l'OCR se trompe souvent sur les vrais plans ; il
-     ne doit pas accuser Claude à tort), si elle ne lit rien → rien (on ne sait pas).
+   - image : s'il n'y a presque pas d'encre, il n'y a pas de texte → doute fort.
+   PLUS DE RELECTURE DES CHIFFRES PAR ATELYA (9/12/2026, NT : « l'écran de vérification doit être basé que sur Claude.
+   Atelya apprendra de la vérité de Claude ») : sur les quatre logements passés par NT, elle n'a fait qu'un doute, et faux
+   (« 51,51 m² » relu « 61,51 m² » sur app-005), qui l'a laissé perplexe. Les contrôles gardés confrontent Claude au DESSIN
+   (encre présente, cotes et surfaces contre les traits), jamais à une autre lecture.
 2. Chaque cote contre le dessin : avec l'échelle LUE, ce que mesure la cote (ses marques retrouvées par Atelya si possible,
    sinon les deux bouts donnés par Claude) doit valoir le nombre écrit → sinon doute fort sur la cote (cote fausse, mal placée,
    ou cotes qui se contredisent).
@@ -29,7 +31,7 @@ import re
 import numpy as np
 
 from moteur.lecture_claude import Cadre, LectureClaude, _surface_du_texte
-from moteur.lecture_cotes import CoteLue, TexteLu, lire_textes, valeur_de_cote
+from moteur.lecture_cotes import CoteLue, TexteLu, valeur_de_cote
 
 VERSION_DOUTES_CLAUDE = "0.1.0"
 MARGE_CADRE_PX = 4  # le cadre donné par Claude est approximatif : on regarde un peu autour
@@ -68,8 +70,7 @@ def _cadre_plan(cadre: Cadre, f: float, forme: tuple[int, int]) -> tuple[int, in
             min(W, int(math.ceil(x1)) + MARGE_CADRE_PX), min(H, int(math.ceil(y1)) + MARGE_CADRE_PX))
 
 
-def doutes_des_textes(fiche: LectureClaude, f: float, gris: np.ndarray, textes_pdf: list[TexteLu] | None,
-                      ocr: bool = True) -> list[dict]:
+def doutes_des_textes(fiche: LectureClaude, f: float, gris: np.ndarray, textes_pdf: list[TexteLu] | None) -> list[dict]:
     """Contrôle 1 : chaque texte recopié par Claude (cotes, surfaces, autres textes) existe-t-il à l'endroit annoncé ?"""
     doutes = []
     papier = float(np.percentile(gris, 90))
@@ -89,13 +90,6 @@ def doutes_des_textes(fiche: LectureClaude, f: float, gris: np.ndarray, textes_p
         if float((morceau < papier - 60).mean()) < ENCRE_MIN:
             doutes.append(_doute("texte_introuvable", f"« {t.texte} » lu par Claude : aucun texte à cet endroit de l'image",
                                  "fort", None, t.cadre, f))
-            continue
-        if not ocr or not _chiffres(t.texte):
-            continue
-        lus = [x.texte for x in lire_textes(np.ascontiguousarray(morceau), agrandir=2) if _chiffres(x.texte)]
-        if lus and not any(_meme_nombre(t.texte, x) for x in lus):
-            doutes.append(_doute("texte_different", f"« {t.texte} » lu par Claude ; la lecture d'Atelya voit « {' '.join(lus)[:30]} »",
-                                 "faible", None, t.cadre, f))
     return doutes
 
 
