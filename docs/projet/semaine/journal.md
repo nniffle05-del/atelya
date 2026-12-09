@@ -2325,3 +2325,16 @@ autour de l'ensemble des murs, et un bout n'est rallongé que jusqu'à la face d
 **9/12, 18 h 15 : petite carte des photos à cacher (NT : « le mini plan prend trop de place »)**, en service : bouton « – » sur la
 carte, « Afficher le plan » pour la faire revenir ; le choix est gardé. Aussi en service à 18 h 07 : la question de la mesure dit la
 SURFACE d'après « ma lecture » (NT ne pouvait pas comparer « 4,00 × 7,32 m » au plan, qui écrit 27,32 m²). Tests de l'écran : 88.
+
+**9/12, 19 h 46 : les 4 autres logements passés par NT à l'écran (essai n35 ; NT a fini à 18 h 38).** Son plan et ses réponses aux
+photos, chaîne d'Atelya jusqu'aux meubles, juge 0.5.1, face à n30 (Atelya seul) : app-001 66,7 → 66,4 ; app-004 73,1 → 71,3 ;
+app-005 64,8 → 65,9 ; app-006 53,4 → 53,1 ; moyenne des quatre 64,5 → 64,2 (app-002 : 66,4 → 67,8 en n34). FENÊTRES ET PORTES
+(« ouvertures ») : 76,6 → 86,9 ; 82,9 → 78,6 ; 76,0 → 79,6 ; 55,2 → 68,6 (+4,6 en moyenne) : c'est la structure, la cible.
+Murs à peu près égaux (+0,2), sol −0,9 (app-005 : avec les appareils de NT, la photo 09 de l'entrée regarde enfin le vrai parquet,
+foncé, et la maquette l'a clair). Ce qui baisse : les meubles (ressemblance, plus la cible depuis le 6/12) ; app-001 compte une
+photo de plus (la 09, montage de deux photos de la salle d'eau, rangée par NT, jamais placée par Atelya seul : 22/100, lue ce soir
+par Claude avec la fenêtre O11 de la photo 01) ; app-004 : la Cuisine et l'Entrée ont DISPARU du plan de NT (fondues dans le
+Séjour : les limites en pointillés n'y sont plus), d'où la cuisine 51 → 46 ; app-006 : le Séjour et le Dgt aussi (une photo
+rangée dans le Séjour). Question posée à NT : voulu ou non ? Note et tableaux : ..telya2\semaine
+35
+ote\.
