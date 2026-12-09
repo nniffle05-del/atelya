@@ -91,3 +91,29 @@ def test_un_battant_que_la_photo_ne_montre_pas_est_retourne():
     logement["ouvertures"][0]["sens"] = {"charniere": "debut", "ouvre_vers": "droite"}
     neuf, changements = sp.appliquer(logement, [], contres=sp.contre(logement, fiche, objets))
     assert changements == [] and neuf["ouvertures"][0]["sens"] == {"charniere": "debut", "ouvre_vers": "droite"}
+
+
+def test_un_sens_vu_qui_barrerait_un_passage_est_ecarte():
+    """9/12/2026 (app-002, porte du séjour) : un battant « vu ouvert » posé contre le mur, en plein devant une autre porte, n'est
+    pas gardé ; la même porte vue ouverte de l'autre façon (gonds à l'autre bout) l'est."""
+    murs = [{"id": "M1", "debut": [-2, 0], "fin": [8, 0], "epaisseur": 0.1}, {"id": "M2", "debut": [8, 0], "fin": [8, 4], "epaisseur": 0.1},
+            {"id": "M3", "debut": [8, 4], "fin": [-2, 4], "epaisseur": 0.1}, {"id": "M4", "debut": [-2, 4], "fin": [-2, 0], "epaisseur": 0.1},
+            {"id": "M5", "debut": [4, 0], "fin": [4, 4], "epaisseur": 0.1}, {"id": "M6", "debut": [4, 2], "fin": [8, 2], "epaisseur": 0.1}]
+    pieces = [{"id": "sejour_1", "nom": "Séjour", "type": "sejour", "contour": [[-2, 0], [4, 0], [4, 4], [-2, 4]]},
+              {"id": "entree_1", "nom": "Entrée", "type": "entree", "contour": [[4, 0], [8, 0], [8, 2], [4, 2]]},
+              {"id": "chambre_1", "nom": "Chambre", "type": "chambre", "contour": [[4, 2], [8, 2], [8, 4], [4, 4]]}]
+    logement = {"hauteur_sous_plafond": 2.5, "murs": murs, "pieces": pieces, "ouvertures": [
+        {"id": "O1", "type": "porte", "mur": "M6", "position": 0.05, "largeur": 0.9, "hauteur": 2.04, "allege": 0.0},  # entrée - chambre
+        {"id": "O2", "type": "porte", "mur": "M5", "position": 1.0, "largeur": 0.8, "hauteur": 2.04, "allege": 0.0}]}  # séjour - entrée
+    o1 = logement["ouvertures"][0]
+    vers_l_entree = [k for k in sp.cas_d_une_porte(logement, o1)[1:] if k["centre"][1] < 2]
+    devant_o2 = next(k for k in vers_l_entree if k["au_debut"])  # gonds contre la cloison M5 : le battant couvre la porte O2
+    ailleurs = next(k for k in vers_l_entree if not k["au_debut"])
+    dits = []
+    voix = [{"photo": "photo-01", "numero": 1, "porte": "O1", "gauche": devant_o2["gauche"], "au_debut": True, "recouvrement": 0.6, "fermee": 0.0}]
+    neuf, changements = sp.appliquer(logement, voix, journal=dits.append)
+    assert changements == [] and "sens" not in neuf["ouvertures"][0] and "barrerait un passage" in dits[0]
+    # une voix plus faible pour l'autre façon : c'est elle qui est prise
+    voix.append({**voix[0], "gauche": ailleurs["gauche"], "au_debut": False, "recouvrement": 0.4})
+    neuf, changements = sp.appliquer(logement, voix)
+    assert neuf["ouvertures"][0]["sens"] == {"charniere": "fin", "ouvre_vers": "gauche" if ailleurs["gauche"] else "droite"}

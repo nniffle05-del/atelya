@@ -2270,3 +2270,20 @@ du coin et le miroir part sur le mur d'à côté au lieu d'être au-dessus du la
 ton réglage : rangé en chantier. Photo 02 (couloir) : le bout du couloir montre une porte fermée au lieu du passage ouvert.
 **Planche** (photo | Atelya seul | avec toi, photos 12, 13, 02, 05) : `..\atelya\b2\semaine\n33\planche-recul.jpg`.
 
+### Mercredi 9/12, 2 h 05 : la porte du bout du couloir (app-002, photo 02)
+
+**Cause** : ce n'était pas la porte de la cuisine qui était fermée, mais le battant de la porte du séjour (O4), « vu ouvert »
+sur la photo 07 avec des gonds au coin : ouvert, il se posait contre le mur du fond de l'entrée, en plein devant la seule
+porte de la cuisine (O2). La règle « une porte ouverte ne barre jamais un passage » (29/11) ne valait que pour les portes
+ouvertes par défaut, pas pour un sens lu sur une photo.
+**Corrigé** (`moteur/sens_des_portes.py`) : un sens vu sur une photo qui ferait perdre plus de 0,5 m² de sol atteignable est
+écarté (voix suivante, sinon la façon habituelle). Rejoué sur les cinq logements de n30 : aucune porte ne change (la note
+de référence est donc la même). Nouveau test : échoue sans la correction, passe avec. Tests : 1 453 réussis, 0 échec.
+**Essai n34** (n33 + la correction) : 67,8 contre 67,9 (même note ; sol +2, meubles −0,4, accrochés −0,4). Sur la vue du
+couloir, le passage vers la cuisine est rouvert ; mais le battant de la porte du séjour, ouvert côté séjour, se voit
+maintenant dans l'ouverture de gauche, que la photo montre sans battant (les quatre façons d'ouvrir cette porte sont
+contredites par une photo : porte sans battant ? doute rangé au chantier 57).
+**Gardé par exception** (note inchangée, aucun effet sur la référence) : c'est l'extension d'une règle déjà en service à
+un cas qu'elle oubliait, et ce qu'elle corrige est faux dans la structure (cuisine inaccessible).
+**Image** : `..\atelya\b2\semaine\n34\couloir.jpg` (photo | n33 | n34).
+
