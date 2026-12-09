@@ -2287,3 +2287,10 @@ contredites par une photo : porte sans battant ? doute rangé au chantier 57).
 un cas qu'elle oubliait, et ce qu'elle corrige est faux dans la structure (cuisine inaccessible).
 **Image** : `..\atelya\b2\semaine\n34\couloir.jpg` (photo | n33 | n34).
 
+### Mercredi 9/12, 15 h : l'écran des photos est bien (NT)
+
+**Ce que tu as dit** : « l'écran d'accueil en soi est bien » ; tes 31 minutes venaient d'une première fois (tu essayais les
+fonctions, tu te baladais, tu doutais) et tu iras plus vite. La page « coup d'œil » que je proposais n'est donc pas faite.
+**Vu en relisant la liste** : la porte du séjour d'app-002 (chantier 57) était déjà notée au chantier 41 : c'est une porte à
+deux battants, fermée sur la photo 04. Le 57 est rangé avec le 41.
+
