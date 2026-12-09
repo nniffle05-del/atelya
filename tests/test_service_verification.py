@@ -315,3 +315,17 @@ def test_tout_valide_avec_appareils_c_est_fini(tmp_path):
                                    "appareils": {"photo-01": a, "photo-02": {**a, "x": 3.0, "y": 1.0, "cap": 10.0}}, "passees": []}})
     e.attendre(10)
     assert e.etat()["etape"] == "fini" and e.etat()["rangees"] == 2
+
+
+def test_le_journal_des_gestes_garde_a_chaque_terminer(tmp_path):
+    """(9/12/2026) Les gestes sur les photos sont gardés même quand le plan n'a pas changé pendant les photos."""
+    lecture, photos = _dossiers(tmp_path, n=2)
+    e = sv.Enchainement(lecture, photos, _faux_calage(photos, []), journal=lambda *a: None)
+    un = [{"heure": "2026-12-09T20:00:00Z", "quoi": "Noté."}]
+    e.plan_valide({"logement": LOGEMENT, "rapport": {"journal": un}})
+    e.attendre(10)
+    assert json.loads((lecture / sv.JOURNAL_DES_GESTES).read_text(encoding="utf-8")) == un
+    deux = un + [{"heure": "2026-12-09T20:01:00Z", "quoi": "Geste sur une photo", "photo": "photo-02"}]
+    e.photos_repondues({"logement": LOGEMENT, "photos": {"endroits": {}, "passees": []}, "rapport": {"journal": deux}})
+    e.attendre(10)
+    assert json.loads((lecture / sv.JOURNAL_DES_GESTES).read_text(encoding="utf-8")) == deux
