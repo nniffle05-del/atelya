@@ -2336,3 +2336,9 @@ photo de plus (la 09, montage de deux photos de la salle d'eau, rangée par NT, 
 par Claude avec la fenêtre O11 de la photo 01) ; app-004 : la Cuisine et l'Entrée ont DISPARU du plan de NT (fondues dans le
 Séjour : les limites en pointillés n'y sont plus), d'où la cuisine 51 → 46 ; app-006 : le Séjour et le Dgt aussi (une photo
 rangée dans le Séjour). Question posée à NT : voulu ou non ? Note et tableaux : ..\atelya\b2\semaine\n35\note\.
+
+**9/12, soir : JUGE 0.6.0** (NT : « la fidélité, pour moi, c'est la forme ; le meuble réel sera ce que nous mettrons dedans ») :
+un meuble ne compte plus que par sa présence, sa place et sa taille. Renoté sans rien refaire : Atelya seul (n30) 75,5 ; avec les
+réponses de NT : app-001 79,6 = 79,6 ; app-002 75,4 → 77,5 ; app-004 81,2 → 79,5 ; app-005 74,7 → 75,8 ; app-006 66,4 → 62,7 ;
+moyenne des cinq 75,5 → 75,0. Le recul reste sur les deux logements dont des PIÈCES ont disparu du plan de NT : app-006, photo 02
+(le séjour) : commode, table basse, fauteuil absents ; app-004 : évier de la photo 06 et cheminée de la photo 04 absents.
