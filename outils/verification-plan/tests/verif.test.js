@@ -351,7 +351,7 @@ test("échelle lue : on demande de contrôler une mesure ; une fois corrigée, p
   const lue = fichierPieces(pieces, [], { echelle: { etat: "lue", source: "cotes" } });
   const [point] = C.pointsAVerifier(lue);
   assert.equal(point.cle, "controle-echelle");
-  assert.match(point.texte, /5,00 × 4,00/);
+  assert.ok(point.texte.includes("fait 20,0 m² (au plus large, 5,00 m sur 4,00 m)"), point.texte); // la surface d'abord, comme sur le plan (9/12/2026)
   assert.equal(C.pointsAVerifier(C.reglerPoint(lue, point, point.actions[0].action)).length, 0);
   assert.equal(C.pointsAVerifier(C.mettreAEchelle(lue, 1.1)).length, 0);
   const absente = fichierPieces(pieces, [], { echelle: { etat: "a_verifier" } });
@@ -498,7 +498,7 @@ test("répondre non : le point de mesure propose de corriger, les points groupé
   const pieces = [{ id: "a", nom: "Séjour", contour: rectangle(0, 0, 5, 5.58) }];
   const [point] = C.pointsAVerifier(fichierPieces(pieces, [], { echelle: { etat: "lue" } }));
   assert.deepEqual(point.actions.map((a) => a.action.type), ["regler", "mesurer"]);
-  assert.deepEqual(point.mesure, { piece: "a", nom: "Séjour", x: 5, y: 5.58 });
+  assert.deepEqual({ ...point.mesure, surface: Math.round(point.mesure.surface * 10) / 10 }, { piece: "a", nom: "Séjour", x: 5, y: 5.58, surface: 27.9 });
 
   const ms = [0, 1, 2].map((i) => ({ id: `Z${i}`, debut: [10 + i * 0.5, 0], fin: [10.4 + i * 0.5, 0], epaisseur: 0.1, statut: "estime", source: "atelya" }));
   const v = fichierPieces([], ms, { doutes: ms.map((m) => ({ element: m.id, code: "carte", gravite: "fort", raison: `mur ${m.id} : hésite` })) });

@@ -1892,18 +1892,19 @@
     const grande = [...(lg.pieces || [])].sort((a, b) => surfacePolygone(b.contour) - surfacePolygone(a.contour))[0];
     const mesure = grande ? (() => {
       const xs = grande.contour.map((q) => q[0]), ys = grande.contour.map((q) => q[1]);
-      return { piece: grande.id, nom: grande.nom, x: arrondi(Math.max(...xs) - Math.min(...xs)), y: arrondi(Math.max(...ys) - Math.min(...ys)) };
+      return { piece: grande.id, nom: grande.nom, x: arrondi(Math.max(...xs) - Math.min(...xs)), y: arrondi(Math.max(...ys) - Math.min(...ys)),
+        surface: surfacePolygone(grande.contour) };
     })() : null;
     if (etatEchelle === "a_verifier" && !resolus.has("echelle")) {
       points.push({ cle: "echelle", genre: "echelle", titre: "Les mesures sont à contrôler",
         texte: mesure
-          ? `Atelya n'a pas pu lire l'échelle : ses mesures sont approximatives. Il voit « ${mesure.nom} » à ${fr(mesure.x)} × ${fr(mesure.y)} m. Quelle est sa vraie taille d'après le plan ?`
+          ? `Je n'ai pas trouvé l'échelle du plan : mes mesures sont approximatives. D'après ma lecture, « ${mesure.nom} » fait ${fr(mesure.surface, 1)} m² (au plus large, ${fr(mesure.x)} m sur ${fr(mesure.y)} m). Quelle surface ou quelle longueur le plan écrit-il pour cette pièce ?`
           : "Atelya n'a pas pu lire l'échelle : ses mesures sont approximatives. Cliquez sur un mur dont le plan donne la longueur, puis tapez cette longueur.",
         elements: mesure ? [mesure.piece] : [], doutes: doutesEchelle, zone_px: null, mesure,
         actions: [...(mesure ? [{ libelle: "Je donne la vraie mesure", action: { type: "mesurer" }, principal: true }] : []), { libelle: "Les mesures sont bonnes", action: { type: "regler" } }] });
     } else if (etatEchelle !== "corrigee" && !resolus.has("controle-echelle") && mesure) {
       points.push({ cle: "controle-echelle", genre: "echelle", titre: "Vérifiez une mesure",
-        texte: `Atelya lit « ${mesure.nom} » à ${fr(mesure.x)} × ${fr(mesure.y)} m. Est-ce bien ce que dit le plan ?`,
+        texte: `D'après ma lecture, « ${mesure.nom} » fait ${fr(mesure.surface, 1)} m² (au plus large, ${fr(mesure.x)} m sur ${fr(mesure.y)} m). Le plan écrit-il à peu près la même surface pour cette pièce ?`,
         elements: [mesure.piece], doutes: doutesEchelle, zone_px: null, mesure,
         actions: [{ libelle: "Oui, c'est bon", action: { type: "regler" }, principal: true }, { libelle: "Non, je corrige", action: { type: "mesurer" } }] });
     }
