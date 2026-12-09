@@ -2307,3 +2307,7 @@ aussi. Le bouton « Place d'Atelya » n'a plus de flèche (pour ne pas le confon
 **Incident** : ma première copie d'essai a fait calculer la carte graphique en même temps que ton écran (mémoire pleine
 quelques minutes) ; arrêtée aussitôt. Les essais suivants se font avec un faux calcul, sans carte graphique.
 
+**9/12, 16 h 08 : « Retracer un mur » et « Revenir en arrière » EN SERVICE sur l'écran.** Demande de NT sur app-004 (mur
+courbe de la salle de bains : corriger morceau par morceau faisait des trous). Nouveau bouton de la barre de gauche : on clique les
+angles du mur sur le dessin, Atelya remplace d'un coup les morceaux qui le suivent et repose portes et fenêtres dessus. Essayé sur
+une copie d'app-004 (pièce refermée sans trou ; retour en arrière exact). Tests de l'écran : 87 réussis dans Chrome, 86 en Node.
