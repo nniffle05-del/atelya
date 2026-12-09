@@ -16,7 +16,10 @@ mesurer le BAS et le HAUT (moteur/hauteur_baies.py) :
 VITRAGES = {
     "photo-01": [{"baie": "O10", "vue": "voilee", "cadre": [[870, 128], [1190, 28], [1190, 520], [870, 500]],
                   "haut_au_moins": True, "bas_cache": True,
-                  "sol": [[950, 523], [1025, 534]], "plafond": [[875, 95], [1100, 15]]}],  # sol : le bas du voilage
+                  "sol": [[950, 523], [1025, 534]], "plafond": [[875, 95], [1100, 15]]},
+                 # LU LE 9/12/2026 : avec le plan de NT, le coin repas (O11) tombe dans la photo ; derrière son voilage et une
+                 # bibliothèque, rien de plus à mesurer que sur la photo 04
+                 {"baie": "O11", "vue": "voilee"}],  # sol (O10) : le bas du voilage
     "photo-04": [{"baie": "O11", "vue": "voilee", "cadre": [[755, 125], [975, -19], [975, 447], [755, 415]], "haut_au_moins": True,
                   "sol": [[790, 512], [1000, 590]], "plafond": [[705, 115], [845, 5]]}],  # sol : là où le voilage touche le sol
     # LU LE 30/11/2026 (semaine en autonomie, point 1 : la chaîne dit elle-même quelles fenêtres attendent leur lecture).
