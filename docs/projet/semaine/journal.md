@@ -2348,3 +2348,25 @@ moyenne des cinq 75,5 → 75,0. Le recul reste sur les deux logements dont des P
 **9/12, 20 h 23 : plus aucune pièce lue perdue en silence** (accord de NT, « Vsy »). Causes : app-006, Séjour et Dgt fondus dans la salle à manger dès l'ouverture de l'écran (rien ne les fermait dans la lecture) ; app-001, placard de 0,3 m² pris pour un vide ; app-004, non retrouvée. En service : limites posées à l'ouverture sur les côtés ouverts d'une pièce lue, petit placard gardé, question « n'est plus une pièce à part » (remettre / voulu), journal des gestes dans le résultat. Tests de l'écran : 91 (Node) et 92 (Chrome), tous verts ; essayé dans Chrome sur le plan d'app-006 tel que NT l'a laissé (Séjour puis Dgt remis). NT repasse app-004 et app-006.
 
 **9/12, 21 h 16 : essai n36** (app-004 et app-006 repassés par NT avec la question des pièces disparues ; juge 0.6.0) : toutes les pièces sont là (app-004 : 5 ; app-006 : 10). Notes : app-004 78,3 (Atelya seul n30 81,2 ; n35 79,5) ; app-006 62,1 (n30 66,4 ; n35 62,7). Causes : app-004 photo 06, l'appareil réglé à la main regarde les placards (zoom trop fort), l'évier est retiré (44 contre 67) → chantier 59 ; app-006 photo 02, appareil de NT JUSTE (dans la salle à manger, vers le séjour) mais les meubles du séjour vu par l'ouverture ne sont pas posés → chantier 58. NT est reparti de la lecture sur app-004 (le mur retracé est perdu) → chantier 60. Journal des gestes : les gestes sur les photos se perdaient (resultat-verification.json pas réécrit) → gardés dans journal-des-gestes.json à chaque « Terminer ». Fenêtre O7 de la photo 04 d'app-004 lue (« non »). Note : ..\atelya\b2\semaine\n36\note\.
+
+**9/12, 23 h 33 : mission base, lot 1, essai n37** (depuis « meubles » de n30, Atelya seul) : une seule règle bâti / mobile
+(`moteur/bati.py`), le bâti cède en dernier à la réparation des collisions, rangées de cuisine qui ne se chevauchent plus. Note
+75,5 → 75,5 (+0,1). app-004 : l'évier reste, la colonne n'est plus posée dedans. Mais deux reculs, une seule cause : la règle
+« bâti » appliquée aussi à l'étape qui range les meubles l'a rendu IMMOBILE ; app-001 photo 05 (−5) : tabourets poussés de
+travers autour d'un îlot figé ; app-004 photo 06 (−4) : un meuble de cuisine mal repéré dans l'entrée n'est plus retiré.
+Leçon : « bâti » dit la SORTE d'objet, pas que sa PLACE est sûre. Retiré de cette étape ; essai n38 avec, en plus, une seule
+version des murs pour toute la maquette (les menuiseries, plinthes et rideaux suivaient les murs lus, les trous les murs
+réunis), seuils dans le sol de chaque pièce (46 seuils gris sur les cinq logements → 0) et plinthes qui ne sautent plus un mur
+fin (+2,5 à +7 m de plinthes par logement, à vérifier sur les images).
+
+**10/12, 0 h 11 : essai n38, GARDÉ** (lot 1 de la mission base, depuis « meubles » de n30) : note 75,5 → 75,5 (+0,0), aucune
+famille en recul (sol +0,2). Gardé par exception, comme les placards bâtis du 8/12 : le juge ne voit presque pas ces défauts,
+mais ils sont MESURÉS corrigés sur les cinq logements : cadres de portes et fenêtres décalés de leur trou jusqu'à 5 cm avant
+(app-001 : O1, O2, O5, O8, O9, O10 ; app-002 : jusqu'à 3 cm ; app-005 : 3 cm) → posés exactement dans le trou (app-004 O3 :
+montants 0,277-1,072 m pour un trou 0,278-1,072 m) ; 46 seuils gris → 0 ; plinthes +0,9 à +6,8 m par logement, aucune devant
+une porte ou une porte-fenêtre (contrôle sur les cinq). Les tabourets d'app-001 et l'entrée d'app-004 sont revenus à l'état
+de n30. Fusionné dans `semaine-autonome`.
+
+**10/12, 0 h 21 : essai n39** (app-004 refait depuis « meubles » de n36, avec les appareils réglés par NT) : l'évier reste, plus
+aucune collision (n36 : une), mais la colonne dite par la photo 05 n'a plus de place (le meuble bas de l'évier, mur mieux dit,
+occupe le coin) : 78,3 → 77,2, photo 06 −9 (l'appareil faux du chantier 59 la regardait). → chantier 67.
