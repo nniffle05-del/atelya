@@ -20,6 +20,12 @@ défaut, même quand ce battant ouvert tombait EN PLEIN dans une photo qui n'en 
 d'image que le battant ouvert tiendrait dans les photos où aucune « porte » lue ne le recouvre. Une porte sans voix dont le
 sens par défaut est ainsi contredit prend une autre façon de s'ouvrir que les photos ne contredisent pas (et qui ne barre pas
 un passage). Si les quatre façons sont contredites, rien n'est changé : c'est un doute (porte sans battant ?).
+
+UN SENS VU SUR UNE PHOTO NE BARRE PAS NON PLUS UN PASSAGE (9/12/2026). App-002 refait avec le plan et les appareils de NT :
+la porte du séjour, « vue ouverte » sur la photo 07, a pris des gonds au bout du mur et son battant ouvert s'est posé contre
+le mur du fond de l'entrée, en plein devant la seule porte de la cuisine (photo 02 : une porte fermée au bout du couloir là
+où la photo montre le passage ouvert). Une voix dont le battant ferait perdre plus de PASSAGE_M2 de sol atteignable (par
+rapport à la façon habituelle d'ouvrir cette porte) est écartée : on prend la voix suivante, sinon la porte reste sans sens.
 """
 from __future__ import annotations
 
@@ -166,8 +172,26 @@ def _retourner(logement: dict, contres: list[dict], journal=None) -> list[dict]:
     return changements
 
 
+def _barre_un_passage(logement: dict, o: dict, gauche: bool, au_debut: bool) -> bool:
+    """Ouverte ainsi, la porte `o` ferait-elle perdre plus de PASSAGE_M2 de sol atteignable, par rapport à sa façon habituelle
+    de s'ouvrir (les autres portes ouvertes comme dans la maquette) ?"""
+    from moteur.cinema.reglages import VOL_HAUTEUR_M
+
+    toutes = navigation._portes(logement, None, navigation.sens_des_battants(logement, VOL_HAUTEUR_M))
+    i = next((k for k, p in enumerate(toutes) if p["id"] == o["id"]), None)
+    if i is None:
+        return False  # porte palière ou vers dehors : jamais ouverte dans la maquette
+    if toutes[i]["_sens"] == (gauche, au_debut):
+        return False
+    (gauche_p, droite_p), a, d, n_gauche, _ = navigation._cotes(logement, o)
+    essai = {**navigation._battant(o, a, d, n_gauche, gauche, au_debut, (gauche_p if gauche else droite_p)["id"]), "_sens": (gauche, au_debut)}
+    base = navigation.sol_atteignable(logement, toutes, VOL_HAUTEUR_M)
+    return navigation.sol_atteignable(logement, toutes[:i] + [essai] + toutes[i + 1:], VOL_HAUTEUR_M) < base - PASSAGE_M2
+
+
 def appliquer(logement: dict, voix: list[dict], journal=None, contres: list[dict] | None = None) -> tuple[dict, list[dict]]:
-    """Écrit sur chaque porte le sens qui a le plus de voix (somme des recouvrements) ; puis, si `contres` est donné
+    """Écrit sur chaque porte le sens qui a le plus de voix (somme des recouvrements), sauf s'il barre un passage (alors la
+    voix suivante) ; puis, si `contres` est donné
     (voir `contre`), retourne les portes sans voix dont le battant ouvert est contredit par les photos.
     Rend (logement, changements)."""
     logement = copy.deepcopy(logement)
@@ -179,7 +203,17 @@ def appliquer(logement: dict, voix: list[dict], journal=None, contres: list[dict
         poids: dict[tuple, float] = {}
         for v in siennes:
             poids[(v["gauche"], v["au_debut"])] = poids.get((v["gauche"], v["au_debut"]), 0.0) + v["recouvrement"]
-        (gauche, au_debut), _ = max(poids.items(), key=lambda t: t[1])
+        choix = None
+        for (g, deb), _ in sorted(poids.items(), key=lambda t: -t[1]):
+            if not _barre_un_passage(logement, o, g, deb):
+                choix = (g, deb)
+                break
+            if journal:
+                journal(f"{o['id']} : vu ouvert (gonds au {'début' if deb else 'bout'}, vers la {'gauche' if g else 'droite'}), mais ce "
+                        "battant barrerait un passage : écarté")
+        if choix is None:
+            continue
+        gauche, au_debut = choix
         sens = {"charniere": "debut" if au_debut else "fin", "ouvre_vers": "gauche" if gauche else "droite"}
         photos = sorted({v["photo"] for v in siennes if (v["gauche"], v["au_debut"]) == (gauche, au_debut)})
         if o.get("sens"):
