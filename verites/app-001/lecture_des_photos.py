@@ -101,4 +101,14 @@ NOTES = {
                  "murs": [{"point": [1050, 300], "sorte": "peinture", "couleur": "rouge brique", "corniche": "aucune"},
                           {"point": [640, 300], "sorte": "faience", "couleur": "beige"}],
                  "blanc": [900, 640]},
+    # LU LE 9/12/2026 (soir) : la photo 09, jamais placée par Atelya seul, rangée par NT à l'écran dans la salle d'eau. RÉSERVE :
+    # c'est un MONTAGE de deux photos côte à côte (à gauche la douche, à droite le meuble vasque) ; un seul appareil ne peut
+    # pas voir les deux à la fois : la moitié droite seule est cohérente avec la place réglée par NT. Pas de sol dit : on ne
+    # voit que le fond de la douche (petits chevrons blancs), pas le sol de la pièce.
+    "photo-09": {"objets": "1 douche à l'italienne, paroi vitrée ; 2 rangement meuble vasque bleu marine, à tiroirs ; 3 = 1 ; "
+                           "4 miroir forme galet, cadre blanc ; 5 autre niches murales ; 6 lavabo vasque à poser, blanche ; "
+                           "7 autre banquette maçonnée dans la douche ; 8 faux reflet ; 9 autre boîte blanche",
+                 "murs": [{"point": [150, 420], "sorte": "faience", "couleur": "gris anthracite, motif de triangles"},
+                          {"point": [1100, 250], "sorte": "peinture", "couleur": "gris béton"}],
+                 "blanc": [660, 515]},
 }
