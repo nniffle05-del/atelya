@@ -1016,7 +1016,13 @@ def reparer(logement: dict, journal=None) -> tuple[dict, list[dict]]:
     lg["meubles"] = [m for m in meubles if id(m) not in retires]
     # ---- la garantie : tant qu'il reste une collision où un objet mobile est en cause, le moins sûr des deux est retiré
     encastres = [e for e in meubles if id(e) in liens and mobile(e)]
-    ordre = {id(m): k for k, m in enumerate([*orphelins, *encastres, *plafond, *epais, *reversed(sols), *reversed(minces), *reversed(batis)])}
+    # (9/12/2026, mission « base » de NT) le BÂTI (moteur/bati.py) et ce qu'il porte ne sont jamais retirés avant un meuble
+    # mobile : avant, l'évier d'app-004 (n36, photo 06) partait le premier, quel que soit l'objet qu'il touchait
+    from moteur.bati import est_bati
+    du_bati = lambda m: est_bati(m) or (id(m) in liens and est_bati(liens[id(m)]))
+    suite = [*orphelins, *encastres, *plafond, *epais, *reversed(sols), *reversed(minces), *reversed(batis)]
+    suite = [m for m in suite if not du_bati(m)] + [m for m in suite if du_bati(m)]
+    ordre = {id(m): k for k, m in enumerate(suite)}
     for _ in range(len(lg["meubles"]) + 1):
         restes = mesurer(lg)
         genees = {str(c["b"]).removeprefix("battant de ") for c in restes if str(c["b"]).startswith("battant de ")}

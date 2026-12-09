@@ -215,6 +215,51 @@ def _sortir_du_mur(m: dict, n: np.ndarray, murs: list) -> None:
         m["position"] = [round(float(m["position"][0] + n[0] * (pire + co.JEU)), 3), round(float(m["position"][1] + n[1] * (pire + co.JEU)), 3)]
 
 
+CHEVAUCHE_M = 0.01  # deux éléments de cuisine peuvent se toucher, pas entrer l'un dans l'autre de plus d'un centimètre
+RESTE_POSABLE_M = 0.3  # un élément raccourci par son voisin garde au moins 30 cm, sinon il n'est pas posé
+
+
+def _dans(point, autre: dict) -> bool:
+    """Le point (m) est-il dans l'emprise au sol de cet élément, réduite de CHEVAUCHE_M sur chaque bord ?"""
+    a = math.radians(float(autre["face"]))
+    n, u = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)])
+    d = np.asarray(point, float) - np.asarray(autre["position"], float)
+    l, p = float(autre["dimensions"][0]), float(autre["dimensions"][1])
+    return abs(float(d @ u)) < l / 2 - CHEVAUCHE_M and abs(float(d @ n)) < p / 2 - CHEVAUCHE_M
+
+
+def _hors_des_autres(m: dict, e: np.ndarray, poses: list[dict]) -> bool:
+    """(9/12/2026, mission « base » de NT) Deux rangées de murs voisins ne se chevauchent jamais : l'élément est raccourci à la
+    plus longue partie libre de sa longueur, ou n'est pas posé (Faux). Avant, sur app-004 (n36), une colonne posée dans le
+    meuble de l'évier ; la réparation des collisions retirait ensuite l'évier."""
+    if not poses:
+        return True
+    c = np.asarray(m["position"], float)
+    L = float(m["dimensions"][0])
+    pas = np.arange(-L / 2, L / 2 + 1e-9, 0.01)
+    libre = [not any(_dans(c + e * s, o) for o in poses) for s in pas]
+    if all(libre):
+        return True
+    meilleur, k = (0, -1), 0
+    while k < len(pas):
+        if not libre[k]:
+            k += 1
+            continue
+        j = k
+        while j + 1 < len(pas) and libre[j + 1]:
+            j += 1
+        if j - k > meilleur[1] - meilleur[0]:
+            meilleur = (k, j)
+        k = j + 1
+    if meilleur[1] < 0 or pas[meilleur[1]] - pas[meilleur[0]] < RESTE_POSABLE_M:
+        return False
+    s0, s1 = float(pas[meilleur[0]]), float(pas[meilleur[1]])
+    centre = c + e * (s0 + s1) / 2
+    m["position"] = [round(float(centre[0]), 3), round(float(centre[1]), 3)]
+    m["dimensions"] = [round(s1 - s0, 2), *m["dimensions"][1:]]
+    return True
+
+
 def _note(d: dict) -> tuple:
     suite = d["suite"]
     return (sum(1 for e in (suite[0], suite[-1]) if e["sorte"] in ANCRES), sum(1 for e in suite if e["sorte"] in ELEMENTS))
@@ -236,7 +281,9 @@ def poser(declarations: list[dict], logement: dict, plan: dict, journal=lambda *
             continue
         par_mur.setdefault((f["piece"], f["rang"]), []).append((d, f))
     meubles, pris = [], set()
-    for (piece, _), liste in par_mur.items():
+    # (9/12/2026) les murs les mieux dits d'abord, tous murs confondus : c'est le moins sûr qui cède la place au voisin
+    ordre_des_murs = sorted(par_mur.items(), key=lambda kv: max(_note(d) for d, _ in kv[1]), reverse=True)
+    for (piece, _), liste in ordre_des_murs:
         for d, f in sorted(liste, key=lambda df: _note(df[0]), reverse=True):
             L = float(np.linalg.norm(f["b"] - f["a"]))
             ranges = ranger(d["suite"], L)
@@ -259,6 +306,9 @@ def poser(declarations: list[dict], logement: dict, plan: dict, journal=lambda *
                 if teintes and r["sorte"] != "refrigerateur":
                     m["couleur"] = [int(round(float(np.mean([t[c] for t in teintes])))) for c in range(3)]
                 _sortir_du_mur(m, n, murs)
+                if not _hors_des_autres(m, e, meubles):
+                    journal(f"  rangée du mur de {piece} : {r['sorte']} non posé (la rangée d'un mur voisin occupe déjà cette place)")
+                    continue
                 meubles.append(m)
             journal(f"  rangée du mur de {piece} (dite par {d['photo']}, {L:.2f} m) : "
                     + ", ".join(f"{r['sorte']} {r['fin'] - r['debut']:.2f} m" for r in ranges))
