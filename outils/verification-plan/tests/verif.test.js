@@ -8,6 +8,7 @@ const C = require("../calculs-verif.js");
 
 const proche = (a, b, tol = 1e-6) => assert.ok(Math.abs(a - b) <= tol, `${a} ≠ ${b}`);
 const procheP = (p, q, tol = 1e-6) => { proche(p[0], q[0], tol); proche(p[1], q[1], tol); };
+const copieJ = (x) => JSON.parse(JSON.stringify(x));
 
 const murs = [
   { id: "M1", debut: [0, 0], fin: [4, 0], epaisseur: 0.2, statut: "estime", source: "atelya" },
@@ -1120,4 +1121,59 @@ test("le mur dessiné s'arrête à la face du mur qu'il touche ; un bout libre n
   assert.ok(Math.abs(Math.max(...xs) - 4) < 1e-9, "le bout libre de A n'est pas rallongé");
   const ys = C.polygoneMurDessine(lg, lg.murs[1]).map((q) => q[1]);
   assert.ok(Math.abs(Math.min(...ys) + 0.15) < 1e-9, "B va jusqu'à la face extérieure de A");
+});
+
+test("une pièce lue qui disparaît : la question, puis « remettre la séparation » la rend (9/12/2026)", () => {
+  const mur = (id, a, b) => ({ id, debut: a, fin: b, epaisseur: 0.1, statut: "estime", source: "atelya" });
+  const boite = [mur("M1", [0, 0], [6, 0]), mur("M2", [6, 0], [6, 3]), mur("M3", [6, 3], [0, 3]), mur("M4", [0, 3], [0, 0])];
+  const A = { id: "pA", nom: "Chambre", contour: [[0.05, 0.05], [2.95, 0.05], [2.95, 2.95], [0.05, 2.95]], statut: "estime", source: "atelya" };
+  const B = { id: "pB", nom: "Bureau", contour: [[3.05, 0.05], [5.95, 0.05], [5.95, 2.95], [3.05, 2.95]], statut: "estime", source: "atelya" };
+  const noms = (v) => v.logement.pieces.map((p) => p.nom).sort();
+  for (const [quoi, avecMur] of [["cloison retirée", true], ["pièces ouvertes l'une sur l'autre, sans mur lu", false]]) {
+    const lecture = fichier();
+    lecture.logement = { ...lecture.logement, murs: [...boite, ...(avecMur ? [mur("M5", [3, 0], [3, 3])] : [])], pieces: [A, B] };
+    const v = C.apresMurs({ ...copieJ(lecture), logement: { ...copieJ(lecture.logement), murs: boite } }).v;
+    assert.equal(v.logement.pieces.length, 1, quoi);
+    const [point] = C.pointsAVerifier(v, { lecture }).filter((p) => p.genre === "disparue");
+    assert.ok(point, quoi);
+    assert.ok(point.texte.includes("réunie à"), quoi);
+    const remise = C.reglerPoint(v, point, point.actions[0].action);
+    assert.deepEqual(noms(remise), ["Bureau", "Chambre"], quoi);
+    assert.equal(C.pointsAVerifier(remise, { lecture }).filter((p) => p.genre === "disparue").length, 0, quoi);
+    const voulu = C.reglerPoint(v, point, point.actions[1].action); // « Oui, c'est voulu »
+    assert.equal(C.pointsAVerifier(voulu, { lecture }).filter((p) => p.genre === "disparue").length, 0, quoi);
+  }
+});
+
+test("un tout petit placard lu reste une pièce quand on touche aux murs (9/12/2026)", () => {
+  const mur = (id, a, b, e = 0.1) => ({ id, debut: a, fin: b, epaisseur: e, statut: "estime", source: "atelya" });
+  const v = fichier();
+  v.logement.murs = [mur("M1", [0, 0], [4, 0]), mur("M2", [4, 0], [4, 3]), mur("M3", [4, 3], [0, 3]), mur("M4", [0, 3], [0, 0]),
+    mur("M5", [3.4, 3], [3.4, 2.4], 0.06), mur("M6", [3.4, 2.4], [4, 2.4], 0.06)];
+  v.logement.pieces = [{ id: "p1", nom: "Chambre", contour: [[0.05, 0.05], [3.95, 0.05], [3.95, 2.37], [3.37, 2.37], [3.37, 2.95], [0.05, 2.95]] },
+    { id: "p2", nom: "Placard", contour: [[3.43, 2.43], [3.95, 2.43], [3.95, 2.95], [3.43, 2.95]] }];
+  assert.ok(C.surfacePolygone(v.logement.pieces[1].contour) < 0.3);
+  assert.deepEqual(C.apresMurs(v).v.logement.pieces.map((p) => p.nom).sort(), ["Chambre", "Placard"]);
+});
+
+test("le journal des gestes suit le travail enregistré et part avec le résultat (9/12/2026)", () => {
+  const v = fichier();
+  const journal = [{ heure: "2026-12-09T20:00:00Z", quoi: "Mur supprimé.", element: "M5", pieces_avant: ["A", "B"], pieces_apres: ["A"] }];
+  const t = C.travail(v, { journal });
+  assert.deepEqual(C.reprendreTravail(v, JSON.parse(JSON.stringify(t))).journal, journal);
+  assert.deepEqual(C.reprendreTravail(v, C.travail(v)).journal, []);
+  assert.deepEqual(C.resultat(v, { journal }).rapport.journal, journal);
+  assert.equal("journal" in C.resultat(v).rapport, false); // facultatif : absent s'il n'y a rien
+});
+
+test("à l'ouverture, une pièce lue ouverte sur sa voisine (sans mur) ne s'y fond pas (9/12/2026)", () => {
+  const mur = (id, a, b) => ({ id, debut: a, fin: b, epaisseur: 0.1, statut: "estime", source: "atelya" });
+  const lecture = fichier();
+  lecture.logement = { ...lecture.logement, murs: [mur("M1", [0, 0], [6, 0]), mur("M2", [6, 0], [6, 3]), mur("M3", [6, 3], [0, 3]), mur("M4", [0, 3], [0, 0])],
+    pieces: [{ id: "pA", nom: "Séjour", contour: [[0.05, 0.05], [2.95, 0.05], [2.95, 2.95], [0.05, 2.95]] },
+      { id: "pB", nom: "Salle à manger", contour: [[3.05, 0.05], [5.95, 0.05], [5.95, 2.95], [3.05, 2.95]] }] };
+  assert.equal(C.apresMurs(lecture).v.logement.pieces.length, 1); // ce que faisait l'écran
+  const v = C.ouvertureSansPerte(lecture);
+  assert.deepEqual(v.logement.pieces.map((p) => p.nom).sort(), ["Salle à manger", "Séjour"]);
+  assert.equal(v.limites.length, 1);
 });

@@ -78,6 +78,7 @@
     gestes: [], // chaque geste, du plan ({genre: "plan"}) ou d'une photo ({genre: "photo", avant, nom}), pour « Revenir en arrière »
     gestesRefaire: [],
     refaire: [],
+    journal: [], // (9/12/2026) chaque geste de la personne, daté, rendu avec le résultat : {heure, quoi, element?, pieces_avant?, pieces_apres?}
     vue: { zoom: 1, dx: 0, dy: 0 },
     fondu: 55, // photos : la pièce d'Atelya fondue avec la photo (0 = la photo seule, 100 = la pièce seule)
     survol: null, // photos : la pièce survolée parmi les choix
@@ -140,13 +141,14 @@
     document.body.classList.toggle("avec-photos", !!etat.photos); // avant de cadrer le plan : le panneau des photos est plus large
     // Dès l'ouverture, les zones coloriées collent aux murs (règle NT n° 21) : murs alignés fusionnés, pièces recalculées.
     let depart = verification;
-    try { depart = C.apresMurs(verification).v; } catch (e) { depart = verification; }
+    try { depart = C.ouvertureSansPerte(verification); } catch (e) { depart = verification; }
     etat.v = depart;
     etat.image = image;
     etat.historique = [];
     etat.refaire = [];
     etat.gestes = [];
     etat.gestesRefaire = [];
+    etat.journal = [];
     etat.choisi = null;
     etat.rangPoint = 0;
     etat.fait = null;
@@ -175,8 +177,16 @@
   const heure = (date) => new Date(date).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
 
   function photoDuTravail() {
-    return C.travail(etat.v, { detail: [...etat.detail], fermeture: etat.fermeture, murs_calcules: etat.references.get(etat.v) || null });
+    return C.travail(etat.v, { detail: [...etat.detail], fermeture: etat.fermeture, murs_calcules: etat.references.get(etat.v) || null, journal: etat.journal });
   }
+
+  /** Le journal des gestes (NT, 9/12/2026 : savoir après coup ce qui a réuni deux pièces) : la phrase que l'écran a dite,
+   *  l'élément choisi, et les pièces avant / après quand elles ont changé. */
+  function noter(quoi, plus = {}) {
+    etat.journal.push({ heure: new Date().toISOString(), quoi, ...plus });
+    if (etat.journal.length > 3000) etat.journal.splice(0, etat.journal.length - 3000);
+  }
+  const nomsDesPieces = (v) => (v.logement.pieces || []).map((p) => p.nom);
 
   function sauvegarder() {
     if (integre || !etat.v) return;
@@ -209,6 +219,7 @@
       etat.refaire = [];
       etat.gestes = [];
       etat.gestesRefaire = [];
+      etat.journal = [...(r.journal || []), { heure: new Date().toISOString(), quoi: "Travail repris" }];
       etat.detail = new Set(r.detail);
       etat.fermeture = r.fermeture;
       etat.references.set(r.v, r.murs_calcules || empreinteMurs(r.v));
@@ -235,6 +246,7 @@
     etat.refaire = [];
     etat.gestes = [];
     etat.gestesRefaire = [];
+    etat.journal = [{ heure: new Date().toISOString(), quoi: "Reparti de la lecture" }];
     etat.detail = new Set();
     etat.fermeture = false;
     etat.choisi = null;
@@ -311,6 +323,7 @@
       etat.gestes.push({ genre: "photo", avant: etat.photosAvant, nom: (questionPhoto() || {}).nom });
       etat.gestesRefaire = [];
       etat.refaire = [];
+      noter("Geste sur une photo", { photo: (questionPhoto() || {}).nom || null });
     }
     etat.photosAvant = maintenant;
     if (integre) return;
@@ -1339,7 +1352,7 @@
     etat.matrice = C.matriceDuCalage(etat.v.calage);
     etat.inverse = C.inverse(etat.matrice);
     etat.doutes = C.trouverDoutes(etat.v);
-    etat.points = C.pointsAVerifier(etat.v, { detail: etat.detail, fermeture: etat.fermeture });
+    etat.points = C.pointsAVerifier(etat.v, { detail: etat.detail, fermeture: etat.fermeture, lecture: etat.depart_lecture });
     if (planFini()) etat.points = []; // le plan a déjà été vérifié (page des photos seules, ou plan terminé dans l'enchaînement)
     etat.rangPoint = Math.min(etat.rangPoint, Math.max(0, etat.points.length - 1));
     if (etat.choisi && !trouverElement(etat.choisi)) etat.choisi = null;
@@ -1395,6 +1408,9 @@
       const nouveau = correction(etat.v);
       if (nouveau === etat.v) return false;
       const pointAvant = etat.fait ? null : etat.points[etat.rangPoint];
+      const avant = nomsDesPieces(etat.v), apres = nomsDesPieces(nouveau);
+      noter(texte || "Correction du plan", { ...(etat.choisi ? { element: etat.choisi } : {}),
+        ...(JSON.stringify(avant) !== JSON.stringify(apres) ? { pieces_avant: avant, pieces_apres: apres } : {}) });
       etat.historique.push(etat.v);
       etat.refaire = [];
       etat.gestes.push({ genre: "plan" });
@@ -1469,6 +1485,7 @@
   function annuler() {
     const g = etat.gestes.pop();
     if (!g) return;
+    noter(g.genre === "plan" ? "Revenir en arrière (plan)" : "Revenir en arrière (photo)", g.nom ? { photo: g.nom } : {});
     if (g.genre === "plan") {
       if (!etat.historique.length) return;
       etat.refaire.push(etat.v);
@@ -1491,6 +1508,7 @@
   function refaire() {
     const g = etat.gestesRefaire.pop();
     if (!g) return;
+    noter(g.genre === "plan" ? "Rétablir (plan)" : "Rétablir (photo)", g.nom ? { photo: g.nom } : {});
     if (g.genre === "plan") {
       if (!etat.refaire.length) return;
       etat.historique.push(etat.v);
@@ -2322,9 +2340,10 @@
       recalculer();
       return montrerPoint();
     }
-    const fait = { regler: "Noté.", supprimer_tout: "Supprimé.", fusionner: "Pièces réunies.", fermer: "Mur ajouté et pièces recalculées." }[choix.action.type];
+    const fait = { regler: "Noté.", supprimer_tout: "Supprimé.", fusionner: "Pièces réunies.", fermer: "Mur ajouté et pièces recalculées.",
+      remettre: "Séparation remise : la pièce est revenue." }[choix.action.type];
     if (corriger((x) => C.reglerPoint(x, point, choix.action, nom), fait)) {
-      if (choix.action.type === "fermer") { etat.references.set(etat.v, empreinteMurs(etat.v)); sauvegarder(); }
+      if (choix.action.type === "fermer" || choix.action.type === "remettre") { etat.references.set(etat.v, empreinteMurs(etat.v)); sauvegarder(); }
       etat.choisi = null;
       rafraichir(); // on reste au même endroit : le résultat se regarde avant de passer au suivant
     }
@@ -2933,7 +2952,8 @@
             : "Atelya laissera ces photos de côté."));
       if (!ok) return;
     }
-    const r = C.resultat(etat.v, { corrections: etat.historique.length });
+    noter(etat.suite && etat.suite.phase === "plan" ? "Terminer le plan" : "Valider");
+    const r = C.resultat(etat.v, { corrections: etat.historique.length, journal: etat.journal });
     if (etat.photos) {
       const b = bilanPhotos();
       r.photos = { endroits: b.endroits, passees: b.passees };
