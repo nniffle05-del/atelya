@@ -30,7 +30,7 @@ import numpy as np
 
 from moteur import fidelite_photos as fp
 
-VERSION = "0.5.1"  # 0.5.1 (7/12/2026) : une fenêtre dont le cadre est lu a ce cadre pour rectangle (moteur/lecture_photos.fenetres_par_leur_cadre)
+VERSION = "0.6.0"  # 0.6.0 (9/12/2026) : LA STRUCTURE ET LES PLACES (NT : « la fidélité, pour moi, c'est la forme ; le meuble réel sera ce que nous mettrons dedans ») : un meuble compte par sa présence, sa place et sa taille, plus par sa couleur ni sa ressemblance (chantier 40). 0.5.1 (7/12/2026) : une fenêtre dont le cadre est lu a ce cadre pour rectangle (moteur/lecture_photos.fenetres_par_leur_cadre)
 
 PRESENT = fp.PRESENT  # recouvrement à partir duquel la maquette « a » l'objet
 PLACE_PLEINE = 0.6  # recouvrement à partir duquel la place et la taille sont justes
@@ -56,7 +56,7 @@ FAMILLES = {"canape": "meubles", "fauteuil": "meubles", "chaise": "meubles", "ta
 ORDRE = ("meubles", "cuisine", "salle d'eau", "accrochés", "ouvertures", "décor", "sol", "murs")
 # parts de la note d'un objet présent : (présence, place, couleur, ressemblance)
 PARTS = {"baie": (0.5, 0.5, 0.0, 0.0), "porte": (0.5, 0.5, 0.0, 0.0), "rideaux": (0.5, 0.2, 0.3, 0.0)}
-PARTS_DEFAUT = (0.30, 0.20, 0.15, 0.35)
+PARTS_DEFAUT = (0.5, 0.5, 0.0, 0.0)  # jusqu'au 0.5.1 : (0.30, 0.20, 0.15, 0.35), couleur et ressemblance comprises
 
 
 # ---------------------------------------------------------------- 1. la référence : ce que la lecture dit de la photo
