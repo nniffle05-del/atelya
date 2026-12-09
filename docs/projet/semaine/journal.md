@@ -2321,3 +2321,7 @@ fenetres, montré à NT (avant / après d'app-004) ; mis en service après ses d
 **9/12, 18 h 03 : écran sobre mis en service à la demande de NT (17 h 07), puis corrigé** : NT sur app-005, « plein de traits qui
 dépassent » (chaque morceau de mur rallongé de sa demi-épaisseur, son contour visible dans le mur voisin). Désormais un seul contour
 autour de l'ensemble des murs, et un bout n'est rallongé que jusqu'à la face du mur qu'il touche. Tests de l'écran : 88 réussis.
+
+**9/12, 18 h 15 : petite carte des photos à cacher (NT : « le mini plan prend trop de place »)**, en service : bouton « – » sur la
+carte, « Afficher le plan » pour la faire revenir ; le choix est gardé. Aussi en service à 18 h 07 : la question de la mesure dit la
+SURFACE d'après « ma lecture » (NT ne pouvait pas comparer « 4,00 × 7,32 m » au plan, qui écrit 27,32 m²). Tests de l'écran : 88.
