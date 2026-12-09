@@ -2342,3 +2342,5 @@ un meuble ne compte plus que par sa présence, sa place et sa taille. Renoté sa
 réponses de NT : app-001 79,6 = 79,6 ; app-002 75,4 → 77,5 ; app-004 81,2 → 79,5 ; app-005 74,7 → 75,8 ; app-006 66,4 → 62,7 ;
 moyenne des cinq 75,5 → 75,0. Le recul reste sur les deux logements dont des PIÈCES ont disparu du plan de NT : app-006, photo 02
 (le séjour) : commode, table basse, fauteuil absents ; app-004 : évier de la photo 06 et cheminée de la photo 04 absents.
+
+**9/12, 20 h 06 : tests complets** (après le retrait de la relecture des chiffres, l'écran sobre et le juge 0.6.0) : 1 453 réussis, 1 attendu en échec, en 20 min 20 s (la série complète dépasse 20 min : ne plus la borner à 1 200 s).
