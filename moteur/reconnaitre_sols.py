@@ -297,6 +297,88 @@ def morceaux_convexes(tache: np.ndarray, plein_min: float = 0.8, au_plus: int = 
     return faits
 
 
+# LES LIMITES ENTRE DEUX SOLS (10/12/2026, mission base architecturale, chantier 62). Un sol posé change presque toujours le
+# long d'une ligne DROITE parallèle aux murs (le carrelage d'une cuisine, la bande d'une entrée) ; l'enveloppe des cases vues
+# donnait des bords en biais et des coins coupés (app-001 : le carrelage de la cuisine, coupé en biais devant l'îlot, ne
+# recouvrait pas la moitié de ce que montrent les photos 02 et 06). Une zone qui remplit au moins RECTANGLE_PLEIN_MIN du
+# rectangle qui l'entoure, dans le sens des murs de sa pièce, devient ce rectangle ; sinon elle garde son enveloppe.
+RECTANGLE_PLEIN_MIN = 0.7
+
+
+def axe_des_murs(contour) -> float:
+    """L'angle (radians, entre 0 et pi/2) du sens des murs d'une pièce : celui que suit la plus grande longueur de ses côtés
+    (à 2° près, les côtés perpendiculaires comptant ensemble ; un pan en biais ne tire pas l'axe de travers)."""
+    cotes = [(math.atan2(y1 - y0, x1 - x0) % (math.pi / 2), math.hypot(x1 - x0, y1 - y0))
+             for (x0, y0), (x1, y1) in zip(contour, list(contour[1:]) + list(contour[:1]))]
+    def pres(a, b):
+        e = abs(a - b) % (math.pi / 2)
+        return min(e, math.pi / 2 - e) <= math.radians(2)
+    return max((a for a, _ in cotes), key=lambda a: sum(l for b, l in cotes if pres(a, b)), default=0.0)
+
+
+def _tourner(points: np.ndarray, angle: float) -> np.ndarray:
+    c, s = math.cos(angle), math.sin(angle)
+    return points @ np.array([[c, s], [-s, c]])
+
+
+def rectangle_d_une_zone(coins_m: np.ndarray, surface_m2: float, angle: float, piece=None) -> list[list[float]] | None:
+    """Le rectangle, dans le sens des murs (`angle`), qui entoure les coins des cases d'une zone, si la zone remplit assez
+    (RECTANGLE_PLEIN_MIN) ce qui en tombe dans sa pièce (`piece` : son contour ; un rectangle coupé par un pan de mur en biais
+    n'est compté que pour sa part dans la pièce, la seule qui sera posée) ; None sinon. Coins rendus en sens direct."""
+    r = _tourner(coins_m, -angle)
+    (x0, y0), (x1, y1) = r.min(0), r.max(0)
+    coins = _tourner(np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]), angle)
+    aire = (x1 - x0) * (y1 - y0)
+    if piece is not None:
+        from shapely.geometry import Polygon
+        contour = Polygon(piece).buffer(0)
+        aire = min(aire, float(Polygon(coins).intersection(contour).area)) if contour.area > 0 else aire
+    if surface_m2 < RECTANGLE_PLEIN_MIN * aire:
+        return None
+    return [[round(float(x), 3), round(float(y), 3)] for x, y in coins]
+
+
+def separer_les_rectangles(zones: list[dict], angle: float) -> None:
+    """Deux zones rectangulaires d'une pièce qui se recouvrent se partagent le recouvrement : il est coupé par une ligne droite,
+    dans le sens où il est le plus mince (la limite entre deux sols voisins), et chacune garde son côté. La ligne passe là où
+    elle laisse le moins de cases vues de chaque zone du mauvais côté (`z["cases"]` : les centres de ses cases, en mètres) ; à
+    égalité, au milieu."""
+    def bornes(z):
+        r = _tourner(np.array(z["contour"], float), -angle)
+        return [*r.min(0), *r.max(0)]
+    rect = [k for k, z in enumerate(zones) if z.get("rectangle")]
+    for i in rect:
+        for j in rect:
+            if j <= i:
+                continue
+            a, b = bornes(zones[i]), bornes(zones[j])
+            lx, ly = min(a[2], b[2]) - max(a[0], b[0]), min(a[3], b[3]) - max(a[1], b[1])
+            if lx <= 1e-6 or ly <= 1e-6:
+                continue
+            # on coupe le long de l'axe où le recouvrement est le plus mince, et seulement où les deux zones DÉPASSENT l'une de
+            # l'autre (une zone contenue dans l'autre sur cet axe y serait vidée) ; sinon la plus petite, posée la dernière, l'emporte
+            axes = [x for x in ((0, 1) if lx <= ly else (1, 0))
+                    if min(a[x], b[x]) < max(a[x], b[x]) - 1e-6 and min(a[x + 2], b[x + 2]) < max(a[x + 2], b[x + 2]) - 1e-6
+                    and (a[x] < b[x]) == (a[x + 2] < b[x + 2])]
+            if not axes:
+                continue
+            axe = axes[0]
+            debut, fin = max(a[axe], b[axe]), min(a[axe + 2], b[axe + 2])
+            avant, apres = (a, b) if (a[axe] + a[axe + 2]) <= (b[axe] + b[axe + 2]) else (b, a)
+            k_avant, k_apres = (i, j) if avant is a else (j, i)
+            cases_avant = _tourner(np.asarray(zones[k_avant].get("cases", np.zeros((0, 2))), float).reshape(-1, 2), -angle)[:, axe]
+            cases_apres = _tourner(np.asarray(zones[k_apres].get("cases", np.zeros((0, 2))), float).reshape(-1, 2), -angle)[:, axe]
+            pas = np.linspace(debut, fin, 41)
+            faux = np.array([(cases_avant > c).sum() + (cases_apres < c).sum() for c in pas])
+            meilleures = pas[faux == faux.min()]
+            milieu = float(meilleures[np.argmin(np.abs(meilleures - (debut + fin) / 2))])
+            avant[axe + 2], apres[axe] = milieu, milieu
+            for k, bo in ((i, a), (j, b)):
+                x0, y0, x1, y1 = bo
+                zones[k]["contour"] = [[round(float(x), 3), round(float(y), 3)]
+                                       for x, y in _tourner(np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]), angle)]
+
+
 def sols_des_pieces(carte: CarteDesSols, logement: dict, zone_min_m2: float = ZONE_MIN_M2, lus: dict | None = None) -> dict:
     """Pour chaque pièce assez vue : la famille de son sol (la plus votée) et ses zones d'une autre famille (contours
     convexes en mètres). Les votes sont d'abord lissés sur 3 × 3 cases (75 cm) : une case isolée suit ses voisines.
@@ -328,7 +410,7 @@ def sols_des_pieces(carte: CarteDesSols, logement: dict, zone_min_m2: float = ZO
         compte = np.bincount(fam[dedans], minlength=len(carte.classes))
         votee = int(compte.argmax())
         principale = carte.classes.index(lu["famille"]) if lu else votee
-        zones = []
+        zones, angle = [], axe_des_murs(p["contour"])
         # sans lecture : une tache = des cases voisines d'un AUTRE sol que le principal (comme toujours) ; avec la lecture : une
         # tache par famille (un carrelage et des lames qui se touchent, tous deux « autres », ne font pas une seule zone)
         if lu:
@@ -352,10 +434,23 @@ def sols_des_pieces(carte: CarteDesSols, logement: dict, zone_min_m2: float = ZO
             for morceau in (morceaux_convexes(tache) if lu else [tache]):
                 lignes, colonnes = np.nonzero(morceau)
                 coins = np.concatenate([np.stack([colonnes + dc, lignes + dl], 1) for dc in (0, 1) for dl in (0, 1)]).astype(np.float32)
+                surface = round(float(morceau.sum() * case2), 2)
+                rectangle = rectangle_d_une_zone(np.stack([carte.origine[0] + coins[:, 0] * carte.case,
+                                                           carte.origine[1] - coins[:, 1] * carte.case], 1), surface, angle, p["contour"])
+                if rectangle is not None:
+                    l_, c_ = np.nonzero(morceau)
+                    cases = np.stack([carte.origine[0] + (c_ + 0.5) * carte.case, carte.origine[1] - (l_ + 0.5) * carte.case], 1)
+                    zones.append({"famille": carte.classes[f], "contour": rectangle, "surface_m2": surface, "rectangle": True,
+                                  "cases": cases})
+                    continue
                 enveloppe = cv2.convexHull(coins)[:, 0]
                 contour = [[round(float(carte.origine[0] + c * carte.case), 3), round(float(carte.origine[1] - l * carte.case), 3)]
                            for c, l in enveloppe]
-                zones.append({"famille": carte.classes[f], "contour": contour[::-1], "surface_m2": round(float(morceau.sum() * case2), 2)})
+                zones.append({"famille": carte.classes[f], "contour": contour[::-1], "surface_m2": surface})
+        separer_les_rectangles(zones, angle)
+        for z in zones:
+            z.pop("rectangle", None)
+            z.pop("cases", None)
         sorties[p["id"]] = {"famille": carte.classes[principale], "surface_vue_m2": round(float(dedans.sum() * case2), 2),
                             "part": round(float(compte[principale] / max(compte.sum(), 1)), 3), "zones": zones}
         if lu:
