@@ -284,3 +284,22 @@ def test_le_point_de_hongrie_est_une_vraie_image_qui_se_raccorde():
     seul = {"chambre": {"famille": "point_de_hongrie", "zones": []}}
     rs.memes_parquets(seul)
     assert seul["chambre"]["parquet"]["largeur"] == 0.09 and "largeur" in seul["chambre"]["parquet"]["supposes"]
+
+
+def test_le_point_de_hongrie_prend_l_angle_mesure_et_emprunte_au_parquet_droit_du_logement():
+    """(10/12/2026) L'angle des chevrons mesuré sur les photos ; nuances, chaleur, joints empruntés au parquet droit MESURÉ du
+    logement (app-001 : joints de 0,8 mm supposés, invisibles, quand les lames droites en montrent 1,8 mm)."""
+    from moteur import reconnaitre_sols as rs
+    droites = {"largeur_m": 0.09, "longueur_m": 0.7, "nuance": 0.05, "chaleur": 0.06, "creux_mm": 1.8, "fenetres": 6}
+    pieces = {"sejour": {"famille": "point_de_hongrie", "angle_chevrons": {"angle": 52.0, "m": 30.0},
+                         "parquet_mesure": {"rang_m": 0.46, "rang": {"fenetres": 8}},
+                         "zones": [{"famille": "lames", "contour": [], "parquet_mesure": droites}]}}
+    rs.memes_parquets(pieces)
+    h = pieces["sejour"]["parquet"]
+    assert h["angle"] == 50.0 and "angle" not in h["supposes"]  # arrondi à 5° près
+    assert h["joint_mm"] == 1.8 and h["chaleur"] == 0.06 and h["nuance"] == 0.05
+    assert h["longueur"] == pytest.approx(0.46 / np.sin(np.radians(50)), abs=0.03)
+    sans = {"sejour": {"famille": "point_de_hongrie", "zones": []}}
+    rs.memes_parquets(sans)
+    assert sans["sejour"]["parquet"]["angle"] == 45.0 and "angle" in sans["sejour"]["parquet"]["supposes"]
+    assert sans["sejour"]["parquet"]["joint_mm"] == 0.8

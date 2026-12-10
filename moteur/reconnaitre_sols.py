@@ -663,11 +663,16 @@ def sens_des_sols(pieces: dict, vues, logement: dict, pas_du_sol=None, journal=l
                     + (", photo par photo" if choix.get("par_photos") else "") + (", DIT PAR LA LECTURE des photos" if choix.get("lu") else "") + ")")
             droites = sols[0]["famille"] == "lames"
             largeur = sl.largeur_des_lames(les_traits, choix["sens"]) if droites else None
+            chevrons = sl.angle_des_chevrons(les_traits, choix["sens"]) if sols[0]["famille"] == "point_de_hongrie" else None
+            if chevrons:
+                journal(f"  angle des chevrons, {nom_du_sol} : {chevrons['angle']}° ({chevrons['m']} m de bords de lames)")
             for sol in sols:
                 sol["sens"] = choix["sens"] if droites or sol["famille"] == "point_de_hongrie" else (choix["sens"] + 90.0) % 180.0
                 sol["sens_note"] = [choix["note"], choix["autre"]]
                 if largeur and largeur["ecarts"] >= LARGEUR_ECARTS_MIN:
                     sol["largeur_lames"] = largeur["largeur_m"]
+                if chevrons:
+                    sol["angle_chevrons"] = chevrons
 
 
 def parquets_des_sols(pieces: dict, vues, logement: dict, pas_du_sol=None) -> None:
@@ -927,22 +932,6 @@ def memes_parquets(pieces: dict) -> None:
                 sortie[cle] = float(sum(v * p for v, p in avec) / sum(p for _, p in avec))
         return sortie
 
-    # LE POINT DE HONGRIE : un seul par logement (le même partout), dessiné lui aussi en vraie image (dans le film Unreal, celui que
-    # Blender calculait n'existait pas). La hauteur d'un rang de chevrons, si elle a été mesurée (la plus appuyée), donne la taille
-    # des lames (coupe supposée à 45°, lame cinq fois et demie plus longue que large) ; le reste est SUPPOSÉ et dit comme tel.
-    chevrons = [sol for s in pieces.values() for sol in [s] + list(s.get("zones", [])) if sol.get("famille") == "point_de_hongrie"]
-    if chevrons:
-        rangs_mesures = [sol["parquet_mesure"] for sol in chevrons if (sol.get("parquet_mesure") or {}).get("rang_m")]
-        if rangs_mesures:
-            rang = max(rangs_mesures, key=lambda m: m["rang"]["fenetres"])["rang_m"]
-            longueur = rang / math.sin(math.radians(45.0))
-            fiche_h = {**psm.fiche({"pose": "point_de_hongrie", "largeur_m": longueur / 5.5, "longueur_m": longueur, "nuance": 0.08, "chaleur": 0.02,
-                                    "creux_mm": 0.8}), "supposes": ["chaleur", "joint_mm", "nuance"]}
-        else:
-            fiche_h = {**psm.fiche({"pose": "point_de_hongrie", "largeur_m": 0.09, "longueur_m": 0.50, "nuance": 0.08, "chaleur": 0.02, "creux_mm": 0.8}),
-                       "supposes": ["chaleur", "joint_mm", "largeur", "longueur", "nuance"]}
-        for sol in chevrons:
-            sol["parquet"] = fiche_h
     fiches = [(g, psm.fiche(reunir(g))) for g in groupes]
     principal = max(fiches, key=lambda gf: sum(appui(m) for m in gf[0]))[1] if fiches else None
     for sol, m in sols:
@@ -950,6 +939,32 @@ def memes_parquets(pieces: dict) -> None:
         if fiche is None:  # pas mesuré ici : le parquet le plus appuyé du logement, ou des valeurs supposées
             fiche = {**(principal or psm.fiche({})), "supposes": ["chaleur", "joint_mm", "largeur", "longueur", "nuance"]}
         sol["parquet"] = fiche
+    # LE POINT DE HONGRIE : un seul par logement (le même partout), dessiné lui aussi en vraie image (dans le film Unreal, celui que
+    # Blender calculait n'existait pas). La hauteur d'un rang de chevrons, si elle a été mesurée (la plus appuyée), donne la taille
+    # des lames (lame cinq fois et demie plus longue que large). (10/12/2026) L'ANGLE de coupe est MESURÉ sur les photos
+    # (sens_des_lames.angle_des_chevrons ; 45° supposé sinon), et ce qui n'est pas mesuré sur lui (nuances, chaleur, joints) est
+    # EMPRUNTÉ au parquet droit mesuré du même logement (même immeuble, même époque) au lieu des valeurs par défaut : app-001,
+    # joints de 0,8 mm supposés (invisibles dans la maquette) quand les lames droites du logement en montrent 1,8 mm.
+    chevrons = [sol for s in pieces.values() for sol in [s] + list(s.get("zones", [])) if sol.get("famille") == "point_de_hongrie"]
+    if chevrons:
+        angles = [sol["angle_chevrons"] for sol in chevrons if sol.get("angle_chevrons")]
+        angle = max(angles, key=lambda a: a["m"])["angle"] if angles else 45.0
+        emprunt = {k: v for k, v in (principal or {}).items() if k in ("nuance", "chaleur", "joint_mm")
+                   and k not in (principal or {}).get("supposes", ())}
+        valeurs = {"nuance": 0.08, "chaleur": 0.02, "creux_mm": 0.8}
+        valeurs.update({("creux_mm" if k == "joint_mm" else k): v for k, v in emprunt.items()})
+        supposes = ["chaleur", "joint_mm", "nuance"] + ([] if angles else ["angle"])
+        rangs_mesures = [sol["parquet_mesure"] for sol in chevrons if (sol.get("parquet_mesure") or {}).get("rang_m")]
+        if rangs_mesures:
+            rang = max(rangs_mesures, key=lambda m: m["rang"]["fenetres"])["rang_m"]
+            longueur = rang / math.sin(math.radians(angle))
+            fiche_h = psm.fiche({"pose": "point_de_hongrie", "angle": angle, "largeur_m": longueur / 5.5, "longueur_m": longueur, **valeurs})
+        else:
+            fiche_h = psm.fiche({"pose": "point_de_hongrie", "angle": angle, "largeur_m": 0.09, "longueur_m": 0.50, **valeurs})
+            supposes += ["largeur", "longueur"]
+        fiche_h["supposes"] = sorted(supposes)  # (les valeurs empruntées restent « supposées » : la lecture de ses photos les remplace)
+        for sol in chevrons:
+            sol["parquet"] = fiche_h
 
 
 def lames_dites(pieces: dict, lus: dict) -> None:

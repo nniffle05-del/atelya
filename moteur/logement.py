@@ -310,7 +310,7 @@ class Parquet(BaseModel):
     joint_mm: Annotated[float, Field(ge=0, le=3.0)] = Field(description="Force du joint entre deux lames, en millimètres de "
                                                             "noir (0 = joint invisible, 2 = joint très marqué d'un vieux parquet)")
     bois: str = Field(default="chene_clair", min_length=1, description="La photo de bois de la bibliothèque dont les lames sont tirées")
-    supposes: list[Literal["largeur", "longueur", "nuance", "chaleur", "joint_mm"]] = Field(default_factory=list)
+    supposes: list[Literal["largeur", "longueur", "nuance", "chaleur", "joint_mm", "angle"]] = Field(default_factory=list)
 
 
 class Sol(BaseModel):
