@@ -44,8 +44,9 @@ répond. Ce qui suit est sa décision ; NT peut tout annuler d'un mot.
    **10/12/2026 (NT) : PLUS AUCUN MEUBLE PAR DÉFAUT** (« fais juste les bases, et celles-ci doivent être bien faites ») : la
    chaîne ne pose que le bâti (cuisine, sanitaires, cheminées, radiateurs), la note ne juge que la base (juge 0.7.0).
    **10/12/2026 AU SOIR (NT) : « arrête de meubler, aussi dans la salle de bain, les cuisines ; la base, qui est sol, mur,
-   plafond, fenêtre, porte »** : plus de cuisine, de sanitaires, de cheminée ni de radiateur ; seuls murets et rosaces
-   (`moteur/bati.est_de_la_base`), rideaux gardés avec les fenêtres ; juge 0.8.0 = ouvertures, sol, murs.
+   plafond, fenêtre, porte »**, puis « je rajouterais à cela les cheminées, que tu peux laisser » : plus de cuisine, de
+   sanitaires ni de radiateur ; seuls murets, rosaces et cheminées (`moteur/bati.est_de_la_base`), rideaux gardés avec les
+   fenêtres ; juge 0.8.1 = cheminées, ouvertures, sol, murs.
 5. **BLENDER SEUL ATELIER** (§ 00). Le film Unreal reviendra quand NT le dira ; depuis le 6/12, Claude le lui proposera
    quand un premier logement aura été fini À LA MAIN dans l'atelier des meubles et jugé bon par NT.
 6. **EXAMEN** sur un logement jamais vu (app-007, puis 008, puis 009, fermés jusque-là) seulement quand la note d'ensemble
@@ -355,7 +356,7 @@ images fixes de Blender, sans regarder une seule fois le résultat dans Unreal.)
 un atelier Blender à construire, film ensuite. Le juge 0.5.1 ci-dessous note encore la ressemblance des meubles : il est à
 remplacer par une note de la STRUCTURE et des PLACES (chantier 40).
 
-**NOTE DE LA BASE DE RÉFÉRENCE (juge 0.7.1, 10/12/2026, essai n51 = base seule, sans meuble mobile) : 71,5/100** (app-001 78,2 ; app-002 72,6 ; app-004 79,4 ; app-005 68,2 ; app-006 59,3 ; points perdus 28,5 : murs 8,3, ouvertures 7,2, sol 5,7, cuisine 4,1, bâti 2,0, salle d'eau 1,1 ; le juge 0.7.1 = le 0.7.0 où seuls les objets de la PHOTO cachent le fond : n44 et n45 y valent 70,2). Les notes ci-après (juges 0.5 et 0.6) comptaient les meubles : ne plus les comparer.
+**NOTE DE LA BASE DE RÉFÉRENCE (juge 0.8.1, 10/12/2026 au soir, essai n53 = sol, murs, plafond, fenêtres, portes, cheminées ; ni cuisine, ni salle de bain, ni radiateur) : 71,9/100** (app-001 77,5 ; app-002 72,5 ; app-004 82,6 ; app-005 70,4 ; app-006 56,3 ; points perdus 28,1 : murs 10,4, ouvertures 8,9, sol 7,2, cheminées 1,6 ; juges d'avant : n51 = 71,5 au 0.7.1, 72,4 au 0.8.0, 71,9 au 0.8.1). Les notes ci-après (juges 0.5 et 0.6) comptaient les meubles : ne plus les comparer.
 
 **Notes honnêtes** : plans fabriqués ~93/100 ; vrais plans ~53/100 (lecteur entraîné ; au lancement c'est Claude qui lit) ;
 **produit entier, par la chaîne seule (30/11/2026, à l'œil) : app-001 ~38, app-002 ~50, app-004 ~58**. **JUGE 0.6.0 DEPUIS LE 9/12/2026 au soir (demande de NT : un meuble ne compte plus que par sa présence, sa place et sa taille) : n30 = 75,5/100** (app-001 79,6 ; app-002 75,4 ; app-004 81,2 ; app-005 74,7 ; app-006 66,4 ; notes du 0.5.1 gardées dans `note-juge-0.5.1`). Ancienne référence : **NOTE D'ENSEMBLE DE RÉFÉRENCE (juge 0.5.1, essai n15 du 7/12/2026, chaîne seule, réglages par défaut) : 64,9/100** (app-001 66,5 ; app-002 66,6 ; app-004 73,0 ; app-005 65,0 ;

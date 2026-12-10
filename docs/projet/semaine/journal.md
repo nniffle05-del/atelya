@@ -2459,3 +2459,11 @@ jour-là parce que les images MEUBLÉES compensaient par accident des sols trop 
 contre elle. Murs +2,3, sol +1,2, ouvertures +0,1, rien ne recule ; app-004 +3,0, app-006 +2,1, app-002 +0,6, app-001 +0,2,
 app-005 −0,3 (ses murs : photos 172, maquette 189). Regardé : murs blancs comme sur les photos, rien de brûlé ; un mur de couleur
 (rouge de la salle d'eau d'app-001) sort trop clair, presque corail.
+
+**10/12, 20 h 44 : essai n53 = LA NOUVELLE RÉFÉRENCE, 71,9/100 (juge 0.8.1)**. Décision de NT au soir : « arrête de meubler,
+aussi dans la salle de bain, les cuisines ; la base, qui est sol, mur, plafond, fenêtre, porte », puis « je rajouterais à cela
+les cheminées, que tu peux laisser ». La chaîne ne pose plus ni cuisine, ni sanitaires, ni radiateur, ni placard, ni le volume
+bleu d'app-001 ; seuls murets, rosaces et cheminées (`moteur/bati.est_de_la_base`) ; rideaux gardés avec les fenêtres. Juge
+0.8.0 (n51 : 72,4 ; n52, sans cheminées : 72,2) puis 0.8.1 avec les cheminées (n51 : 71,9 ; n53 : 71,9). Gardé parce que c'est
+la décision de NT, pas parce que la note monte : sol −0,4 (app-005 −1,5, app-004 −0,9 ; app-001 +1,0). Points perdus : murs
+10,4, ouvertures 8,9, sol 7,2, cheminées 1,6 (la cheminée vitrée d'app-006 absente : chantier 70).
