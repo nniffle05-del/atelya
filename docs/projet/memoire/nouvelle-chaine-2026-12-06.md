@@ -128,3 +128,19 @@ Claude l'avait rangée avec les meubles (ordre du 6/12) et avait promis de ne pa
 meubles ? Mon avis : maintenant, limité à deux jours. » Réponse écrite de NT : « C'est une base je pense ».
 (Interprétation de Claude : c'est son accord pour le travailler maintenant, dans la base ; la limite de deux jours et la
 règle d'arrêt viennent de Claude, § 000 point 3.) Chantier 11 de `docs/projet/CHANTIERS.md`.
+
+
+## Ajout du 10/12/2026 vers 11 h 25 : PLUS DE MEUBLES PAR DÉFAUT, LA BASE SEULE (décision de NT)
+
+Message écrit de NT, pendant le travail sur les limites entre deux sols : « Tu sais quoi, ne t'embête plus à mettre des
+meubles par défaut, fais juste les bases, et celles-ci doivent être bien faites. »
+Ce qui change (choix de méthode de Claude, § 000 point 7) :
+- **La chaîne ne pose plus de meubles mobiles** (canapés, lits, tables, chaises, rangements, luminaires, tableaux, tapis…).
+  Elle garde ce qui est BÂTI, c'est-à-dire fixé au logement (`moteur/bati.py` : cuisine et ses appareils, évier, plaque,
+  four, hotte, réfrigérateur ; lavabo, baignoire, douche, WC ; cheminée, radiateur, rosace, muret, caisson, niche).
+  Le choix des modèles du catalogue par ressemblance n'est plus lancé (code gelé, comme TRELLIS.2).
+- **La note ne juge plus que la base** (juge 0.7.0) : cuisine et salle d'eau (bâti), cheminées et radiateurs, ouvertures
+  (fenêtres, portes, rideaux), sol, murs. Les meubles, les objets accrochés et le décor de la photo ne comptent plus ; ils
+  servent seulement à ne pas juger le sol et les murs là où la photo les cache.
+- Les « meubles de base » du 6/12 sont abandonnés ; l'atelier des meubles (pose à la main) reste l'étape suivante, quand NT
+  dira que la base est bonne.

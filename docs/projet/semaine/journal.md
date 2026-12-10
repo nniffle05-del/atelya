@@ -2398,3 +2398,13 @@ valeur sortie (lames supposées de 9 cm presque unies) ; lu : lames de 6 cm, du 
 de 0,08 des nuances MESURÉES, gonflées par les reflets). Note 66,5 → 66,7, famille sol +2,9, rien ne recule. Couleur d'app-002
 vérifiée sur cinq photos : la couleur lue est juste (seule la photo 01 est réchauffée par le soleil) ; pas de changement.
 Reste sur app-006 : lames plus courtes que les 60 cm supposés, teinte un peu rose.
+
+**10/12, 11 h 25 : DÉCISION DE NT, PLUS AUCUN MEUBLE PAR DÉFAUT** (« ne t'embête plus à mettre des meubles par défaut, fais
+juste les bases, et celles-ci doivent être bien faites »). Fait (branche `base-seule`, à fusionner quand l'essai n43 sera fini) :
+la chaîne ne garde, après la pose, que le BÂTI (`moteur/bati.py` : cuisine et ses appareils, sanitaires, cheminées, radiateurs,
+murets, rosaces) ; le choix des modèles du catalogue par ressemblance n'est plus lancé ; JUGE 0.7.0 = la note de la BASE (bâti,
+ouvertures avec rideaux, sol, murs ; un meuble lu sur la photo ne compte plus, il cache seulement le fond). Changer de juge =
+refaire la référence : essai n44 depuis « meubles », sans meubles mobiles, noté 0.7.0. Détail : `memoire/nouvelle-chaine-2026-12-06.md`.
+En cours (lancé à 11 h 23) : essai n43, LIMITES DROITES ENTRE DEUX SOLS (une zone qui remplit son rectangle dans le sens des
+murs devient ce rectangle ; deux rectangles voisins se partagent la limite là où les cases vues la mettent) : app-001, le
+carrelage de la cuisine passe d'un contour coupé en biais devant l'îlot à un rectangle de 9,45 à 13,45 m sur 8,9 à 11,0 m.
