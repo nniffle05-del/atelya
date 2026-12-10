@@ -8,8 +8,8 @@ rendue en petit depuis la place de chaque photo ; la teinte de chaque parquet es
 couleur lue. Le logement est récrit avec les teintes réglées ; le détail de chaque tour va dans <dossier de travail>\reglage-sols.json.
 Sans couleur lue (ancienne lecture), rien ne change.
 LE BLANC DES MURS (10/12/2026, moteur/blanc_vise.py) : dans les mêmes images, les murs blancs sont comparés à ceux des photos,
-aux mêmes points ; la clarté et la teinte des murs visées par la maquette sont corrigées à chaque tour, et la meilleure est
-écrite dans la fiche des photos (« blanc_vise »), que suivent ensuite toutes les images de la maquette.
+aux mêmes points ; la clarté et la teinte des murs visées par la maquette sont corrigées après les 2 premiers tours, et celle du dernier
+tour est écrite dans la fiche des photos (« blanc_vise »), que suivent ensuite toutes les images de la maquette.
 """
 from __future__ import annotations
 
@@ -34,6 +34,8 @@ from moteur.images import lire_image  # noqa: E402
 
 lire = lambda p: json.loads(Path(p).read_text(encoding="utf-8"))
 TOLERANCE_BLANC = 0.03  # le blanc des murs n'est plus corrigé quand il s'écarte de moins que cela des photos
+TOURS_DU_BLANC = 2  # le blanc des murs se corrige après les 2 premiers tours, puis reste fixe : la couleur des sols gardée
+                    # est mesurée sous CE blanc (essai n54 : sols choisis sous un autre blanc que le final, recul des sols)
 ecran = lambda lin: [int(round(255 * float(v))) for v in np.where(np.asarray(lin) <= 0.0031308, np.asarray(lin) * 12.92,
                                                                    1.055 * np.clip(lin, 0, 1) ** (1 / 2.4) - 0.055)]
 
@@ -44,7 +46,7 @@ def main() -> int:
     ap.add_argument("logement", type=Path)
     ap.add_argument("lecture", type=Path)
     ap.add_argument("travail", type=Path)
-    ap.add_argument("--tours", type=int, default=3)
+    ap.add_argument("--tours", type=int, default=4)
     ap.add_argument("--echantillons", type=int, default=32)
     ap.add_argument("--taille", type=int, default=50, help="taille des images de réglage, en % de la photo")
     a = ap.parse_args()
@@ -78,6 +80,7 @@ def main() -> int:
             cs.poser(groupes[cle], courant[cle])
         vide = {**logement, "meubles": []}
         vide_f.write_text(json.dumps(vide, ensure_ascii=False), encoding="utf-8")
+        vise_du_tour = dict(vise)
         rendu = maquette_et_vues(vide_f, vide, {**releve, "blanc_vise": vise}, a.travail, a.echantillons, a.taille)
         if rendu is None:
             print("PLANTÉ : la maquette de réglage n'a pas pu être construite (voir " + str(a.travail / "construction.log") + ")")
@@ -125,7 +128,8 @@ def main() -> int:
                 continue
             e = cs.ecart(m["couleur"], cible)
             essais[cle].append({"tour": tour + 1, "teinte": [round(float(v), 3) for v in courant[cle]], "vu": ecran(m["couleur"]),
-                                "vise": ecran(cible), "ecart": round(e, 3), "points": m["points"], "vues": m["vues"]})
+                                "vise": ecran(cible), "ecart": round(e, 3), "points": m["points"], "vues": m["vues"],
+                                "blanc": vise_du_tour})
             print(f"   tour {tour + 1}, {nom_de[cle]} : vu {ecran(m['couleur'])}, visé {ecran(cible)}, écart {100 * e:.0f} %", flush=True)
             histoire[cle].append((courant[cle].copy(), np.asarray(m["couleur"], float)))
             if e > cs.TOLERANCE and tour + 1 < a.tours:
@@ -133,7 +137,7 @@ def main() -> int:
                 courant[cle] = cs.corriger(courant[cle], depart[cle], m["couleur"], cible, gain)
                 encore = True
         print(f"   tour {tour + 1} : {len(vues)} vue(s) en {time.time() - debut:.0f} s", flush=True)
-        if suivant is not None and tour + 1 < a.tours and bv.ecart(rapports) > TOLERANCE_BLANC:
+        if suivant is not None and tour + 1 < min(a.tours, TOURS_DU_BLANC + 1) and bv.ecart(rapports) > TOLERANCE_BLANC:
             vise, encore = suivant, True
         if not encore:
             break
@@ -143,15 +147,15 @@ def main() -> int:
             cs.poser(groupes[cle], depart[cle])  # jamais vu dans les images : la teinte de départ, telle quelle
             print(f"   {nom_de[cle]} : pas assez vu dans les images, teinte inchangée")
             continue
-        meilleur = min(essais[cle], key=lambda t: t["ecart"])  # une teinte MESURÉE, la plus proche de la cible
+        sous_ce_blanc = [t for t in essais[cle] if t["blanc"] == vise_du_tour] or essais[cle]  # mesurées sous le blanc final
+        meilleur = min(sous_ce_blanc, key=lambda t: t["ecart"])  # une teinte MESURÉE, la plus proche de la cible
         cs.poser(groupes[cle], meilleur["teinte"],
                  f"couleur réglée à l'image d'après la lecture (visé {meilleur['vise']}, vu {meilleur['vu']} au tour {meilleur['tour']})")
         regles += 1
     a.logement.write_text(json.dumps(brut, ensure_ascii=False, indent=1), encoding="utf-8")
-    if blancs and np.isfinite(min(blancs, key=lambda b: b[0])[0]):  # le blanc des murs MESURÉ le plus proche des photos
-        meilleur_blanc = min(blancs, key=lambda b: b[0])[1]
-        a.fiche.write_text(json.dumps({**releve, "blanc_vise": meilleur_blanc}, ensure_ascii=False, indent=1), encoding="utf-8")
-        print(f"blanc des murs visé : clarté {meilleur_blanc['clarte_murs']:.3f}, teinte {meilleur_blanc['teinte_visee']} → {a.fiche}")
+    if blancs and np.isfinite(blancs[-1][0]):  # le blanc du dernier tour : celui sous lequel les sols ont été choisis
+        a.fiche.write_text(json.dumps({**releve, "blanc_vise": vise_du_tour}, ensure_ascii=False, indent=1), encoding="utf-8")
+        print(f"blanc des murs visé : clarté {vise_du_tour['clarte_murs']:.3f}, teinte {vise_du_tour['teinte_visee']} → {a.fiche}")
     (a.travail / "reglage-sols.json").write_text(json.dumps({"version": cs.VERSION, "parquets": [{"parquet": nom_de[c], "essais": essais[c]} for c in cibles]},
                                                             ensure_ascii=False, indent=1), encoding="utf-8")
     vide_f.unlink(missing_ok=True)
