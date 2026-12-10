@@ -183,6 +183,30 @@ def axes_du_logement(logement: dict) -> tuple[float, float]:
     return premier, (premier + 90.0) % 180.0
 
 
+def sens_par_photos(traits: list[dict], axes: tuple[float, float]) -> dict | None:
+    """(10/12/2026, mission « base » de NT) Le sens choisi PHOTO PAR PHOTO quand tous les traits mélangés hésitent : chaque photo
+    dont le peigne est sûr vote pour son sens, avec le poids de sa note ; le sens retenu doit peser RAPPORT_MIN fois l'autre.
+    Pourquoi : d'une photo à l'autre, les joints reportés sur le plan ne tombent pas exactement au même endroit (place des
+    appareils à quelques centimètres près) et leurs peignes se brouillent. Séjour d'app-001 (point de Hongrie) : mélangés,
+    53 m contre 30 (pas sûr : le sens général du logement, faux, était posé) ; photo par photo, les photos 01 et 03 disent 90°
+    (20,7 m), la photo 02 seule dit 0° (5,2 m, surtout le bord du parquet droit de la cuisine) : 90°, comme sur les photos."""
+    par_photo: dict[str, list[dict]] = {}
+    for t in traits:
+        if t.get("photo") is not None:
+            par_photo.setdefault(t["photo"], []).append(t)
+    poids = {float(a): 0.0 for a in axes}
+    for liste in par_photo.values():
+        c = sens_parmi(liste, axes)
+        if c is not None and c["sur"]:
+            poids[c["sens"]] += c["note"]
+    if not any(poids.values()):
+        return None
+    sens = max(poids, key=poids.get)
+    note, autre = poids[sens], sum(v for a, v in poids.items() if a != sens)
+    return {"sens": sens, "note": round(note, 1), "autre": round(autre, 1), "sur": bool(note >= RAPPORT_MIN * autre),
+            "par_photos": True}
+
+
 def sens_parmi(traits: list[dict], axes: tuple[float, float]) -> dict | None:
     """Le sens des lames CHOISI ENTRE LES DEUX SENS DES MURS (un parquet est presque toujours posé le long d'un mur) :
     {"sens" (l'axe retenu), "note" (m de joints comptés dans ce sens), "autre" (dans l'autre sens), "sur"}.

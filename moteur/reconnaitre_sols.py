@@ -499,7 +499,7 @@ def reconnaitre(releve: dict, logement: dict, racine, oeil, clf: Classifieur, jo
                 z["empreinte"] = te[dz].mean(0) if dz.any() else None
             s["empreinte"] = te[hors_zones].mean(0) if hors_zones.any() else None
     zones_d_un_meme_sol(pieces)
-    sens_des_sols(pieces, vues, logement, pas_du_sol)
+    sens_des_sols(pieces, vues, logement, pas_du_sol, journal)
     parquets_des_sols(pieces, vues, logement, pas_du_sol)
     # (3/12/2026) une PETITE pièce carrelée, trop peu vue pour l'œil (salle d'eau d'app-001 : 1 m² de sol vu, aucune vignette
     # d'un mètre : elle gardait le carrelage beige par défaut au lieu de ses petits carreaux) mais que la lecture dit « carreaux » :
@@ -521,7 +521,7 @@ def reconnaitre(releve: dict, logement: dict, racine, oeil, clf: Classifieur, jo
 LARGEUR_ECARTS_MIN = 25  # la largeur des lames n'est retenue que mesurée sur au moins 25 écarts entre joints voisins
 
 
-def sens_des_sols(pieces: dict, vues, logement: dict, pas_du_sol=None) -> None:
+def sens_des_sols(pieces: dict, vues, logement: dict, pas_du_sol=None, journal=lambda *_: None) -> None:
     """Le SENS des lames de chaque parquet (pièce, zones d'un même sol) et, quand elle se mesure, leur LARGEUR, lus sur les
     photos (moteur/sens_des_lames.py ; 17/11/2026, NT : « pas ressemblants […] sur la direction du parquet »). Clés « sens »
     (degrés, repère du logement ; absente si les photos ne tranchent pas : le sens général du logement reste) et
@@ -538,7 +538,7 @@ def sens_des_sols(pieces: dict, vues, logement: dict, pas_du_sol=None) -> None:
         if vue.photo is None:
             continue
         masque = pas_du_sol(nom, vue.photo) if pas_du_sol is not None else None
-        traits += sl.traits_du_sol(vue.photo, vue.camera, logement, masque)
+        traits += [{**t, "photo": nom} for t in sl.traits_du_sol(vue.photo, vue.camera, logement, masque)]
     for pid, s in pieces.items():
         groupes: dict[str, tuple[list, list]] = {"": ([s], [])}  # "" : le sol de la pièce ; sinon les zones d'une même famille
         for z in s["zones"]:
@@ -553,8 +553,15 @@ def sens_des_sols(pieces: dict, vues, logement: dict, pas_du_sol=None) -> None:
             if sols[0]["famille"] not in BOIS:
                 continue
             choix = sl.sens_parmi(les_traits, axes)
+            if choix is not None and not choix["sur"]:  # (10/12/2026) le mélange hésite : chaque photo sûre vote
+                choix = sl.sens_par_photos(les_traits, axes) or choix
+            nom_du_sol = f"{pid}" + (f" (zones {sols[0]['famille']})" if sols[0] is not s else "")
             if choix is None or not choix["sur"]:
+                journal(f"  sens des lames, {nom_du_sol} : pas sûr ({len(les_traits)} traits"
+                        + (f", {choix['note']} m contre {choix['autre']}" if choix else "") + ")")
                 continue
+            journal(f"  sens des lames, {nom_du_sol} : {choix['sens']:.0f}° ({choix['note']} m contre {choix['autre']}"
+                    + (", photo par photo" if choix.get("par_photos") else "") + ")")
             droites = sols[0]["famille"] == "lames"
             largeur = sl.largeur_des_lames(les_traits, choix["sens"]) if droites else None
             for sol in sols:
