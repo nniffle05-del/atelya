@@ -1048,7 +1048,10 @@ def sols_lus(lecture: dict, releve: dict, logement: dict) -> dict[str, dict]:
             if piece is None:
                 continue
             pid = piece["id"]
-        v = voix.setdefault(pid, {"familles": {}, "autres": set(), "photos": 0})
+        v = voix.setdefault(pid, {"familles": {}, "autres": set(), "photos": 0, "sens": []})
+        if sol.get("sens") in ("fond", "travers"):  # (10/12/2026) le sens du parquet dit sur la photo, ramené sur le plan
+            regard = float(d["camera"]["cap"]) + (90.0 if sol["sens"] == "travers" else 0.0)
+            v["sens"].append((sol["famille"], regard % 180.0))
         v["familles"][sol["famille"]] = v["familles"].get(sol["famille"], 0) + 1
         v["photos"] += 1
         if not sol.get("uniforme", True) and sol.get("autre_famille"):
@@ -1058,7 +1061,32 @@ def sols_lus(lecture: dict, releve: dict, logement: dict) -> dict[str, dict]:
         famille = max(v["familles"], key=v["familles"].get)
         autres = sorted((v["autres"] | set(v["familles"])) - {famille})
         sortie[pid] = {"famille": famille, "uniforme": not autres, "autres": autres, "photos": v["photos"]}
+        sens = sens_lu([s for f, s in v["sens"] if f == famille], logement)
+        if sens is not None:
+            sortie[pid]["sens"] = sens
     return sortie
+
+
+SENS_LU_PART_MIN = 2 / 3  # deux photos sur trois au moins disent le même sens
+SENS_LU_BIAIS_MAX = 30.0  # degrés : un regard plus en biais que cela par rapport aux murs ne vote pas (« fond » y est ambigu)
+
+
+def sens_lu(regards: list[float], logement: dict) -> float | None:
+    """(10/12/2026, mission « base » de NT) Le sens du parquet d'une pièce d'après la LECTURE des photos (« fond » ou « travers »,
+    ramené sur le plan par le cap de chaque appareil), rangé sur le plus proche des deux sens des murs ; None si les photos ne
+    s'accordent pas. Sert quand la mesure des joints n'est pas sûre (moteur/reconnaitre_sols.sens_des_sols) : séjour d'app-001,
+    où les rectangles des meubles cachent presque tous les joints."""
+    from moteur.sens_des_lames import axes_du_logement
+
+    if not regards:
+        return None
+    axes = axes_du_logement(logement)
+    proche = lambda r: min(axes, key=lambda a: abs((r - a + 90.0) % 180.0 - 90.0))
+    votes = [float(proche(r)) for r in regards if abs((r - proche(r) + 90.0) % 180.0 - 90.0) <= SENS_LU_BIAIS_MAX]
+    if not votes:
+        return None
+    meilleur = max(set(votes), key=votes.count)
+    return meilleur if votes.count(meilleur) >= SENS_LU_PART_MIN * len(votes) else None
 
 
 ROSACE_DIAMETRE_M = 0.50  # une rosace de plâtre courante : 40 à 60 cm de diamètre (la largeur n'est pas encore mesurée)
