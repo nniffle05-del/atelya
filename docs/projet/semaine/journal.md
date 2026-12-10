@@ -2422,3 +2422,13 @@ Lancé à 12 h 37 : essai n44 depuis « meubles » de n43, LA BASE SEULE notée 
 pires images : app-006 photo 02 (24/100 : la maquette montre un mur et un voilage là où la photo montre la grande ouverture vers
 le salon surélevé, la cheminée et la porte-fenêtre ouverte), app-001 photos 01 et 02 (le volume bleu bouche la vue : chantier
 68), app-006 photo 03 (bibliothèque bâtie du fond absente), app-005 photos 08 et 09.
+
+**10/12, 14 h 15 : essai n45, GARDÉ** (NT : « sur la photo avec le gros volume bleu le parquet n'est toujours pas dans le bon
+sens »). Mesuré (traits du sol sur les photos 01, 03, 04 et sur la maquette, depuis les mêmes appareils) : la LIGNE DES RANGS
+était juste (90°), mais les lames étaient coupées à 45° SUPPOSÉS quand les photos les montrent à ~52° des rangs, et les joints
+supposés de 0,8 mm étaient invisibles (les longs joints entre les rangs, nets sur la photo, donnent à l'œil le sens du
+parquet). Fait, pour tous les logements : l'angle des chevrons MESURÉ sur les photos (`sens_des_lames.angle_des_chevrons`,
+app-001 : 51,2° sur 75 m de bords → 50°) ; ce qui n'est pas mesuré sur le point de Hongrie (nuances, chaleur, joints) EMPRUNTÉ
+au parquet droit mesuré du même logement (app-001 : joints 1,8 mm) ; l'angle n'est plus perdu quand la lecture corrige les
+lames. Note de la base 70,2 = 70,2 ; app-001 sol 69,6 → 70,7, app-004 sol +0,2, rien ne recule (murs app-001 −0,1).
+Sur la planche : les longs joints se voient et filent vers le fond comme sur la photo.
