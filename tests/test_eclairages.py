@@ -42,3 +42,19 @@ def test_de_jour_les_lampes_des_pieces_sans_fenetre_sont_neutres():
             assert r > v > b and a["force_lampes"] == 1.0, a["id"]
         else:  # … et moins fort que le soir : la pièce sans fenêtre n'est pas plus claire que celles qu'éclaire le jour
             assert r == v == b and 0.05 < a["force_lampes"] < 0.5, a["id"]
+
+
+def test_de_jour_les_murs_ont_la_clarte_des_photos_des_clients():
+    """Les murs blancs des images de Blender, de jour : aussi clairs que sur les photos des clients (7/12/2026 : ils sortaient
+    à 178 sur 255 contre 192 sur les photos), sans contraste ajouté à la pellicule (essayé puis retiré : il fonçait les sols à
+    l'ombre des meubles) ; le film d'Unreal n'en dépend pas."""
+    from pathlib import Path
+
+    from moteur import photographe as ph
+
+    par_id = {a["id"]: a for a in AMBIANCES}
+    assert par_id["jour_voile"]["clarte_murs"] == 0.80 and par_id["jour_soleil"]["clarte_murs"] >= par_id["jour_voile"]["clarte_murs"]
+    assert par_id["nuit"]["clarte_murs"] < par_id["soiree"]["clarte_murs"] < par_id["jour_voile"]["clarte_murs"]
+    assert all(a["id"] in ph.CLARTE_UNREAL for a in AMBIANCES)  # Unreal : ses propres clartés, pour chaque éclairage
+    texte = (Path(__file__).resolve().parents[1] / "moteur" / "blender" / "rendre.py").read_text(encoding="utf-8")
+    assert "view_settings.look" not in texte  # pas de contraste ajouté
