@@ -1279,6 +1279,40 @@ def poser(releve: dict, logement: dict, racine, objets_par_photo: dict[str, list
             m["_appareils"] = regards[m["id"]]
         if photos_de.get(m["id"]):
             m["_photos"] = photos_de[m["id"]]
+    # LE BÂTI AJUSTÉ À SES PHOTOS (10/12/2026, moteur/ajuster_aux_photos.py) : un élément bâti vu sur au moins deux photos
+    # prend la place et la taille au sol qui rendent ses rectangles, vus de chaque appareil, ceux que la lecture a dits
+    from moteur import ajuster_aux_photos as ajp
+    from moteur.bati import est_bati
+
+    from moteur import fidelite_photos as fp_ajp
+
+    murs_ajp = fp_ajp._murs_et_trous(logement)
+    noms = list(releve["cameras"])
+    trouve_de = {f"reperage_{k}": t_ for k, t_ in enumerate(trouves, start=1)}  # (vers_meubles_du_logement en saute)
+    for k, m in enumerate(nouveaux, start=1):
+        t_ = trouve_de.get(m["id"])
+        if t_ is None or not est_bati(m):
+            continue
+        vues_lues = []
+        for membre in t_.get("membres", []):
+            if membre.get("photo") is None or membre.get("numero") is None:
+                continue
+            nom = noms[membre["photo"]]
+            boite = next((o["boite"] for o in objets_par_photo.get(nom) or [] if int(o["numero"]) == int(membre["numero"])), None)
+            if boite is not None:
+                vues_lues.append((camera_depuis_dict(releve["cameras"][nom]["camera"]), *tailles[membre["photo"]], boite))
+        if len(vues_lues) < 2:
+            continue
+        contour = next((p["contour"] for p in logement["pieces"] if p["id"] == m.get("piece")), None)
+        vues_par = {membre["photo"] for membre in t_.get("membres", []) if membre.get("photo") is not None}
+        absents = [(camera_depuis_dict(releve["cameras"][nom]["camera"]), *tailles[j]) for j, nom in enumerate(noms) if j not in vues_par]
+        ajuste, avant, apres = ajp.ajuster(m, vues_lues, contour, graine=k, absents=absents, murs=murs_ajp)
+        if ajuste is not m:
+            journal(f"  {m['id']} ({m['categorie']}) ajusté à ses {len(vues_lues)} photos : accord {avant:.2f} → {apres:.2f}, "
+                    f"{m['position']} → {ajuste['position']}, {m['dimensions']} → {ajuste['dimensions']}")
+            # sa place est maintenant CONFIRMÉE par ses photos : le rangement qui suit ne la déplace plus (essai n47 : le volume
+            # bleu, ajusté, était ensuite repoussé de 53 cm vers l'entrée et bouchait la photo 07)
+            m.update(position=ajuste["position"], dimensions=ajuste["dimensions"], bati=True)
     deja = list(logement.get("meubles", [])) + rangees["meubles"]  # les rangées de cuisine sont en place : le reste se range autour
     tous = deja + nouveaux
     if tablees:  # les chaises et tabourets autour de leur table, tournés vers elle (moteur/tablees.py, 17/11/2026)
