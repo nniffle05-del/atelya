@@ -36,6 +36,25 @@ def _recouvrement(a, b) -> float:
     return commun / reunion if reunion > 0 else 0.0
 
 
+def _rectangle_entier(points: np.ndarray, cam, largeur: int, hauteur: int) -> list[float] | None:
+    """Le rectangle de l'image où l'on voit le volume, SANS les seuils du juge (note_d_ensemble.rectangle_vu ignore un volume
+    surtout hors du cadre) : sur une photo qui ne le montre pas, la moindre bande qui entre dans le cadre est une faute (essai
+    n48 : une bande bleue au milieu de la photo de l'entrée)."""
+    from moteur.camera_photo import axes
+
+    x, y, z, cap, tangage, f, u0, v0 = (float(c) for c in cam)
+    vue, droite, haut = axes(cap, tangage)
+    r = np.asarray(points, float) - np.array([x, y, z])
+    prof = r @ vue
+    devant = prof > 0.15
+    if not devant.any():
+        return None
+    u = u0 + f * (r[devant] @ droite) / prof[devant]
+    v = v0 - f * (r[devant] @ haut) / prof[devant]
+    c = [max(0.0, float(u.min())), max(0.0, float(v.min())), min(float(largeur), float(u.max())), min(float(hauteur), float(v.max()))]
+    return c if c[2] > c[0] and c[3] > c[1] else None
+
+
 def accord(meuble: dict, vues: list[tuple], absents: list[tuple] = (), murs=None) -> float:
     """Recouvrement moyen entre les rectangles de `meuble` vus depuis chaque appareil et ceux lus sur les photos, moins la part
     de l'image qu'il couvrirait (additionnée) sur les photos qui ne le montrent pas (sauf derrière un mur).
@@ -47,8 +66,11 @@ def accord(meuble: dict, vues: list[tuple], absents: list[tuple] = (), murs=None
     note = float(np.mean([_recouvrement(rectangle_vu(points, cam, w, h), boite) for cam, w, h, boite in vues])) if vues else 0.0
     couvert = []
     for cam, w, h in absents:
-        r = rectangle_vu(points, cam, w, h)
-        if r is None or (murs is not None and fp.cache_par_un_mur(cam[:2], meuble["position"], murs)):
+        # (essai n48) point par point, pas son seul centre : le centre du volume bleu d'app-001 était caché par un mur depuis
+        # la photo de l'entrée, mais son angle dépassait dans l'ouverture et barrait la vue d'une bande bleue
+        vus = points if murs is None else np.array([q for q in points if not fp.cache_par_un_mur(cam[:2], q[:2], murs)])
+        r = _rectangle_entier(vus, cam, w, h) if len(vus) else None
+        if r is None:
             couvert.append(0.0)
         else:
             couvert.append((r[2] - r[0]) * (r[3] - r[1]) / float(w * h))
