@@ -2408,3 +2408,10 @@ refaire la référence : essai n44 depuis « meubles », sans meubles mobiles, n
 En cours (lancé à 11 h 23) : essai n43, LIMITES DROITES ENTRE DEUX SOLS (une zone qui remplit son rectangle dans le sens des
 murs devient ce rectangle ; deux rectangles voisins se partagent la limite là où les cases vues la mettent) : app-001, le
 carrelage de la cuisine passe d'un contour coupé en biais devant l'îlot à un rectangle de 9,45 à 13,45 m sur 8,9 à 11,0 m.
+
+**10/12, 12 h 35 : essai n43, GARDÉ** (limites droites entre deux sols, depuis « sols » de n40, juge 0.6.0) : app-001 sol 67,8 →
+68,7, rien ne recule (murs −0,1, sous le seuil de 0,3) ; les quatre autres logements inchangés (leurs zones de sol ne
+remplissent pas assez leur rectangle, ou ils n'en ont pas). Photo 06 d'app-001 : le carrelage passe maintenant sous les
+tabourets, comme sur la photo ; il reste un peu court vers l'appareil. Le parquet droit de l'entrée garde un contour en biais
+(il ne remplit pas son rectangle) : à reprendre avec le reste de la limite Hongrie / lames.
+Lancé à 12 h 37 : essai n44 depuis « meubles » de n43, LA BASE SEULE notée par le juge 0.7.0 = la nouvelle référence.
