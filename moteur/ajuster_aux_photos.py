@@ -20,6 +20,11 @@ ECHELLES = (0.5, 1.3)
 GAIN_MIN = 0.15
 RECOUVREMENT_MIN = 0.45
 ESSAIS = 600
+# (10/12/2026, essai n46) Les photos qui NE MONTRENT PAS l'élément comptent aussi : déplacé d'après les seules photos qui le
+# voient, le volume bleu d'app-001 était venu se poser à 30 cm de l'appareil de la photo 07 (l'entrée), qui ne le montre pas,
+# et lui bouchait la vue. Un élément ne peut donc pas se poser là où il couvrirait l'image d'une photo qui ne le montre pas (part
+# couverte retirée de l'accord), ni à moins de RECUL_APPAREIL_M d'un appareil (le photographe s'y tenait).
+RECUL_APPAREIL_M = 0.4
 
 
 def _recouvrement(a, b) -> float:
@@ -31,22 +36,32 @@ def _recouvrement(a, b) -> float:
     return commun / reunion if reunion > 0 else 0.0
 
 
-def accord(meuble: dict, vues: list[tuple]) -> float:
-    """Recouvrement moyen entre les rectangles de `meuble` vus depuis chaque appareil et ceux lus sur les photos.
-    `vues` : [(cam (8 nombres), largeur, hauteur, boîte lue [x0, y0, x1, y1])]."""
+def accord(meuble: dict, vues: list[tuple], absents: list[tuple] = (), murs=None) -> float:
+    """Recouvrement moyen entre les rectangles de `meuble` vus depuis chaque appareil et ceux lus sur les photos, moins la part
+    moyenne de l'image qu'il couvrirait sur les photos qui ne le montrent pas (sauf derrière un mur).
+    `vues` : [(cam (8 nombres), largeur, hauteur, boîte lue [x0, y0, x1, y1])] ; `absents` : [(cam, largeur, hauteur)]."""
     from moteur import fidelite_photos as fp
     from moteur.note_d_ensemble import rectangle_vu
 
     points = fp._points_du_meuble(meuble)
-    return float(np.mean([_recouvrement(rectangle_vu(points, cam, w, h), boite) for cam, w, h, boite in vues]))
+    note = float(np.mean([_recouvrement(rectangle_vu(points, cam, w, h), boite) for cam, w, h, boite in vues])) if vues else 0.0
+    couvert = []
+    for cam, w, h in absents:
+        r = rectangle_vu(points, cam, w, h)
+        if r is None or (murs is not None and fp.cache_par_un_mur(cam[:2], meuble["position"], murs)):
+            couvert.append(0.0)
+        else:
+            couvert.append((r[2] - r[0]) * (r[3] - r[1]) / float(w * h))
+    return note - (float(np.mean(couvert)) if couvert else 0.0)
 
 
-def ajuster(meuble: dict, vues: list[tuple], piece_contour=None, graine: int = 0) -> tuple[dict, float, float]:
+def ajuster(meuble: dict, vues: list[tuple], piece_contour=None, graine: int = 0, absents: list[tuple] = (), murs=None) -> tuple[dict, float, float]:
     """Le meuble déplacé et retaillé au sol pour s'accorder à ses vues (voir le module) : (meuble, accord avant, accord après).
     Rend le meuble inchangé si l'ajustement ne gagne pas assez."""
     from shapely.geometry import Polygon
 
-    avant = accord(meuble, vues)
+    avant = accord(meuble, vues, absents, murs)
+    appareils = [tuple(float(c) for c in v[0][:2]) for v in vues] + [tuple(float(c) for c in a[0][:2]) for a in absents]
     piece = Polygon(piece_contour).buffer(0.02) if piece_contour else None
     x0, y0 = (float(v) for v in meuble["position"][:2])
     l0, p0, h0 = (float(v) for v in meuble["dimensions"])
@@ -57,12 +72,14 @@ def ajuster(meuble: dict, vues: list[tuple], piece_contour=None, graine: int = 0
         return {**meuble, "position": [x0 + dx, y0 + dy], "dimensions": [l0 * sl, p0 * sp, h0]}
 
     def dans_la_piece(m) -> bool:
-        if piece is None:
-            return True
+        from shapely.geometry import Point
+
         c = np.asarray(m["position"], float)
         l, p = m["dimensions"][0], m["dimensions"][1]
-        coins = [c + u * l * t + v * p * f for u, v in ((-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5))]
-        return piece.contains(Polygon(coins))
+        coins = Polygon([c + u * l * t + v * p * f for u, v in ((-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5))])
+        if any(coins.distance(Point(a)) < RECUL_APPAREIL_M for a in appareils):
+            return False
+        return piece is None or piece.contains(coins)
 
     alea = np.random.default_rng(graine)
     meilleur, note = (0.0, 0.0, 1.0, 1.0), avant
@@ -78,7 +95,7 @@ def ajuster(meuble: dict, vues: list[tuple], piece_contour=None, graine: int = 0
         m = candidat(*essai)
         if not dans_la_piece(m):
             continue
-        n = accord(m, vues)
+        n = accord(m, vues, absents, murs)
         if n > note:
             meilleur, note = essai, n
     if note < avant + GAIN_MIN or note < RECOUVREMENT_MIN:

@@ -23,3 +23,14 @@ def test_un_volume_deja_juste_ne_bouge_pas():
     vrai = {"categorie": "caisson", "position": [3.5, 2.5], "face": 0.0, "dimensions": [1.2, 0.8, 2.5]}
     m, avant, apres = aj.ajuster(vrai, _vues(vrai), PIECE)
     assert m is vrai and avant == apres
+
+
+def test_il_ne_vient_pas_boucher_une_photo_qui_ne_le_montre_pas():
+    """(essai n46) Le volume bleu d'app-001, déplacé d'après les seules photos qui le voient, bouchait la photo de l'entrée."""
+    vrai = {"categorie": "caisson", "position": [3.5, 2.5], "face": 0.0, "dimensions": [1.2, 0.8, 2.5]}
+    faux = {**vrai, "position": [2.7, 3.1]}
+    autre = [5.6, 2.5, 1.4, 0.0, 0.0, 400.0, 400.0, 300.0]  # au fond, tournée vers l'est : ne voit pas le volume
+    m, _, _ = aj.ajuster(faux, _vues(vrai), PIECE, absents=[(autre, 800, 600)])
+    from shapely.geometry import Point
+    assert Point(5.6, 2.5).distance(Point(*m["position"])) > aj.RECUL_APPAREIL_M
+    assert aj.accord(m, [], [(autre, 800, 600)]) == 0.0

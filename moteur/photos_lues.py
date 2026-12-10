@@ -1284,6 +1284,9 @@ def poser(releve: dict, logement: dict, racine, objets_par_photo: dict[str, list
     from moteur import ajuster_aux_photos as ajp
     from moteur.bati import est_bati
 
+    from moteur import fidelite_photos as fp_ajp
+
+    murs_ajp = fp_ajp._murs_et_trous(logement)
     noms = list(releve["cameras"])
     trouve_de = {f"reperage_{k}": t_ for k, t_ in enumerate(trouves, start=1)}  # (vers_meubles_du_logement en saute)
     for k, m in enumerate(nouveaux, start=1):
@@ -1301,7 +1304,9 @@ def poser(releve: dict, logement: dict, racine, objets_par_photo: dict[str, list
         if len(vues_lues) < 2:
             continue
         contour = next((p["contour"] for p in logement["pieces"] if p["id"] == m.get("piece")), None)
-        ajuste, avant, apres = ajp.ajuster(m, vues_lues, contour, graine=k)
+        vues_par = {membre["photo"] for membre in t_.get("membres", []) if membre.get("photo") is not None}
+        absents = [(camera_depuis_dict(releve["cameras"][nom]["camera"]), *tailles[j]) for j, nom in enumerate(noms) if j not in vues_par]
+        ajuste, avant, apres = ajp.ajuster(m, vues_lues, contour, graine=k, absents=absents, murs=murs_ajp)
         if ajuste is not m:
             journal(f"  {m['id']} ({m['categorie']}) ajusté à ses {len(vues_lues)} photos : accord {avant:.2f} → {apres:.2f}, "
                     f"{m['position']} → {ajuste['position']}, {m['dimensions']} → {ajuste['dimensions']}")
