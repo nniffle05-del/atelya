@@ -7,6 +7,9 @@ Pourquoi et comment : moteur/calibrage_sols.py. La lecture des photos dit la cou
 rendue en petit depuis la place de chaque photo ; la teinte de chaque parquet est corrigée jusqu'à ce que son image ait la
 couleur lue. Le logement est récrit avec les teintes réglées ; le détail de chaque tour va dans <dossier de travail>\reglage-sols.json.
 Sans couleur lue (ancienne lecture), rien ne change.
+LE BLANC DES MURS (10/12/2026, moteur/blanc_vise.py) : dans les mêmes images, les murs blancs sont comparés à ceux des photos,
+aux mêmes points ; la clarté et la teinte des murs visées par la maquette sont corrigées à chaque tour, et la meilleure est
+écrite dans la fiche des photos (« blanc_vise »), que suivent ensuite toutes les images de la maquette.
 """
 from __future__ import annotations
 
@@ -24,11 +27,13 @@ sys.path.insert(0, str(RACINE / "outils" / "atelya"))
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
+from moteur import blanc_vise as bv  # noqa: E402
 from moteur import calibrage_sols as cs  # noqa: E402
 from moteur.camera_photo import camera_depuis_dict  # noqa: E402
 from moteur.images import lire_image  # noqa: E402
 
 lire = lambda p: json.loads(Path(p).read_text(encoding="utf-8"))
+TOLERANCE_BLANC = 0.03  # le blanc des murs n'est plus corrigé quand il s'écarte de moins que cela des photos
 ecran = lambda lin: [int(round(255 * float(v))) for v in np.where(np.asarray(lin) <= 0.0031308, np.asarray(lin) * 12.92,
                                                                    1.055 * np.clip(lin, 0, 1) ** (1 / 2.4) - 0.055)]
 
@@ -48,11 +53,18 @@ def main() -> int:
     brut = lire(a.logement)
     logement = brut.get("logement", brut)
     releve = lire(a.fiche)
+    releve.pop("blanc_vise", None)  # le blanc des murs se règle de nouveau, depuis le blanc par défaut
     groupes = cs.parquets(logement)
     cibles = cs.cibles_par_parquet(groupes, cs.cibles(lire(a.lecture), releve, logement))
     if not cibles:
         print("aucune couleur de sol dans la lecture des photos : rien à régler")
         return 0
+    from moteur.eclairages import AMBIANCES
+    clarte_defaut = next(x["clarte_murs"] for x in AMBIANCES if x["id"] == "jour_voile")
+    vise = {"clarte_murs": clarte_defaut, "teinte_visee": [1.0, 1.0, 1.0]}
+    blancs = []  # (écart aux photos, blanc visé) de chaque tour
+    pieces = {p["id"]: p for p in logement.get("pieces", [])}
+    dossier_photos, modele = RACINE / str(releve.get("photos") or ""), releve.get("fichier", "{nom}.png")
     depart = {cle: np.asarray(groupes[cle][0].get("teinte") or [1.0, 1.0, 1.0], float) for cle in cibles}
     courant = {cle: t.copy() for cle, t in depart.items()}
     essais: dict[str, list] = {cle: [] for cle in cibles}
@@ -66,14 +78,14 @@ def main() -> int:
             cs.poser(groupes[cle], courant[cle])
         vide = {**logement, "meubles": []}
         vide_f.write_text(json.dumps(vide, ensure_ascii=False), encoding="utf-8")
-        rendu = maquette_et_vues(vide_f, vide, releve, a.travail, a.echantillons, a.taille)
+        rendu = maquette_et_vues(vide_f, vide, {**releve, "blanc_vise": vise}, a.travail, a.echantillons, a.taille)
         if rendu is None:
             print("PLANTÉ : la maquette de réglage n'a pas pu être construite (voir " + str(a.travail / "construction.log") + ")")
             return 1
         libre, images = rendu
         reglages_f = a.travail / "rendus" / "reglages-des-vues.json"
         reglages = lire(reglages_f) if reglages_f.is_file() else {}
-        vues = []
+        vues, rapports = [], []
         for f in images:
             nom = f.stem.removeprefix("vue-")
             c = libre["cameras"].get(nom)
@@ -90,6 +102,21 @@ def main() -> int:
                     print(f"   {nom} : image non utilisée (trop sombre : l'exposition est au bout de sa course)", flush=True)
                 continue
             vues.append((camera_depuis_dict(c["camera"]), int(c["largeur"]), int(c["hauteur"]), image[:, :, 2::-1]))
+            photo = lire_image(dossier_photos / modele.format(nom=nom)) if c.get("piece") in pieces else None
+            if photo is not None:  # le blanc des murs, aux mêmes points sur la photo et sur l'image de la maquette
+                cam_p = list(camera_depuis_dict(c["camera"]))
+                if c.get("largeur") and photo.shape[1] != c["largeur"]:
+                    s = photo.shape[1] / c["largeur"]
+                    cam_p = cam_p[:5] + [cam_p[5] * s, cam_p[6] * s, cam_p[7] * s]
+                s = image.shape[1] / photo.shape[1]
+                cam_r = cam_p[:5] + [cam_p[5] * s, cam_p[6] * s, cam_p[7] * s]
+                r = bv.rapports_d_une_vue(photo[:, :, 2::-1], image[:, :, 2::-1], cam_p, cam_r, logement, pieces[c["piece"]])
+                if r is not None:
+                    rapports.append(r)
+        blancs.append((bv.ecart(rapports), dict(vise)))
+        print(f"   tour {tour + 1}, blanc des murs : clarté visée {vise['clarte_murs']:.3f}, teinte {vise['teinte_visee']}, "
+              f"écart aux photos {100 * blancs[-1][0]:.0f} % ({len(rapports)} vue(s))", flush=True)
+        suivant = bv.corriger(vise, rapports, clarte_defaut)
         mesures = cs.mesurer(logement, vues, groupes)
         encore = False
         for cle, cible in cibles.items():
@@ -106,6 +133,8 @@ def main() -> int:
                 courant[cle] = cs.corriger(courant[cle], depart[cle], m["couleur"], cible, gain)
                 encore = True
         print(f"   tour {tour + 1} : {len(vues)} vue(s) en {time.time() - debut:.0f} s", flush=True)
+        if suivant is not None and tour + 1 < a.tours and bv.ecart(rapports) > TOLERANCE_BLANC:
+            vise, encore = suivant, True
         if not encore:
             break
     regles = 0
@@ -119,6 +148,10 @@ def main() -> int:
                  f"couleur réglée à l'image d'après la lecture (visé {meilleur['vise']}, vu {meilleur['vu']} au tour {meilleur['tour']})")
         regles += 1
     a.logement.write_text(json.dumps(brut, ensure_ascii=False, indent=1), encoding="utf-8")
+    if blancs and np.isfinite(min(blancs, key=lambda b: b[0])[0]):  # le blanc des murs MESURÉ le plus proche des photos
+        meilleur_blanc = min(blancs, key=lambda b: b[0])[1]
+        a.fiche.write_text(json.dumps({**releve, "blanc_vise": meilleur_blanc}, ensure_ascii=False, indent=1), encoding="utf-8")
+        print(f"blanc des murs visé : clarté {meilleur_blanc['clarte_murs']:.3f}, teinte {meilleur_blanc['teinte_visee']} → {a.fiche}")
     (a.travail / "reglage-sols.json").write_text(json.dumps({"version": cs.VERSION, "parquets": [{"parquet": nom_de[c], "essais": essais[c]} for c in cibles]},
                                                             ensure_ascii=False, indent=1), encoding="utf-8")
     vide_f.unlink(missing_ok=True)

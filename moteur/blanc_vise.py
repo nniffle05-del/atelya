@@ -1,0 +1,107 @@
+"""LE BLANC DES MURS QUE LA MAQUETTE VISE : celui des photos du logement, réglé à l'image (10/12/2026).
+
+Pourquoi : la maquette réglait chaque image pour que ses murs blancs aient la même clarté (0,80, moteur/eclairages.py) et
+soient d'un blanc NEUTRE (balance des blancs de moteur/blender/rendre.py), quel que soit le logement. Or les photos des
+clients ne sont pas toutes pareilles : les murs blancs d'app-006 sont clairs et crème (211 sur 255, rouge au-dessus du vert,
+bleu en dessous), ceux d'app-005 plus sombres (172), ceux d'app-001 neutres. Mesuré par la note d'ensemble (essai n53) :
+les plus grosses pertes de la famille « murs » sont ces murs blancs rendus gris neutre à côté d'une photo crème.
+
+Comment : à l'étape qui règle déjà la couleur des sols à l'image (outils/atelya/regler_sols.py : la maquette vide rendue
+en petit depuis la place de chaque photo, sur quelques tours), on compare aussi les murs blancs. Des points posés sur les
+murs de la pièce de l'appareil (moteur/blanc_des_murs.points_des_murs), SAUF ceux d'un pan peint ou carrelé (un mur vert
+foncé, une faïence ne sont pas « le blanc »), visibles depuis l'appareil, sont lus AUX MÊMES ENDROITS sur la photo et sur
+l'image de la maquette (médiane d'un petit carré, en lumière linéaire). Par vue : le rapport des clartés médianes (photo /
+maquette) et celui des teintes. Pour le logement : la médiane des vues. La clarté et la teinte visées par la maquette en sont
+corrigées pour le tour suivant ; la meilleure est gardée dans la fiche des photos (« blanc_vise »), que suivent toutes les
+images de la maquette (la note comprise).
+Mesurer aux mêmes points sur les deux images annule ce qui fausse une mesure sur la photo seule (une armoire, une ombre, un
+coin de plafond) : essayé d'abord sur la photo seule, la clarté d'app-001 et celle d'app-005 sortaient à l'envers de celles
+que la note mesure.
+"""
+from __future__ import annotations
+
+import numpy as np
+
+from moteur.blanc_des_murs import DEMI_CARRE, points_des_murs
+from moteur.camera_photo import projeter
+from moteur.sol_a_plat import visibles_depuis
+from moteur.teinte_photo import lineaire
+
+POIDS = np.array([0.2126, 0.7152, 0.0722])
+POINTS_MIN = 30          # points de mur blanc lus sur une vue pour qu'elle compte
+VUES_MIN = 2             # vues mesurées pour corriger le blanc du logement
+BORNES = (0.75, 1.30)    # la clarté visée reste entre ces parts de celle par défaut (une photo surexposée…)
+TEINTE_MAX = 0.10        # chaque canal de la teinte visée reste à moins de 10 % du blanc neutre
+SOMBRE = 0.02            # un point plus sombre que cela (lumière linéaire) sur l'une des deux images n'est pas lu
+
+
+def _sur_un_revetement(piece: dict, q) -> bool:
+    """Vrai si le point q (x, y, z) du mur est sur un pan peint ou carrelé de la pièce (revêtement lu sur les photos)."""
+    for r in piece.get("revetements") or []:
+        a, b = np.asarray(r["de"], float), np.asarray(r["a"], float)
+        e = b - a
+        longueur = float(np.linalg.norm(e))
+        if longueur < 1e-6:
+            continue
+        t = float((np.asarray(q[:2], float) - a) @ e) / longueur
+        d = abs(float(e[0] * (q[1] - a[1]) - e[1] * (q[0] - a[0]))) / longueur
+        if -0.05 <= t <= longueur + 0.05 and d < 0.10 and float(r.get("bas") or 0.0) - 0.05 <= q[2] <= float(r.get("haut") or 99.0) + 0.05:
+            return True
+    return False
+
+
+def _lire(image: np.ndarray, cam, pts) -> list:
+    """La couleur linéaire (médiane d'un carré) de chaque point projeté, ou None hors de l'image."""
+    h, w = image.shape[:2]
+    sortie = []
+    for q in pts:
+        u, v, p = projeter(tuple(q), cam)
+        if p <= 0.3 or not (DEMI_CARRE <= u < w - DEMI_CARRE and DEMI_CARRE <= v < h - DEMI_CARRE):
+            sortie.append(None)
+            continue
+        carre = image[int(v) - DEMI_CARRE:int(v) + DEMI_CARRE + 1, int(u) - DEMI_CARRE:int(u) + DEMI_CARRE + 1, :3]
+        sortie.append(np.median(lineaire(carre.reshape(-1, 3)), axis=0))
+    return sortie
+
+
+def _teinte(couleurs: np.ndarray) -> np.ndarray:
+    """La teinte des points ordinaires (entre le 25e et le 75e centile de clarté), ramenée à une clarté de 1."""
+    clarte = couleurs @ POIDS
+    bas, haut = np.percentile(clarte, [25, 75])
+    t = couleurs[(clarte >= bas) & (clarte <= haut)].mean(axis=0)
+    return t / max(float(t @ POIDS), 1e-9)
+
+
+def rapports_d_une_vue(photo: np.ndarray, rendu: np.ndarray, cam_photo, cam_rendu, logement: dict, piece: dict) -> dict | None:
+    """Photo et image de la maquette (RGB 0-255) d'une même vue, avec l'appareil de chacune (la maquette est souvent rendue
+    plus petite) : {clarte (photo / maquette), teinte (r, g, b) photo / maquette, points}, ou None si trop peu de mur blanc."""
+    pts = np.array([q for q in points_des_murs(logement, piece) if not _sur_un_revetement(piece, q)]).reshape(-1, 3)
+    if not len(pts):
+        return None
+    pts = pts[visibles_depuis(pts[:, 0], pts[:, 1], (float(cam_photo[0]), float(cam_photo[1])), piece["contour"])]
+    paires = [(a, b) for a, b in zip(_lire(photo, cam_photo, pts), _lire(rendu, cam_rendu, pts))
+              if a is not None and b is not None and float(a @ POIDS) > SOMBRE and float(b @ POIDS) > SOMBRE]
+    if len(paires) < POINTS_MIN:
+        return None
+    p, r = np.array([a for a, _ in paires]), np.array([b for _, b in paires])
+    return {"clarte": float(np.median(p @ POIDS) / np.median(r @ POIDS)), "teinte": _teinte(p) / _teinte(r), "points": len(paires)}
+
+
+def corriger(vise: dict, rapports: list[dict], clarte_par_defaut: float) -> dict | None:
+    """Le blanc visé du tour suivant : {clarte_murs, teinte_visee} corrigés par la médiane des rapports des vues, bornés ;
+    None si trop peu de vues."""
+    if len(rapports) < VUES_MIN:
+        return None
+    clarte = float(vise["clarte_murs"]) * float(np.median([r["clarte"] for r in rapports]))
+    clarte = float(np.clip(clarte, clarte_par_defaut * BORNES[0], clarte_par_defaut * BORNES[1]))
+    teinte = np.asarray(vise["teinte_visee"], float) * np.median([r["teinte"] for r in rapports], axis=0)
+    teinte = np.clip(teinte / float(teinte @ POIDS), 1 - TEINTE_MAX, 1 + TEINTE_MAX)
+    teinte = teinte / float(teinte @ POIDS)
+    return {"clarte_murs": round(clarte, 4), "teinte_visee": [round(float(v), 4) for v in teinte]}
+
+
+def ecart(rapports: list[dict]) -> float:
+    """Combien la maquette s'écarte encore des photos : écart médian de clarté et de teinte (0 = pareil)."""
+    if not rapports:
+        return float("inf")
+    return float(np.median([abs(r["clarte"] - 1) + float(np.abs(np.asarray(r["teinte"]) - 1).max()) for r in rapports]))

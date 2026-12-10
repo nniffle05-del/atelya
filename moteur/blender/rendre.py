@@ -33,6 +33,14 @@ def main() -> None:
     scene.cycles.sample_clamp_indirect = 10.0  # B2-4 : pas de points blancs isolés (« lucioles ») dans les reflets
     print(f"Calcul sur : {choisir_processeur(scene)}")
 
+    # LE BLANC DES MURS DU LOGEMENT (moteur/blanc_vise.py, 10/12/2026) : la clarté et la teinte des murs blancs de ses photos,
+    # réglées à l'image ; sinon la clarté de l'éclairage et un blanc neutre
+    blanc_f = Path(dossier).resolve().parent / "blanc-vise.json"
+    if scene.get("jour") and blanc_f.is_file():
+        vise = json.loads(blanc_f.read_text(encoding="utf-8"))
+        scene["clarte_murs"] = float(vise["clarte_murs"])
+        scene["teinte_visee"] = [float(v) for v in vise["teinte_visee"]]
+        print(f"Blanc des murs visé : clarté {scene['clarte_murs']:.3f}, teinte {tuple(round(v, 3) for v in scene['teinte_visee'])}")
     cameras = sorted((o for o in scene.objects if o.type == "CAMERA"), key=lambda o: o.name)
     reglages_des_vues = {}  # par vue : l'exposition, la balance des blancs et la part de l'image où l'on voit du blanc
     for camera in cameras:
@@ -202,7 +210,9 @@ def reglage_de_photographe(scene, dossier: Path) -> tuple[float, tuple[float, fl
         else:
             teinte = 1 + (part / PART_DE_BLANC_SURE) * (teinte - 1)
     exposition = float(np.clip(exposition, EXPOSITION_MIN, EXPOSITION_MAX))
-    blanc = 1 + float(scene.get("force_balance", FORCE_BALANCE)) * (teinte - 1)
+    # (10/12/2026) la balance ramène les murs vers la teinte des murs blancs des PHOTOS du logement, pas vers un blanc neutre
+    cible = np.asarray(scene.get("teinte_visee", (1.0, 1.0, 1.0)), float)
+    blanc = 1 + float(scene.get("force_balance", FORCE_BALANCE)) * (teinte / cible - 1)
     scene["part_de_blanc"] = part  # rangé avec les réglages de la vue (reglages-des-vues.json) : moteur/calibrage_sols.py
     blanc = blanc / float(blanc @ poids)
     return exposition, tuple(float(v) for v in blanc)
