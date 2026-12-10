@@ -120,6 +120,12 @@ def rendre(releve: dict, maquette: Path, dossier: Path, echantillons: int = 512,
                 for nom, c in releve["cameras"].items()}
     chemin_reglages = dossier / "cameras-blender.json"
     chemin_reglages.write_text(json.dumps(reglages, indent=1), encoding="utf-8")
+    # le blanc des murs visé pour ce logement (moteur/blanc_vise.py, réglé à l'image avec les sols), lu par rendre.py
+    blanc_f = dossier / "blanc-vise.json"
+    if releve.get("blanc_vise"):
+        blanc_f.write_text(json.dumps(releve["blanc_vise"]), encoding="utf-8")
+    else:
+        blanc_f.unlink(missing_ok=True)
     copie = dossier / "maquette-photos.blend"
     lancer_blender(str(maquette), "--python", str(DOSSIER_SCRIPTS / "poser_cameras_photos.py"), "--",
                    str(chemin_reglages), str(copie))
