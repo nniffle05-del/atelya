@@ -2390,3 +2390,11 @@ plan par le cap de l'appareil ; un regard à plus de 30° des murs ne vote pas) 
 séjour d'app-001 a maintenant son sens dit (photos 03 et 04 lues), et, le sens étant connu, son parquet est MESURÉ sur 4 photos
 (lames 12 × 65 cm au lieu des 9 × 50 supposés). Les quatre autres logements n'ont pas de sens lu : rien ne change pour eux.
 Vu au passage : sur les photos 01 et 03 d'app-001, le volume bleu (caisson) bouche la vue (photo 03 : toute l'image) → chantier 68.
+
+**10/12, 10 h 39 : essai n42, GARDÉ** (lot 2, app-006 depuis « sols » de n40) : les LAMES DITES PAR LA LECTURE des photos
+(nouveau champ `sol_lames` : largeur, nuances « unies » / « marquees ») remplacent ce qui n'était que SUPPOSÉ dans un parquet sur
+mesure, jamais une mesure (`parquet_sur_mesure.avec_la_lecture`). app-006 : parquet « mesuré » sur deux photos mais sans aucune
+valeur sortie (lames supposées de 9 cm presque unies) ; lu : lames de 6 cm, du clair au brun → nuance 0,14 (au-delà du plafond
+de 0,08 des nuances MESURÉES, gonflées par les reflets). Note 66,5 → 66,7, famille sol +2,9, rien ne recule. Couleur d'app-002
+vérifiée sur cinq photos : la couleur lue est juste (seule la photo 01 est réchauffée par le soleil) ; pas de changement.
+Reste sur app-006 : lames plus courtes que les 60 cm supposés, teinte un peu rose.
