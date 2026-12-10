@@ -2444,3 +2444,10 @@ devant un mur retirait ce mur du jugement : la faute se cachait elle-même) ; n4
 dite** : murs −0,1 en moyenne (app-001 82,9 → 82,5), venu des photos 05 et 06 de la cuisine, qui ne voient pas le volume (la
 lumière renvoyée change quand il bouge : ± 2 points sur un mur, déjà vu) et du pan de mur que le volume cachait sur la photo 03,
 maintenant jugé. Ouvertures +0,3, sol +0,6.
+
+**10/12, 16 h 39 : essai n50, NON GARDÉ, code retiré** (chantier 69, app-006 photo 02, la pire vue de la base). Cause trouvée :
+le plan lu laisse 10 cm de vide sans mur entre le séjour et la salle à manger, que le calage prenait pour un mur ; la photo est
+prise depuis la salle à manger. Essayé pour tous les logements : bords de pièce coupés là où les vrais murs s'arrêtent, côté
+ouvert reconnu jusqu'à 25 cm, photographe permis jusqu'à 3 m au-delà d'un côté ouvert (calage refait depuis le début pour
+app-004 et app-006, seuls touchés). Le calage a remis l'appareil de la photo 02 au même endroit, et le hasard du calage refait a
+déplacé d'autres appareils (app-004 photo 06 −26) : 66,8 → 64,6 sur ces deux logements.
