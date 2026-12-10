@@ -2467,3 +2467,15 @@ bleu d'app-001 ; seuls murets, rosaces et cheminées (`moteur/bati.est_de_la_bas
 0.8.0 (n51 : 72,4 ; n52, sans cheminées : 72,2) puis 0.8.1 avec les cheminées (n51 : 71,9 ; n53 : 71,9). Gardé parce que c'est
 la décision de NT, pas parce que la note monte : sol −0,4 (app-005 −1,5, app-004 −0,9 ; app-001 +1,0). Points perdus : murs
 10,4, ouvertures 8,9, sol 7,2, cheminées 1,6 (la cheminée vitrée d'app-006 absente : chantier 70).
+
+**11/12, 0 h 38 : essai n56 = LA NOUVELLE RÉFÉRENCE, 73,2/100 (juge 0.8.1)** (depuis « sols » de n53). Le blanc des murs visé
+par la maquette est maintenant celui des photos du logement (`moteur/blanc_vise.py`) : à l'étape qui règle déjà les sols à
+l'image, les murs blancs sont lus aux mêmes points sur la photo et sur la maquette vide ; la clarté et la teinte visées sont
+corrigées après les 2 premiers tours, puis fixées (4 tours) ; une correction n'est faite que si 75 % des vues la demandent dans
+le même sens. Résultat : murs +3,1, sol +0,2, ouvertures +0,1, rien ne recule ; app-006 +2,5, app-004 +2,2, app-005 +1,5,
+app-002 +1,0, app-001 −0,3 (sol −1,2 : ses photos ne sont d'accord ni sur la clarté ni sur la teinte, son blanc ne change
+presque pas). Blanc retenu : app-002, app-005 et app-006 crème (rouge +5 à +12 %, bleu −8 à −10 %), app-004 plus clair (0,90),
+app-006 aussi (0,92). Regardé (app-006 photo 04, app-002 photo 09) : murs plus chauds, plus proches des photos. Essais d'avant
+le même soir : n54 73,3 (sol −0,4 : les sols gardés avaient été mesurés sous un autre blanc que le final) ; n55 73,1 (sol −1,2 :
+le réglage des sols rebondissait quand le blanc changeait, et la clarté d'app-001 suivait des photos qui se contredisent, de
+0,76 à 1,32) ; les deux causes corrigées dans n56.
