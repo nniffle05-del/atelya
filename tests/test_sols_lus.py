@@ -98,3 +98,18 @@ def test_mediane_ponderee():
     assert rs.mediane_ponderee([0.2, 0.9, 0.5], [1, 1, 1]) == 0.5
     assert rs.mediane_ponderee([0.2, 0.9, 0.5], [10, 1, 1]) == 0.2  # la photo qui voit le plus de sol l'emporte
     assert rs.mediane_ponderee([0.4], [3]) == 0.4
+
+
+def test_le_sens_du_parquet_dit_par_la_lecture():
+    """(10/12/2026) « fond » / « travers » ramené sur le plan par le cap de l'appareil ; un regard trop en biais ne vote pas."""
+    from moteur import lecture_photos as lp
+    from moteur.photos_lues import sens_lu
+
+    fiche = lp.fiche_depuis_notes("1 canape gris", sol="point_de_hongrie", sol_sens="fond")
+    assert fiche["sol"]["sens"] == "fond" and lp.controler(fiche, {1}) == []
+    assert any("sens" in d for d in lp.controler({**fiche, "sol": {**fiche["sol"], "sens": "biais"}}, {1}))
+    logement = {"murs": [{"id": "M1", "debut": [0, 0], "fin": [6, 0], "epaisseur": 0.2},
+                         {"id": "M2", "debut": [6, 0], "fin": [6, 4], "epaisseur": 0.2}]}
+    assert sens_lu([-117.5 % 180, -58.3 % 180], logement) == 90.0  # deux regards « fond » vers le sud
+    assert sens_lu([-117.5 % 180, (-117.5 + 90) % 180], logement) is None  # les photos ne s'accordent pas
+    assert sens_lu([(-47.0) % 180], logement) is None  # en biais : rien de sûr

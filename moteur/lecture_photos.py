@@ -61,6 +61,7 @@ EQUIPEMENTS = ("cheminee", "radiateur", "baignoire", "douche", "wc", "lavabo", "
                "rideaux", "store")
 OUVERTURES = ("fenetre", "porte_fenetre", "porte")
 SORTES = tuple(dict.fromkeys((*NOMS_MEUBLES, *EQUIPEMENTS, *OUVERTURES, "autre", "faux")))
+SENS_DU_SOL = ("fond", "travers")  # (10/12/2026) le sens d'un parquet dit sur la photo, par rapport au regard
 FAMILLES_DE_SOL = ("lames", "point_de_hongrie", "batons_rompus", "carreaux")
 COULEURS_DITES = ("blanc cassé", "bois clair", "bois foncé", "gris clair", "gris anthracite", "blanc", "blanche", "noir", "noire", "gris",
                   "grise", "bleu", "bleue", "jaune", "beige", "crème", "rouge", "vert", "verte", "rose", "mauve", "brun", "marron",
@@ -77,7 +78,7 @@ il se trompe souvent sur ce que c'est. Tu remplis une fiche JSON au format {SCHE
 {{"objets": {{"<numéro>": {{"sorte": "…", "meme_que": <numéro>, "forme": "…", "couleur": "…", "note": "…",
                           "gauche": "…", "droite": "…", "pied_cache": true}}, …}},
  "sol": {{"famille": "…", "uniforme": true, "autre_famille": "…", "couleur": [r, v, b], "couleur_autre": [r, v, b],
-         "carreaux": {{"pose": "…", "taille_m": 0.2, "nuances": false}}}},
+         "carreaux": {{"pose": "…", "taille_m": 0.2, "nuances": false}}, "sens": "fond"}},
  "manquants": [{{"sorte": "…", "boite": [x0, y0, x1, y1]}}]}}
 
 - Pour CHAQUE numéro, « sorte » dit ce que le rectangle montre vraiment, parmi : {", ".join(SORTES)}.
@@ -108,6 +109,9 @@ il se trompe souvent sur ce que c'est. Tu remplis une fiche JSON au format {SCHE
   regarde le sol NU, loin des fenêtres, hors des reflets, des taches de soleil et des ombres, jamais un tapis. Deux pièces qui ont
   le même parquet reçoivent la même couleur. Si le sol ne se voit pas assez pour le dire, n'écris pas « couleur ».
   « couleur_autre » : de même pour le second sol.
+  « sens » (seulement pour un parquet : lames, point_de_hongrie, batons_rompus) : « fond » si les lames (les rangs de chevrons
+  pour un point de Hongrie) partent du photographe vers le fond de l'image, « travers » si elles vont de gauche à droite ; si le
+  parquet est vu trop de biais pour le dire, n'écris pas « sens ».
   « carreaux » (seulement si la famille est « carreaux ») : la forme des carreaux, parmi {", ".join(POSES_DE_CARREAUX)} (des
   tomettes carrées sont des « carres ») ; « taille_m » : la largeur d'un carreau en mètres, estimée d'après un objet voisin
   (une cuvette de WC fait 0,38 m de large, une porte 0,80 m) ; « nuances » : vrai si les carreaux n'ont pas tous la même
@@ -175,6 +179,8 @@ def controler(fiche: dict, numeros: set[int]) -> list[str]:
             defauts.append(f"sol : {cle} {c!r} n'est pas [rouge, vert, bleu] de 0 à 255")
     if sol.get("couleur_autre") is not None and not sol.get("autre_famille"):
         defauts.append("sol : « couleur_autre » sans « autre_famille »")
+    if sol.get("sens") is not None and sol["sens"] not in SENS_DU_SOL:
+        defauts.append(f"sol : sens {sol['sens']!r} inconnu ({' ou '.join(SENS_DU_SOL)})")
     if sol.get("carreaux") is not None:
         c = sol["carreaux"]
         if sol.get("famille") != "carreaux":
@@ -454,7 +460,7 @@ def defauts_des_murs(fiche: dict) -> list[str]:
 def fiche_depuis_notes(objets: str, sol: str | None = None, manquants: str = "", rangees: str = "", murs: list | None = None,
                        blanc: list | None = None, corniche: str | None = None, plinthes: str | None = None,
                        cuisine: dict | str | None = None, sol_couleur: list | None = None,
-                       sol_couleur_autre: list | None = None, sol_carreaux: str | None = None) -> dict:
+                       sol_couleur_autre: list | None = None, sol_carreaux: str | None = None, sol_sens: str | None = None) -> dict:
     """Une fiche lecture-photos/0.1 depuis des notes courtes (verites/<logement>/lecture_des_photos.py) :
     - objets : « 1 canape bleu ; 2 table ronde, bois ; 3 = 1 ; 4 faux » (numéro, sorte, puis ce qu'on en dit ; « = n » : même objet) ;
     - sol : « lames », ou « lames + carreaux » si la pièce a deux sols ; sol_couleur, sol_couleur_autre : [r, v, b] de 0 à 255,
@@ -491,6 +497,8 @@ def fiche_depuis_notes(objets: str, sol: str | None = None, manquants: str = "",
             fiche["sol"]["couleur_autre"] = list(sol_couleur_autre)
         if sol_carreaux:
             fiche["sol"]["carreaux"] = carreaux_depuis_notes(sol_carreaux)
+        if sol_sens:
+            fiche["sol"]["sens"] = sol_sens
     for morceau in (m.strip() for m in manquants.split(";")):
         if not morceau:
             continue
@@ -559,5 +567,5 @@ def lecture_depuis_notes(notes: dict[str, dict]) -> dict:
                                                                  corniche=n.get("corniche"), plinthes=n.get("plinthes"),
                                                                  cuisine=n.get("cuisine"), sol_couleur=n.get("sol_couleur"),
                                                                  sol_couleur_autre=n.get("sol_couleur_autre"),
-                                                                 sol_carreaux=n.get("sol_carreaux"))
+                                                                 sol_carreaux=n.get("sol_carreaux"), sol_sens=n.get("sol_sens"))
                                          for nom, n in notes.items()}}

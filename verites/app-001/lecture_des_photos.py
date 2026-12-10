@@ -39,11 +39,13 @@ NOTES = {
                            "5 tableau grand, bleu ; 6 rideaux voilages blancs, baie sur toute la largeur ; 7 meuble_tv blanc ; 8 television ; "
                            "9 table_d_appoint ronde, blanche ; 10 bibliotheque bois, haute ; 11 fauteuil jaune ; "
                            "12 lampadaire trépied doré ; 13 chaise grise, tissu, coque, scandinave, pieds bois clair, dans la salle à manger ; 14 rangement petit meuble, bois",
-                 "sol": "point_de_hongrie", "sol_couleur": [160, 112, 64], "manquants": "fauteuil 705,570,1206,804 jaune ; caisson 0,0,190,570 volume bleu", "corniche": "simple"},
+                 "sol": "point_de_hongrie", "sol_couleur": [160, 112, 64], "manquants": "fauteuil 705,570,1206,804 jaune ; caisson 0,0,190,570 volume bleu", "corniche": "simple",
+                 "sol_sens": "fond"},  # LU LE 10/12/2026 : les rangs de chevrons partent vers les fenêtres du fond
     "photo-04": {"objets": "1 rideaux voilages blancs, baie sur toute la largeur ; 2 bibliotheque grand meuble mural à cases, bois et blanc ; 3 table blanche, pied central ; "
                            "4 chaise grise, tissu, coque, scandinave, pieds bois clair ; 5 rangement buffet blanc et bois ; 6 chaise grise, tissu, coque, scandinave, pieds bois clair ; 7 chaise grise, tissu, coque, scandinave, pieds bois clair ; "
                            "8 rangement buffet bois et blanc ; 9 chaise grise, tissu, coque, scandinave, pieds bois clair ; 10 suspension noire, filaire ; 11 = 3",
-                 "sol": "point_de_hongrie", "sol_couleur": [160, 112, 64], "manquants": "fenetre 755,45,1206,432 sur allège, derrière le voilage", "corniche": "simple"},
+                 "sol": "point_de_hongrie", "sol_couleur": [160, 112, 64], "manquants": "fenetre 755,45,1206,432 sur allège, derrière le voilage", "corniche": "simple",
+                 "sol_sens": "fond"},  # LU LE 10/12/2026 : les rangs de chevrons partent vers le meuble du fond, le long des fenêtres
     "photo-05": {"cuisine": "lisse profil plan=blanc", "objets": "1 ilot bar gris, plan blanc ; 2 tabouret_haut jaune ; 3 colonne_cuisine grise ; 4 colonne_cuisine grise ; "
                            "5 tabouret_haut jaune ; 6 tabouret_haut jaune ; 7 tabouret_haut jaune ; 8 = 3 ; 9 etagere_cubes blanc ; 10 = 1 ; "
                            "11 = 3 ; 12 meuble_cuisine_haut gris ; 13 fenetre ; 14 = 12 ; 15 electromenager four encastré ; "
