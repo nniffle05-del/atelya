@@ -2381,7 +2381,7 @@ vote photo par photo quand le mélange hésite (sans effet ici : n40 = 75,5, rie
 sols qui dit le sens retenu ou pourquoi il n'est pas sûr. Essayé et retiré : garder la partie visible de chaque trait coupé par
 un meuble (2,2 → 2,7 m : trop peu). Suite : le sens dit par la lecture des photos quand la mesure n'est pas sûre (lot 2).
 
-**10/12, 2 h 25 : CORRECTION, le point de Hongrie d'app-001 n'était PAS tourné.** Le sens « général du logement » posé faute de
+**10/12, 2 h 17 : CORRECTION, le point de Hongrie d'app-001 n'était PAS tourné.** Le sens « général du logement » posé faute de
 mesure sûre vaut 90° ici (`orientation_sols`, murs les plus longs), le bon : l'image de n40 est identique au rendu d'essai à 90°
 et différente de celui à 0° (planche `cmp-sens`). Le constat de l'audit (« tourné d'un quart de tour, vérifié ») était faux, et
 je l'avais repris en le vérifiant mal sur une vue de biais. Gardé quand même (essai n41, app-001 seul : 79,6 = 79,6, rien ne
