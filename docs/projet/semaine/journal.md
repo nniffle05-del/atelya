@@ -2370,3 +2370,13 @@ de n30. Fusionné dans `semaine-autonome`.
 **10/12, 0 h 21 : essai n39** (app-004 refait depuis « meubles » de n36, avec les appareils réglés par NT) : l'évier reste, plus
 aucune collision (n36 : une), mais la colonne dite par la photo 05 n'a plus de place (le meuble bas de l'évier, mur mieux dit,
 occupe le coin) : 78,3 → 77,2, photo 06 −9 (l'appareil faux du chantier 59 la regardait). → chantier 67.
+
+**10/12, 1 h 50 : lot 2 (sols), le point de Hongrie du séjour d'app-001.** Vérifié à l'image (rendu d'essai de la photo 04
+posé à 0° puis à 90°) : la photo est à 90° (rangs vers le fond, parallèles aux fenêtres), la maquette à 0°. Cause : le sens
+n'est pas mesuré « sûr » sur ce sol, la pièce est presque carrée (1,26 < 1,3), le sens général du logement (0°) est posé. Le
+séjour a vraiment deux sols : point de Hongrie au sud (photos 01, 03, 04 : 90°) et lames droites côté cuisine (zones, 0°, juste).
+Sans les masques des meubles, la mesure tranche 90° ; AVEC eux (rectangles d'OWLv2), il ne reste que 4,8 m de joints contre
+3,0 : le rectangle d'une table basse couvre tout le parquet visible entre ses pieds (photo 03 : 12,9 m → 2,2 m). Gardés :
+vote photo par photo quand le mélange hésite (sans effet ici : n40 = 75,5, rien d'autre ne bouge) et une ligne au journal des
+sols qui dit le sens retenu ou pourquoi il n'est pas sûr. Essayé et retiré : garder la partie visible de chaque trait coupé par
+un meuble (2,2 → 2,7 m : trop peu). Suite : le sens dit par la lecture des photos quand la mesure n'est pas sûre (lot 2).
