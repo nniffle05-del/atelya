@@ -64,3 +64,42 @@ def test_une_case_vue_seulement_comme_meuble_reste_inconnue():
     assert carte.famille().tolist() == [[FAMILLES.index("carreaux"), -1, -1]]
     assert carte.vue().tolist() == [[True, False, False]]
     assert carte.part_meuble()[0, 1] == 1.0 and carte.part_meuble()[0, 2] == 0.0
+
+
+def test_axe_des_murs_suit_les_grands_cotes_pas_un_pan_en_biais():
+    import math
+    from moteur.reconnaitre_sols import axe_des_murs
+    # une pièce droite avec un petit pan coupé à 45° : l'axe reste celui des murs
+    assert abs(axe_des_murs([[0, 0], [6, 0], [6, 3], [5, 4], [0, 4]])) < 1e-6
+    # la même pièce tournée de 20°
+    a = math.radians(20)
+    tournee = [[x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a)] for x, y in [[0, 0], [6, 0], [6, 4], [0, 4]]]
+    assert abs(axe_des_murs(tournee) - a) < 1e-6
+
+
+def test_une_zone_pleine_devient_un_rectangle_droit():
+    from moteur.reconnaitre_sols import rectangle_d_une_zone
+    # les coins d'une tache presque rectangulaire (un coin manquant) : 3,75 m² dans un rectangle de 2 × 2 m
+    coins = np.array([[0, 0], [2, 0], [2, 1.5], [1.5, 2], [0, 2]], float)
+    assert sorted(map(tuple, rectangle_d_une_zone(coins, 3.75, 0.0))) == [(0, 0), (0, 2), (2, 0), (2, 2)]
+    # une tache en diagonale (un tiers du rectangle) garde son enveloppe
+    assert rectangle_d_une_zone(np.array([[0, 0], [1, 0], [4, 3], [4, 4], [3, 4], [0, 1]], float), 5.0, 0.0) is None
+    # coupée par un mur en biais, la part HORS de la pièce ne compte pas
+    piece = [[0, 0], [4, 0], [4, 2], [2, 4], [0, 4]]  # le coin (4, 4) est hors de la pièce
+    assert rectangle_d_une_zone(np.array([[0, 0], [4, 0], [4, 2], [2, 4], [0, 4]], float), 10.0, 0.0, piece) is not None
+    assert rectangle_d_une_zone(np.array([[0, 0], [4, 0], [4, 2], [2, 4], [0, 4]], float), 10.0, 0.0) is None
+
+
+def test_deux_rectangles_voisins_se_partagent_la_limite_la_ou_les_cases_la_mettent():
+    from moteur.reconnaitre_sols import separer_les_rectangles
+    rect = lambda x0, y0, x1, y1: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
+    # un carrelage (y de 2 à 5) et des lames (y de 0 à 3) : les cases disent que la limite est à y = 2,5
+    carreaux = {"contour": rect(0, 2, 4, 5), "rectangle": True, "cases": [[x + 0.125, y + 0.125] for x in np.arange(0, 4, 0.25) for y in np.arange(2.5, 5, 0.25)]}
+    lames = {"contour": rect(0, 0, 4, 3), "rectangle": True, "cases": [[x + 0.125, y + 0.125] for x in np.arange(0, 4, 0.25) for y in np.arange(0, 2.5, 0.25)]}
+    zones = [carreaux, lames]
+    separer_les_rectangles(zones, 0.0)
+    assert max(y for _, y in lames["contour"]) == min(y for _, y in carreaux["contour"]) == 2.5
+    # une zone CONTENUE dans l'autre n'est pas coupée (la plus petite, posée la dernière, l'emporte)
+    grande, petite = {"contour": rect(0, 0, 4, 4), "rectangle": True}, {"contour": rect(1, 1, 2, 2), "rectangle": True}
+    separer_les_rectangles([grande, petite], 0.0)
+    assert grande["contour"] == rect(0, 0, 4, 4) and petite["contour"] == rect(1, 1, 2, 2)
