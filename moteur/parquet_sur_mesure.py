@@ -38,6 +38,9 @@ DEFAUTS = {"largeur": 0.09, "nuance": 0.06, "chaleur": 0.02, "joint_mm": 0.8}
 # de soleil (16 à 19 % sur les trois logements mesurés, pour des chênes que leurs photos montrent presque unis) et la base
 # vide montrait alors des lames tour à tour claires et foncées, en « damier ». Essayé sur app-001, 002 et 004 : à 8 %, le
 # parquet est plus proche de chaque photo.
+NUANCE_MARQUEE = 0.14  # (10/12/2026) des lames que la LECTURE dit « marquees » (du clair au foncé) : au-delà du plafond des
+# nuances MESURÉES (gonflées par les reflets), parce que c'est un œil qui le dit, pas un reflet ; app-006 (lames anciennes)
+NUANCE_UNIE = 0.04
 BORNES = {"largeur": (0.04, 0.35), "longueur": (0.25, 2.5), "nuance": (0.0, 0.08), "chaleur": (0.0, 0.12), "joint_mm": (0.0, 3.0)}
 
 
@@ -71,6 +74,31 @@ def fiche(mesures: dict | None = None, **forces) -> dict:
     sortie["bois"] = m.get("bois", BOIS)
     if supposes:
         sortie["supposes"] = sorted(supposes)
+    return sortie
+
+
+def avec_la_lecture(fiche_: dict, lames: dict) -> dict:
+    """(10/12/2026, mission « base » de NT) Les lames dites par la LECTURE des photos remplacent les valeurs SUPPOSÉES d'une
+    fiche (jamais une valeur mesurée) : la largeur (la longueur suit, supposée d'après elle) et les nuances (« unies »,
+    « marquees »). Avant, un parquet que les photos ne laissaient pas mesurer recevait des lames de 9 cm presque unies, même
+    quand la photo montrait des lames étroites, du clair au foncé (app-006)."""
+    supposes = set(fiche_.get("supposes") or [])
+    forces = {}
+    if lames.get("largeur_m") and "largeur" in supposes:
+        forces["largeur"] = float(lames["largeur_m"])
+        supposes.discard("largeur")
+        if "longueur" in supposes:
+            forces["longueur"] = longueur_supposee(forces["largeur"])
+    nuance = {"marquees": NUANCE_MARQUEE, "unies": NUANCE_UNIE}.get(lames.get("nuances")) if "nuance" in supposes else None
+    supposes.discard("nuance") if nuance is not None else None
+    if not forces and nuance is None:
+        return fiche_
+    base = {k: fiche_[k] for k in ("pose", "largeur", "longueur", "nuance", "chaleur", "joint_mm", "bois") if fiche_.get(k) is not None}
+    sortie = {**fiche({**base, **forces}), "supposes": sorted(supposes)}
+    if not sortie["supposes"]:
+        del sortie["supposes"]
+    if nuance is not None:
+        sortie["nuance"] = nuance  # dite par la lecture : hors du plafond des nuances mesurées
     return sortie
 
 

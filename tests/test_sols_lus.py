@@ -113,3 +113,20 @@ def test_le_sens_du_parquet_dit_par_la_lecture():
     assert sens_lu([-117.5 % 180, -58.3 % 180], logement) == 90.0  # deux regards « fond » vers le sud
     assert sens_lu([-117.5 % 180, (-117.5 + 90) % 180], logement) is None  # les photos ne s'accordent pas
     assert sens_lu([(-47.0) % 180], logement) is None  # en biais : rien de sûr
+
+
+def test_les_lames_dites_par_la_lecture():
+    """(10/12/2026) Largeur et nuances dites sur la photo remplacent les valeurs SUPPOSÉES, jamais une valeur mesurée."""
+    from moteur import lecture_photos as lp
+    from moteur import parquet_sur_mesure as psm
+    from moteur.logement import Parquet
+
+    fiche = lp.fiche_depuis_notes("1 canape gris", sol="lames", sol_lames="7 marquees")
+    assert fiche["sol"]["lames"] == {"largeur_m": 0.07, "nuances": "marquees"} and lp.controler(fiche, {1}) == []
+    assert any("nuances" in d for d in lp.controler({**fiche, "sol": {**fiche["sol"], "lames": {"nuances": "rayees"}}}, {1}))
+    supposee = psm.fiche({})
+    dite = psm.avec_la_lecture(supposee, {"largeur_m": 0.07, "nuances": "marquees"})
+    assert dite["largeur"] == 0.07 and dite["nuance"] == psm.NUANCE_MARQUEE and "largeur" not in dite["supposes"]
+    Parquet.model_validate(dite)  # reste au format du logement
+    mesuree = psm.fiche({"largeur_m": 0.12, "nuance": 0.05})
+    assert psm.avec_la_lecture(mesuree, {"largeur_m": 0.07, "nuances": "marquees"})["largeur"] == 0.12  # la mesure prime

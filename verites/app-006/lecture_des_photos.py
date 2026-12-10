@@ -23,7 +23,7 @@ NOTES = {
                            "11 rideaux beiges ; 12 tableau ; 13 faux ; 14 fauteuil doré, médaillon, assise rouge ; 15 commode bois foncé ; 16 faux ; "
                            "17 table_basse dorée, plateau de verre ; 18 cheminee électrique murale, vitre noire ; 19 tableau ; 20 tableau ; 21 faux ; "
                            "22 chaise rouge, médaillon, assise rayée ; 23 tableau ; 24 tableau",
-                 "sol": "lames", "sol_couleur": [180, 145, 120],
+                 "sol": "lames", "sol_couleur": [180, 145, 120], "sol_lames": "6 marquees",  # LU LE 10/12/2026 : lames étroites et courtes, du clair au brun
                  "manquants": "porte_fenetre 870,150,1206,560",
                  "murs": [{"point": [300, 300], "sorte": "papier_peint", "couleur": "rose"}],
                  "blanc": [90, 330]},
@@ -32,7 +32,7 @@ NOTES = {
     "photo-02": {"objets": "1 porte_fenetre ; 2 commode bois foncé ; 3 cheminee électrique murale, vitre noire ; 4 = 3 ; 5 table_basse dorée, plateau de verre ; "
                            "6 faux ; 7 fauteuil doré, médaillon, assise rouge ; 8 rideaux blancs, voilage fleuri ; 9 chaise bois clair ; 10 tableau ; "
                            "11 tableau ; 12 bureau bois clair, pieds fins ; 13 tableau ; 14 lampe ; 15 applique dorée ; 16 faux",
-                 "sol": "lames", "sol_couleur": [180, 145, 120],
+                 "sol": "lames", "sol_couleur": [180, 145, 120], "sol_lames": "6 marquees",  # LU LE 10/12/2026 : lames étroites et courtes, du clair au brun
                  "manquants": "fauteuil 0,460,115,740 blanc ; applique 75,250,105,280 dorée ; applique 560,195,590,235 chromée ; "
                               "lampadaire 795,285,825,420 chromé",
                  "murs": [{"point": [300, 170], "sorte": "papier_peint", "couleur": "rose"}],
@@ -46,7 +46,7 @@ NOTES = {
                            "14 chaise rouge, médaillon, assise rayée ; 15 chaise rouge, médaillon, assise rayée ; 16 chaise rouge, médaillon, assise rayée ; "
                            "17 chaise rouge, médaillon, assise rayée ; 18 table_d_appoint noire, métal ; 19 tableau ; 20 faux ; "
                            "21 chaise rouge, médaillon, assise rayée",
-                 "sol": "lames", "sol_couleur": [180, 145, 120],
+                 "sol": "lames", "sol_couleur": [180, 145, 120], "sol_lames": "6 marquees",  # LU LE 10/12/2026 : lames étroites et courtes, du clair au brun
                  "manquants": "porte_fenetre 585,235,690,395 ; rideaux 490,210,525,480 beiges",
                  "blanc": [160, 300]},
     # photo-04 : prise dans la cuisine, vers la fenêtre du fond ; la péninsule (muret blanc, plan de travail bois) au milieu

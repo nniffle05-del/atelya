@@ -515,7 +515,7 @@ def reconnaitre(releve: dict, logement: dict, racine, oeil, clf: Classifieur, jo
         if not pieces[pid].get("motif_mesure"):
             del pieces[pid]
     return {"pieces": pieces, "carte": carte, "image": image, "finesse": finesse, "origine": v0.origine,
-            "resolution": v0.resolution}
+            "resolution": v0.resolution, "lus": lus or {}}
 
 
 LARGEUR_ECARTS_MIN = 25  # la largeur des lames n'est retenue que mesurée sur au moins 25 écarts entre joints voisins
@@ -857,6 +857,18 @@ def memes_parquets(pieces: dict) -> None:
         sol["parquet"] = fiche
 
 
+def lames_dites(pieces: dict, lus: dict) -> None:
+    """(10/12/2026) Les lames que la LECTURE des photos dit pour une pièce (largeur, nuances) remplacent ce qui n'a été que
+    SUPPOSÉ dans son parquet sur mesure (moteur/parquet_sur_mesure.avec_la_lecture)."""
+    from moteur import parquet_sur_mesure as psm
+
+    for pid, s in pieces.items():
+        lames = (lus.get(pid) or {}).get("lames")
+        if not lames or s.get("famille") != "lames" or not s.get("parquet"):
+            continue
+        s["parquet"] = psm.avec_la_lecture(s["parquet"], lames)
+
+
 MOTIF_PHOTO = __import__("os").environ.get("ATELYA_MOTIF_PHOTO", "1") != "0"  # sols carrelés recopiés des photos (1/12/2026)
 
 
@@ -971,6 +983,7 @@ def sols_vers_logement(resultat: dict, logement: dict, bibliotheque, prototypes:
     couleur_sure_du_bois(resultat["pieces"])
     if PARQUET_SUR_MESURE:
         memes_parquets(resultat["pieces"])
+        lames_dites(resultat["pieces"], resultat.get("lus") or {})
     sortie = _json.loads(_json.dumps(logement))
     for p in sortie["pieces"]:
         s = resultat["pieces"].get(p["id"])
