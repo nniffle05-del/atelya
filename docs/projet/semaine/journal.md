@@ -2415,3 +2415,10 @@ remplissent pas assez leur rectangle, ou ils n'en ont pas). Photo 06 d'app-001 :
 tabourets, comme sur la photo ; il reste un peu court vers l'appareil. Le parquet droit de l'entrée garde un contour en biais
 (il ne remplit pas son rectangle) : à reprendre avec le reste de la limite Hongrie / lames.
 Lancé à 12 h 37 : essai n44 depuis « meubles » de n43, LA BASE SEULE notée par le juge 0.7.0 = la nouvelle référence.
+
+**10/12, 12 h 57 : essai n44 = LA NOUVELLE RÉFÉRENCE, note de la base 70,2/100** (juge 0.7.0, base seule : 14, 19, 15, 14 et 6
+éléments bâtis gardés ; 66, 45, 19, 23 et 36 meubles mobiles non posés). app-001 78,9 ; app-002 71,9 ; app-004 76,2 ; app-005
+68,2 ; app-006 55,6. Points perdus : murs 8,2, ouvertures 8,1, sol 5,6, cuisine 4,4, bâti 2,3, salle d'eau 1,2. Regardé, les
+pires images : app-006 photo 02 (24/100 : la maquette montre un mur et un voilage là où la photo montre la grande ouverture vers
+le salon surélevé, la cheminée et la porte-fenêtre ouverte), app-001 photos 01 et 02 (le volume bleu bouche la vue : chantier
+68), app-006 photo 03 (bibliothèque bâtie du fond absente), app-005 photos 08 et 09.
