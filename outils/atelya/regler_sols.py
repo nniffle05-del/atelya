@@ -139,6 +139,7 @@ def main() -> int:
         print(f"   tour {tour + 1} : {len(vues)} vue(s) en {time.time() - debut:.0f} s", flush=True)
         if suivant is not None and tour + 1 < min(a.tours, TOURS_DU_BLANC + 1) and bv.ecart(rapports) > TOLERANCE_BLANC:
             vise, encore = suivant, True
+            histoire = {cle: [] for cle in cibles}  # sous un autre blanc, l'élan mesuré des sols ne vaut plus (n55 : rebond)
         if not encore:
             break
     regles = 0

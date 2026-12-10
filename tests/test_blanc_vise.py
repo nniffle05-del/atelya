@@ -35,3 +35,11 @@ def test_la_correction_suit_les_photos_dans_ses_bornes():
     assert abs(s["clarte_murs"] - 0.80 * bv.BORNES[1]) < 1e-6
     assert max(abs(v - 1) for v in s["teinte_visee"]) < bv.TEINTE_MAX + 0.05
     assert bv.corriger(vise, plus_clair[:1], 0.80) is None  # une seule vue : pas assez sûr
+
+
+def test_pas_de_correction_quand_les_photos_se_contredisent():
+    vise = {"clarte_murs": 0.80, "teinte_visee": [1.0, 1.0, 1.0]}
+    melange = [{"clarte": c, "teinte": np.array([1.05, 1.0, 0.92])} for c in (0.76, 0.9, 1.2, 1.3, 0.85, 1.1)]
+    s = bv.corriger(vise, melange, 0.80)
+    assert s["clarte_murs"] == 0.80  # trois disent plus sombre, trois plus clair : rien
+    assert s["teinte_visee"][0] > 1.0 > s["teinte_visee"][2]  # mais toutes disent plus crème

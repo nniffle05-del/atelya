@@ -32,6 +32,7 @@ POINTS_MIN = 30          # points de mur blanc lus sur une vue pour qu'elle comp
 VUES_MIN = 2             # vues mesurées pour corriger le blanc du logement
 BORNES = (0.75, 1.30)    # la clarté visée reste entre ces parts de celle par défaut (une photo surexposée…)
 TEINTE_MAX = 0.10        # chaque canal de la teinte visée reste à moins de 10 % du blanc neutre
+ACCORD = 0.75           # une correction n'est faite que si au moins 75 % des vues la demandent dans le même sens
 SOMBRE = 0.02            # un point plus sombre que cela (lumière linéaire) sur l'une des deux images n'est pas lu
 
 
@@ -87,14 +88,25 @@ def rapports_d_une_vue(photo: np.ndarray, rendu: np.ndarray, cam_photo, cam_rend
     return {"clarte": float(np.median(p @ POIDS) / np.median(r @ POIDS)), "teinte": _teinte(p) / _teinte(r), "points": len(paires)}
 
 
+def _d_accord(rapports) -> float:
+    """La médiane des rapports des vues si les vues sont d'accord sur le sens (ACCORD), sinon 1 (rien à corriger).
+    Pourquoi : les photos d'un même logement n'ont pas la même exposition ; quand les unes disent « plus clair » et les autres
+    « plus sombre » (app-001, essai n55 : de 0,76 à 1,32), la médiane n'est que du bruit, et la suivre a fait reculer ses murs."""
+    v = np.asarray(rapports, float)
+    if max(float(np.mean(v > 1)), float(np.mean(v < 1))) < ACCORD:
+        return 1.0
+    return float(np.median(v))
+
+
 def corriger(vise: dict, rapports: list[dict], clarte_par_defaut: float) -> dict | None:
     """Le blanc visé du tour suivant : {clarte_murs, teinte_visee} corrigés par la médiane des rapports des vues, bornés ;
     None si trop peu de vues."""
     if len(rapports) < VUES_MIN:
         return None
-    clarte = float(vise["clarte_murs"]) * float(np.median([r["clarte"] for r in rapports]))
+    clarte = float(vise["clarte_murs"]) * _d_accord([r["clarte"] for r in rapports])
     clarte = float(np.clip(clarte, clarte_par_defaut * BORNES[0], clarte_par_defaut * BORNES[1]))
-    teinte = np.asarray(vise["teinte_visee"], float) * np.median([r["teinte"] for r in rapports], axis=0)
+    teintes = np.asarray([r["teinte"] for r in rapports], float)
+    teinte = np.asarray(vise["teinte_visee"], float) * np.array([_d_accord(teintes[:, k]) for k in range(3)])
     teinte = np.clip(teinte / float(teinte @ POIDS), 1 - TEINTE_MAX, 1 + TEINTE_MAX)
     teinte = teinte / float(teinte @ POIDS)
     return {"clarte_murs": round(clarte, 4), "teinte_visee": [round(float(v), 4) for v in teinte]}
