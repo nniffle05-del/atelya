@@ -141,3 +141,11 @@ def test_le_sens_vote_photo_par_photo_quand_le_melange_hesite():
     assert choix["sens"] == 90.0 and choix["sur"] and choix["par_photos"]
     # une photo de chaque côté, autant de joints : pas sûr
     assert not sl.sens_par_photos(joints("p1", 90.0, 15, 0.0) + joints("p2", 0.0, 15, 0.0), (0.0, 90.0))["sur"]
+
+
+def test_l_angle_des_chevrons_est_mesure_sur_les_bords_des_lames():
+    from moteur.sens_des_lames import angle_des_chevrons
+    # des rangs à 90° ; des bords de lames à 38° et 142° (52° des rangs), et les longs joints des rangs
+    traits = [{"angle": a, "longueur": 0.4} for a in (38.0, 142.0) * 8] + [{"angle": 90.0, "longueur": 1.0}] * 5
+    assert angle_des_chevrons(traits, 90.0) == {"angle": 52.0, "m": 6.4}
+    assert angle_des_chevrons(traits[:4], 90.0) is None  # trop peu de bords pour le dire

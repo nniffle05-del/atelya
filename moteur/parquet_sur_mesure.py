@@ -93,7 +93,7 @@ def avec_la_lecture(fiche_: dict, lames: dict) -> dict:
     supposes.discard("nuance") if nuance is not None else None
     if not forces and nuance is None:
         return fiche_
-    base = {k: fiche_[k] for k in ("pose", "largeur", "longueur", "nuance", "chaleur", "joint_mm", "bois") if fiche_.get(k) is not None}
+    base = {k: fiche_[k] for k in ("pose", "angle", "largeur", "longueur", "nuance", "chaleur", "joint_mm", "bois") if fiche_.get(k) is not None}
     sortie = {**fiche({**base, **forces}), "supposes": sorted(supposes)}
     if not sortie["supposes"]:
         del sortie["supposes"]

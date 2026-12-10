@@ -140,6 +140,31 @@ def sens(traits: list[dict]) -> dict | None:
             "traits": int(len(traits)), "sur": bool(part + travers >= PART_SURE and part >= 1.5 * travers and poids.sum() >= POIDS_MIN_M)}
 
 
+# L'ANGLE DES CHEVRONS d'un point de Hongrie (10/12/2026, NT : « le parquet n'est toujours pas dans le bon sens » sur la photo
+# au volume bleu d'app-001). Les rangs étaient justes, mais les lames étaient coupées à 45° (supposé) quand les photos les
+# montrent à environ 52° des rangs : les traits de la maquette ne tombaient pas sur ceux de la photo et l'œil lisait un
+# autre sens. L'angle est l'écart, pondéré par la longueur, entre les bords des lames et le sens des rangs.
+CHEVRON_ECART = (25.0, 70.0)  # degrés : un trait aussi penché sur les rangs est le bord d'une lame
+CHEVRON_MIN_M = 4.0  # il faut au moins 4 m de bords de lames pour dire l'angle
+
+
+def angle_des_chevrons(traits: list[dict], sens_deg: float) -> dict | None:
+    """L'angle (degrés) entre les lames d'un point de Hongrie et ses rangs (`sens_deg`), mesuré sur les traits du sol : la
+    médiane pondérée des écarts entre 25 et 70° ; {"angle", "m" (longueur de traits comptés)}, ou None si trop peu de traits."""
+    ecarts, poids = [], []
+    for t in traits:
+        e = abs((t["angle"] - sens_deg + 90.0) % 180.0 - 90.0)
+        if CHEVRON_ECART[0] <= e <= CHEVRON_ECART[1]:
+            ecarts.append(e)
+            poids.append(t["longueur"])
+    if sum(poids) < CHEVRON_MIN_M:
+        return None
+    ordre = np.argsort(ecarts)
+    cumul = np.cumsum(np.asarray(poids)[ordre])
+    angle = float(np.asarray(ecarts)[ordre][int(np.searchsorted(cumul, cumul[-1] / 2))])
+    return {"angle": round(angle, 1), "m": round(float(sum(poids)), 1)}
+
+
 def largeur_des_lames(traits: list[dict], sens_deg: float, mini: float = 0.04, maxi: float = 0.35) -> dict | None:
     """La largeur des lames : l'écart le plus fréquent entre deux joints voisins (traits dans le sens des lames, rangés en
     travers). {"largeur_m", "ecarts"} ; None s'il y a trop peu de joints voisins."""
