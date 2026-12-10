@@ -144,3 +144,14 @@ Ce qui change (choix de méthode de Claude, § 000 point 7) :
   servent seulement à ne pas juger le sol et les murs là où la photo les cache.
 - Les « meubles de base » du 6/12 sont abandonnés ; l'atelier des meubles (pose à la main) reste l'étape suivante, quand NT
   dira que la base est bonne.
+
+## 10/12/2026 au soir : la base, rien d'autre (NT)
+
+« Je t'ai dit, arrête de meubler. C'est-à-dire, aussi dans la salle de bain, les cuisines, là on s'entraîne vraiment sur la
+base, qui est sol, mur, plafond, fenêtre, porte. »
+
+Fait le même soir : la chaîne ne pose plus ni cuisine, ni sanitaires, ni cheminée, ni radiateur, ni placard, ni le volume bleu
+d'app-001 ; parmi ce qui est rangé avec les meubles, seuls les murets (un mur) et les rosaces (le plafond) restent
+(`moteur/bati.est_de_la_base`) ; les rideaux sont rangés avec leur fenêtre et restent. Juge 0.8.0 : ouvertures (fenêtres,
+portes, rideaux), sol, murs ; ce que la photo montre d'autre ne sert qu'à retirer du jugement le sol et les murs qu'il cache.
+La référence n51 renotée : 72,4/100 (juge 0.8.0).

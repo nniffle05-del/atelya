@@ -43,6 +43,9 @@ répond. Ce qui suit est sa décision ; NT peut tout annuler d'un mot.
    **Quand NT dit « discutons », on discute : proposer, attendre son « vas-y », puis agir.**
    **10/12/2026 (NT) : PLUS AUCUN MEUBLE PAR DÉFAUT** (« fais juste les bases, et celles-ci doivent être bien faites ») : la
    chaîne ne pose que le bâti (cuisine, sanitaires, cheminées, radiateurs), la note ne juge que la base (juge 0.7.0).
+   **10/12/2026 AU SOIR (NT) : « arrête de meubler, aussi dans la salle de bain, les cuisines ; la base, qui est sol, mur,
+   plafond, fenêtre, porte »** : plus de cuisine, de sanitaires, de cheminée ni de radiateur ; seuls murets et rosaces
+   (`moteur/bati.est_de_la_base`), rideaux gardés avec les fenêtres ; juge 0.8.0 = ouvertures, sol, murs.
 5. **BLENDER SEUL ATELIER** (§ 00). Le film Unreal reviendra quand NT le dira ; depuis le 6/12, Claude le lui proposera
    quand un premier logement aura été fini À LA MAIN dans l'atelier des meubles et jugé bon par NT.
 6. **EXAMEN** sur un logement jamais vu (app-007, puis 008, puis 009, fermés jusque-là) seulement quand la note d'ensemble
