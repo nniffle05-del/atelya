@@ -23,6 +23,18 @@ CATEGORIES_BATI = frozenset({
 MOTS_ENCASTRE = ("niche", "encastr", "intégr", "integr", "bâti", "bati ")
 
 
+# LA BASE (NT, 10/12/2026 au soir : « arrête de meubler, aussi dans la salle de bain, les cuisines ; on s'entraîne vraiment
+# sur la base, qui est sol, mur, plafond, fenêtre, porte ») : de tout ce qui est rangé avec les meubles, la chaîne ne pose plus
+# que ce qui fait partie d'un mur ou d'un plafond. Les rideaux, eux, sont rangés avec leur fenêtre. Et les CHEMINÉES (NT, le
+# même soir : « je rajouterais à cela les cheminées, que tu peux laisser »).
+CATEGORIES_DE_LA_BASE = frozenset({"muret", "rosace", "cheminee"})
+
+
+def est_de_la_base(m: dict) -> bool:
+    """Vrai si cet élément rangé avec les meubles est de la base : un muret (un mur), une rosace (le plafond), une cheminée."""
+    return m.get("categorie") in CATEGORIES_DE_LA_BASE
+
+
 def est_bati(m: dict) -> bool:
     """Vrai si ce meuble fait partie du bâti. Un champ « bati » écrit (vrai ou faux) l'emporte sur la sorte."""
     if m.get("bati") is not None:

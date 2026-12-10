@@ -88,8 +88,9 @@ def rendre(essai: Path, logements: list[str], echantillons: int, base: bool = Fa
         if base:  # LA BASE VIDE (NT, 6/12/2026) : la même maquette SANS AUCUN MEUBLE, pour juger murs, sols, fenêtres, rideaux
             # et vue dehors sans rien devant ; il n'y reste que le BÂTI lu sur les photos (moteur.bati.est_bati)
             # (9/12/2026, mission « base » de NT) tout le bâti, cuisine et salle de bains comprises : moteur/bati.py
-            from moteur.bati import est_bati
-            logement["meubles"] = [m for m in logement.get("meubles", []) if est_bati(m)]
+            # (10/12/2026 au soir, NT : la base = sol, murs, plafond, fenêtres, portes, et les cheminées) : moteur.bati.est_de_la_base
+            from moteur.bati import est_de_la_base
+            logement["meubles"] = [m for m in logement.get("meubles", []) if est_de_la_base(m)]
             logement_f = d / "logement-base.json"
             logement_f.write_text(json.dumps(logement, ensure_ascii=False), encoding="utf-8")
         rendu = maquette_et_vues(logement_f, logement, json.loads(fiche_f.read_text(encoding="utf-8")), sortie, echantillons, nom=L)

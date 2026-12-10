@@ -30,7 +30,7 @@ import numpy as np
 
 from moteur import fidelite_photos as fp
 
-VERSION = "0.7.1"  # 0.7.1 (10/12/2026) : le fond (sol, murs) n'est plus caché que par les objets de la PHOTO : un objet de la maquette en trop ou mal placé ne protège plus le sol et les murs qu'il bouche (le volume bleu d'app-001, trop gros, cachait tout le sol de la photo 03 : la photo valait 81 bouchée, 73 dégagée). 0.7.0 (10/12/2026) : LA BASE SEULE (NT : « ne t'embête plus à mettre des meubles par défaut, fais juste les bases ») : seuls comptent le bâti (cuisine, salle d'eau, cheminées, radiateurs), les ouvertures (fenêtres, portes, rideaux), le sol et les murs ; les meubles, les objets accrochés et le décor de la photo ne servent plus qu'à ne pas juger le fond qu'ils cachent. 0.6.0 (9/12/2026) : 0.6.0 (9/12/2026) : LA STRUCTURE ET LES PLACES (NT : « la fidélité, pour moi, c'est la forme ; le meuble réel sera ce que nous mettrons dedans ») : un meuble compte par sa présence, sa place et sa taille, plus par sa couleur ni sa ressemblance (chantier 40). 0.5.1 (7/12/2026) : une fenêtre dont le cadre est lu a ce cadre pour rectangle (moteur/lecture_photos.fenetres_par_leur_cadre)
+VERSION = "0.8.1"  # 0.8.1 (10/12/2026 au soir) : les CHEMINÉES jugées de nouveau (NT : « je rajouterais à cela les cheminées, que tu peux laisser ») ; les radiateurs non. 0.8.0 (10/12/2026 au soir) : SOL, MURS, OUVERTURES SEULEMENT (NT : « arrête de meubler, aussi dans la salle de bain, les cuisines ; la base, qui est sol, mur, plafond, fenêtre, porte ») : la cuisine, la salle d'eau, les cheminées et les radiateurs ne sont plus jugés ; leur rectangle lu sur la photo sert encore à retirer du fond ce qu'ils cachent. 0.7.1 (10/12/2026) : le fond (sol, murs) n'est plus caché que par les objets de la PHOTO : un objet de la maquette en trop ou mal placé ne protège plus le sol et les murs qu'il bouche (le volume bleu d'app-001, trop gros, cachait tout le sol de la photo 03 : la photo valait 81 bouchée, 73 dégagée). 0.7.0 (10/12/2026) : LA BASE SEULE (NT : « ne t'embête plus à mettre des meubles par défaut, fais juste les bases ») : seuls comptent le bâti (cuisine, salle d'eau, cheminées, radiateurs), les ouvertures (fenêtres, portes, rideaux), le sol et les murs ; les meubles, les objets accrochés et le décor de la photo ne servent plus qu'à ne pas juger le fond qu'ils cachent. 0.6.0 (9/12/2026) : 0.6.0 (9/12/2026) : LA STRUCTURE ET LES PLACES (NT : « la fidélité, pour moi, c'est la forme ; le meuble réel sera ce que nous mettrons dedans ») : un meuble compte par sa présence, sa place et sa taille, plus par sa couleur ni sa ressemblance (chantier 40). 0.5.1 (7/12/2026) : une fenêtre dont le cadre est lu a ce cadre pour rectangle (moteur/lecture_photos.fenetres_par_leur_cadre)
 
 PRESENT = fp.PRESENT  # recouvrement à partir duquel la maquette « a » l'objet
 PLACE_PLEINE = 0.6  # recouvrement à partir duquel la place et la taille sont justes
@@ -52,10 +52,10 @@ FAMILLES = {"canape": "meubles", "fauteuil": "meubles", "chaise": "meubles", "ta
             "baignoire": "salle d'eau", "douche": "salle d'eau", "wc": "salle d'eau", "lavabo": "salle d'eau",
             "luminaire": "accrochés", "tableau": "accrochés", "miroir": "accrochés", "television": "accrochés",
             "lampe": "accrochés", "baie": "ouvertures", "porte": "ouvertures", "rideaux": "ouvertures",
-            "tapis": "décor", "plante": "décor", "cheminee": "bâti", "radiateur": "bâti"}
+            "tapis": "décor", "plante": "décor", "cheminee": "cheminées", "radiateur": "équipements"}
 # LES FAMILLES JUGÉES (0.7.0) : celles de la BASE. Un objet lu d'une autre famille (meubles, accrochés, décor) n'est plus noté :
 # la chaîne ne pose plus de meubles par défaut (NT, 10/12/2026) ; son rectangle sert encore à retirer du fond ce qu'il cache.
-ORDRE = ("cuisine", "salle d'eau", "bâti", "ouvertures", "sol", "murs")
+ORDRE = ("cheminées", "ouvertures", "sol", "murs")  # (0.8.1) ; 0.8.0 sans les cheminées ; jusqu'au 0.7.1 : cuisine, salle d'eau, bâti
 # parts de la note d'un objet présent : (présence, place, couleur, ressemblance)
 PARTS = {"baie": (0.5, 0.5, 0.0, 0.0), "porte": (0.5, 0.5, 0.0, 0.0), "rideaux": (0.5, 0.2, 0.3, 0.0)}
 PARTS_DEFAUT = (0.5, 0.5, 0.0, 0.0)  # jusqu'au 0.5.1 : (0.30, 0.20, 0.15, 0.35), couleur et ressemblance comprises
