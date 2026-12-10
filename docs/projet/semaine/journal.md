@@ -2451,3 +2451,11 @@ prise depuis la salle à manger. Essayé pour tous les logements : bords de piè
 ouvert reconnu jusqu'à 25 cm, photographe permis jusqu'à 3 m au-delà d'un côté ouvert (calage refait depuis le début pour
 app-004 et app-006, seuls touchés). Le calage a remis l'appareil de la photo 02 au même endroit, et le hasard du calage refait a
 déplacé d'autres appareils (app-004 photo 06 −26) : 66,8 → 64,6 sur ces deux logements.
+
+**10/12, 18 h 31 : essai n51 = LA NOUVELLE RÉFÉRENCE, 71,5/100** (depuis « sols » de n49). Chantier 55 repris : sur la base
+seule, les murs sortaient 15 à 35 points plus gris que les photos (171 à 177 sur 255 contre 185 à 211). La réparation du 7/12
+(mesure de l'exposition lue par carrés, plafond 9, image sans mur blanc, murs visés à 0,80 sous la pellicule nue), écartée ce
+jour-là parce que les images MEUBLÉES compensaient par accident des sols trop sombres, est remise : elle n'a plus d'image meublée
+contre elle. Murs +2,3, sol +1,2, ouvertures +0,1, rien ne recule ; app-004 +3,0, app-006 +2,1, app-002 +0,6, app-001 +0,2,
+app-005 −0,3 (ses murs : photos 172, maquette 189). Regardé : murs blancs comme sur les photos, rien de brûlé ; un mur de couleur
+(rouge de la salle d'eau d'app-001) sort trop clair, presque corail.
