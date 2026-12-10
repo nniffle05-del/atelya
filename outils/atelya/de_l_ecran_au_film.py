@@ -357,12 +357,15 @@ def main() -> int:
         # LA BASE SEULE (NT, 10/12/2026 : « ne t'embête plus à mettre des meubles par défaut, fais juste les bases, et celles-ci
         # doivent être bien faites ») : du logement posé ne reste que le BÂTI, fixé au logement (moteur/bati.py : cuisine et
         # ses appareils, sanitaires, cheminées, radiateurs, murets, rosaces…). Les meubles mobiles seront posés à la main.
-        from moteur.bati import est_bati
+        # LA BASE SEULE (NT, 10/12/2026, puis le soir même : « arrête de meubler, aussi dans la salle de bain, les cuisines ») :
+        # sol, murs, plafond, fenêtres (rideaux compris), portes ; de ce qui est rangé avec les meubles, seuls les murets et les
+        # rosaces (moteur/bati.est_de_la_base)
+        from moteur.bati import est_de_la_base
         pose = json.loads(meuble.read_text(encoding="utf-8"))
-        mobiles = [m for m in pose.get("meubles", []) if not est_bati(m)]
-        pose["meubles"] = [m for m in pose.get("meubles", []) if est_bati(m)]
+        retires = [m for m in pose.get("meubles", []) if not est_de_la_base(m)]
+        pose["meubles"] = [m for m in pose.get("meubles", []) if est_de_la_base(m)]
         meuble.write_text(json.dumps(pose, ensure_ascii=False, indent=1), encoding="utf-8")
-        dire(f"   base seule : {len(pose['meubles'])} élément(s) bâti(s) gardé(s), {len(mobiles)} meuble(s) mobile(s) non posé(s)")
+        dire(f"   base seule : {len(pose['meubles'])} muret(s) et rosace(s) gardé(s), {len(retires)} meuble(s) et équipement(s) non posé(s)")
         # LE DESSIN DES FENÊTRES lu sur les photos (moteur/vitrages.py, F2, 20/11/2026) : rangé à côté du logement meublé, où le
         # décor du film le prend (outils/unreal/vue_dehors_photos.lire_vitrages) : la vue n'est peinte que par les vitres nues
         if a.lecture_photos and (a.lecture_photos / "vitrages.json").is_file():

@@ -31,7 +31,7 @@ def test_un_objet_lu_trouve_son_meuble_et_un_objet_absent_vaut_zero():
     assert not j["en_trop"]
     vide = ne.juger_une_photo(lus[1:], PIECE, CAM, photo, photo.copy())
     assert [o["id"] for o in vide["en_trop"]] == ["c1"]  # la cheminée que la photo ne montre pas
-    assert ne.bilan([j])["note"] > ne.bilan([vide])["note"]
+    assert ne.bilan([j])["note"] == ne.bilan([vide])["note"]  # (0.8.0) la cheminée n'est plus jugée : la paire reste calculée
 
 
 def test_les_meubles_de_cuisine_sont_juges_en_bloc():
@@ -117,14 +117,14 @@ def test_les_points_perdus_font_cent_moins_la_note():
     j = ne.juger_une_photo(lus, PIECE, CAM, photo, rendu)
     perdus = ne.pertes([j])
     assert abs(sum(v for causes in perdus.values() for v in causes.values()) - (100 - ne.bilan([j])["note"])) < 0.06
-    assert perdus["salle d'eau"]["absent"] > 0 and perdus["bâti"]["mal placé"] > 0 and perdus["sol"]["fond"] > 0
+    assert "salle d'eau" not in perdus and "bâti" not in perdus and perdus["sol"]["fond"] > 0  # (0.8.0) la base seule
 
 
 def test_seule_la_base_est_jugee():
-    """Juge 0.7.0 (NT, 10/12/2026 : plus de meubles par défaut) : un meuble mobile lu sur la photo et absent de la maquette ne
-    coûte rien ; il cache seulement le fond (sol et murs) qu'il recouvre."""
+    """Juge 0.8.0 (NT, 10/12/2026 au soir : la base = sol, murs, plafond, fenêtres, portes) : un meuble ou un équipement lu sur
+    la photo et absent de la maquette ne coûte rien ; il cache seulement le fond (sol et murs) qu'il recouvre."""
     photo = np.full((600, 800, 3), 200, np.uint8)
     lus = [{"numero": 1, "sorte": "canape", "boite": [50, 300, 300, 550]}, {"numero": 2, "sorte": "cheminee", "boite": [500, 300, 700, 500]}]
     j = ne.juger_une_photo(lus, {**PIECE, "meubles": []}, CAM, photo, photo.copy())
     assert set(ne.bilan([j])["familles"]) <= set(ne.ORDRE) and "meubles" not in ne.pertes([j])
-    assert ne.pertes([j])["bâti"]["absent"] > 0  # la cheminée absente, elle, coûte
+    assert "bâti" not in ne.pertes([j])  # (0.8.0) la cheminée absente ne coûte plus rien non plus
