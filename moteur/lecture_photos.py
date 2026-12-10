@@ -61,6 +61,7 @@ EQUIPEMENTS = ("cheminee", "radiateur", "baignoire", "douche", "wc", "lavabo", "
                "rideaux", "store")
 OUVERTURES = ("fenetre", "porte_fenetre", "porte")
 SORTES = tuple(dict.fromkeys((*NOMS_MEUBLES, *EQUIPEMENTS, *OUVERTURES, "autre", "faux")))
+NUANCES_DES_LAMES = ("unies", "marquees")  # (10/12/2026) des lames presque pareilles, ou nettement du clair au foncé
 SENS_DU_SOL = ("fond", "travers")  # (10/12/2026) le sens d'un parquet dit sur la photo, par rapport au regard
 FAMILLES_DE_SOL = ("lames", "point_de_hongrie", "batons_rompus", "carreaux")
 COULEURS_DITES = ("blanc cassé", "bois clair", "bois foncé", "gris clair", "gris anthracite", "blanc", "blanche", "noir", "noire", "gris",
@@ -78,7 +79,8 @@ il se trompe souvent sur ce que c'est. Tu remplis une fiche JSON au format {SCHE
 {{"objets": {{"<numéro>": {{"sorte": "…", "meme_que": <numéro>, "forme": "…", "couleur": "…", "note": "…",
                           "gauche": "…", "droite": "…", "pied_cache": true}}, …}},
  "sol": {{"famille": "…", "uniforme": true, "autre_famille": "…", "couleur": [r, v, b], "couleur_autre": [r, v, b],
-         "carreaux": {{"pose": "…", "taille_m": 0.2, "nuances": false}}, "sens": "fond"}},
+         "carreaux": {{"pose": "…", "taille_m": 0.2, "nuances": false}}, "sens": "fond",
+         "lames": {{"largeur_m": 0.07, "nuances": "marquees"}}}},
  "manquants": [{{"sorte": "…", "boite": [x0, y0, x1, y1]}}]}}
 
 - Pour CHAQUE numéro, « sorte » dit ce que le rectangle montre vraiment, parmi : {", ".join(SORTES)}.
@@ -112,6 +114,9 @@ il se trompe souvent sur ce que c'est. Tu remplis une fiche JSON au format {SCHE
   « sens » (seulement pour un parquet : lames, point_de_hongrie, batons_rompus) : « fond » si les lames (les rangs de chevrons
   pour un point de Hongrie) partent du photographe vers le fond de l'image, « travers » si elles vont de gauche à droite ; si le
   parquet est vu trop de biais pour le dire, n'écris pas « sens ».
+  « lames » (seulement pour des lames droites) : « largeur_m », la largeur d'une lame estimée d'après un objet voisin (une
+  plinthe, un pied de chaise) ; « nuances » : « unies » si les lames ont presque toutes la même couleur, « marquees » si elles
+  vont nettement du clair au foncé (parquet ancien, bois mélangés). Si les lames ne se voient pas assez, n'écris pas « lames ».
   « carreaux » (seulement si la famille est « carreaux ») : la forme des carreaux, parmi {", ".join(POSES_DE_CARREAUX)} (des
   tomettes carrées sont des « carres ») ; « taille_m » : la largeur d'un carreau en mètres, estimée d'après un objet voisin
   (une cuvette de WC fait 0,38 m de large, une porte 0,80 m) ; « nuances » : vrai si les carreaux n'ont pas tous la même
@@ -179,6 +184,15 @@ def controler(fiche: dict, numeros: set[int]) -> list[str]:
             defauts.append(f"sol : {cle} {c!r} n'est pas [rouge, vert, bleu] de 0 à 255")
     if sol.get("couleur_autre") is not None and not sol.get("autre_famille"):
         defauts.append("sol : « couleur_autre » sans « autre_famille »")
+    lames = sol.get("lames")
+    if lames is not None:
+        if sol.get("famille") != "lames":
+            defauts.append("sol : « lames » pour un sol qui n'est pas à lames droites")
+        l = lames.get("largeur_m")
+        if l is not None and not (isinstance(l, (int, float)) and 0.03 <= l <= 0.35):
+            defauts.append(f"sol : largeur des lames {l!r} hors de 0,03 à 0,35 m")
+        if lames.get("nuances") is not None and lames["nuances"] not in NUANCES_DES_LAMES:
+            defauts.append(f"sol : nuances des lames {lames['nuances']!r} inconnues ({' ou '.join(NUANCES_DES_LAMES)})")
     if sol.get("sens") is not None and sol["sens"] not in SENS_DU_SOL:
         defauts.append(f"sol : sens {sol['sens']!r} inconnu ({' ou '.join(SENS_DU_SOL)})")
     if sol.get("carreaux") is not None:
@@ -460,7 +474,8 @@ def defauts_des_murs(fiche: dict) -> list[str]:
 def fiche_depuis_notes(objets: str, sol: str | None = None, manquants: str = "", rangees: str = "", murs: list | None = None,
                        blanc: list | None = None, corniche: str | None = None, plinthes: str | None = None,
                        cuisine: dict | str | None = None, sol_couleur: list | None = None,
-                       sol_couleur_autre: list | None = None, sol_carreaux: str | None = None, sol_sens: str | None = None) -> dict:
+                       sol_couleur_autre: list | None = None, sol_carreaux: str | None = None, sol_sens: str | None = None,
+                       sol_lames: str | None = None) -> dict:
     """Une fiche lecture-photos/0.1 depuis des notes courtes (verites/<logement>/lecture_des_photos.py) :
     - objets : « 1 canape bleu ; 2 table ronde, bois ; 3 = 1 ; 4 faux » (numéro, sorte, puis ce qu'on en dit ; « = n » : même objet) ;
     - sol : « lames », ou « lames + carreaux » si la pièce a deux sols ; sol_couleur, sol_couleur_autre : [r, v, b] de 0 à 255,
@@ -499,6 +514,10 @@ def fiche_depuis_notes(objets: str, sol: str | None = None, manquants: str = "",
             fiche["sol"]["carreaux"] = carreaux_depuis_notes(sol_carreaux)
         if sol_sens:
             fiche["sol"]["sens"] = sol_sens
+        if sol_lames:  # « 7 marquees » : largeur en centimètres, puis « unies » ou « marquees » (facultatif)
+            mots = sol_lames.split()
+            fiche["sol"]["lames"] = {"largeur_m": round(float(mots[0].replace(",", ".")) / 100.0, 3),
+                                     **({"nuances": mots[1]} if len(mots) > 1 else {})}
     for morceau in (m.strip() for m in manquants.split(";")):
         if not morceau:
             continue
@@ -567,5 +586,6 @@ def lecture_depuis_notes(notes: dict[str, dict]) -> dict:
                                                                  corniche=n.get("corniche"), plinthes=n.get("plinthes"),
                                                                  cuisine=n.get("cuisine"), sol_couleur=n.get("sol_couleur"),
                                                                  sol_couleur_autre=n.get("sol_couleur_autre"),
-                                                                 sol_carreaux=n.get("sol_carreaux"), sol_sens=n.get("sol_sens"))
+                                                                 sol_carreaux=n.get("sol_carreaux"), sol_sens=n.get("sol_sens"),
+                                                                 sol_lames=n.get("sol_lames"))
                                          for nom, n in notes.items()}}

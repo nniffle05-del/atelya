@@ -1052,6 +1052,8 @@ def sols_lus(lecture: dict, releve: dict, logement: dict) -> dict[str, dict]:
         if sol.get("sens") in ("fond", "travers"):  # (10/12/2026) le sens du parquet dit sur la photo, ramené sur le plan
             regard = float(d["camera"]["cap"]) + (90.0 if sol["sens"] == "travers" else 0.0)
             v["sens"].append((sol["famille"], regard % 180.0))
+        if sol.get("lames") and sol.get("famille") == "lames":  # (10/12/2026) les lames dites sur la photo
+            v.setdefault("lames", []).append(sol["lames"])
         v["familles"][sol["famille"]] = v["familles"].get(sol["famille"], 0) + 1
         v["photos"] += 1
         if not sol.get("uniforme", True) and sol.get("autre_famille"):
@@ -1061,6 +1063,11 @@ def sols_lus(lecture: dict, releve: dict, logement: dict) -> dict[str, dict]:
         famille = max(v["familles"], key=v["familles"].get)
         autres = sorted((v["autres"] | set(v["familles"])) - {famille})
         sortie[pid] = {"famille": famille, "uniforme": not autres, "autres": autres, "photos": v["photos"]}
+        if famille == "lames" and v.get("lames"):
+            largeurs = [l["largeur_m"] for l in v["lames"] if l.get("largeur_m")]
+            nuances = [l["nuances"] for l in v["lames"] if l.get("nuances")]
+            sortie[pid]["lames"] = {**({"largeur_m": float(np.median(largeurs))} if largeurs else {}),
+                                    **({"nuances": max(set(nuances), key=nuances.count)} if nuances else {})}
         sens = sens_lu([s for f, s in v["sens"] if f == famille], logement)
         if sens is not None:
             sortie[pid]["sens"] = sens
