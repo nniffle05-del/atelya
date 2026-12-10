@@ -2432,3 +2432,15 @@ app-001 : 51,2° sur 75 m de bords → 50°) ; ce qui n'est pas mesuré sur le p
 au parquet droit mesuré du même logement (app-001 : joints 1,8 mm) ; l'angle n'est plus perdu quand la lecture corrige les
 lames. Note de la base 70,2 = 70,2 ; app-001 sol 69,6 → 70,7, app-004 sol +0,2, rien ne recule (murs app-001 −0,1).
 Sur la planche : les longs joints se voient et filent vers le fond comme sur la photo.
+
+**10/12, 15 h 57 : essai n49 = LA NOUVELLE RÉFÉRENCE, 70,4/100** (juge 0.7.1 ; depuis « meubles » de n45). Chantier 68, le
+volume bleu du séjour d'app-001 qui bouchait la vue : tout élément BÂTI lu sur au moins deux photos a maintenant sa place et sa
+taille au sol AJUSTÉES à ses rectangles lus sur ces photos (`moteur/ajuster_aux_photos.py`), en comptant comme faute chaque
+point du volume visible sur une photo qui ne le montre pas (même un bout qui dépasse d'un mur) ; la place trouvée est ensuite
+gardée (n47 : le rangement le repoussait de 53 cm dans la vue de l'entrée). Le volume bleu : 2,34 × 1,28 m → 2,33 × 0,64 m,
+déplacé de 85 cm ; photo 03 57 → 73 (elle n'est plus bouchée), photo 01 64 → 67, plus de bande bleue sur la photo de l'entrée.
+Juge 0.7.1 (même jour) : seuls les objets de la PHOTO cachent le fond, plus ceux de la maquette (un volume de la maquette posé
+devant un mur retirait ce mur du jugement : la faute se cachait elle-même) ; n44 et n45 y valent 70,2. **Gardé par exception
+dite** : murs −0,1 en moyenne (app-001 82,9 → 82,5), venu des photos 05 et 06 de la cuisine, qui ne voient pas le volume (la
+lumière renvoyée change quand il bouge : ± 2 points sur un mur, déjà vu) et du pan de mur que le volume cachait sur la photo 03,
+maintenant jugé. Ouvertures +0,3, sol +0,6.
