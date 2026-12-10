@@ -2380,3 +2380,13 @@ Sans les masques des meubles, la mesure tranche 90° ; AVEC eux (rectangles d'OW
 vote photo par photo quand le mélange hésite (sans effet ici : n40 = 75,5, rien d'autre ne bouge) et une ligne au journal des
 sols qui dit le sens retenu ou pourquoi il n'est pas sûr. Essayé et retiré : garder la partie visible de chaque trait coupé par
 un meuble (2,2 → 2,7 m : trop peu). Suite : le sens dit par la lecture des photos quand la mesure n'est pas sûre (lot 2).
+
+**10/12, 2 h 25 : CORRECTION, le point de Hongrie d'app-001 n'était PAS tourné.** Le sens « général du logement » posé faute de
+mesure sûre vaut 90° ici (`orientation_sols`, murs les plus longs), le bon : l'image de n40 est identique au rendu d'essai à 90°
+et différente de celui à 0° (planche `cmp-sens`). Le constat de l'audit (« tourné d'un quart de tour, vérifié ») était faux, et
+je l'avais repris en le vérifiant mal sur une vue de biais. Gardé quand même (essai n41, app-001 seul : 79,6 = 79,6, rien ne
+recule) : le SENS DIT PAR LA LECTURE des photos (« fond » / « travers », nouveau champ `sol_sens` de la lecture, ramené sur le
+plan par le cap de l'appareil ; un regard à plus de 30° des murs ne vote pas) quand la mesure des joints n'est pas sûre ; le
+séjour d'app-001 a maintenant son sens dit (photos 03 et 04 lues), et, le sens étant connu, son parquet est MESURÉ sur 4 photos
+(lames 12 × 65 cm au lieu des 9 × 50 supposés). Les quatre autres logements n'ont pas de sens lu : rien ne change pour eux.
+Vu au passage : sur les photos 01 et 03 d'app-001, le volume bleu (caisson) bouche la vue (photo 03 : toute l'image) → chantier 68.
