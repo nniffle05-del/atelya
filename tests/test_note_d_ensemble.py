@@ -7,7 +7,7 @@ PIECE = {"hauteur_sous_plafond": 2.5,
          "murs": [{"id": "M1", "debut": [0, 0], "fin": [4, 0]}, {"id": "M2", "debut": [4, 0], "fin": [4, 4]},
                   {"id": "M3", "debut": [4, 4], "fin": [0, 4]}, {"id": "M4", "debut": [0, 4], "fin": [0, 0]}],
          "ouvertures": [{"id": "O1", "type": "fenetre", "mur": "M2", "position": 1.5, "largeur": 1.0, "hauteur": 1.2, "allege": 0.9}],
-         "meubles": [{"id": "c1", "categorie": "canape", "position": [3.4, 0.8], "face": 180.0, "dimensions": [1.6, 0.8, 0.8]}]}
+         "meubles": [{"id": "c1", "categorie": "cheminee", "position": [3.4, 0.8], "face": 180.0, "dimensions": [1.6, 0.8, 0.8]}]}
 CAM = [0.5, 2.0, 1.4, 0.0, 0.0, 400.0, 400.0, 300.0]  # au milieu du mur ouest, tourné vers l'est
 
 
@@ -21,8 +21,8 @@ def test_la_carte_du_fond_voit_le_sol_le_plafond_le_mur_et_la_fenetre():
 
 def test_un_objet_lu_trouve_son_meuble_et_un_objet_absent_vaut_zero():
     maquette = ne.objets_de_la_maquette(PIECE, CAM, 800, 600)
-    canape = next(m for m in maquette if m["id"] == "c1")
-    lus = [{"numero": 1, "sorte": "canape", "boite": canape["boite"]}, {"numero": 2, "sorte": "lit", "boite": [50, 300, 300, 550]}]
+    cheminee = next(m for m in maquette if m["id"] == "c1")
+    lus = [{"numero": 1, "sorte": "cheminee", "boite": cheminee["boite"]}, {"numero": 2, "sorte": "baignoire", "boite": [50, 300, 300, 550]}]
     photo = np.full((600, 800, 3), 200, np.uint8)
     j = ne.juger_une_photo(lus, PIECE, CAM, photo, photo.copy())
     notes = {o["numero"]: o for o in j["objets"]}
@@ -30,7 +30,7 @@ def test_un_objet_lu_trouve_son_meuble_et_un_objet_absent_vaut_zero():
     assert notes[2]["paire"] is None and notes[2]["note"] == 0.0
     assert not j["en_trop"]
     vide = ne.juger_une_photo(lus[1:], PIECE, CAM, photo, photo.copy())
-    assert [o["id"] for o in vide["en_trop"]] == ["c1"]  # le canapé que la photo ne montre pas
+    assert [o["id"] for o in vide["en_trop"]] == ["c1"]  # la cheminée que la photo ne montre pas
     assert ne.bilan([j])["note"] > ne.bilan([vide])["note"]
 
 
@@ -107,14 +107,24 @@ def test_le_vantail_d_une_porte_ouverte_compte_pour_une_porte():
 
 def test_les_points_perdus_font_cent_moins_la_note():
     maquette = ne.objets_de_la_maquette(PIECE, CAM, 800, 600)
-    canape = next(m for m in maquette if m["id"] == "c1")
-    x0, y0, x1, y1 = canape["boite"]
-    decale = 0.35 * (x1 - x0)  # le canapé lu un tiers plus à droite que celui de la maquette : présent, mal placé
-    lus = [{"numero": 1, "sorte": "canape", "boite": [x0 + decale, y0, x1 + decale, y1]}, {"numero": 2, "sorte": "lit", "boite": [50, 300, 300, 550]}]
+    cheminee = next(m for m in maquette if m["id"] == "c1")
+    x0, y0, x1, y1 = cheminee["boite"]
+    decale = 0.35 * (x1 - x0)  # la cheminée lue un tiers plus à droite que celui de la maquette : présent, mal placé
+    lus = [{"numero": 1, "sorte": "cheminee", "boite": [x0 + decale, y0, x1 + decale, y1]}, {"numero": 2, "sorte": "baignoire", "boite": [50, 300, 300, 550]}]
     photo = np.full((600, 800, 3), 200, np.uint8)
     rendu = photo.copy()
     rendu[300:] = (150, 120, 90)
     j = ne.juger_une_photo(lus, PIECE, CAM, photo, rendu)
     perdus = ne.pertes([j])
     assert abs(sum(v for causes in perdus.values() for v in causes.values()) - (100 - ne.bilan([j])["note"])) < 0.06
-    assert perdus["meubles"]["absent"] > 0 and perdus["meubles"]["mal placé"] > 0 and perdus["sol"]["fond"] > 0
+    assert perdus["salle d'eau"]["absent"] > 0 and perdus["bâti"]["mal placé"] > 0 and perdus["sol"]["fond"] > 0
+
+
+def test_seule_la_base_est_jugee():
+    """Juge 0.7.0 (NT, 10/12/2026 : plus de meubles par défaut) : un meuble mobile lu sur la photo et absent de la maquette ne
+    coûte rien ; il cache seulement le fond (sol et murs) qu'il recouvre."""
+    photo = np.full((600, 800, 3), 200, np.uint8)
+    lus = [{"numero": 1, "sorte": "canape", "boite": [50, 300, 300, 550]}, {"numero": 2, "sorte": "cheminee", "boite": [500, 300, 700, 500]}]
+    j = ne.juger_une_photo(lus, {**PIECE, "meubles": []}, CAM, photo, photo.copy())
+    assert set(ne.bilan([j])["familles"]) <= set(ne.ORDRE) and "meubles" not in ne.pertes([j])
+    assert ne.pertes([j])["bâti"]["absent"] > 0  # la cheminée absente, elle, coûte

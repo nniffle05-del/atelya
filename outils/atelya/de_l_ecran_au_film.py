@@ -354,18 +354,22 @@ def main() -> int:
             note("meubles", lancer("meubles", commande + (["--detecteur"] if a.sortes_du_detecteur else []), journaux))
         else:
             note("meubles", lancer("meubles", [py, "outils/habillage/reperer_meubles_photos.py", fiche, sols, meuble], journaux))
+        # LA BASE SEULE (NT, 10/12/2026 : « ne t'embête plus à mettre des meubles par défaut, fais juste les bases, et celles-ci
+        # doivent être bien faites ») : du logement posé ne reste que le BÂTI, fixé au logement (moteur/bati.py : cuisine et
+        # ses appareils, sanitaires, cheminées, radiateurs, murets, rosaces…). Les meubles mobiles seront posés à la main.
+        from moteur.bati import est_bati
+        pose = json.loads(meuble.read_text(encoding="utf-8"))
+        mobiles = [m for m in pose.get("meubles", []) if not est_bati(m)]
+        pose["meubles"] = [m for m in pose.get("meubles", []) if est_bati(m)]
+        meuble.write_text(json.dumps(pose, ensure_ascii=False, indent=1), encoding="utf-8")
+        dire(f"   base seule : {len(pose['meubles'])} élément(s) bâti(s) gardé(s), {len(mobiles)} meuble(s) mobile(s) non posé(s)")
         # LE DESSIN DES FENÊTRES lu sur les photos (moteur/vitrages.py, F2, 20/11/2026) : rangé à côté du logement meublé, où le
         # décor du film le prend (outils/unreal/vue_dehors_photos.lire_vitrages) : la vue n'est peinte que par les vitres nues
         if a.lecture_photos and (a.lecture_photos / "vitrages.json").is_file():
             shutil.copy2(a.lecture_photos / "vitrages.json", meuble.with_name("vitrages.json"))
             dire("   dessin des fenêtres lu sur les photos : pris pour la vue par les fenêtres")
-        # LES MEUBLES « LES MÊMES » (semaine en autonomie, 30/11/2026) : chaque meuble du commerce prend le modèle du catalogue
-        # qui RESSEMBLE le plus à celui de la photo (couleur d'abord, forme ensuite : moteur/meubles_ressemblants.py). PAR DÉFAUT
-        # depuis le soir du 30/11 (jugé dans le film des quatre logements) ; ATELYA_MEUBLES_RESSEMBLANTS=0 = le choix d'avant
-        # (sorte, taille, couleur moyenne).
-        if a.lecture_photos and os.environ.get("ATELYA_MEUBLES_RESSEMBLANTS", "1") != "0":
-            note("ressemblants", lancer("ressemblants", [py, "outils/habillage/meubles_ressemblants.py", meuble, fiche, a.lecture_photos,
-                                                         "--planche", sortie / "meubles-ressemblants.jpg"], journaux))
+        # (LES MEUBLES « LES MÊMES », choix du modèle du catalogue par ressemblance, 30/11/2026 : plus lancé depuis le 10/12/2026,
+        # il n'y a plus de meuble mobile à habiller ; outils/habillage/meubles_ressemblants.py gelé pour l'atelier des meubles.)
         # ESSAI (accord 3 de la semaine en autonomie, 1/12/2026) : les MEUBLES FABRIQUÉS D'APRÈS LA PHOTO par TRELLIS.2
         # (outils/habillage/fabriquer_meubles.py) remplacent le modèle du catalogue des meubles de leur groupe, après le
         # contrôle des proportions. ÉTEINT par défaut : ATELYA_MEUBLES_FABRIQUES=<dossier des essais> (un sous-dossier par

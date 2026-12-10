@@ -30,7 +30,7 @@ import numpy as np
 
 from moteur import fidelite_photos as fp
 
-VERSION = "0.6.0"  # 0.6.0 (9/12/2026) : LA STRUCTURE ET LES PLACES (NT : « la fidélité, pour moi, c'est la forme ; le meuble réel sera ce que nous mettrons dedans ») : un meuble compte par sa présence, sa place et sa taille, plus par sa couleur ni sa ressemblance (chantier 40). 0.5.1 (7/12/2026) : une fenêtre dont le cadre est lu a ce cadre pour rectangle (moteur/lecture_photos.fenetres_par_leur_cadre)
+VERSION = "0.7.0"  # 0.7.0 (10/12/2026) : LA BASE SEULE (NT : « ne t'embête plus à mettre des meubles par défaut, fais juste les bases ») : seuls comptent le bâti (cuisine, salle d'eau, cheminées, radiateurs), les ouvertures (fenêtres, portes, rideaux), le sol et les murs ; les meubles, les objets accrochés et le décor de la photo ne servent plus qu'à ne pas juger le fond qu'ils cachent. 0.6.0 (9/12/2026) : 0.6.0 (9/12/2026) : LA STRUCTURE ET LES PLACES (NT : « la fidélité, pour moi, c'est la forme ; le meuble réel sera ce que nous mettrons dedans ») : un meuble compte par sa présence, sa place et sa taille, plus par sa couleur ni sa ressemblance (chantier 40). 0.5.1 (7/12/2026) : une fenêtre dont le cadre est lu a ce cadre pour rectangle (moteur/lecture_photos.fenetres_par_leur_cadre)
 
 PRESENT = fp.PRESENT  # recouvrement à partir duquel la maquette « a » l'objet
 PLACE_PLEINE = 0.6  # recouvrement à partir duquel la place et la taille sont justes
@@ -52,8 +52,10 @@ FAMILLES = {"canape": "meubles", "fauteuil": "meubles", "chaise": "meubles", "ta
             "baignoire": "salle d'eau", "douche": "salle d'eau", "wc": "salle d'eau", "lavabo": "salle d'eau",
             "luminaire": "accrochés", "tableau": "accrochés", "miroir": "accrochés", "television": "accrochés",
             "lampe": "accrochés", "baie": "ouvertures", "porte": "ouvertures", "rideaux": "ouvertures",
-            "tapis": "décor", "plante": "décor", "cheminee": "décor", "radiateur": "décor"}
-ORDRE = ("meubles", "cuisine", "salle d'eau", "accrochés", "ouvertures", "décor", "sol", "murs")
+            "tapis": "décor", "plante": "décor", "cheminee": "bâti", "radiateur": "bâti"}
+# LES FAMILLES JUGÉES (0.7.0) : celles de la BASE. Un objet lu d'une autre famille (meubles, accrochés, décor) n'est plus noté :
+# la chaîne ne pose plus de meubles par défaut (NT, 10/12/2026) ; son rectangle sert encore à retirer du fond ce qu'il cache.
+ORDRE = ("cuisine", "salle d'eau", "bâti", "ouvertures", "sol", "murs")
 # parts de la note d'un objet présent : (présence, place, couleur, ressemblance)
 PARTS = {"baie": (0.5, 0.5, 0.0, 0.0), "porte": (0.5, 0.5, 0.0, 0.0), "rideaux": (0.5, 0.2, 0.3, 0.0)}
 PARTS_DEFAUT = (0.5, 0.5, 0.0, 0.0)  # jusqu'au 0.5.1 : (0.30, 0.20, 0.15, 0.35), couleur et ressemblance comprises
@@ -455,12 +457,17 @@ def famille(sorte: str) -> str:
     return FAMILLES.get(sorte, sorte)
 
 
+def jugee(o: dict) -> bool:
+    """Vrai si l'objet est d'une famille de la base (ORDRE) : les autres ne comptent ni dans la note ni dans les pertes."""
+    return famille(o["sorte"]) in ORDRE
+
+
 def bilan(photos: list[dict]) -> dict:
     """La note d'une liste de photos jugées : /100, par famille, avec les comptes (vus, présents, en trop)."""
     somme: dict[str, list[float]] = {}
     comptes: dict[str, dict] = {}
     for ph in photos:
-        for o in ph["objets"]:
+        for o in filter(jugee, ph["objets"]):
             f = famille(o["sorte"])
             s = somme.setdefault(f, [0.0, 0.0])
             s[0] += o["poids"] * o["note"]
@@ -469,7 +476,7 @@ def bilan(photos: list[dict]) -> dict:
             c["vus"] += 1
             c["presents"] += o["paire"] is not None
             c["decales"] += bool(o.get("decale"))
-        for o in ph["en_trop"]:
+        for o in filter(jugee, ph["en_trop"]):
             f = famille(o["sorte"])
             somme.setdefault(f, [0.0, 0.0])[1] += o["poids"]
             comptes.setdefault(f, {"vus": 0, "presents": 0, "decales": 0, "en_trop": 0})["en_trop"] += 1
@@ -497,7 +504,7 @@ def pertes(photos: list[dict]) -> dict[str, dict[str, float]]:
         sortie.setdefault(fam, dict.fromkeys(CAUSES, 0.0))[cause] += v
 
     for ph in photos:
-        for o in ph["objets"]:
+        for o in filter(jugee, ph["objets"]):
             total += o["poids"]
             if o["paire"] is None:
                 perd(famille(o["sorte"]), "absent", o["poids"])
@@ -509,7 +516,7 @@ def pertes(photos: list[dict]) -> dict[str, dict[str, float]]:
             for p, v, cause in mesures:
                 if cause and v is not None and p and somme:
                     perd(famille(o["sorte"]), cause, o["poids"] * p * (1.0 - v) / somme)
-        for o in ph["en_trop"]:
+        for o in filter(jugee, ph["en_trop"]):
             total += o["poids"]
             perd(famille(o["sorte"]), "en trop", o["poids"])
         for o in ph["fond"]:
