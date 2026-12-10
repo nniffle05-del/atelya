@@ -30,7 +30,7 @@ import numpy as np
 
 from moteur import fidelite_photos as fp
 
-VERSION = "0.7.0"  # 0.7.0 (10/12/2026) : LA BASE SEULE (NT : « ne t'embête plus à mettre des meubles par défaut, fais juste les bases ») : seuls comptent le bâti (cuisine, salle d'eau, cheminées, radiateurs), les ouvertures (fenêtres, portes, rideaux), le sol et les murs ; les meubles, les objets accrochés et le décor de la photo ne servent plus qu'à ne pas juger le fond qu'ils cachent. 0.6.0 (9/12/2026) : 0.6.0 (9/12/2026) : LA STRUCTURE ET LES PLACES (NT : « la fidélité, pour moi, c'est la forme ; le meuble réel sera ce que nous mettrons dedans ») : un meuble compte par sa présence, sa place et sa taille, plus par sa couleur ni sa ressemblance (chantier 40). 0.5.1 (7/12/2026) : une fenêtre dont le cadre est lu a ce cadre pour rectangle (moteur/lecture_photos.fenetres_par_leur_cadre)
+VERSION = "0.7.1"  # 0.7.1 (10/12/2026) : le fond (sol, murs) n'est plus caché que par les objets de la PHOTO : un objet de la maquette en trop ou mal placé ne protège plus le sol et les murs qu'il bouche (le volume bleu d'app-001, trop gros, cachait tout le sol de la photo 03 : la photo valait 81 bouchée, 73 dégagée). 0.7.0 (10/12/2026) : LA BASE SEULE (NT : « ne t'embête plus à mettre des meubles par défaut, fais juste les bases ») : seuls comptent le bâti (cuisine, salle d'eau, cheminées, radiateurs), les ouvertures (fenêtres, portes, rideaux), le sol et les murs ; les meubles, les objets accrochés et le décor de la photo ne servent plus qu'à ne pas juger le fond qu'ils cachent. 0.6.0 (9/12/2026) : 0.6.0 (9/12/2026) : LA STRUCTURE ET LES PLACES (NT : « la fidélité, pour moi, c'est la forme ; le meuble réel sera ce que nous mettrons dedans ») : un meuble compte par sa présence, sa place et sa taille, plus par sa couleur ni sa ressemblance (chantier 40). 0.5.1 (7/12/2026) : une fenêtre dont le cadre est lu a ce cadre pour rectangle (moteur/lecture_photos.fenetres_par_leur_cadre)
 
 PRESENT = fp.PRESENT  # recouvrement à partir duquel la maquette « a » l'objet
 PLACE_PLEINE = 0.6  # recouvrement à partir duquel la place et la taille sont justes
@@ -434,7 +434,7 @@ def juger_une_photo(lus: list[dict], logement: dict, cam, photo: np.ndarray, ren
     en_trop = [{"id": m["id"], "sorte": m["sorte"], "boite": m["boite"], "poids": EN_TROP * fp.poids(m["boite"], w, h), "note": 0.0}
                for m in maquette if m["paire"] is None and m["sorte"] not in ("baie", "porte", "rideaux")]
     carte = carte_du_fond(logement, cam, w, h)
-    fond = juger_le_fond(photo, rendu, carte, [o["boite"] for o in reference] + [m["boite"] for m in maquette])
+    fond = juger_le_fond(photo, rendu, carte, [o["boite"] for o in reference])  # (0.7.1) seuls les objets de la photo cachent le fond
     return {"largeur": w, "hauteur": h, "objets": reference, "en_trop": en_trop, "fond": fond,
             "confirmes": [m["id"] for m in maquette if m["paire"] is not None]}
 

@@ -1310,7 +1310,9 @@ def poser(releve: dict, logement: dict, racine, objets_par_photo: dict[str, list
         if ajuste is not m:
             journal(f"  {m['id']} ({m['categorie']}) ajusté à ses {len(vues_lues)} photos : accord {avant:.2f} → {apres:.2f}, "
                     f"{m['position']} → {ajuste['position']}, {m['dimensions']} → {ajuste['dimensions']}")
-            m.update(position=ajuste["position"], dimensions=ajuste["dimensions"])
+            # sa place est maintenant CONFIRMÉE par ses photos : le rangement qui suit ne la déplace plus (essai n47 : le volume
+            # bleu, ajusté, était ensuite repoussé de 53 cm vers l'entrée et bouchait la photo 07)
+            m.update(position=ajuste["position"], dimensions=ajuste["dimensions"], bati=True)
     deja = list(logement.get("meubles", [])) + rangees["meubles"]  # les rangées de cuisine sont en place : le reste se range autour
     tous = deja + nouveaux
     if tablees:  # les chaises et tabourets autour de leur table, tournés vers elle (moteur/tablees.py, 17/11/2026)

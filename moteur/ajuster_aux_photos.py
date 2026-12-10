@@ -38,7 +38,7 @@ def _recouvrement(a, b) -> float:
 
 def accord(meuble: dict, vues: list[tuple], absents: list[tuple] = (), murs=None) -> float:
     """Recouvrement moyen entre les rectangles de `meuble` vus depuis chaque appareil et ceux lus sur les photos, moins la part
-    moyenne de l'image qu'il couvrirait sur les photos qui ne le montrent pas (sauf derrière un mur).
+    de l'image qu'il couvrirait (additionnée) sur les photos qui ne le montrent pas (sauf derrière un mur).
     `vues` : [(cam (8 nombres), largeur, hauteur, boîte lue [x0, y0, x1, y1])] ; `absents` : [(cam, largeur, hauteur)]."""
     from moteur import fidelite_photos as fp
     from moteur.note_d_ensemble import rectangle_vu
@@ -52,7 +52,9 @@ def accord(meuble: dict, vues: list[tuple], absents: list[tuple] = (), murs=None
             couvert.append(0.0)
         else:
             couvert.append((r[2] - r[0]) * (r[3] - r[1]) / float(w * h))
-    return note - (float(np.mean(couvert)) if couvert else 0.0)
+    # (essai n47) la SOMME, pas la moyenne : la photo de l'entrée bouchée aux deux tiers ne coûtait que 0,07 une fois divisée
+    # par les huit photos qui ne montrent pas le volume
+    return note - float(sum(couvert))
 
 
 def ajuster(meuble: dict, vues: list[tuple], piece_contour=None, graine: int = 0, absents: list[tuple] = (), murs=None) -> tuple[dict, float, float]:
