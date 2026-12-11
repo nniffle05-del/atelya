@@ -33,7 +33,9 @@ from moteur.sol_a_plat import visibles_depuis
 from moteur.teinte_photo import lineaire
 
 POIDS = np.array([0.2126, 0.7152, 0.0722])
-POINTS_MIN = 30          # points de mur blanc lus sur une vue pour qu'elle compte
+POINTS_MIN = 30          # points de mur blanc lus sur une vue pour qu'elle compte dans le blanc du logement
+POINTS_PEU = 12          # … et pour qu'elle dise au moins le blanc de SA photo aux murs peints qu'elle montre (une cuisine, une
+                         # salle d'eau : peu de mur blanc hors des meubles ; ce peu vaut mieux que le blanc des autres pièces)
 VUES_MIN = 2             # vues mesurées pour corriger le blanc du logement
 BORNES = (0.75, 1.30)    # la clarté visée reste entre ces parts de celle par défaut (une photo surexposée…)
 TEINTE_MAX = 0.15        # chaque canal de la teinte visée reste à moins de 15 % du blanc neutre (murs des photos d'app-006 :
@@ -99,11 +101,12 @@ def hors_des_objets(pts: np.ndarray, cam_photo, objets: list | None) -> np.ndarr
 
 
 def rapports_d_une_vue(photo: np.ndarray, rendu: np.ndarray, cam_photo, cam_rendu, logement: dict, piece: dict,
-                       objets: list | None = None) -> dict | None:
+                       objets: list | None = None, points_min: int = POINTS_MIN) -> dict | None:
     """Photo et image de la maquette (RGB 0-255) d'une même vue, avec l'appareil de chacune (la maquette est souvent rendue
     plus petite) : {clarte (photo / maquette), teinte (r, g, b) photo / maquette, points, blanc_photo et blanc_rendu (la
     couleur médiane de ces murs blancs sur la photo et sur l'image de la maquette, en lumière linéaire)}, ou None si trop peu
-    de mur blanc. `objets` : les rectangles des objets lus sur la photo ; un point de mur qui y tombe n'est pas lu."""
+    de mur blanc (moins de `points_min` points). `objets` : les rectangles des objets lus sur la photo ; un point de mur qui
+    y tombe n'est pas lu."""
     pts = np.array([q for q in points_des_murs(logement, piece) if not _sur_un_revetement(piece, q)]).reshape(-1, 3)
     if not len(pts):
         return None
@@ -111,7 +114,7 @@ def rapports_d_une_vue(photo: np.ndarray, rendu: np.ndarray, cam_photo, cam_rend
     pts = hors_des_objets(pts, cam_photo, objets)
     paires = [(a, b) for a, b in zip(_lire(photo, cam_photo, pts), _lire(rendu, cam_rendu, pts))
               if a is not None and b is not None and float(a @ POIDS) > SOMBRE and float(b @ POIDS) > SOMBRE]
-    if len(paires) < POINTS_MIN:
+    if len(paires) < points_min:
         return None
     p, r = np.array([a for a, _ in paires]), np.array([b for _, b in paires])
     return {"clarte": float(np.median(p @ POIDS) / np.median(r @ POIDS)), "teinte": _teinte(p) / _teinte(r), "points": len(paires),

@@ -39,6 +39,7 @@ from __future__ import annotations
 import numpy as np
 
 from moteur.blanc_des_murs import points_des_murs
+from moteur.blanc_vise import POINTS_MIN as VUE_SURE
 from moteur.blanc_vise import _lire
 from moteur.sol_a_plat import visibles_depuis
 from moteur.teinte_photo import lineaire
@@ -138,10 +139,12 @@ def peinture(pans: list[dict]) -> np.ndarray:
 
 def rapports_des_blancs(mesures: dict[str, dict]) -> tuple[dict[str, np.ndarray], np.ndarray]:
     """Pour chaque vue mesurée (moteur/blanc_vise.rapports_d_une_vue, par nom de photo) : le blanc des murs de l'image divisé
-    par celui de la photo, par couleur (lumière linéaire), tenu dans RAPPORT ; et le rapport médian du logement (1 sans vue)."""
+    par celui de la photo, par couleur (lumière linéaire), tenu dans RAPPORT ; et le rapport médian du logement (1 sans vue),
+    pris sur les vues qui ont assez de mur blanc pour compter (VUE_SURE points ; à défaut, sur toutes)."""
     rapports = {nom: np.clip(np.asarray(m["blanc_rendu"], float) / np.maximum(np.asarray(m["blanc_photo"], float), 1e-4), *RAPPORT)
                 for nom, m in mesures.items()}
-    return rapports, (np.median(np.array(list(rapports.values())), axis=0) if rapports else np.ones(3))
+    sures = [rapports[nom] for nom, m in mesures.items() if m.get("points", VUE_SURE) >= VUE_SURE] or list(rapports.values())
+    return rapports, (np.median(np.array(sures), axis=0) if sures else np.ones(3))
 
 
 def cible(pans: list[dict], rapports: dict[str, np.ndarray], rapport_du_logement) -> np.ndarray:

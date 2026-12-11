@@ -157,10 +157,11 @@ def main() -> int:
                 if motifs and objets_de(nom) is not None:  # le motif du sol, aux mêmes endroits, hors des objets lus
                     vues_n.append((cam_p, photo.shape[1], photo.shape[0], photo[:, :, 2::-1], image[:, :, 2::-1], objets_de(nom)))
                 r = bv.rapports_d_une_vue(photo[:, :, 2::-1], image[:, :, 2::-1], cam_p, cam_r, logement, pieces[c["piece"]],
-                                          objets_de(nom))  # hors des objets lus : derrière un meuble, la photo ne montre pas le mur
+                                          objets_de(nom), bv.POINTS_PEU)  # hors des objets lus : un meuble n'est pas le mur
                 if r is not None:
-                    rapports.append(r)
-                    blancs_m[nom] = r
+                    blancs_m[nom] = r  # le blanc de cette photo, pour les murs peints qu'elle montre
+                    if r["points"] >= bv.POINTS_MIN:  # assez de mur blanc pour compter dans le blanc du logement
+                        rapports.append(r)
         blancs.append((bv.ecart(rapports), dict(vise)))
         print(f"   tour {tour + 1}, blanc des murs : clarté visée {vise['clarte_murs']:.3f}, teinte {vise['teinte_visee']}, "
               f"écart aux photos {100 * blancs[-1][0]:.0f} % ({len(rapports)} vue(s))", flush=True)

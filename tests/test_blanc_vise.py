@@ -40,6 +40,11 @@ def test_un_meuble_de_la_photo_n_est_pas_le_blanc_du_mur():
     assert abs(juste["clarte"] - float(p @ bv.POIDS) / float(m @ bv.POIDS)) < 1e-6 and np.allclose(juste["blanc_photo"], p)
     # tout le mur caché : la vue ne dit plus rien (plutôt que de dire faux)
     assert bv.rapports_d_une_vue(photo, rendu, CAM, cam_r, LOGEMENT, PIECE, [[0, 0, 800, 600]]) is None
+    # peu de mur blanc hors du meuble : la vue ne compte plus pour le logement, mais dit encore le blanc de sa photo
+    etroit = [[0, 0, 700, 600]]
+    assert bv.rapports_d_une_vue(photo, rendu, CAM, cam_r, LOGEMENT, PIECE, etroit) is None
+    peu = bv.rapports_d_une_vue(photo, rendu, CAM, cam_r, LOGEMENT, PIECE, etroit, bv.POINTS_PEU)
+    assert peu is not None and bv.POINTS_PEU <= peu["points"] < bv.POINTS_MIN and np.allclose(peu["blanc_photo"], p)
     # sans objet lu, rien ne change
     assert bv.hors_des_objets(np.zeros((3, 3)), CAM, None).shape == (3, 3) and bv.hors_des_objets(np.zeros((3, 3)), CAM, []).shape == (3, 3)
 

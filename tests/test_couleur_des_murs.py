@@ -72,6 +72,18 @@ def test_la_cible_est_ce_que_la_photo_montre_ramene_au_blanc_de_l_image():
     assert np.allclose(cm.cible(deux, rapports, du_logement), attendu)
 
 
+def test_le_blanc_du_logement_ne_compte_que_les_vues_qui_ont_assez_de_mur_blanc():
+    blanc = np.array([0.5, 0.5, 0.5])
+    mesures = {"photo-01": {"blanc_rendu": blanc, "blanc_photo": blanc, "points": 200},
+               "photo-02": {"blanc_rendu": blanc * 1.2, "blanc_photo": blanc, "points": 150},
+               "photo-03": {"blanc_rendu": blanc * 1.1, "blanc_photo": blanc, "points": 90},
+               "photo-04": {"blanc_rendu": blanc * 0.7, "blanc_photo": blanc, "points": 15},   # peu de mur blanc : pour SES murs
+               "photo-05": {"blanc_rendu": blanc * 0.7, "blanc_photo": blanc, "points": 14}}
+    rapports, du_logement = cm.rapports_des_blancs(mesures)
+    assert np.allclose(rapports["photo-04"], 0.7) and np.allclose(du_logement, 1.1)
+    assert np.allclose(cm.rapports_des_blancs({"photo-04": mesures["photo-04"]})[1], 0.7)  # rien d'autre : ce peu-là
+
+
 def test_la_peinture_est_corrigee_vers_la_cible_et_reste_une_peinture():
     depart = cm.peinture([ROUGE])
     vu, vise = lineaire(np.array([226, 164, 151])), lineaire(np.array([203, 96, 77]))
