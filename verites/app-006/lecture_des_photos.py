@@ -10,7 +10,8 @@ Le niveau : une salle à manger blanche ouverte sur la terrasse par de grandes p
 grande table de bois foncé et chaises médaillon rouges à assise rayée, suspension chromée à pampilles de verre, bibliothèque
 blanche murale et vaisselier sculpté au fond ; le SÉJOUR est SURÉLEVÉ d'une marche et s'ouvre sur la salle à manger par une
 large baie sans porte (murs tendus de papier peint rose saumon, mobilier ancien : fauteuil doré, commode, bureau) ; une cheminée
-électrique murale à vitre noire sur un socle en miroir près du placard ; cuisine blanche en L avec retour en péninsule, sol de
+électrique à vitre noire POSÉE sur un cube en miroir devant la porte du placard (RELUE LE 11/12/2026 : c'est un appareil mobile,
+branché sur une prise, pas une cheminée bâtie : « autre », et non plus « cheminee » ; elle bouche une porte, rien ne peut la bâtir là) ; cuisine blanche en L avec retour en péninsule, sol de
 tomettes, crédence de petits carreaux blancs, table de verre et chaises filaires blanches à coussins bleus.
 À NOTER, que le format ne sait pas dire : la MARCHE entre la salle à manger et le séjour (le plan ne la dessine pas), le muret
 de la péninsule de la cuisine.
@@ -21,7 +22,7 @@ NOTES = {
                            "4 chaise rouge, médaillon, assise rayée ; 5 chaise rouge, médaillon, assise rayée ; 6 chaise rouge, médaillon, assise rayée ; "
                            "7 chaise rouge, médaillon, assise rayée ; 8 radiateur fonte, blanc ; 9 tableau ; 10 chaise rouge, médaillon, assise rayée ; "
                            "11 rideaux beiges ; 12 tableau ; 13 faux ; 14 fauteuil doré, médaillon, assise rouge ; 15 commode bois foncé ; 16 faux ; "
-                           "17 table_basse dorée, plateau de verre ; 18 cheminee électrique murale, vitre noire ; 19 tableau ; 20 tableau ; 21 faux ; "
+                           "17 table_basse dorée, plateau de verre ; 18 autre cheminée électrique posée sur un cube miroir, vitre noire (mobile) ; 19 tableau ; 20 tableau ; 21 faux ; "
                            "22 chaise rouge, médaillon, assise rayée ; 23 tableau ; 24 tableau",
                  "sol": "lames", "sol_couleur": [180, 145, 120], "sol_lames": "6 marquees",  # LU LE 10/12/2026 : lames étroites et courtes, du clair au brun
                  "manquants": "porte_fenetre 870,150,1206,560",
@@ -29,7 +30,7 @@ NOTES = {
                  "blanc": [90, 330]},
     # photo-02 : prise dans la salle à manger, au pied de la marche du séjour ; à droite le placard (porte blanche), la cheminée
     # électrique sur son socle en miroir, puis une porte-fenêtre ouverte sur la terrasse
-    "photo-02": {"objets": "1 porte_fenetre ; 2 commode bois foncé ; 3 cheminee électrique murale, vitre noire ; 4 = 3 ; 5 table_basse dorée, plateau de verre ; "
+    "photo-02": {"objets": "1 porte_fenetre ; 2 commode bois foncé ; 3 autre cheminée électrique posée sur un cube miroir, vitre noire (mobile) ; 4 = 3 ; 5 table_basse dorée, plateau de verre ; "
                            "6 faux ; 7 fauteuil doré, médaillon, assise rouge ; 8 rideaux blancs, voilage fleuri ; 9 chaise bois clair ; 10 tableau ; "
                            "11 tableau ; 12 bureau bois clair, pieds fins ; 13 tableau ; 14 lampe ; 15 applique dorée ; 16 faux",
                  "sol": "lames", "sol_couleur": [180, 145, 120], "sol_lames": "6 marquees",  # LU LE 10/12/2026 : lames étroites et courtes, du clair au brun
@@ -42,7 +43,7 @@ NOTES = {
     "photo-03": {"objets": "1 bibliotheque blanche, étagères ouvertes, murale ; 2 table bois foncé, rectangulaire ; 3 suspension chromée, pampilles de verre ; "
                            "4 commode rouge, laquée ; 5 bibliotheque bois foncé, vaisselier sculpté, vitré, haut ; 6 lampe orange, globe ; "
                            "7 fauteuil marron, cuir, club ; 8 porte_fenetre ; 9 chaise rouge, médaillon, assise rayée ; 10 chaise rouge, médaillon, assise rayée ; "
-                           "11 bibliotheque blanche, étagères ouvertes, murale ; 12 cheminee électrique murale, vitre noire ; 13 lampadaire chromé ; "
+                           "11 bibliotheque blanche, étagères ouvertes, murale ; 12 autre cheminée électrique posée sur un cube miroir, vitre noire (mobile) ; 13 lampadaire chromé ; "
                            "14 chaise rouge, médaillon, assise rayée ; 15 chaise rouge, médaillon, assise rayée ; 16 chaise rouge, médaillon, assise rayée ; "
                            "17 chaise rouge, médaillon, assise rayée ; 18 table_d_appoint noire, métal ; 19 tableau ; 20 faux ; "
                            "21 chaise rouge, médaillon, assise rayée",

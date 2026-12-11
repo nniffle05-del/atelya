@@ -17,6 +17,8 @@ from pathlib import Path
 RACINE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(RACINE))
 PC = RACINE.parent / "atelya"
+if hasattr(sys.stdout, "reconfigure"):  # la console de Windows ne sait pas écrire « → » (plantage après l'écriture)
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 from moteur import lecture_photos as lp  # noqa: E402
 

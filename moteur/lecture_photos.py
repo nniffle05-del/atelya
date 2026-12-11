@@ -89,6 +89,9 @@ il se trompe souvent sur ce que c'est. Tu remplis une fiche JSON au format {SCHE
   Une armoire ou un placard à portes est un « placard » ; un buffet est un « rangement » ; les meubles de cuisine sont
   « meuble_cuisine_bas », « meuble_cuisine_haut » ou « colonne_cuisine » ; un luminaire qui pend du plafond est une
   « suspension », collé au plafond un « plafonnier », fixé au mur une « applique ». Un écran d'ordinateur n'est pas une « television ».
+  Une « cheminee » est BÂTIE : un manteau ou un foyer pris dans le mur, avec son conduit. Une cheminée électrique ou décorative
+  POSÉE sur un socle, un meuble ou le sol, sans conduit (on peut la déplacer), est un objet mobile : « autre », avec ce qu'elle
+  est dans la note.
   Un appareil de cuisine se nomme précisément : « refrigerateur », « four », « micro_ondes », « plaque », « lave_vaisselle »,
   « lave_linge » ; un radiateur porte-serviettes : « radiateur » avec la note « sèche-serviettes » ; des voilages (rideaux fins
   qui laissent passer le jour) : « rideaux » avec la note « voilages » (des rideaux épais DEVANT un voilage : « rideaux » avec
