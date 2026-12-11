@@ -338,6 +338,42 @@ def rectangle_d_une_zone(coins_m: np.ndarray, surface_m2: float, angle: float, p
     return [[round(float(x), 3), round(float(y), 3)] for x, y in coins]
 
 
+# UNE ZONE VA JUSQU'AU MUR (11/12/2026, chantier 62). Les cases d'une zone sont celles où les photos VOIENT son sol : devant
+# les meubles. Sous ce qui est adossé au mur (les meubles bas d'une cuisine, 60 cm ; un canapé), le sol n'est pas vu et gardait
+# le sol principal de la pièce : dans la maquette sans meubles, une bande de parquet restait entre le carrelage de la cuisine
+# ouverte et son mur (app-001 : 37 cm d'un côté, 20 cm de l'autre). Un côté de zone rectangulaire à moins de ZONE_AU_MUR_M
+# d'un mur parallèle de sa pièce, qui lui fait face sur la moitié de sa longueur au moins, est poussé jusqu'à ce mur (le plus
+# loin, s'il y en a plusieurs : la zone n'est posée que dans sa pièce).
+ZONE_AU_MUR_M = 0.75
+
+
+def jusqu_aux_murs(rectangle: list[list[float]], angle: float, piece) -> list[list[float]]:
+    """Le rectangle d'une zone (dans le sens des murs, `angle`), ses côtés poussés jusqu'aux murs de la pièce (`piece` : son
+    contour) qui leur font face de près. Rendu tel quel si aucun mur n'est assez près."""
+    r = _tourner(np.asarray(rectangle, float), -angle)
+    (x0, y0), (x1, y1) = r.min(0), r.max(0)
+    c = _tourner(np.asarray(piece, float), -angle)
+    bornes, biais = [x0, y0, x1, y1], math.tan(math.radians(2.0))
+    for a, b in zip(c, np.roll(c, -1, axis=0)):
+        for axe in (0, 1):  # axe 0 : un mur qui garde son x (il fait face aux côtés gauche et droit) ; axe 1 : qui garde son y
+            autre = 1 - axe
+            longueur = abs(b[autre] - a[autre])
+            if longueur < 1e-6 or abs(b[axe] - a[axe]) > biais * longueur:
+                continue
+            (debut, fin), (bas, haut) = ((x0, x1), (y0, y1)) if axe == 0 else ((y0, y1), (x0, x1))
+            if min(max(a[autre], b[autre]), haut) - max(min(a[autre], b[autre]), bas) < 0.5 * (haut - bas):
+                continue  # ce mur ne fait pas face à la moitié du côté
+            place = float(a[axe] + b[axe]) / 2
+            if 0 < debut - place <= ZONE_AU_MUR_M:
+                bornes[axe] = min(bornes[axe], place)
+            if 0 < place - fin <= ZONE_AU_MUR_M:
+                bornes[axe + 2] = max(bornes[axe + 2], place)
+    if bornes == [x0, y0, x1, y1]:
+        return rectangle
+    x0, y0, x1, y1 = bornes
+    return [[round(float(x), 3), round(float(y), 3)] for x, y in _tourner(np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]), angle)]
+
+
 def separer_les_rectangles(zones: list[dict], angle: float) -> None:
     """Deux zones rectangulaires d'une pièce qui se recouvrent se partagent le recouvrement : il est coupé par une ligne droite,
     dans le sens où il est le plus mince (la limite entre deux sols voisins), et chacune garde son côté. La ligne passe là où
@@ -438,6 +474,7 @@ def sols_des_pieces(carte: CarteDesSols, logement: dict, zone_min_m2: float = ZO
                 rectangle = rectangle_d_une_zone(np.stack([carte.origine[0] + coins[:, 0] * carte.case,
                                                            carte.origine[1] - coins[:, 1] * carte.case], 1), surface, angle, p["contour"])
                 if rectangle is not None:
+                    rectangle = jusqu_aux_murs(rectangle, angle, p["contour"])
                     l_, c_ = np.nonzero(morceau)
                     cases = np.stack([carte.origine[0] + (c_ + 0.5) * carte.case, carte.origine[1] - (l_ + 0.5) * carte.case], 1)
                     zones.append({"famille": carte.classes[f], "contour": rectangle, "surface_m2": surface, "rectangle": True,

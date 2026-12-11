@@ -90,6 +90,28 @@ def test_une_zone_pleine_devient_un_rectangle_droit():
     assert rectangle_d_une_zone(np.array([[0, 0], [4, 0], [4, 2], [2, 4], [0, 4]], float), 10.0, 0.0) is None
 
 
+def test_une_zone_va_jusqu_au_mur_qui_lui_fait_face_de_pres():
+    """Le carrelage d'une cuisine ouverte n'est vu que DEVANT les meubles : sa zone s'arrêtait à 20 ou 40 cm des murs, et une
+    bande du sol principal restait le long du mur dans la maquette sans meubles (app-001, 11/12/2026)."""
+    import math
+
+    from moteur.reconnaitre_sols import jusqu_aux_murs
+    piece = [[0, 0], [6, 0], [6, 4], [0, 4]]
+    zone = [[0.4, 1.5], [3.0, 1.5], [3.0, 3.8], [0.4, 3.8]]  # à 40 cm du mur de gauche, 20 cm du mur du haut, loin des deux autres
+    assert sorted(map(tuple, jusqu_aux_murs(zone, 0.0, piece))) == [(0, 1.5), (0, 4), (3, 1.5), (3, 4)]
+    loin = [[1.0, 1.0], [3.0, 1.0], [3.0, 3.0], [1.0, 3.0]]  # à 1 m de tout mur : rien ne bouge
+    assert jusqu_aux_murs(loin, 0.0, piece) == loin
+    # un mur en gradin : celui qui ne fait face qu'à un bout du côté ne compte pas, l'autre (à 70 cm) tire la zone
+    en_l = [[0, 0], [6, 0], [6, 4], [2.5, 4], [2.5, 3.5], [0, 3.5]]
+    assert max(y for _, y in jusqu_aux_murs([[0.0, 1.0], [6.0, 1.0], [6.0, 3.3], [0.0, 3.3]], 0.0, en_l)) == 4.0
+    # … et dans une pièce tournée de 30°, la même zone gagne la même surface (3 × 2,5 m)
+    a = math.radians(30)
+    tourner = lambda pts: [[x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a)] for x, y in pts]
+    r = jusqu_aux_murs(tourner(zone), a, tourner(piece))
+    aire = 0.5 * abs(sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(r, r[1:] + r[:1])))
+    assert abs(aire - 7.5) < 0.01
+
+
 def test_deux_rectangles_voisins_se_partagent_la_limite_la_ou_les_cases_la_mettent():
     from moteur.reconnaitre_sols import separer_les_rectangles
     rect = lambda x0, y0, x1, y1: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
