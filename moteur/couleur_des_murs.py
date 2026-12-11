@@ -168,10 +168,15 @@ def gain_mesure(peinture_avant, vu_avant, peinture_, vu) -> np.ndarray:
 
 def corriger(peinture_, depart, vu, vise, gain=GAIN) -> np.ndarray:
     """La peinture du tour suivant : × (visé / vu) ^ (1 / gain), tenue près de celle de départ (DU_DEPART) et dans ce qu'une
-    peinture peut être (PEINTURE)."""
+    peinture peut être (PEINTURE). Demandée plus claire qu'une peinture ne peut l'être, elle s'arrête à la plus claire EN
+    GARDANT SA TEINTE (les trois couleurs baissées ensemble) : butées une à une, elles finissaient toutes au même blanc et
+    un carrelage beige sortait gris (essai n60, salle d'eau d'app-002 : [237, 237, 237] dès le deuxième tour)."""
     p, d = np.asarray(peinture_, float), np.asarray(depart, float)
     p = p * (np.maximum(vise, 1e-4) / np.maximum(vu, 1e-4)) ** (1.0 / np.asarray(gain, float))
-    return np.clip(np.clip(p, d * DU_DEPART[0], d * DU_DEPART[1]), *PEINTURE)
+    p = np.clip(p, d * DU_DEPART[0], d * DU_DEPART[1])
+    if float(p.max()) > PEINTURE[1]:
+        p = p * (PEINTURE[1] / float(p.max()))
+    return np.clip(p, *PEINTURE)
 
 
 def poser(pans: list[dict], peinture_, note: str | None = None) -> None:

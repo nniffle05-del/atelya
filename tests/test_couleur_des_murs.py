@@ -84,6 +84,13 @@ def test_la_peinture_est_corrigee_vers_la_cible_et_reste_une_peinture():
     assert np.allclose(cm.gain_mesure(depart, vu, depart, vu), cm.GAIN)  # peinture inchangée : rien à mesurer
     # bornes : jamais plus de 3 fois plus claire que la peinture de départ, jamais plus blanche qu'une peinture
     assert np.all(cm.corriger(depart, depart, vu, vu * 100) <= np.minimum(depart * cm.DU_DEPART[1], cm.PEINTURE[1]) + 1e-12)
+    # demandée plus claire qu'une peinture ne peut l'être : elle s'arrête à la plus claire et GARDE SA TEINTE (un carrelage beige
+    # ne devient pas gris : salle d'eau d'app-002, essai n60)
+    beige = lineaire(np.array([226, 208, 187]))
+    claire = cm.corriger(beige, beige, lineaire(np.array([179, 164, 152])), lineaire(np.array([210, 194, 190])))
+    assert abs(float(claire.max()) - cm.PEINTURE[1]) < 1e-9 and claire[0] > claire[1] > claire[2]
+    voulue = beige * (lineaire(np.array([210, 194, 190])) / lineaire(np.array([179, 164, 152]))) ** (1 / cm.GAIN)
+    assert np.allclose(claire / claire.max(), voulue / voulue.max())  # les mêmes proportions que la peinture demandée
     assert cm.ecart(vu, vu) == 0 and abs(cm.ecart(vu * 1.1, vu) - np.log(1.1)) < 1e-9
 
 

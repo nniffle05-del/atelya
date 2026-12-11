@@ -156,7 +156,8 @@ def main() -> int:
                 cam_r = cam_p[:5] + [cam_p[5] * s, cam_p[6] * s, cam_p[7] * s]
                 if motifs and objets_de(nom) is not None:  # le motif du sol, aux mêmes endroits, hors des objets lus
                     vues_n.append((cam_p, photo.shape[1], photo.shape[0], photo[:, :, 2::-1], image[:, :, 2::-1], objets_de(nom)))
-                r = bv.rapports_d_une_vue(photo[:, :, 2::-1], image[:, :, 2::-1], cam_p, cam_r, logement, pieces[c["piece"]])
+                r = bv.rapports_d_une_vue(photo[:, :, 2::-1], image[:, :, 2::-1], cam_p, cam_r, logement, pieces[c["piece"]],
+                                          objets_de(nom))  # hors des objets lus : derrière un meuble, la photo ne montre pas le mur
                 if r is not None:
                     rapports.append(r)
                     blancs_m[nom] = r
