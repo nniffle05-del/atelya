@@ -2678,3 +2678,26 @@ SOURCE** ; la note de référence reste celle de n61 (76,4). Constat : pour ce g
 limite (moulures et plinthes hors de sa vue, appareils mal placés qui le trompent) ; je n'y touche pas (chantier 81).
 Vu en passant (chantier 82) : un essai relancé depuis « murs » recopie à chaque fois le texte de la source des fenêtres
 mesurées (app-005 O10 à O12 : la même phrase quatre fois dans n63) ; les valeurs ne changent pas.
+
+**11/12, 21 h 20 : les pertes de n64 classées (la base seule) ; les portes d'app-002 comprises ; le traducteur corrigé à la
+source, MESURÉ puis ÉCARTÉ.**
+**Où partent les 24 points** (16,2 de poids perdu sur les cinq logements, classé mur par mur et ouverture par ouverture) : en
+tête, des pertes que ni le moteur ni la maquette ne peuvent rendre : les portes des photos 12 et 13 d'app-002 (0,88), les murs
+de la photo 08 d'app-005 (0,67, appareil mal placé, chantier 81), la porte de la photo 08 d'app-002 (0,35, appareil douteux),
+le mur vert de la photo 07 d'app-005 (0,43, appareil décalé), des sols blanchis par le reflet ou cachés par un tapis (app-002
+photo 06, app-004 photo 07). Aucun défaut du bâti parmi les quinze premières.
+**Les portes des photos 12 et 13 d'app-002** (salle de bains) : le plan d'origine et les photos disent la même chose, la porte
+s'ouvre vers l'intérieur, gonds côté chambre, battant le long du mur de droite, et la photo est prise DANS le plan de la porte.
+La maquette a déjà cette porte dans ce sens (règle par défaut) ; l'appareil est posé 45 et 94 cm plus loin (seuil supposé
+cherché à 1 m près). Mais même placé juste, le battant resterait « absent » pour le juge : un objet au premier plan dont le
+rectangle déborde très largement de l'image n'est pas compté (même cause : la cheminée au bord de la photo 07 d'app-004).
+Rien à gagner pour la maquette ; je ne touche ni à la place des appareils (chantier 11, arrêté) ni au juge.
+**Le traducteur à la source (reste du chantier 80)** : essayé, un mur collé LE LONG d'un autre garde ses bouts libres (plus de
+prolongement d'une demi-épaisseur). Mesuré sur 38 plans (34 vrais plans, app-004, app-005, app-006) : 35 inchangés ; app-005,
+le séjour s'ÉLOIGNE de la surface écrite sur le plan (27,41 → 27,56 m² pour 27,32 écrits ; somme des écarts des six pièces
+1,01 → 1,18 m²) ; app-004 pareil à 0,01 m² près ; fr-021, une chambre s'éloigne de sa vérité (9,36 → 9,63 m² pour 8,67).
+La maquette, elle, ne change pas (le sol y va déjà jusqu'au mur construit, 221608a). **ÉCARTÉ, code retiré** : le seul gain
+aurait été un contour plus serré autour des conduits à l'écran, et les surfaces disent plutôt le contraire.
+Regardé aussi, sans suite : couleur des portes (une seule porte non blanche lue sur 25, l'entrée d'app-002) ; grandes
+« portes » d'app-002 (ce sont des façades de placard, pas des passages) ; zones de sol (seul le séjour d'app-001 en a : le
+carrelage de la cuisine s'arrête à 37 cm du mur, là où étaient les meubles ; noté au chantier 62).
