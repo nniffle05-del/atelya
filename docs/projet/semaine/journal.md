@@ -2547,3 +2547,46 @@ gris sur la photo : chantier 64) ; les murs blancs des photos d'un même logemen
 la photo (contre-jour, exposition de chaque photo) : rien à régler d'un bloc par logement.
 **n60 lancé à 14 h 09** (depuis « murs » de n59) : n59 + ces deux réparations + les FAÏENCES UNIES réglées à l'image comme une
 peinture (commit 87a77a4 : la faïence beige de la salle d'eau d'app-001, (169, 160, 150) sur la photo, sortait presque blanche).
+
+**11/12, 16 h 15 : n60 noté 76,1 (murs +2,4 mais sol −0,7 : pas gardé tel quel) ; causes trouvées et corrigées, n61 en cours ;
+et le « blanc des murs » des photos était lu sur les meubles.**
+n60 (n59 + exposition réparée + toiles de la vue étagées + faïences unies réglées à l'image), juge 0.8.2 : 75,3 → **76,1**
+(app-001 78,1 ; app-002 73,2 ; app-004 86,8 ; app-005 75,9 ; app-006 66,5). Murs +2,4 (app-001 photo 12 +17 ; app-005 photos 08
++9 et 09 +8 ; app-006 photo 02 +8), ouvertures 0,0, **sol −0,7** (app-001 −2,1 ; app-005 −1,5 ; app-004 −0,5) ; app-002 photo 13 −8.
+CAUSES, et ce qui est corrigé (branche `fenetres`, commits 89c299a et 371f4b2 ; **n61 lancé à 15 h 28** depuis « sols » de n60) :
+1. Sol d'app-001 : entre les tours mesurés, le réglage gardait celui dont le PLUS GRAND écart d'une couleur était le plus
+   petit ; le bleu du parquet est en butée (82 vu pour 64 visé à tous les tours) : égalité, et le premier tour mesuré gagnait
+   (teinte 5 % trop rouge) alors que le suivant tombait juste sur le rouge et le vert. Le même défaut existait dans n58 et n59
+   pour une pièce. Corrigé : le choix se fait sur les trois couleurs.
+2. Garde-corps d'app-005 blanc et PLEIN : le fer recopié de la photo était rempli à l'envers (les vides à la place des
+   barreaux) dès que deux boucles du dessin se touchent par un point (171 boucles, 42 points doublés : accord avec le vrai
+   dessin sur 1 564 points de grille sur 9 400). `tessellate_polygon` remplacé par `delaunay_2d_cdt` (sorte de sortie 2 :
+   trous reconnus par la règle pair-impair ; mesuré dans Blender 5.2, la notice décrit mal ces numéros). Vérifié sur les cinq
+   garde-corps recopiés et par une image de face ; test Blender ajouté.
+3. Frise inventée EN BAS du même garde-corps : l'axe du miroir haut-bas était cherché jusqu'à 0,72 de la hauteur vue ; app-005
+   le trouvait à 0,61 (sur le seul milieu) et recopiait la frise du haut sous la photo. Borne ramenée à 0,55 (app-004, vrai
+   miroir à 0,52, inchangé). Ne se verra qu'en refaisant l'étape « baies » (essai suivant).
+4. Le DESSIN des parquets (contraste entre les lames) réglé à l'image comme leur couleur (`moteur/relief_des_sols.py`) : sur
+   app-001, nuance 0,08 → 0,12 (sa borne), relief 3,5 % → 4,3 % pour 5,2 % sur les photos.
+Sol d'app-005 −1,5 : le relief du rendu a un peu baissé (la vue réparée renvoie moins de reflets au sol) ; couleurs inchangées.
+MESURÉ, RIEN CHANGÉ : portes « absentes » d'app-002 (photos 13, 12, 08) = le battant ouvert de la pièce au bord de la photo,
+l'appareil supposé au seuil est 0,4 à 0,9 m trop avant (chantier 11, repris par l'écran) ; la zone « sol » du juge prend des
+coussins et des meubles blancs non encadrés par la lecture (app-002 photos 06 et 10 : sol mesuré gris (192, 183, 180) pour un
+parquet juste) : l'épurer par la couleur dite fait bouger la famille de +0,3 à +7 selon la tolérance, donc NON RETENU ;
+couleurs des 34 rideaux : pas de biais (note moyenne 0,75).
+**TROUVÉ EN ATTENDANT n61 (préparé à part, branche `blanc-hors-objets` : commits 394aeb2, a27c555, a37a159 ; essai suivant)** :
+- LE BLANC DES MURS D'UNE PHOTO ÉTAIT LU AUSSI DERRIÈRE LES MEUBLES (`moteur/blanc_vise.rapports_d_une_vue` : mêmes points sur
+  la photo et sur l'image, mais la maquette de réglage est vide et la photo ne l'est pas). Mesuré sur n60 : séjour d'app-001,
+  blanc de la photo 169 à 181 sur 255 lu partout, 194 à 205 hors des rectangles des objets lus (rapport image / photo 1,1 à
+  1,58 → 0,9 à 1,07) ; cuisine d'app-002 (photo 09) : blanc lu couleur de bois (213, 193, 162) → le carrelage crème visé
+  BLEUTÉ (205, 217, 238), hors objets (210, 208, 206) ; app-006 photo 03 pareil. C'est aussi ce « bruit » qui avait fait
+  reculer les murs d'app-001 dans n55, et le « 0,6 à 1,3 selon la photo » noté à 14 h 10 en venait en partie. Corrigé : les
+  points qui tombent dans le rectangle (élargi de 4 %, comme le juge) d'un objet lu ne sont plus lus ; une vue où il reste 12 à
+  29 points ne compte plus pour le blanc du logement mais dit encore le blanc de SA photo à ses murs peints.
+- FAÏENCES SORTIES GRISES (app-002 photo 13 −8) : une peinture demandée plus claire que possible butait couleur par couleur
+  et finissait à (237, 237, 237) dès le deuxième tour ; elle s'arrête maintenant à la plus claire en gardant ses proportions.
+  (Un carreau rend plus sombre que sa peinture : 237 → 187 à l'image ; la cible claire d'une salle d'eau reste hors d'atteinte.)
+- LE MEILLEUR TOUR CHOISI « À L'ŒIL » (distance CIELAB, clarté comptée à demi, la mesure de la note) au lieu du rang des
+  trois écarts du point 1 : même choix sur le parquet d'app-001, et un beige un peu sombre y bat un gris plus clair.
+- CHIFFRÉ, PAS FAIT : donner à chaque image de la maquette le blanc de SA photo (au lieu d'un blanc par logement) vaudrait au
+  mieux murs 83,4 → 86,1 et rien pour les sols ; cela change les conditions de la note : chantier 74, à décider.
