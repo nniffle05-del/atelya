@@ -10,20 +10,23 @@ maquette ; le bleu canard d'app-005 (48, 79, 100) sort (76, 113, 130). Trois cau
    blanches pour une dominante et la retire : le mur perd encore de sa couleur.
 
 Comment : comme pour les sols (moteur/calibrage_sols.py) et le blanc des murs (moteur/blanc_vise.py), on règle À L'IMAGE.
-La vérité reste la couleur MESURÉE par l'étape « murs » : celle du mur rapportée au blanc de la même photo (`couleur_mesuree`
-du pan ; une photo sombre ou réchauffée ne la fausse pas). Ce qui est réglé, c'est la PEINTURE posée (`couleur`) : à l'étape
-qui règle les sols (outils/atelya/regler_sols.py), la maquette vide est rendue depuis la place de chaque photo ; des points
-posés sur le pan (hors portes et fenêtres) sont lus sur l'image, et les murs blancs de la même maquette aussi (le « blanc de
-l'image », moteur/blanc_vise.py). Le mur doit montrer : sa couleur mesurée × le blanc de l'image / le blanc d'Atelya, c'est-à-
-dire être à côté des murs blancs de la maquette ce qu'il est à côté du blanc sur la photo. La peinture est corrigée d'un tour
-à l'autre jusque-là, la correction agrandie d'autant que l'image la suit vraiment (mesuré entre deux tours). Un pan qu'aucune
-image ne montre assez garde sa peinture mesurée.
-(Écarté : viser tels quels les pixels de la photo. Sur une photo sombre, un mur gris clair, 167 à côté d'un blanc à 182,
-deviendrait gris moyen dans une maquette dont les blancs sont à 205.)
+L'étape « murs » garde, pour chaque pan peint, ce que chaque photo en MONTRE (`couleurs_vues` : les pixels au point désigné
+par la lecture). À l'étape qui règle les sols (outils/atelya/regler_sols.py), la maquette vide est rendue depuis la place de
+chaque photo ; des points posés sur le pan (hors portes et fenêtres) sont lus sur l'image. Le repère est le BLANC DES MURS,
+lu aux mêmes points sur la photo et sur l'image de la maquette (moteur/blanc_vise.rapports_d_une_vue) : le pan doit être, à
+côté des murs blancs de la maquette, ce qu'il est à côté des murs blancs sur sa photo :
+    couleur à montrer = pixels de la photo × (blanc des murs de l'image / blanc des murs de la photo).
+Une photo sans mur blanc mesurable (une salle d'eau toute en couleur) prend le rapport médian des autres photos du logement
+(1 quand la maquette a le blanc des photos : le pan montre alors la couleur même de la photo). La peinture est corrigée d'un
+tour à l'autre jusque-là, la correction agrandie d'autant que l'image la suit vraiment (mesuré entre deux tours). Un pan
+qu'aucune image ne montre assez garde sa peinture de départ.
+(Écartés : viser tels quels les pixels de la photo — sur une photo sombre, un mur gris clair, 167 à côté d'un blanc à 182,
+deviendrait gris moyen dans une maquette dont les blancs sont à 205 ; et se fier au « blanc » montré par la lecture : sur les
+trois photos regardées le 11/12 il était à l'ombre, 180 à 190 quand les blancs éclairés de la photo sont à 215 et plus.)
 
     pans_peints(logement)                     → {clé: [pans du même mur peint]}
     mesurer(logement, vues, groupes)          → {clé: {"couleur" (lumière linéaire), "points", "vues"}}
-    cible(pans, blanc de l'image)             → la couleur que l'image doit montrer (lumière linéaire)
+    cible(pans, blancs des vues)              → la couleur que l'image doit montrer (lumière linéaire)
     corriger(peinture, depart, vu, cible, g)  → la peinture du tour suivant (lumière linéaire)
     poser(pans, peinture, note)               → écrit la couleur (0 à 255) dans les pans
 """
@@ -44,8 +47,8 @@ TOLERANCE = 0.06     # écart relatif (par couleur) sous lequel un mur est régl
 GAIN = 0.7           # au premier tour : l'image change de (changement de peinture) ^ 0,7
 GAINS = (0.3, 1.5)   # le gain mesuré entre deux tours est tenu dans ces bornes
 PEINTURE = (0.004, 0.85)   # aucune peinture n'est plus noire ni plus blanche que cela (lumière linéaire, par canal)
-DU_DEPART = (0.05, 3.0)    # de combien la peinture peut s'écarter de celle mesurée, par canal, tous tours cumulés
-BLANC = np.array([0.86, 0.85, 0.82])  # la peinture blanche des murs d'Atelya, en lumière linéaire (moteur/murs_photos.BLANC)
+DU_DEPART = (0.05, 3.0)    # de combien la peinture peut s'écarter de celle de départ, par canal, tous tours cumulés
+RAPPORT = (0.6, 1.7)       # le rapport des blancs (image / photo) d'une vue est tenu dans ces bornes (une vue mal mesurée)
 
 
 def ecran(lin) -> list[int]:
@@ -55,13 +58,14 @@ def ecran(lin) -> list[int]:
 
 
 def pans_peints(logement: dict) -> dict[str, list[dict]]:
-    """Les pans peints dont la couleur a été mesurée sur une photo (`couleur_mesuree`), réunis par mur peint : même pièce,
-    même couleur mesurée."""
+    """Les pans peints dont des photos montrent la couleur (`couleurs_vues`), réunis par mur peint : même pièce, mêmes
+    photos, même couleur vue."""
     groupes: dict[str, list[dict]] = {}
     for p in logement.get("pieces", []):
         for r in p.get("revetements") or []:
-            if r.get("matiere", "peinture") == "peinture" and r.get("couleur_mesuree"):
-                groupes.setdefault(f"{p['id']}|{','.join(str(int(v)) for v in r['couleur_mesuree'])}", []).append(r)
+            if r.get("matiere", "peinture") == "peinture" and r.get("couleur") and r.get("couleurs_vues"):
+                vues = " ".join(f"{v['photo']}:{','.join(str(int(c)) for c in v['couleur'])}" for v in r["couleurs_vues"])
+                groupes.setdefault(f"{p['id']}|{vues}", []).append(r)
     return groupes
 
 
@@ -119,22 +123,25 @@ def mesurer(logement: dict, vues: list[dict], groupes: dict[str, list[dict]]) ->
     return sortie
 
 
-def mesuree(pans: list[dict]) -> np.ndarray:
-    """La couleur mesurée de ce mur (rapportée au blanc de la photo), en lumière linéaire : la peinture de départ."""
-    return lineaire(np.asarray(pans[0]["couleur_mesuree"], float))
+def peinture(pans: list[dict]) -> np.ndarray:
+    """La peinture posée sur ce mur, en lumière linéaire."""
+    return lineaire(np.asarray(pans[0]["couleur"], float))
 
 
-def cible(pans: list[dict], blanc_de_l_image) -> np.ndarray:
-    """La couleur que l'image de la maquette doit montrer pour ce mur (lumière linéaire) : sa couleur mesurée, à côté du
-    blanc de l'image (la couleur médiane des murs blancs sur les images) comme elle l'est à côté du blanc d'Atelya."""
-    return mesuree(pans) * np.asarray(blanc_de_l_image, float) / BLANC
+def rapports_des_blancs(mesures: dict[str, dict]) -> tuple[dict[str, np.ndarray], np.ndarray]:
+    """Pour chaque vue mesurée (moteur/blanc_vise.rapports_d_une_vue, par nom de photo) : le blanc des murs de l'image divisé
+    par celui de la photo, par couleur (lumière linéaire), tenu dans RAPPORT ; et le rapport médian du logement (1 sans vue)."""
+    rapports = {nom: np.clip(np.asarray(m["blanc_rendu"], float) / np.maximum(np.asarray(m["blanc_photo"], float), 1e-4), *RAPPORT)
+                for nom, m in mesures.items()}
+    return rapports, (np.median(np.array(list(rapports.values())), axis=0) if rapports else np.ones(3))
 
 
-def blanc_de_l_image(blancs: list[tuple[str, np.ndarray]], piece: str) -> np.ndarray | None:
-    """Le blanc des images pour un mur de `piece` : la médiane des blancs des vues prises dans cette pièce, sinon de
-    toutes les vues (une salle d'eau toute en couleur n'a pas de mur blanc). `blancs` : [(pièce de la vue, blanc)]."""
-    ici = [b for p, b in blancs if p == piece] or [b for _, b in blancs]
-    return np.median(np.array(ici, float), axis=0) if ici else None
+def cible(pans: list[dict], rapports: dict[str, np.ndarray], rapport_du_logement) -> np.ndarray:
+    """La couleur que l'image de la maquette doit montrer pour ce mur (lumière linéaire) : ce que chaque photo en montre,
+    ramené au blanc des murs de l'image (rapport de la vue, sinon celui du logement) ; la médiane des photos."""
+    vues = [lineaire(np.asarray(v["couleur"], float)) * rapports.get(v["photo"], np.asarray(rapport_du_logement, float))
+            for v in pans[0]["couleurs_vues"]]
+    return np.median(np.array(vues, float), axis=0)
 
 
 def ecart(vu, vise) -> float:

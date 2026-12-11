@@ -18,9 +18,11 @@ pose que disent les mots de la lecture (« métro », « grands carreaux », « 
 une vraie couleur de carreau). Ce que ce module ne fait pas encore : boiserie, brique, pierre, miroir, le motif d'un papier peint (RELEVÉS,
 pas posés) ; les veines d'un marbre ; un mur dont la couleur change en hauteur ; un mur que l'appareil ne voit pas.
 Le PAPIER PEINT (11/12/2026) est posé en couleur unie, celle mesurée (son motif n'est pas encore dessiné) : un mur tendu de
-rose n'est pas un mur blanc. Et chaque pan peint garde sa couleur MESURÉE (`couleur_mesuree`, rapportée au blanc de la photo) à
-côté de sa peinture (`couleur`) : la peinture est ensuite réglée à l'image pour que la maquette montre la couleur mesurée
-(moteur/couleur_des_murs.py). Un point vu À TRAVERS un côté ouvert du plan (baie libre entre deux pièces) n'habille rien : le
+rose n'est pas un mur blanc. Et chaque pan peint garde ce que les photos en MONTRENT (`couleurs_vues` : les pixels au point
+désigné, photo par photo) : sa peinture est ensuite réglée à l'image pour que le pan soit, à côté des murs blancs de la
+maquette, ce qu'il est à côté des murs blancs sur la photo (moteur/couleur_des_murs.py ; le « blanc » montré par la lecture
+est souvent à l'ombre : la peinture qui en est tirée sort trop claire, elle ne sert plus que de point de départ).
+Un point vu À TRAVERS un côté ouvert du plan (baie libre entre deux pièces) n'habille rien : le
 mur montré est dans la pièce d'à côté.
 
     lire(logement, fiche des photos placées, lecture des photos, racine) → mesures
@@ -119,6 +121,9 @@ def _motif_du_mur(mesure: dict, rgb, cam, blanc, hsp: float, journal, etiquette:
 def _couleur_mesuree(mesure: dict, rgb, point, blanc) -> None:
     """Remplit mesure["couleur"] (et, pour une faïence ou un carrelage, mesure["carrelage"]) ou mesure["raison"]."""
     a = albedo(rgb, point, blanc) if blanc else None
+    carre = _carre(rgb, point) if mesure["sorte"] in UNIES else None
+    if carre is not None and len(carre):  # ce que la photo MONTRE à ce point : sert au réglage de la peinture à l'image
+        mesure["couleur_vue"] = [int(round(float(v))) for v in np.median(carre, axis=0)]
     if mesure["sorte"] in CARRELEES:
         # un carreau BLANC est une vraie couleur de carreau : la règle « aussi clair que le blanc = doute » ne vaut que pour la peinture
         fiche = carrelage_dit(mesure["sorte"], mesure["dit"], ecran(a) if a is not None else None)
@@ -365,8 +370,9 @@ def appliquer(logement: dict, mesures: list[dict], journal=lambda *_: None) -> t
         r = {"de": tete["de"], "a": tete["a"], "bas": tete["bas"], "matiere": "peinture", "couleur": couleur, "statut": "estime",
              "source": f"photos ({quoi}couleur mesurée sur {', '.join(photos)} ; dite « {tete['dit']} »)",
              "confiance": round(min(0.9, 0.6 + 0.1 * len(photos)), 2)}
-        if tete["sorte"] in UNIES:
-            r["couleur_mesuree"] = list(couleur)  # la peinture sera réglée à l'image pour montrer cette couleur
+        vues = {m["photo"]: m["couleur_vue"] for m in g if m.get("couleur") is not None and m.get("couleur_vue")}
+        if tete["sorte"] in UNIES and vues:  # la peinture sera réglée à l'image d'après ce que ces photos montrent
+            r["couleurs_vues"] = [{"photo": photo, "couleur": list(c)} for photo, c in sorted(vues.items())]
         avec_motif = [m for m in g if m.get("motif")]
         if tete["sorte"] in CARRELEES and avec_motif:  # un motif recopié de la photo : celui de la vue la plus nette
             from moteur import motif_photo as mp

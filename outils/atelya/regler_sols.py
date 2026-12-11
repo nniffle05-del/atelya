@@ -10,9 +10,9 @@ Sans couleur lue (ancienne lecture), rien ne change.
 LE BLANC DES MURS (10/12/2026, moteur/blanc_vise.py) : dans les mêmes images, les murs blancs sont comparés à ceux des photos,
 aux mêmes points ; la clarté et la teinte des murs visées par la maquette sont corrigées après les 2 premiers tours, et celle du dernier
 tour est écrite dans la fiche des photos (« blanc_vise »), que suivent ensuite toutes les images de la maquette.
-LES MURS PEINTS (11/12/2026, moteur/couleur_des_murs.py) : dans les mêmes images, chaque mur peint est comparé à sa couleur
-mesurée sur la photo (`couleur_mesuree` du pan), prise à côté des murs blancs de la maquette ; sa peinture est corrigée d'un
-tour à l'autre jusqu'à ce que l'image la montre.
+LES MURS PEINTS (11/12/2026, moteur/couleur_des_murs.py) : dans les mêmes images, chaque mur peint est comparé à ce que sa
+photo en montre (`couleurs_vues` du pan), ramené au blanc des murs de l'image ; sa peinture est corrigée d'un tour à l'autre
+jusqu'à ce que l'image le montre.
 """
 from __future__ import annotations
 
@@ -62,7 +62,7 @@ def main() -> int:
     releve.pop("blanc_vise", None)  # le blanc des murs se règle de nouveau, depuis le blanc par défaut
     groupes = cs.parquets(logement)
     cibles = cs.cibles_par_parquet(groupes, cs.cibles(lire(a.lecture), releve, logement))
-    murs = cm.pans_peints(logement)  # les murs peints dont la couleur a été mesurée sur une photo
+    murs = cm.pans_peints(logement)  # les murs peints dont une photo montre la couleur
     if not cibles and not murs:
         print("aucune couleur de sol dans la lecture des photos, aucun mur peint : rien à régler")
         return 0
@@ -78,7 +78,7 @@ def main() -> int:
     essais: dict[str, list] = {cle: [] for cle in cibles}
     histoire: dict[str, list] = {cle: [] for cle in cibles}  # (teinte, couleur vue) de chaque tour mesuré
     nom_de = {cle: f"{groupes[cle][0].get('matiere')} ({cs.famille_du_sol(groupes[cle][0])}, {len(groupes[cle])} sol(s))" for cle in cibles}
-    depart_m = {cle: cm.mesuree(pans) for cle, pans in murs.items()}  # la peinture de départ : la couleur mesurée
+    depart_m = {cle: cm.peinture(pans) for cle, pans in murs.items()}  # la peinture de départ : celle de l'étape « murs »
     courant_m = {cle: p.copy() for cle, p in depart_m.items()}
     essais_m: dict[str, list] = {cle: [] for cle in murs}
     histoire_m: dict[str, list] = {cle: [] for cle in murs}  # (peinture, couleur vue) de chaque tour mesuré
@@ -100,7 +100,7 @@ def main() -> int:
         libre, images = rendu
         reglages_f = a.travail / "rendus" / "reglages-des-vues.json"
         reglages = lire(reglages_f) if reglages_f.is_file() else {}
-        vues, rapports, vues_m, blancs_m = [], [], [], []
+        vues, rapports, vues_m, blancs_m = [], [], [], {}
         for f in images:
             nom = f.stem.removeprefix("vue-")
             c = libre["cameras"].get(nom)
@@ -135,7 +135,7 @@ def main() -> int:
                 r = bv.rapports_d_une_vue(photo[:, :, 2::-1], image[:, :, 2::-1], cam_p, cam_r, logement, pieces[c["piece"]])
                 if r is not None:
                     rapports.append(r)
-                    blancs_m.append((c["piece"], r["blanc_rendu"]))
+                    blancs_m[nom] = r
         blancs.append((bv.ecart(rapports), dict(vise)))
         print(f"   tour {tour + 1}, blanc des murs : clarté visée {vise['clarte_murs']:.3f}, teinte {vise['teinte_visee']}, "
               f"écart aux photos {100 * blancs[-1][0]:.0f} % ({len(rapports)} vue(s))", flush=True)
@@ -157,11 +157,9 @@ def main() -> int:
                 gain = cs.gain_mesure(*histoire[cle][-2], *histoire[cle][-1]) if len(histoire[cle]) > 1 else cs.GAIN
                 courant[cle] = cs.corriger(courant[cle], depart[cle], m["couleur"], cible, gain)
                 encore = True
+        rapports_m, rapport_du_logement = cm.rapports_des_blancs(blancs_m)  # blanc des murs : image / photo, vue par vue
         for cle, m in cm.mesurer(logement, vues_m, murs).items():
-            blanc_image = cm.blanc_de_l_image(blancs_m, cm.piece_de(cle))
-            if blanc_image is None:  # aucun mur blanc lu sur les images de ce tour : pas de repère, ce mur attend
-                continue
-            vise_mur = cm.cible(murs[cle], blanc_image)  # sa couleur mesurée, à côté du blanc des images de ce tour
+            vise_mur = cm.cible(murs[cle], rapports_m, rapport_du_logement)  # ce que sa photo montre, au blanc de l'image
             e = cm.ecart(m["couleur"], vise_mur)
             essais_m[cle].append({"tour": tour + 1, "peinture": cm.ecran(courant_m[cle]), "vu": cm.ecran(m["couleur"]),
                                   "vise": cm.ecran(vise_mur), "ecart": round(e, 3), "points": m["points"], "vues": m["vues"],
@@ -194,8 +192,8 @@ def main() -> int:
     regles_m = 0
     for cle, pans in murs.items():
         if not essais_m[cle]:
-            cm.poser(pans, depart_m[cle])  # jamais assez vu dans les images : la couleur mesurée, telle quelle
-            print(f"   mur peint {cle} : pas assez vu dans les images, peinture = couleur mesurée")
+            cm.poser(pans, depart_m[cle])  # jamais assez vu dans les images : la peinture de départ, telle quelle
+            print(f"   mur peint {cle} : pas assez vu dans les images, peinture inchangée")
             continue
         sous_ce_blanc = [t for t in essais_m[cle] if t["blanc"] == vise_du_tour] or essais_m[cle]
         meilleur = min(sous_ce_blanc, key=lambda t: t["ecart"])  # une peinture MESURÉE, la plus proche de la photo
