@@ -154,6 +154,8 @@ FORCE_IMAGE_ENTIERE = 0.5
 # faïence beige sortait bleu pâle, le sol gris-bleu). Un photographe, là, sort sa CARTE GRISE : une petite boule blanche mate
 # posée devant l'appareil prend la couleur de la LUMIÈRE qui arrive là (rebonds colorés compris), pas celle des surfaces.
 # Quand on voit trop peu de blanc, c'est elle qui règle la balance des blancs.
+PREFIXE_PEAU = "peau__"  # le nom des peaux de mur (peinture, faïence) posées par moteur/habillage.py
+BLANC_DES_MURS = "mur_blanc"  # la peinture des murs sans revêtement (moteur/blender/materiaux.py)
 RAYON_CARTE_M = 0.10
 DISTANCE_CARTE_M = 0.8  # devant l'appareil ; à mi-chemin de ce qu'il regarde si c'est plus près
 
@@ -165,14 +167,36 @@ def reglage_de_photographe(scene, dossier: Path) -> tuple[float, tuple[float, fl
       fenêtre ne compte pas plus qu'un coin d'ombre) ;
     - la BALANCE DES BLANCS : la lumière qui rebondit sur un parquet orangé teinte les murs en rose ; on mesure leur couleur
       et on la ramène presque au blanc, sans toucher au reste (le parquet garde sa couleur, à peu près).
-    Pour ne mesurer que les murs et plafonds, tout le reste est « découpé » de la photo d'essai (il éclaire toujours).
+    Pour ne mesurer que les murs et plafonds, tout le reste est « découpé » de la photo d'essai (il éclaire toujours) ; un
+    mur peint ou carrelé y compte comme un mur blanc (voir plus bas : sa peau prend la peinture blanche le temps de l'essai).
     Quand on voit trop peu de blanc (moins de PART_DE_BLANC_SURE de l'image), une seconde photo d'essai, entière, borne
     l'exposition (voir CLAIR_DE_L_IMAGE)."""
     import numpy as np
 
     blancs = {"Murs", "Plafonds"}
-    decoupes = [o for c in scene.collection.children if c.name not in blancs for o in c.objects if o.type == "MESH"]
-    pixels = _photo_d_essai(scene, dossier, decoupes, par_carres=True)
+    # (11/12/2026) LES MURS PEINTS OU CARRELÉS COMPTENT COMME S'ILS ÉTAIENT BLANCS. Un appareil règle sa clarté sur la LUMIÈRE
+    # de la pièce, pas sur la couleur de ses murs. Avant, la peau d'un mur peint (habillage : « peau__… », rangée avec les
+    # menuiseries) était découpée de la photo d'essai : dans une vue remplie par un mur de couleur il ne restait presque pas
+    # de blanc, et l'exposition se réglait sur les parties claires de l'image entière, c'est-à-dire sur la fenêtre et son
+    # voilage à contre-jour. Essai n59, app-006 photo 02, quand le mur du séjour est devenu rose saumon : blanc sur 4 % de
+    # l'image au lieu de 26 %, exposition 3,2 au lieu de 4,5, sol sorti (140, 117, 96) pour (194, 158, 127) sur la photo.
+    # Pour la photo d'essai seulement, ces peaux prennent donc la peinture blanche des murs et sont mesurées avec eux.
+    peinture = bpy.data.materials.get(BLANC_DES_MURS)
+    peaux = [o for c in scene.collection.children if c.name not in blancs for o in c.objects
+             if o.type == "MESH" and o.name.startswith(PREFIXE_PEAU)] if peinture else []
+    noms_des_peaux = {o.name for o in peaux}
+    decoupes = [o for c in scene.collection.children if c.name not in blancs for o in c.objects
+                if o.type == "MESH" and o.name not in noms_des_peaux]
+    habits = [(o, list(o.data.materials)) for o in peaux]
+    try:
+        for o, matieres in habits:
+            for k in range(len(matieres)):
+                o.data.materials[k] = peinture
+        pixels = _photo_d_essai(scene, dossier, decoupes, par_carres=True)
+    finally:
+        for o, matieres in habits:
+            for k, m in enumerate(matieres):
+                o.data.materials[k] = m
     murs = pixels[pixels[:, 3] > 0.5, :3]
     poids = np.array([0.2126, 0.7152, 0.0722])
     clarte = float(scene.get("clarte_murs", CLARTE_MURS))  # chaque éclairage a sa clarté visée (poser_eclairages.py)
