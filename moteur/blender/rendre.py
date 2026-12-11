@@ -210,9 +210,11 @@ def reglage_de_photographe(scene, dossier: Path) -> tuple[float, tuple[float, fl
         else:
             teinte = 1 + (part / PART_DE_BLANC_SURE) * (teinte - 1)
     exposition = float(np.clip(exposition, EXPOSITION_MIN, EXPOSITION_MAX))
-    # (10/12/2026) la balance ramène les murs vers la teinte des murs blancs des PHOTOS du logement, pas vers un blanc neutre
+    # (10/12/2026) la balance ramène les murs vers la teinte des murs blancs des PHOTOS du logement, pas vers un blanc neutre ;
+    # (11/12) la teinte visée est donnée EN ENTIER (avant : à 70 %, comme le reste de la balance : le crème d'app-006 visé
+    # (1,12 ; 0,97 ; 0,92) sortait presque gris, (199, 195, 193) pour (221, 210, 197) sur la photo)
     cible = np.asarray(scene.get("teinte_visee", (1.0, 1.0, 1.0)), float)
-    blanc = 1 + float(scene.get("force_balance", FORCE_BALANCE)) * (teinte / cible - 1)
+    blanc = (1 + float(scene.get("force_balance", FORCE_BALANCE)) * (teinte - 1)) / cible
     scene["part_de_blanc"] = part  # rangé avec les réglages de la vue (reglages-des-vues.json) : moteur/calibrage_sols.py
     blanc = blanc / float(blanc @ poids)
     return exposition, tuple(float(v) for v in blanc)

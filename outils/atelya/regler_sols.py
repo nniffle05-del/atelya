@@ -65,6 +65,7 @@ def main() -> int:
     clarte_defaut = next(x["clarte_murs"] for x in AMBIANCES if x["id"] == "jour_voile")
     vise = {"clarte_murs": clarte_defaut, "teinte_visee": [1.0, 1.0, 1.0]}
     blancs = []  # (écart aux photos, blanc visé) de chaque tour
+    avant = None  # (blanc visé, rapports des vues) du tour d'avant : de combien l'image suit une correction
     pieces = {p["id"]: p for p in logement.get("pieces", [])}
     dossier_photos, modele = RACINE / str(releve.get("photos") or ""), releve.get("fichier", "{nom}.png")
     depart = {cle: np.asarray(groupes[cle][0].get("teinte") or [1.0, 1.0, 1.0], float) for cle in cibles}
@@ -119,7 +120,8 @@ def main() -> int:
         blancs.append((bv.ecart(rapports), dict(vise)))
         print(f"   tour {tour + 1}, blanc des murs : clarté visée {vise['clarte_murs']:.3f}, teinte {vise['teinte_visee']}, "
               f"écart aux photos {100 * blancs[-1][0]:.0f} % ({len(rapports)} vue(s))", flush=True)
-        suivant = bv.corriger(vise, rapports, clarte_defaut)
+        suivant = bv.corriger(vise, rapports, clarte_defaut, avant)
+        avant = (dict(vise), rapports)
         mesures = cs.mesurer(logement, vues, groupes)
         encore = False
         for cle, cible in cibles.items():
