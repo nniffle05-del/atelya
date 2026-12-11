@@ -2498,3 +2498,21 @@ Murs +0,9, ouvertures 0,0, sol −0,1 (dans la tolérance : « sans recul d'une 
 faux. RESTE : la maquette suit mal le crème des photos (app-006 photo 04 : photo (233, 225, 211), maquette (202, 195, 192)) : la
 pellicule de Blender ramène les clairs vers le blanc. ET À NE PAS OUBLIER : ce blanc visé est un réglage de l'APPAREIL (comme
 l'exposition) ; quand le film reviendra, il faudra le porter dans le réglage de la caméra d'Unreal (chantier 72).
+
+**11/12, 12 h 05 : les SOLS regardés, rien de général à corriger ; la cheminée de la maison relue ; référence renotée 74,5.**
+Sols (7,2 points perdus dans n58), mesuré sur les 47 mesures de sol du juge : la couleur en perd les trois quarts, mais dans les
+DEUX sens d'une photo à l'autre du même logement (maquette plus claire de 23 ici, plus sombre de 28 là). Changer d'un bloc la
+couleur des sols de chaque logement ne rendrait au mieux que 0,26 point (calculé : le meilleur décalage possible par logement) :
+la couleur DITE par la lecture est déjà au mieux de ce qu'une couleur par sol peut donner. Le reste vient de la lumière de
+chaque photo (sol blanchi par le reflet des fenêtres : app-004 photo 07, app-005 photo 01), d'objets que le juge prend pour du
+sol (coussin et plaid d'app-002 photo 06, miroir et pouf de la photo 10) et d'appareils mal placés (app-004 photo 06, app-005
+photo 09 : chantier 11). Vrais défauts vus, petits : parquet des chambres d'app-002 un peu clair et orangé ; entrée d'app-004 plus
+brune sur la photo. Le « motif » (2,2 points) compare un sol vide à un sol meublé et ensoleillé : pas à poursuivre en forçant la
+nuance des lames (déjà essayé le 7/12 : effet de damier).
+Cheminée d'app-006 (chantier 70, cheminées 0/100) : regardée en grand sur les photos 02 et 03, c'est un appareil ÉLECTRIQUE posé
+sur un cube miroir, DEVANT la porte du placard, branché sur une prise : un objet mobile, pas du bâti (la chaîne refusait avec
+raison de la bâtir : elle boucherait une porte). Lecture corrigée (« autre »), consigne de lecture précisée pour tous les
+logements (une « cheminee » est bâtie : manteau ou foyer dans le mur, conduit). **Référence n58 RENOTÉE : 73,6 → 74,5** (app-006
+59,6 → 64,1 ; les quatre autres inchangés ; ancienne note gardée dans `n58/note-avant-cheminee-mobile`). CE N'EST PAS un progrès
+de la maquette (elle est la même) : c'est une erreur de lecture retirée du compte. Vu aussi, laissé : app-004 photo 07, la
+cheminée est au bord de l'image, la maquette l'a mais le juge ne la compte pas (0,2 point).
