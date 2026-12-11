@@ -30,7 +30,7 @@ import numpy as np
 
 from moteur import fidelite_photos as fp
 
-VERSION = "0.8.1"  # 0.8.1 (10/12/2026 au soir) : les CHEMINÉES jugées de nouveau (NT : « je rajouterais à cela les cheminées, que tu peux laisser ») ; les radiateurs non. 0.8.0 (10/12/2026 au soir) : SOL, MURS, OUVERTURES SEULEMENT (NT : « arrête de meubler, aussi dans la salle de bain, les cuisines ; la base, qui est sol, mur, plafond, fenêtre, porte ») : la cuisine, la salle d'eau, les cheminées et les radiateurs ne sont plus jugés ; leur rectangle lu sur la photo sert encore à retirer du fond ce qu'ils cachent. 0.7.1 (10/12/2026) : le fond (sol, murs) n'est plus caché que par les objets de la PHOTO : un objet de la maquette en trop ou mal placé ne protège plus le sol et les murs qu'il bouche (le volume bleu d'app-001, trop gros, cachait tout le sol de la photo 03 : la photo valait 81 bouchée, 73 dégagée). 0.7.0 (10/12/2026) : LA BASE SEULE (NT : « ne t'embête plus à mettre des meubles par défaut, fais juste les bases ») : seuls comptent le bâti (cuisine, salle d'eau, cheminées, radiateurs), les ouvertures (fenêtres, portes, rideaux), le sol et les murs ; les meubles, les objets accrochés et le décor de la photo ne servent plus qu'à ne pas juger le fond qu'ils cachent. 0.6.0 (9/12/2026) : 0.6.0 (9/12/2026) : LA STRUCTURE ET LES PLACES (NT : « la fidélité, pour moi, c'est la forme ; le meuble réel sera ce que nous mettrons dedans ») : un meuble compte par sa présence, sa place et sa taille, plus par sa couleur ni sa ressemblance (chantier 40). 0.5.1 (7/12/2026) : une fenêtre dont le cadre est lu a ce cadre pour rectangle (moteur/lecture_photos.fenetres_par_leur_cadre)
+VERSION = "0.8.2"  # 0.8.2 (11/12/2026) : fenêtres et rideaux situés LÀ OÙ LA MAQUETTE LES POSE (côté pièce : cadre à 5 cm derrière la face intérieure, rideaux devant elle, ramassés si la fenêtre est ouverte), plus sur l'axe du mur : des rideaux présents étaient comptés absents quand le mur est épais et vu de biais. 0.8.1 (10/12/2026 au soir) : les CHEMINÉES jugées de nouveau (NT : « je rajouterais à cela les cheminées, que tu peux laisser ») ; les radiateurs non. 0.8.0 (10/12/2026 au soir) : SOL, MURS, OUVERTURES SEULEMENT (NT : « arrête de meubler, aussi dans la salle de bain, les cuisines ; la base, qui est sol, mur, plafond, fenêtre, porte ») : la cuisine, la salle d'eau, les cheminées et les radiateurs ne sont plus jugés ; leur rectangle lu sur la photo sert encore à retirer du fond ce qu'ils cachent. 0.7.1 (10/12/2026) : le fond (sol, murs) n'est plus caché que par les objets de la PHOTO : un objet de la maquette en trop ou mal placé ne protège plus le sol et les murs qu'il bouche (le volume bleu d'app-001, trop gros, cachait tout le sol de la photo 03 : la photo valait 81 bouchée, 73 dégagée). 0.7.0 (10/12/2026) : LA BASE SEULE (NT : « ne t'embête plus à mettre des meubles par défaut, fais juste les bases ») : seuls comptent le bâti (cuisine, salle d'eau, cheminées, radiateurs), les ouvertures (fenêtres, portes, rideaux), le sol et les murs ; les meubles, les objets accrochés et le décor de la photo ne servent plus qu'à ne pas juger le fond qu'ils cachent. 0.6.0 (9/12/2026) : 0.6.0 (9/12/2026) : LA STRUCTURE ET LES PLACES (NT : « la fidélité, pour moi, c'est la forme ; le meuble réel sera ce que nous mettrons dedans ») : un meuble compte par sa présence, sa place et sa taille, plus par sa couleur ni sa ressemblance (chantier 40). 0.5.1 (7/12/2026) : une fenêtre dont le cadre est lu a ce cadre pour rectangle (moteur/lecture_photos.fenetres_par_leur_cadre)
 
 PRESENT = fp.PRESENT  # recouvrement à partir duquel la maquette « a » l'objet
 PLACE_PLEINE = 0.6  # recouvrement à partir duquel la place et la taille sont justes
@@ -92,35 +92,50 @@ def _pan_de_mur(a, t, s0: float, s1: float, haut: float) -> np.ndarray:
     return np.array([(*(a + t * s), z) for s in np.linspace(s0, s1, 5) for z in np.linspace(0.0, haut, 5)])
 
 
-def rideaux_de_la_maquette(o: dict, mur: dict, plafond: float) -> list[dict]:
-    """Les rideaux d'une fenêtre habillée, COMME LA LECTURE LES COMPTE (juge 0.5) : un élément par PAN de rideau épais (à
+def rideaux_de_la_maquette(logement: dict) -> list[dict]:
+    """Les rideaux des fenêtres habillées, COMME LA LECTURE LES COMPTE (juge 0.5) : un élément par PAN de rideau épais (à
     gauche, à droite : moteur/pans_rideaux.py) et un pour le VOILAGE (toute la baie). Avant, un seul rectangle par fenêtre : la
-    lecture d'une photo donne un rectangle par pan, un pan sur deux était donc « absent » et l'autre « mal placé »."""
-    from moteur import pans_rideaux as pr
+    lecture d'une photo donne un rectangle par pan, un pan sur deux était donc « absent » et l'autre « mal placé ».
+
+    (0.8.2, 11/12/2026) LÀ OÙ LA MAQUETTE LES ACCROCHE : du côté de la pièce, devant la face intérieure du mur, à leur écart
+    du mur ; ramassés sur les côtés quand la fenêtre est construite ouverte (moteur.collisions.fenetres_habillees et nappes,
+    les mêmes règles que moteur.habillage.rideaux_du_plan). Avant, ils étaient situés sur l'AXE du mur : pour un mur de 40 cm
+    vu de biais, 36 cm d'écart, soit 50 à 100 pixels ; des rideaux présents étaient comptés « absents » (app-004 photo 03,
+    app-005 photo 06) et d'autres recevaient une note de place qu'ils ne méritaient pas (app-004 photo 01)."""
+    from moteur import collisions
+
+    sortie = []
+    for fenetre in collisions.fenetres_habillees(logement):
+        o = fenetre["ouverture"]
+        for nappe in collisions.nappes(fenetre):
+            nom = "voilage" if "cote" not in nappe else "debut" if nappe["cote"] < 0 else "fin"
+            r = nappe["rect"]
+            pts = _pan_de_mur(r.c, r.e1, -r.h1, r.h1, float(nappe["z"][1]))
+            sortie.append({"id": f"{o['id']}__rideaux_{nom}", "sorte": "rideaux", "categorie": "rideaux", "points": pts,
+                           "centre": (float(pts[:, 0].mean()), float(pts[:, 1].mean())), "mur": o["mur"]})
+    return sortie
+
+
+def vers_le_cadre(o: dict, mur: dict, logement: dict) -> np.ndarray:
+    """Le déplacement (x, y) de l'axe du mur au CADRE d'une fenêtre tel que la maquette le pose (0.8.2) : 5 cm derrière la
+    face intérieure quand une pièce n'est que d'un côté du mur, sinon au milieu du mur (moteur.habillage._fenetre et
+    _cotes_dans_une_piece, mêmes mesures). Une porte reste dans l'axe."""
+    from moteur import habillage
 
     a, b = np.asarray(mur["debut"], float), np.asarray(mur["fin"], float)
     L = float(np.linalg.norm(b - a))
-    r = o.get("rideaux")
-    if L < 1e-6 or not r:
-        return []
-    r = r if isinstance(r, dict) else {}
+    if o.get("type") == "porte" or L < 1e-6 or mur.get("epaisseur") is None:
+        return np.zeros(2)
     t = (b - a) / L
-    demi, milieu = float(o["largeur"]) / 2, float(o["position"]) + float(o["largeur"]) / 2
-    haut = pr.haut_du_tissu(r, plafond, float(o.get("allege", 0.0) or 0.0), float(o["hauteur"]))
-    morceaux = []
-    if r.get("rideaux") or not r.get("voilage"):  # (un voilage seul n'a pas de pans épais)
-        for sens, pan in pr.cotes(r.get("pans")):
-            interieur, exterieur = pr.etendue(demi, pan)
-            morceaux.append(("debut" if sens < 0 else "fin", milieu + sens * interieur, milieu + sens * exterieur))
-    if r.get("voilage"):
-        dd, df = pr.debords_du_voilage(r)
-        morceaux.append(("voilage", milieu - demi - dd, milieu + demi + df))
-    sortie = []
-    for nom, s0, s1 in morceaux:
-        pts = _pan_de_mur(a, t, min(s0, s1), max(s0, s1), haut)
-        sortie.append({"id": f"{o['id']}__rideaux_{nom}", "sorte": "rideaux", "categorie": "rideaux", "points": pts,
-                       "centre": (float(pts[:, 0].mean()), float(pts[:, 1].mean())), "mur": o["mur"]})
-    return sortie
+    n = np.array([-t[1], t[0]])  # vers la gauche du mur
+    ep = float(mur["epaisseur"])
+    c = a + t * (float(o["position"]) + float(o["largeur"]) / 2)
+    contours = [p["contour"] for p in logement.get("pieces", []) if p.get("contour")]
+    gauche, droite = (any(habillage._dans(tuple(c + s * n * (ep / 2 + plus)), contour) for plus in habillage.SONDES_PIECE for contour in contours)
+                      for s in (1, -1))
+    if gauche == droite:
+        return np.zeros(2)
+    return (1 if gauche else -1) * max(0.0, ep / 2 - habillage.RETRAIT_FENETRE - habillage.PROFONDEUR_CADRE / 2) * n
 
 
 def battants_ouverts(logement: dict, portes_ouvertes: list[dict] | None) -> list[dict]:
@@ -150,17 +165,21 @@ def battants_ouverts(logement: dict, portes_ouvertes: list[dict] | None) -> list
 
 
 def elements_de_la_maquette(logement: dict) -> list[dict]:
-    """Meubles et ouvertures (moteur/fidelite_photos) + les rideaux des fenêtres habillées + l'évier distingué du lavabo."""
+    """Meubles et ouvertures (moteur/fidelite_photos) + les rideaux des fenêtres habillées + l'évier distingué du lavabo.
+    (0.8.2) Les fenêtres et leurs rideaux sont situés là où la maquette les pose, du côté de la pièce (vers_le_cadre,
+    rideaux_de_la_maquette), plus sur l'axe du mur."""
     elements = fp.elements_de_la_maquette(logement)
+    murs = {m["id"]: m for m in logement.get("murs", [])}
+    ouvertures = {o["id"]: o for o in logement.get("ouvertures", [])}
     for e in elements:
         if e["categorie"] == "evier":
             e["sorte"] = "evier"
-    murs = {m["id"]: m for m in logement.get("murs", [])}
-    for o in logement.get("ouvertures", []):
-        if not o.get("rideaux") or o.get("mur") not in murs:
-            continue
-        plafond = float(murs[o["mur"]].get("hauteur") or logement.get("hauteur_sous_plafond") or 2.5)
-        elements.extend(rideaux_de_la_maquette(o, murs[o["mur"]], plafond))
+        if e["sorte"] == "baie" and e["id"] in ouvertures:
+            d = vers_le_cadre(ouvertures[e["id"]], murs[e["mur"]], logement)
+            if d.any():
+                e["points"] = e["points"] + np.array([d[0], d[1], 0.0])
+                e["centre"] = (e["centre"][0] + float(d[0]), e["centre"][1] + float(d[1]))
+    elements.extend(rideaux_de_la_maquette(logement))
     return elements
 
 
