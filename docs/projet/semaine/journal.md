@@ -2654,3 +2654,27 @@ Idées regardées contre les photos et ÉCARTÉES avant de coder : le bas d'une 
 sa jumelle O8 0,35 m) ; le dessin d'un garde-corps partagé dans le logement (celui de la chambre est un autre dessin) ;
 l'exposition réglée photo par photo (chantier 74 : ce serait « refaire la photo », § 0).
 Tests sur l'état final : 1 506 réussis, 4 sautés (Blender), 1 échec attendu. **n64** lancé à 19 h 38 depuis « baies » de n63.
+
+**11/12, 21 h 05 : n64 noté (76,0 contre 76,1 pour n63 : note STABLE, aucune famille en recul) ; les trois corrections se
+voient à l'image ; gardées et fusionnées (1a2674c).**
+**n64** = n63 + haut des fenêtres non mesurées (chantier 78) + panneau lumineux dans sa pièce (79) + sol jusqu'au bout
+construit des murs, donc moulures et plinthes continues autour des conduits (80) + base vide plus recopiée. Parti à 19 h 38
+depuis « baies » de n63, fini à 20 h 56.
+**La note** : 76,0 contre 76,1 (cheminées 0 ; ouvertures +0,1 ; sol −0,2 ; murs −0,1) : « la note ne monte pas, sans recul
+d'une famille ». Contre la référence n61 : 76,4 → 76,0 ; tout l'écart est le mur du lavabo d'app-005, photo 08 (−25 points sur
+cette photo, chantier 81) ; les autres : app-001 +1,1 ; app-002 +0,2 ; app-004 +0,2 ; app-006 −0,6.
+**Ce que la note voit** : app-001 photo 11, +6 points (la bande claire en haut du mur a disparu : ce mur passe de 0,73 à 0,90,
+le sol de 0,71 à 0,78) ; la fenêtre O11 d'app-006 mieux placée (0,32 → 0,42) ; O7 d'app-005 sans effet (0,04 → 0,00, appareil
+mal placé). Le reste : 1 à 3 niveaux de couleur sur des sols et des murs (un peu plus de jour par des fenêtres plus hautes,
+panneau déplacé), d'où sol −0,2 et, pour app-006, murs −1,4 sur la seule photo 02 (deux murs : 0,64 → 0,61 et 0,85 → 0,81 ;
+l'appareil de cette photo est mal placé).
+**Ce que l'image montre** (52 vues comparées point par point : 4 changent sur plus de 20 % de l'image, app-001 photos 10 et 11,
+app-002 photos 12 et 13, toutes par le panneau déplacé ; 13 sur 2 à 7 % ; 35 ne changent pas) : moulures continues et fente
+sombre disparue autour des conduits (app-004 photos 01 et 03 ; app-005 photos 04, 05 et 07) ; bande claire disparue (app-001
+photo 11) ; hauts des baies d'app-006 montés de 20 cm, plus proches de la photo 01. Rien de cassé ailleurs.
+**Décision** : GARDÉ. La note est stable (−0,1, sous la marge de 0,3), aucune famille ne recule, et trois défauts visibles sont
+corrigés ; le juge ne regarde ni les moulures ni les plinthes, il ne peut donc pas voir le chantier 80. **n64 devient l'essai
+SOURCE** ; la note de référence reste celle de n61 (76,4). Constat : pour ce genre de défaut, c'est le juge qui est devenu la
+limite (moulures et plinthes hors de sa vue, appareils mal placés qui le trompent) ; je n'y touche pas (chantier 81).
+Vu en passant (chantier 82) : un essai relancé depuis « murs » recopie à chaque fois le texte de la source des fenêtres
+mesurées (app-005 O10 à O12 : la même phrase quatre fois dans n63) ; les valeurs ne changent pas.
