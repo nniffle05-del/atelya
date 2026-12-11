@@ -24,6 +24,10 @@ qu'aucune image ne montre assez garde sa peinture de départ.
 deviendrait gris moyen dans une maquette dont les blancs sont à 205 ; et se fier au « blanc » montré par la lecture : sur les
 trois photos regardées le 11/12 il était à l'ombre, 180 à 190 quand les blancs éclairés de la photo sont à 215 et plus.)
 
+LES FAÏENCES ET CARRELAGES MURAUX UNIS (matière « carrelage_sur_mesure », 11/12/2026) se règlent de même : leur couleur
+venait du même calcul « par rapport au blanc » (la faïence beige de la salle d'eau d'app-001, (169, 160, 150) sur la photo,
+sortait presque blanche, (211, 207, 201)). La couleur du carreau est corrigée, son joint suit (moteur/carrelage_sur_mesure.fiche).
+
     pans_peints(logement)                     → {clé: [pans du même mur peint]}
     mesurer(logement, vues, groupes)          → {clé: {"couleur" (lumière linéaire), "points", "vues"}}
     cible(pans, blancs des vues)              → la couleur que l'image doit montrer (lumière linéaire)
@@ -57,15 +61,19 @@ def ecran(lin) -> list[int]:
     return [int(round(255 * float(v))) for v in np.where(c <= 0.0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - 0.055)]
 
 
+REGLEES = ("peinture", "carrelage_sur_mesure")  # les matières d'une seule couleur, qui se règle à l'image
+
+
 def pans_peints(logement: dict) -> dict[str, list[dict]]:
-    """Les pans peints dont des photos montrent la couleur (`couleurs_vues`), réunis par mur peint : même pièce, mêmes
-    photos, même couleur vue."""
+    """Les pans peints (ou carrelés d'un carreau uni) dont des photos montrent la couleur (`couleurs_vues`), réunis par mur :
+    même pièce, même matière, mêmes photos, même couleur vue."""
     groupes: dict[str, list[dict]] = {}
     for p in logement.get("pieces", []):
         for r in p.get("revetements") or []:
-            if r.get("matiere", "peinture") == "peinture" and r.get("couleur") and r.get("couleurs_vues"):
+            matiere = r.get("matiere", "peinture")
+            if matiere in REGLEES and r.get("couleur") and r.get("couleurs_vues") and (matiere == "peinture" or r.get("carrelage")):
                 vues = " ".join(f"{v['photo']}:{','.join(str(int(c)) for c in v['couleur'])}" for v in r["couleurs_vues"])
-                groupes.setdefault(f"{p['id']}|{vues}", []).append(r)
+                groupes.setdefault(f"{p['id']}|{vues}" + ("" if matiere == "peinture" else " (carreaux)"), []).append(r)
     return groupes
 
 
@@ -171,5 +179,9 @@ def poser(pans: list[dict], peinture_, note: str | None = None) -> None:
     couleur = ecran(peinture_)
     for r in pans:
         r["couleur"] = list(couleur)
+        if r.get("carrelage"):  # un carreau uni : sa couleur, et son joint qui la suit (un peu plus sombre qu'elle)
+            from moteur import carrelage_sur_mesure as csm
+
+            r["carrelage"] = csm.fiche(**{**{k: v for k, v in r["carrelage"].items() if k != "couleur_joint"}, "couleur": list(couleur)})
         if note and note not in str(r.get("source") or ""):
             r["source"] = (str(r.get("source") or "") + " ; " + note).lstrip(" ;")

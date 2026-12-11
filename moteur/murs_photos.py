@@ -121,7 +121,7 @@ def _motif_du_mur(mesure: dict, rgb, cam, blanc, hsp: float, journal, etiquette:
 def _couleur_mesuree(mesure: dict, rgb, point, blanc) -> None:
     """Remplit mesure["couleur"] (et, pour une faïence ou un carrelage, mesure["carrelage"]) ou mesure["raison"]."""
     a = albedo(rgb, point, blanc) if blanc else None
-    carre = _carre(rgb, point) if mesure["sorte"] in UNIES else None
+    carre = _carre(rgb, point) if mesure["sorte"] in UNIES + CARRELEES else None
     if carre is not None and len(carre):  # ce que la photo MONTRE à ce point : sert au réglage de la peinture à l'image
         mesure["couleur_vue"] = [int(round(float(v))) for v in np.median(carre, axis=0)]
     if mesure["sorte"] in CARRELEES:
@@ -386,6 +386,8 @@ def appliquer(logement: dict, mesures: list[dict], journal=lambda *_: None) -> t
             r["source"] = f"photos ({tete['sorte']} dite « {tete['dit']} » sur {', '.join(photos)} : {pierre})"
         elif tete["sorte"] in CARRELEES:  # un carrelage dessiné sur mesure : le format dit par la lecture, la couleur mesurée
             r.update(matiere="carrelage_sur_mesure", carrelage={**tete["carrelage"], "couleur": couleur})
+            if vues:  # (11/12/2026) un carreau uni se règle à l'image comme une peinture (moteur/couleur_des_murs.py)
+                r["couleurs_vues"] = [{"photo": photo, "couleur": list(c)} for photo, c in sorted(vues.items())]
             r["source"] = f"photos ({tete['sorte']} dite « {tete['dit']} » sur {', '.join(photos)})"
         if tete["haut"] is not None:
             r["haut"] = tete["haut"]

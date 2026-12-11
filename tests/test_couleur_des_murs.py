@@ -1,6 +1,7 @@
 """La couleur des murs peints réglée à l'image (moteur/couleur_des_murs.py, 11/12/2026)."""
 import numpy as np
 
+from moteur import carrelage_sur_mesure as csm
 from moteur import couleur_des_murs as cm
 from moteur import murs_photos as mp
 from moteur.logement import RevetementMur
@@ -104,10 +105,28 @@ def test_un_papier_peint_est_pose_en_couleur_unie_et_garde_ce_que_la_photo_montr
     assert r["couleurs_vues"] == [{"photo": "photo-02", "couleur": [206, 162, 129]}]
     assert "papier peint" in r["source"] and not doutes and len(changements) == 1
     RevetementMur.model_validate(r)
-    # une faïence ne porte pas de couleur à régler ainsi : son carrelage a sa propre couleur
+    # une faïence unie garde aussi ce que la photo montre : son carreau sera réglé à l'image comme une peinture
     faience = {**mesure, "sorte": "faience", "dit": "blanche", "carrelage": {"carreau": [0.2, 0.2]}}
     (f,) = mp.appliquer(logement, [faience])[0]["pieces"][0]["revetements"]
-    assert "couleurs_vues" not in f
+    assert f["matiere"] == "carrelage_sur_mesure" and f["couleurs_vues"] == [{"photo": "photo-02", "couleur": [206, 162, 129]}]
+    RevetementMur.model_validate(f)
+
+
+def test_une_faience_unie_se_regle_comme_une_peinture_et_son_joint_suit():
+    carreaux = {**FAIENCE, "couleur": [237, 237, 215], "carrelage": csm.fiche(carreau=[0.2, 0.2], couleur=[237, 237, 215]),
+                "couleurs_vues": [{"photo": "photo-09", "couleur": [169, 160, 150]}]}
+    logement = {**LOGEMENT, "pieces": [{**PIECE, "revetements": [ROUGE, carreaux, ANCIEN]}]}
+    groupes = cm.pans_peints(logement)
+    cle = "sejour_1|photo-09:169,160,150 (carreaux)"
+    assert list(groupes) == [CLE, cle] and cm.piece_de(cle) == "sejour_1" and groupes[cle] == [carreaux]
+    assert len(cm.points_d_un_pan(logement, logement["pieces"][0], carreaux))  # lus entre le bas et le haut du bandeau
+    cm.poser(groupes[cle], lineaire(np.array([190, 180, 168])), "carreau réglé à l'image")
+    assert carreaux["couleur"] == [190, 180, 168] and carreaux["carrelage"]["couleur"] == [190, 180, 168]
+    assert carreaux["carrelage"]["couleur_joint"] == csm.fiche(couleur=[190, 180, 168])["couleur_joint"]  # le joint suit le carreau
+    assert carreaux["carrelage"]["carreau"] == [0.2, 0.2] and carreaux["couleurs_vues"][0]["couleur"] == [169, 160, 150]
+    RevetementMur.model_validate(carreaux)
+    # une faïence sans fiche de carreau (un marbre de la bibliothèque, un motif recopié) n'est pas réglée ainsi
+    assert list(cm.pans_peints({**LOGEMENT, "pieces": [{**PIECE, "revetements": [{**carreaux, "carrelage": None}]}]})) == []
 
 
 def test_un_point_vu_a_travers_un_cote_ouvert_est_reconnu():
