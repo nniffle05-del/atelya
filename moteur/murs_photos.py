@@ -53,6 +53,7 @@ SATURATION_MAX_BLANC = 0.10  # … et aussi peu coloré n'est pas « de couleur 
 ALBEDO_MIN, ALBEDO_MAX = 0.015, 0.85  # aucune peinture n'est plus noire ni plus blanche que cela
 PRES_DU_COTE = 0.30  # le point touché doit tomber à cette distance au plus d'un côté de la pièce (m)
 MEME_PAN = 0.5  # deux mesures dont les pans se recouvrent de plus de cette part décrivent le même pan
+MORCEAU_MIN = 0.05  # m : un morceau d'habillage moins haut que cela (au-dessus ou au-dessous d'une bande) n'est pas gardé
 PRES_D_UN_VIDE = 0.20  # un point touché à moins de cela d'un côté sans mur (m) est vu à travers lui : rien n'est posé
 HAUTEURS = {"credence": (0.90, 1.50), "soubassement": (0.0, 1.00)}  # étendues dites par un mot ; rien : du sol au plafond
 CARRELEES = ("faience", "carrelage")  # posées en carrelage dessiné sur mesure (moteur/carrelage_sur_mesure.py)
@@ -344,9 +345,51 @@ def _recouvrement(m: dict, n: dict) -> float:
     return max(0.0, commun) / max(min(longueur, s[1] - s[0]), 1e-6)
 
 
+def _hauteur(r: dict) -> tuple[float, float]:
+    """La hauteur habillée par un pan : (bas, haut), en mètres ; jusqu'au plafond : l'infini."""
+    return round(float(r.get("bas") or 0.0), 3), round(float(r["haut"]), 3) if r.get("haut") is not None else math.inf
+
+
+def _hors_de(r: dict, bande: tuple[float, float]) -> list[dict]:
+    """Ce qui reste du pan r quand un autre habillage prend la hauteur `bande` du même mur : le morceau du dessous et celui
+    du dessus (ceux d'au moins MORCEAU_MIN)."""
+    bas, haut = _hauteur(r)
+    morceaux = []
+    for z0, z1 in ((bas, min(haut, bande[0])), (max(bas, bande[1]), haut)):
+        if z1 - z0 >= MORCEAU_MIN:
+            m = {k: v for k, v in r.items() if k != "haut"}
+            m["bas"] = z0
+            if z1 != math.inf:
+                m["haut"] = z1
+            morceaux.append(m)
+    return morceaux
+
+
+def partager_le_pan(anciens: list[dict], r: dict) -> list[dict]:
+    """Les habillages d'une pièce une fois le pan r posé. Sur le MÊME pan (recouvrement d'au moins MEME_PAN) : à la même hauteur,
+    r remplace l'ancien ; à des hauteurs différentes, les deux se PARTAGENT le mur, la bande la plus étroite devant : une
+    crédence (0,90 → 1,50 m) prend sa hauteur dans la peinture du mur, qui garde le dessous et le dessus — quel que soit
+    l'ordre des mesures. Avant le 11/12/2026 le dernier posé remplaçait l'autre : dans une pièce peinte « partout », le mur
+    de la crédence restait blanc (salle d'eau d'app-005 : bleu canard partout sauf le mur de la vasque)."""
+    gardes, nouveaux = [], [r]
+    for x in anciens:
+        hx, hr = _hauteur(x), _hauteur(r)
+        if _recouvrement({"de": x["de"], "a": x["a"]}, r) < MEME_PAN:
+            gardes.append(x)  # un autre pan
+        elif hx == hr:
+            continue  # le même pan à la même hauteur : remplacé
+        elif hr[0] <= hx[0] and hx[1] <= hr[1]:  # x est une bande DANS la hauteur de r : elle reste devant, r l'entoure
+            gardes.append(x)
+            nouveaux = [m for n in nouveaux for m in _hors_de(n, hx)]
+        else:  # r prend sa hauteur ; x garde ce qui dépasse
+            gardes += _hors_de(x, hr)
+    return gardes + nouveaux
+
+
 def appliquer(logement: dict, mesures: list[dict], journal=lambda *_: None) -> tuple[dict, list[dict], list[dict]]:
     """Les pans mesurés entrent dans le logement (`revetements` de chaque pièce, statut « estime »). Les mesures d'un même pan
-    par plusieurs photos sont réunies : couleur = la médiane, canal par canal. Rend (logement, changements, doutes)."""
+    par plusieurs photos sont réunies : couleur = la médiane, canal par canal. Deux habillages du même pan qui n'ont pas la
+    même hauteur se partagent le mur (`partager_le_pan`). Rend (logement, changements, doutes)."""
     logement = copy.deepcopy(logement)
     pieces = {p["id"]: p for p in logement["pieces"]}
     doutes = [m for m in mesures if m.get("couleur") is None and not m.get("motif")]
@@ -396,7 +439,7 @@ def appliquer(logement: dict, mesures: list[dict], journal=lambda *_: None) -> t
         if any(x.get("statut") == "mesure" and _recouvrement({"de": x["de"], "a": x["a"]}, r) >= MEME_PAN for x in piece.get("revetements") or []):
             doutes.append({**tete, "raison": "ce pan a déjà été dit par une personne : laissé tel quel"})
             continue
-        piece["revetements"] = [x for x in piece.get("revetements") or [] if _recouvrement({"de": x["de"], "a": x["a"]}, r) < MEME_PAN] + [r]
+        piece["revetements"] = partager_le_pan(piece.get("revetements") or [], r)
         changements.append({"piece": tete["piece"], "cote": tete["cote"], "sorte": tete["sorte"], "couleur": couleur, "photos": photos, "dit": tete["dit"],
                             "longueur": round(math.dist(r["de"], r["a"]), 2)})
         journal(f"  mur de {tete['piece']} (côté {tete['cote']}, {math.dist(r['de'], r['a']):.2f} m) : {tete['sorte']} {couleur} "

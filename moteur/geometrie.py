@@ -26,7 +26,9 @@ jonctions). Donc :
 - les bouts de murs à moins de TOLERANCE_NOEUD l'un de l'autre sont réunis en un même point (_reunir_les_bouts) ;
 - trois murs ou plus au même point : si deux d'entre eux sont dans le prolongement l'un de l'autre, c'est un « T » (ou une
   croix) : les murs alignés passent, les autres viennent s'appuyer sur leur axe (rien à couper) ; sinon, toujours refusé ;
-- un bout de mur qui s'arrête juste avant la face d'un autre mur (moins de TOLERANCE_NOEUD) est prolongé jusqu'à cette face.
+- un bout de mur qui s'arrête juste avant la face d'un autre mur (moins de TOLERANCE_NOEUD) est prolongé jusqu'à cette face ;
+- (11/12/2026) un COIN EN BIAIS dont les deux bouts ne se touchent pas exactement est fermé par une coupe d'onglet, comme
+  s'ils se touchaient (_coins_en_biais), et le sol est calé sur la face d'un mur telle qu'elle est CONSTRUITE.
 """
 
 from __future__ import annotations
@@ -133,7 +135,7 @@ def calculer_briques(logement: Logement) -> list[Brique]:
 
     hsp = logement.hauteur_sous_plafond
     for p in logement.pieces:
-        contour = _sens_direct([_arrondi(pt) for pt in _caler_sur_les_murs(list(p.contour), murs_lus)])
+        contour = _sens_direct([_arrondi(pt) for pt in _caler_sur_les_murs(list(p.contour), murs_lus, ajustements)])
         briques.append(Brique(f"sol__{p.id}", "sol", p.id, contour, 0.0, 0.0))
         briques.append(Brique(f"plafond__{p.id}", "plafond", p.id, contour, hsp, hsp))
         for k, zone in enumerate(p.zones_sol, start=1):
@@ -378,6 +380,7 @@ def _prolonger_jusqu_aux_faces(murs: list[Mur], ajustements: dict[str, Ajustemen
             if not any(math.dist(p, q) < PRECISION for n in murs if n is not m for q in (n.debut, n.fin)):
                 libres.append((m, b, p))
     sin_min = math.sin(math.radians(10.0))
+    libres = _coins_en_biais(libres, murs, ajustements, sin_min)
     for m, b, p in libres:
         dedans = _sortante(m, b)  # du bout vers le corps du mur
         dehors = (-dedans[0], -dedans[1])  # au-delà du bout
@@ -420,13 +423,78 @@ def _prolonger_jusqu_aux_faces(murs: list[Mur], ajustements: dict[str, Ajustemen
             break
 
 
-def _caler_sur_les_murs(contour: list[Point], murs: list[Mur]) -> list[Point]:
+def _coins_en_biais(libres: list[tuple[Mur, int, Point]], murs: list[Mur], ajustements: dict[str, Ajustement],
+                    sin_min: float) -> list[tuple[Mur, int, Point]]:
+    """Les COINS EN BIAIS lus sans que leurs deux bouts se touchent : coupés d'onglet comme s'ils se touchaient ; rend les
+    bouts libres qui restent (11/12/2026).
+
+    Pourquoi : séjour d'app-001, un mur mince de 8 cm rejoint un mur de 30 cm en biais (pan coupé) ; leurs bouts, lus à 7 cm
+    l'un de l'autre, n'étaient pas réunis (plus loin que la demi-épaisseur du plus mince). La règle de l'angle « croisé »
+    (l'un va jusqu'à la face extérieure de l'autre, l'autre s'arrête sur sa face) coupait alors le mur mince sur la face de
+    l'autre PROLONGÉE au-delà de son bout, 34 cm trop tôt : un trou de 17 cm dans le mur extérieur, par où passait le jour.
+    Cette règle ne ferme un angle que s'il est d'équerre : un bout coupé droit ne suit pas la face d'un mur en biais, il
+    laisse un coin ouvert, large de (demi-épaisseur) × (cosinus / sinus de l'angle).
+
+    Comment : deux bouts LIBRES de deux murs, plus proches que la somme de leurs épaisseurs (la mesure de l'angle « croisé »),
+    dont les murs ne sont pas alignés (à 10° près), dont les axes se croisent près des deux bouts, et pour lesquels la règle
+    de l'angle croisé laisserait un coin ouvert de plus de TOLERANCE_NOEUD (3 cm : 11° d'écart à l'équerre pour un mur de
+    30 cm), reçoivent la coupe d'onglet des bouts qui se touchent (_onglet : chaque face s'arrête au croisement avec la même
+    face de l'autre). Les paires sont prises de la plus serrée à la plus lâche, un bout ne sert qu'une fois.
+    Un coin où arrive un TROISIÈME mur (un de ses bouts dans le coin, ou sa matière sous l'un des deux bouts) n'est pas
+    touché : l'onglet de deux murs sur trois les ferait se recouvrir (fr-003, fr-017) ; les autres règles s'en chargent."""
+    def loin_des_autres(m: Mur, n: Mur, p: Point, q: Point) -> bool:
+        coin = max(m.epaisseur, n.epaisseur)
+        for w in murs:
+            if w is m or w is n:
+                continue
+            if any(math.dist(e, r) < coin for e in (w.debut, w.fin) for r in (p, q)):
+                return False
+            d = _direction(w)
+            for r in (p, q):
+                s = min(max(_scalaire((r[0] - w.debut[0], r[1] - w.debut[1]), d), 0.0), w.longueur)
+                if math.dist(r, (w.debut[0] + d[0] * s, w.debut[1] + d[1] * s)) < w.epaisseur / 2 + TOLERANCE_NOEUD:
+                    return False
+        return True
+
+    paires = sorted((math.dist(p, q), i, j) for i, (m, _, p) in enumerate(libres) for j, (n, _, q) in enumerate(libres)
+                    if i < j and m is not n and math.dist(p, q) < m.epaisseur + n.epaisseur)
+    pris: set[int] = set()
+    for _, i, j in paires:
+        if i in pris or j in pris:
+            continue
+        (m, b, p), (n, c, q) = libres[i], libres[j]
+        u, v = _direction(m), _direction(n)
+        croix = u[0] * v[1] - u[1] * v[0]
+        if abs(croix) < sin_min:
+            continue  # alignés : rien à couper
+        if max(m.epaisseur, n.epaisseur) / 2 * abs(_scalaire(u, v) / croix) <= TOLERANCE_NOEUD:
+            continue  # d'équerre, ou presque : la règle de l'angle croisé le ferme
+        t = ((q[0] - p[0]) * v[1] - (q[1] - p[1]) * v[0]) / croix
+        x = (p[0] + u[0] * t, p[1] + u[1] * t)  # là où les deux axes se croisent
+        portee = m.epaisseur + n.epaisseur
+        if math.dist(x, p) >= portee or math.dist(x, q) >= portee or not loin_des_autres(m, n, p, q):
+            continue
+        onglets = {m.id: (b, _onglet(m, b, n, c)), n.id: (c, _onglet(n, c, m, b))}
+        if any(abs(val) > max(1.0, 2 * portee) for _, vals in onglets.values() for val in vals):
+            continue  # un onglet aussi long n'existe pas (voir _ajustements_aux_angles)
+        for id_, (bout, vals) in onglets.items():
+            av = ajustements[id_]
+            ajustements[id_] = (tuple(vals), av[1]) if bout == 0 else (av[0], tuple(vals))
+        pris |= {i, j}
+    return [l for k, l in enumerate(libres) if k not in pris]
+
+
+def _caler_sur_les_murs(contour: list[Point], murs: list[Mur], ajustements: dict[str, Ajustement] | None = None) -> list[Point]:
     """Le contour d'une pièce, chaque côté posé sur la face du mur qu'il longe (B1).
 
     Un côté est calé sur une face si elle lui est parallèle (à 2° près), tournée vers la pièce, à moins de CALAGE_SOL, et si
     elle le longe sur au moins 90 % de sa longueur (un côté qui ne longe qu'un bout de mur
     déborderait, au-delà du bout, sur la pièce voisine : fr-038). Les sommets deviennent les croisements des côtés calés. Si le
-    calage déforme trop la pièce (surface changée de plus de 20 %), le contour d'origine est gardé."""
+    calage déforme trop la pièce (surface changée de plus de 20 %), le contour d'origine est gardé.
+
+    (11/12/2026) Avec `ajustements`, une face va jusqu'où le mur est CONSTRUIT (rallongé dans un angle, jusqu'à la face
+    extérieure de son voisin) : séjour d'app-001, une cloison de 8 cm lue 14 cm trop courte, rallongée de 32 cm par l'angle,
+    ne longeait « que » 75 % du côté de la pièce ; le sol s'arrêtait à 3,6 cm d'elle, un jour au pied du mur."""
     pts = _sens_direct(contour)
     n = len(pts)
     if n < 3:
@@ -435,10 +503,14 @@ def _caler_sur_les_murs(contour: list[Point], murs: list[Mur]) -> list[Point]:
     for m in murs:
         u = _direction(m)
         g = (-u[1], u[0])
-        for cote in (-1.0, 1.0):
+        aj = ajustements.get(m.id) if ajustements else None
+        for k, cote in enumerate((-1.0, 1.0)):  # face droite (ajustement 0), face gauche (ajustement 1)
             off = cote * m.epaisseur / 2
             origine = (m.debut[0] + g[0] * off, m.debut[1] + g[1] * off)
-            faces.append((origine, u, (g[0] * cote, g[1] * cote), -m.epaisseur / 2, m.longueur + m.epaisseur / 2))
+            t0, t1 = -m.epaisseur / 2, m.longueur + m.epaisseur / 2
+            if aj:
+                t0, t1 = min(t0, -aj[0][k]), max(t1, m.longueur + aj[1][k])
+            faces.append((origine, u, (g[0] * cote, g[1] * cote), t0, t1))
     sin_max = math.sin(math.radians(2.0))
     lignes: list[tuple[Point, Point] | None] = []
     for k in range(n):

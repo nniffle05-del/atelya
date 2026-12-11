@@ -86,6 +86,32 @@ def test_appliquer_reunit_les_photos_d_un_meme_pan_et_garde_ce_qu_une_personne_a
     assert "revetements" not in logement["pieces"][0]  # le logement donné n'est pas modifié
 
 
+def test_une_credence_et_la_peinture_du_mur_se_partagent_le_pan():
+    """Une pièce peinte partout, dont un mur porte une crédence : la crédence ne remplace pas la peinture de ce mur (salle
+    d'eau d'app-005 : le mur de la vasque restait blanc), elle y prend sa hauteur ; quel que soit l'ordre des mesures."""
+    from moteur.logement import RevetementMur
+
+    logement = {"pieces": [{"id": "sejour_1", "contour": [[0, 0], [3, 0], [3, 4], [0, 4]]}]}
+    peinture = _mesure("photo-08", [53, 94, 123], dit="bleu canard", couleur_vue=[48, 79, 100])
+    credence = _mesure("photo-08", [237, 237, 234], sorte="faience", dit="blanche", bas=0.9, haut=1.5, carrelage={"carreau": [0.1, 0.1]})
+    for mesures in ([peinture, credence], [credence, peinture]):
+        pans = mp.appliquer(logement, mesures)[0]["pieces"][0]["revetements"]
+        hauteurs = sorted((p["matiere"], p["bas"], p.get("haut")) for p in pans)
+        assert hauteurs == [("carrelage_sur_mesure", 0.9, 1.5), ("peinture", 0.0, 0.9), ("peinture", 1.5, None)]
+        assert all(p["couleur"] == [53, 94, 123] and p["couleurs_vues"] for p in pans if p["matiere"] == "peinture")
+        for p in pans:
+            RevetementMur.model_validate(p)
+    # deux fois la même hauteur : la dernière mesure remplace (comme avant) ; un autre pan n'est pas touché
+    autre = {"de": [3, 0], "a": [3, 4], "bas": 0.0, "matiere": "peinture", "couleur": [1, 2, 3]}
+    pans = mp.partager_le_pan([autre, {"de": [0, 0], "a": [3, 0], "bas": 0.0, "matiere": "peinture", "couleur": [9, 9, 9]}],
+                              {"de": [0, 0], "a": [3, 0], "bas": 0.0, "matiere": "peinture", "couleur": [5, 5, 5]})
+    assert [p["couleur"] for p in pans] == [[1, 2, 3], [5, 5, 5]]
+    # un soubassement (0 → 1 m) puis une crédence (0,90 → 1,50) : la dernière posée prend sa hauteur, l'autre garde le reste
+    bas = {"de": [0, 0], "a": [3, 0], "bas": 0.0, "haut": 1.0, "matiere": "peinture", "couleur": [9, 9, 9]}
+    pans = mp.partager_le_pan([bas], {"de": [0, 0], "a": [3, 0], "bas": 0.9, "haut": 1.5, "matiere": "peinture", "couleur": [5, 5, 5]})
+    assert [(p["bas"], p["haut"]) for p in pans] == [(0.0, 0.9), (0.9, 1.5)]
+
+
 def test_la_lecture_dit_les_murs_et_le_blanc():
     fiche = fiche_depuis_notes("1 lit blanc", "lames", murs=[{"point": [1075, 250], "sorte": "peinture", "couleur": "vert foncé"}],
                                blanc=[940, 320])

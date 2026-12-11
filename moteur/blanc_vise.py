@@ -14,9 +14,14 @@ l'image de la maquette (médiane d'un petit carré, en lumière linéaire). Par 
 maquette) et celui des teintes. Pour le logement : la médiane des vues. La clarté et la teinte visées par la maquette en sont
 corrigées pour le tour suivant ; la meilleure est gardée dans la fiche des photos (« blanc_vise »), que suivent toutes les
 images de la maquette (la note comprise).
-Mesurer aux mêmes points sur les deux images annule ce qui fausse une mesure sur la photo seule (une armoire, une ombre, un
-coin de plafond) : essayé d'abord sur la photo seule, la clarté d'app-001 et celle d'app-005 sortaient à l'envers de celles
-que la note mesure.
+Mesurer aux mêmes points sur les deux images annule ce qui fausse une mesure sur la photo seule (une ombre, un coin de
+plafond) : essayé d'abord sur la photo seule, la clarté d'app-001 et celle d'app-005 sortaient à l'envers de celles que la
+note mesure.
+Mais un MEUBLE n'est que sur la photo (la maquette de réglage est vide) : un point de mur qu'un canapé, une armoire ou la
+cuisine cache sur la photo y lisait le meuble, pas le mur (11/12/2026, essai n60 : sur les sept vues du séjour d'app-001 le
+« blanc » de la photo sortait à 169-181 sur 255 pour des murs à 194-205 ; dans la cuisine d'app-002 il sortait couleur de
+bois, et le carrelage crème de la photo était visé bleuté). Les points qui tombent, sur la photo, dans le rectangle d'un objet
+lu (moteur/lecture_photos.objets_lus, élargi comme le fait le juge) ne sont donc pas lus.
 """
 from __future__ import annotations
 
@@ -28,7 +33,9 @@ from moteur.sol_a_plat import visibles_depuis
 from moteur.teinte_photo import lineaire
 
 POIDS = np.array([0.2126, 0.7152, 0.0722])
-POINTS_MIN = 30          # points de mur blanc lus sur une vue pour qu'elle compte
+POINTS_MIN = 30          # points de mur blanc lus sur une vue pour qu'elle compte dans le blanc du logement
+POINTS_PEU = 12          # … et pour qu'elle dise au moins le blanc de SA photo aux murs peints qu'elle montre (une cuisine, une
+                         # salle d'eau : peu de mur blanc hors des meubles ; ce peu vaut mieux que le blanc des autres pièces)
 VUES_MIN = 2             # vues mesurées pour corriger le blanc du logement
 BORNES = (0.75, 1.30)    # la clarté visée reste entre ces parts de celle par défaut (une photo surexposée…)
 TEINTE_MAX = 0.15        # chaque canal de la teinte visée reste à moins de 15 % du blanc neutre (murs des photos d'app-006 :
@@ -39,6 +46,7 @@ REPONSE_DEPART = {"clarte": 0.5, "teinte": 1.0}  # de combien la maquette suit u
 REPONSE_BORNES = (0.25, 1.5)
 ACCORD = 0.75           # une correction n'est faite que si au moins 75 % des vues la demandent dans le même sens
 SOMBRE = 0.02            # un point plus sombre que cela (lumière linéaire) sur l'une des deux images n'est pas lu
+MARGE_OBJET = 0.04       # les rectangles des objets lus sont élargis de cette part (comme le juge, moteur/note_d_ensemble)
 
 
 def _sur_un_revetement(piece: dict, q) -> bool:
@@ -78,18 +86,35 @@ def _teinte(couleurs: np.ndarray) -> np.ndarray:
     return t / max(float(t @ POIDS), 1e-9)
 
 
-def rapports_d_une_vue(photo: np.ndarray, rendu: np.ndarray, cam_photo, cam_rendu, logement: dict, piece: dict) -> dict | None:
+def hors_des_objets(pts: np.ndarray, cam_photo, objets: list | None) -> np.ndarray:
+    """Les points (N, 3) qui ne tombent, sur la photo, dans le rectangle élargi d'aucun objet lu (`objets` : [x0, y0, x1, y1]
+    en pixels de la photo) : derrière un meuble, la photo ne montre pas le mur."""
+    if not objets or not len(pts):
+        return pts
+    larges = [(b[0] - (b[2] - b[0]) * MARGE_OBJET, b[1] - (b[3] - b[1]) * MARGE_OBJET,
+               b[2] + (b[2] - b[0]) * MARGE_OBJET, b[3] + (b[3] - b[1]) * MARGE_OBJET) for b in objets]
+    gardes = []
+    for q in pts:
+        u, v, _ = projeter(tuple(q), cam_photo)
+        gardes.append(not any(x0 <= u <= x1 and y0 <= v <= y1 for x0, y0, x1, y1 in larges))
+    return pts[np.array(gardes, bool)]
+
+
+def rapports_d_une_vue(photo: np.ndarray, rendu: np.ndarray, cam_photo, cam_rendu, logement: dict, piece: dict,
+                       objets: list | None = None, points_min: int = POINTS_MIN) -> dict | None:
     """Photo et image de la maquette (RGB 0-255) d'une même vue, avec l'appareil de chacune (la maquette est souvent rendue
     plus petite) : {clarte (photo / maquette), teinte (r, g, b) photo / maquette, points, blanc_photo et blanc_rendu (la
     couleur médiane de ces murs blancs sur la photo et sur l'image de la maquette, en lumière linéaire)}, ou None si trop peu
-    de mur blanc."""
+    de mur blanc (moins de `points_min` points). `objets` : les rectangles des objets lus sur la photo ; un point de mur qui
+    y tombe n'est pas lu."""
     pts = np.array([q for q in points_des_murs(logement, piece) if not _sur_un_revetement(piece, q)]).reshape(-1, 3)
     if not len(pts):
         return None
     pts = pts[visibles_depuis(pts[:, 0], pts[:, 1], (float(cam_photo[0]), float(cam_photo[1])), piece["contour"])]
+    pts = hors_des_objets(pts, cam_photo, objets)
     paires = [(a, b) for a, b in zip(_lire(photo, cam_photo, pts), _lire(rendu, cam_rendu, pts))
               if a is not None and b is not None and float(a @ POIDS) > SOMBRE and float(b @ POIDS) > SOMBRE]
-    if len(paires) < POINTS_MIN:
+    if len(paires) < points_min:
         return None
     p, r = np.array([a for a, _ in paires]), np.array([b for _, b in paires])
     return {"clarte": float(np.median(p @ POIDS) / np.median(r @ POIDS)), "teinte": _teinte(p) / _teinte(r), "points": len(paires),

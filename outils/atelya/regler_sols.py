@@ -156,10 +156,12 @@ def main() -> int:
                 cam_r = cam_p[:5] + [cam_p[5] * s, cam_p[6] * s, cam_p[7] * s]
                 if motifs and objets_de(nom) is not None:  # le motif du sol, aux mêmes endroits, hors des objets lus
                     vues_n.append((cam_p, photo.shape[1], photo.shape[0], photo[:, :, 2::-1], image[:, :, 2::-1], objets_de(nom)))
-                r = bv.rapports_d_une_vue(photo[:, :, 2::-1], image[:, :, 2::-1], cam_p, cam_r, logement, pieces[c["piece"]])
+                r = bv.rapports_d_une_vue(photo[:, :, 2::-1], image[:, :, 2::-1], cam_p, cam_r, logement, pieces[c["piece"]],
+                                          objets_de(nom), bv.POINTS_PEU)  # hors des objets lus : un meuble n'est pas le mur
                 if r is not None:
-                    rapports.append(r)
-                    blancs_m[nom] = r
+                    blancs_m[nom] = r  # le blanc de cette photo, pour les murs peints qu'elle montre
+                    if r["points"] >= bv.POINTS_MIN:  # assez de mur blanc pour compter dans le blanc du logement
+                        rapports.append(r)
         blancs.append((bv.ecart(rapports), dict(vise)))
         print(f"   tour {tour + 1}, blanc des murs : clarté visée {vise['clarte_murs']:.3f}, teinte {vise['teinte_visee']}, "
               f"écart aux photos {100 * blancs[-1][0]:.0f} % ({len(rapports)} vue(s))", flush=True)
@@ -173,7 +175,7 @@ def main() -> int:
                 continue
             e = cs.ecart(m["couleur"], cible)
             essais[cle].append({"tour": tour + 1, "teinte": [round(float(v), 3) for v in courant[cle]], "vu": ecran(m["couleur"]),
-                                "vise": ecran(cible), "ecart": round(e, 3), "rang": list(cs.rang(m["couleur"], cible)),
+                                "vise": ecran(cible), "ecart": round(e, 3), "oeil": round(cs.ecart_a_l_oeil(m["couleur"], cible), 2),
                                 "points": m["points"], "vues": m["vues"], "blanc": vise_du_tour})
             print(f"   tour {tour + 1}, {nom_de[cle]} : vu {ecran(m['couleur'])}, visé {ecran(cible)}, écart {100 * e:.0f} %", flush=True)
             histoire[cle].append((courant[cle].copy(), np.asarray(m["couleur"], float)))
@@ -186,7 +188,7 @@ def main() -> int:
             vise_mur = cm.cible(murs[cle], rapports_m, rapport_du_logement)  # ce que sa photo montre, au blanc de l'image
             e = cm.ecart(m["couleur"], vise_mur)
             essais_m[cle].append({"tour": tour + 1, "peinture": cm.ecran(courant_m[cle]), "vu": cm.ecran(m["couleur"]),
-                                  "vise": cm.ecran(vise_mur), "ecart": round(e, 3), "rang": list(cs.rang(m["couleur"], vise_mur)),
+                                  "vise": cm.ecran(vise_mur), "ecart": round(e, 3), "oeil": round(cs.ecart_a_l_oeil(m["couleur"], vise_mur), 2),
                                   "points": m["points"], "vues": m["vues"], "blanc": vise_du_tour})
             print(f"   tour {tour + 1}, mur peint {cle} : peinture {cm.ecran(courant_m[cle])}, vu {cm.ecran(m['couleur'])}, "
                   f"visé {cm.ecran(vise_mur)}, écart {100 * e:.0f} %", flush=True)
@@ -223,8 +225,7 @@ def main() -> int:
             print(f"   {nom_de[cle]} : pas assez vu dans les images, teinte inchangée")
             continue
         sous_ce_blanc = [t for t in essais[cle] if t["blanc"] == vise_du_tour] or essais[cle]  # mesurées sous le blanc final
-        # une teinte MESURÉE, la plus proche de la cible : le plus grand écart d'abord, puis les deux autres couleurs
-        meilleur = sous_ce_blanc[cs.le_meilleur([t["rang"] for t in sous_ce_blanc])]
+        meilleur = min(sous_ce_blanc, key=lambda t: t["oeil"])  # une teinte MESURÉE, la plus proche de la cible pour l'œil
         cs.poser(groupes[cle], meilleur["teinte"],
                  f"couleur réglée à l'image d'après la lecture (visé {meilleur['vise']}, vu {meilleur['vu']} au tour {meilleur['tour']})")
         regles += 1
@@ -235,7 +236,7 @@ def main() -> int:
             print(f"   mur peint {cle} : pas assez vu dans les images, peinture inchangée")
             continue
         sous_ce_blanc = [t for t in essais_m[cle] if t["blanc"] == vise_du_tour] or essais_m[cle]
-        meilleur = sous_ce_blanc[cs.le_meilleur([t["rang"] for t in sous_ce_blanc])]  # une peinture MESURÉE, la plus proche de la photo
+        meilleur = min(sous_ce_blanc, key=lambda t: t["oeil"])  # une peinture MESURÉE, la plus proche de la photo pour l'œil
         cm.poser(pans, cm.lineaire(np.asarray(meilleur["peinture"], float)),
                  f"peinture réglée à l'image (visé {meilleur['vise']}, vu {meilleur['vu']} au tour {meilleur['tour']})")
         regles_m += 1
