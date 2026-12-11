@@ -136,7 +136,7 @@ def corriger(logement: dict, votes: dict[str, list[int]], journal=None) -> tuple
         changes.append({"id": o["id"], "avant": o["type"], "apres": apres["type"], "votes": [sol, allege]})
         source = "photos (bas de la baie vu sur les photos du client)"
         if str(o.get("source", "")).startswith("photos (largeur"):  # déjà élargie d'après les photos (moteur/largeur_baies.py) : on garde les deux
-            source = f"{o['source']} ; {source}"
+            source = " ; ".join(dict.fromkeys(f"{o['source']} ; {source}".split(" ; ")))  # (sans redire ce qui y est déjà)
         o.update(apres, statut="estime", source=source)
         if journal:
             journal(f"  baie {o['id']} : {changes[-1]['avant']} → {apres['type']} (jusqu'au sol {sol}, sur allège {allege})")

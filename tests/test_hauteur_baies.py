@@ -29,6 +29,76 @@ def photo_d_un_mur(bas: float, haut: float, biais: float = 35.0, tangage: float 
     return cadre, [pixel(-1.5, 0.0), pixel(1.4, 0.0)], [pixel(-1.2, HSP), pixel(1.6, HSP)]
 
 
+def _baie(ident: str, sorte: str = "fenetre", allege: float = 0.95, hauteur: float = 1.25, source: str = "lecture_claude") -> dict:
+    return {"id": ident, "type": sorte, "mur": "M1", "position": 1.0, "largeur": 1.0, "allege": allege, "hauteur": hauteur,
+            "statut": "estime", "source": source}
+
+
+def _mesuree(ident: str, allege: float, haut: float) -> dict:
+    return _baie(ident, allege=allege, hauteur=haut - allege, source=f"{hb.MARQUE} lus sur 1 photo(s) du client, sol et plafond ; avant : …)")
+
+
+def test_une_baie_non_mesuree_prend_le_haut_des_baies_mesurees():
+    """app-005 : quatre fenêtres mesurées à 2,40-2,44 m, la cinquième (aucune photo ne la mesure) restait à 2,20 m."""
+    lg = {"hauteur_sous_plafond": 2.65, "ouvertures": [_mesuree("O8", 0.35, 2.40), _mesuree("O10", 0.30, 2.44), _mesuree("O11", 0.31, 2.44),
+                                                       _baie("O7"), _baie("O9", allege=1.60, hauteur=0.60),
+                                                       {"id": "P1", "type": "porte", "mur": "M1", "position": 0, "largeur": 0.8, "hauteur": 2.04}]}
+    apres, changes = hb.suivre_le_plafond(lg)
+    par_id = {o["id"]: o for o in apres["ouvertures"]}
+    assert [c["id"] for c in changes] == ["O7"]
+    assert par_id["O7"]["allege"] == 0.95 and par_id["O7"]["allege"] + par_id["O7"]["hauteur"] == pytest.approx(2.44, abs=0.006)
+    assert hb.MARQUE_SUIVIE in par_id["O7"]["source"] and par_id["O7"]["source"].startswith("lecture_claude")
+    assert not hb.haut_mesure(par_id["O7"])  # un haut aligné n'est pas un haut mesuré : il ne compte pas dans la médiane
+    assert not dessin_fenetres.hauteur_baies.mesuree(par_id["O7"])  # … et son bas n'est pas celui de la menuiserie
+    from moteur import pans_rideaux as pr
+    assert pr.haut_vu_sur_les_photos(par_id["O7"]["source"])  # mais la tringle ne s'en écarte plus de 30 cm « au cas où »
+    assert pr.haut_du_tissu(None, 2.65, 0.95, par_id["O7"]["hauteur"], True) == pytest.approx(2.53)  # 12 cm sous le plafond, comme avant
+    assert par_id["O9"] == lg["ouvertures"][4] and par_id["P1"] == lg["ouvertures"][5]  # petite fenêtre haute et porte : pas touchées
+    assert par_id["O8"] == lg["ouvertures"][0]
+    assert lg["ouvertures"][3]["hauteur"] == 1.25  # le logement donné n'est pas modifié
+    # refaite sur son propre résultat (un essai repris depuis l'étape des baies) : plus rien ne change
+    encore, rien = hb.suivre_le_plafond(apres)
+    assert rien == [] and encore == apres
+    # … et si les baies mesurées ont changé entre-temps, la provenance ne garde que le dernier alignement, et ce qui le suit
+    apres["ouvertures"][3]["source"] += " ; photos (bas de la baie vu sur les photos du client)"
+    apres["ouvertures"][1]["hauteur"] = apres["ouvertures"][2]["hauteur"] = 2.0
+    source = hb.suivre_le_plafond(apres)[0]["ouvertures"][3]["source"]
+    assert source.count(hb.MARQUE_SUIVIE) == 1 and source.startswith("lecture_claude ; photos (bas de la baie vu")
+
+
+def test_sans_baie_mesuree_le_haut_monte_avec_le_plafond():
+    """app-006 (2,70 m, aucune baie mesurable) : fenêtre de 2,20 → 2,40 m, porte-fenêtre de 2,15 → 2,35 m ; app-001 (3,00 m) :
+    la fenêtre non vue de 2,20 → 2,70 m. Une seule baie mesurée ne fait pas une médiane."""
+    lg = {"hauteur_sous_plafond": 2.7, "ouvertures": [_baie("O9"), _baie("O12", "porte_fenetre", 0.0, 2.15), _mesuree("O1", 0.4, 2.31)]}
+    apres, changes = hb.suivre_le_plafond(lg)
+    hauts = {o["id"]: round(o["allege"] + o["hauteur"], 2) for o in apres["ouvertures"]}
+    assert hauts == {"O9": 2.40, "O12": 2.35, "O1": 2.31} and len(changes) == 2
+    assert all("plafond de 2.70 m" in c["par"] for c in changes)
+    haut = {o["id"]: o for o in hb.suivre_le_plafond({"hauteur_sous_plafond": 3.0, "ouvertures": [_baie("O1")]})[0]["ouvertures"]}["O1"]
+    assert haut["allege"] == 0.95 and haut["hauteur"] == pytest.approx(1.75)
+
+
+def test_sous_un_plafond_ordinaire_ou_bas_rien_ne_change():
+    for hsp in (2.5, 2.4, 2.53):
+        lg = {"hauteur_sous_plafond": hsp, "ouvertures": [_baie("O1"), _baie("O2", "porte_fenetre", 0.0, 2.15)]}
+        assert hb.suivre_le_plafond(lg) == (lg, [])
+    # une baie refusée par une personne n'est jamais touchée ; la sorte choisie à l'écran reste lisible dans la source
+    lg = {"hauteur_sous_plafond": 2.9, "ouvertures": [_baie("O1"), _baie("O2", source="verification (sorte choisie)")]}
+    apres, changes = hb.suivre_le_plafond(lg, refusees=["O1"])
+    assert [c["id"] for c in changes] == ["O2"] and "verification" in apres["ouvertures"][1]["source"]
+    assert apres["ouvertures"][0] == lg["ouvertures"][0]
+
+
+def test_les_baies_mesurees_peuvent_aussi_baisser_le_haut_et_le_plafond_borne():
+    """Les hauts mesurés disent 2,05 m : la baie non mesurée ne reste pas à 2,20 m ; un haut ne dépasse jamais le plafond."""
+    lg = {"hauteur_sous_plafond": 2.5, "ouvertures": [_mesuree("O1", 0.9, 2.05), _mesuree("O2", 0.9, 2.06), _baie("O3")]}
+    apres, _ = hb.suivre_le_plafond(lg)
+    assert apres["ouvertures"][2]["allege"] + apres["ouvertures"][2]["hauteur"] == pytest.approx(2.055, abs=0.006)
+    lg = {"hauteur_sous_plafond": 2.6, "ouvertures": [_mesuree("O1", 0.3, 2.59), _mesuree("O2", 0.3, 2.59), _baie("O3")]}
+    apres, _ = hb.suivre_le_plafond(lg)
+    assert apres["ouvertures"][2]["allege"] + apres["ouvertures"][2]["hauteur"] <= 2.6 - hb.SOUS_PLAFOND_MIN + 0.006
+
+
 def fenetre(cadre, sol=None, plafond=None, **plus) -> dict:
     f = {"baie": "O1", "cadre": cadre, **plus}
     if sol is not None:

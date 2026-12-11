@@ -260,6 +260,10 @@ def main() -> int:
                                                         for b, m in hauteurs.items()},
                                           "changements": rehaussees, "doutes": doutes_hauteur}
             dire(f"   {len(rehaussees)} baie(s) au bas ou au haut corrigés d'après les photos, {len(doutes_hauteur)} doute(s)")
+            # … et les baies qu'aucune photo ne mesure prennent le haut des autres, sinon montent avec le plafond (11/12/2026)
+            logement, suivies = hauteur_baies.suivre_le_plafond(logement, journal=lambda s: dire("   " + s))
+            bilan["hauteur_des_baies"]["non_mesurees"] = suivies
+            dire(f"   {len(suivies)} baie(s) non mesurée(s) au haut aligné sur les autres ou sur le plafond")
             del reperes
             logement, dessinees = dessin_fenetres.appliquer(logement, lecture_des_fenetres, journal=lambda s: dire("   dessin : " + s))
             bilan["dessin_des_fenetres"] = dessinees

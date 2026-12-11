@@ -83,8 +83,10 @@ def cotes(pans: list[dict] | None) -> list[tuple[int, dict | None]]:
 
 
 def haut_vu_sur_les_photos(source) -> bool:
-    """Le haut de cette baie a-t-il été mesuré sur les photos (moteur/hauteur_baies.py) ?"""
-    return "photos (bas et haut de la baie" in str(source or "") or "photos (haut de la baie" in str(source or "")
+    """Le haut de cette baie est-il connu (moteur/hauteur_baies.py) : mesuré sur les photos, ou (11/12/2026) aligné sur les
+    baies mesurées du logement et sur son plafond, au lieu du haut par défaut d'un plafond de 2,50 m ?"""
+    source = str(source or "")
+    return "photos (bas et haut de la baie" in source or "photos (haut de la baie" in source or "haut de la baie aligné" in source
 
 
 def haut_du_tissu(rideaux: dict | None, plafond: float, allege: float, hauteur: float, haut_vu: bool = False) -> float:

@@ -34,6 +34,17 @@ l'écran de vérification) n'est jamais touchée. Une baie qu'aucune photo ne me
 La baie devient alors la MENUISERIE elle-même : son dessin (moteur/dessin_fenetres.py) n'a plus de partie pleine à compter
 dedans (`mesuree`).
 
+LES BAIES QU'AUCUNE PHOTO NE MESURE (`suivre_le_plafond`, 11/12/2026). Elles gardaient la hauteur par défaut de leur sorte
+(haut à 2,20 m pour une fenêtre, 2,15 m pour une porte-fenêtre), faite pour un plafond de 2,50 m : sous les 3,00 m d'app-001
+la fenêtre non vue s'arrêtait 60 cm sous ses voisines, et aucune baie de la maison app-006 (2,70 m, rien de mesurable)
+n'avait sa hauteur. Mesuré sur les 20 baies dont les photos donnent le haut (quatre logements) : le haut par défaut est faux
+de 30 cm en moyenne (jusqu'à 77) ; « le même haut que les autres baies mesurées du logement » de 5 cm ; « le haut par défaut
+monté d'autant que le plafond dépasse 2,50 m » de 9 cm. D'où la règle : le haut d'une baie non mesurée est la médiane des hauts
+mesurés du logement quand il y en a au moins MESUREES_MIN, sinon son haut par défaut monté avec le plafond. Son BAS ne change
+pas (les allèges mesurées vont de 0,30 à 1,19 m dans un même immeuble : aucune règle ne les devine ; deux fenêtres pareilles
+sur le plan, dans la même chambre d'app-005, ont leur bas à 0,35 et à ~0,80 m). Les petites fenêtres hautes (moins de
+PETITE_FENETRE_M) ne sont pas touchées.
+
 Dans la chaîne : étape « baies » (outils/atelya/de_l_ecran_au_film.py), après la largeur et la sorte des baies, avant leur
 dessin, quand la lecture des photos a son `vitrages.json`.
 """
@@ -60,6 +71,12 @@ CONVERGE_MIN = math.radians(1.5)  # deux montants qui se rapprochent de moins : 
 DEVANT_LE_MUR_M = 0.3  # m : un point du relief plus près de l'appareil que le mur n'est pas sur le mur (un meuble devant)
 HORS_DU_MUR = 4.0  # px (photo de 1206 px) : le relief est lu à cette distance au-dessus et au-dessous de la menuiserie
 MARQUE = "photos (bas et haut de la baie"
+MARQUE_DU_HAUT = "photos (haut de la baie"
+PLAFOND_DES_DEFAUTS = 2.50  # m : le plafond pour lequel les hauts par défaut d'une baie sont faits (moteur.traduire_claude)
+HAUT_PAR_DEFAUT = {"fenetre": 2.20, "porte_fenetre": 2.15}  # m (comme moteur.traduire_claude)
+MESUREES_MIN = 2  # baies au haut mesuré sur les photos qu'il faut pour que leur médiane dise le haut des autres
+PETITE_FENETRE_M = 1.0  # m : une fenêtre moins haute (petite fenêtre haute d'une salle d'eau, d'un WC) n'est pas touchée
+MARQUE_SUIVIE = "haut de la baie aligné"  # (moteur.pans_rideaux la connaît : la tringle ne s'en écarte plus « au cas où »)
 
 
 def _h(p) -> np.ndarray:
@@ -352,11 +369,12 @@ def corriger(logement: dict, mesures: dict[str, dict], journal=None, refusees=()
         if (abs(apres["allege"] - avant["allege"]) < ECART_MIN and abs(apres["allege"] + apres["hauteur"] - haut_d_avant) < ECART_MIN
                 and apres["type"] == avant["type"]):
             continue
-        quoi = MARQUE if m["bas"] is not None else "photos (haut de la baie"
+        quoi = MARQUE if m["bas"] is not None else MARQUE_DU_HAUT
         source = (f"{quoi} lus sur {len(m['photos'])} photo(s) du client, {m['par']} ; avant : de {avant['allege']:.2f} à "
                   f"{haut_d_avant:.2f} m)")
         if str(o.get("source") or "").startswith("photos ("):  # déjà élargie, ou sa sorte lue sur les photos : on garde les deux
-            source = f"{o['source']} ; {source}"
+            # (sans redire ce qui y est déjà : un essai repris depuis l'étape des baies repasse ici sur son propre résultat)
+            source = " ; ".join(dict.fromkeys(f"{o['source']} ; {source}".split(" ; ")))
         o.update(apres, statut="estime", source=source)
         changes.append({"id": o["id"], "avant": avant, "apres": apres, "photos": m["photos"], "par": m["par"],
                         **({"haut_au_moins": True} if au_moins else {}), **({"relief": relief} if relief else {})})
@@ -365,6 +383,48 @@ def corriger(logement: dict, mesures: dict[str, dict], journal=None, refusees=()
                     f"{apres['allege'] + apres['hauteur']:.2f} m ({m['par']}, {', '.join(m['photos'])})"
                     + (f" ; {avant['type']} → {apres['type']}" if apres["type"] != avant["type"] else ""))
     return lg, changes, doutes
+
+
+def haut_mesure(ouverture: dict) -> bool:
+    """Le haut de cette baie vient-il des photos ?"""
+    source = str(ouverture.get("source") or "")
+    return MARQUE in source or MARQUE_DU_HAUT in source
+
+
+def suivre_le_plafond(logement: dict, journal=None, refusees=()) -> tuple[dict, list[dict]]:
+    """Le logement dont les baies qu'AUCUNE photo ne mesure ont le haut des autres : la médiane des hauts mesurés sur les
+    photos quand le logement en a au moins MESUREES_MIN, sinon leur haut par défaut monté d'autant que le plafond dépasse
+    PLAFOND_DES_DEFAUTS (jamais baissé par le plafond). Le bas ne change pas. Rend le logement et ce qui a changé
+    ([{"id", "avant": {allege, hauteur}, "apres": {…}, "par"}]). À appeler après `corriger` ; refaite, elle ne change rien.
+    Pas touchées : les portes, les baies au haut mesuré, les petites fenêtres hautes, les baies `refusees`."""
+    lg = copy.deepcopy(logement)
+    hsp = float(lg.get("hauteur_sous_plafond", PLAFOND_DES_DEFAUTS))
+    baies = [o for o in lg.get("ouvertures", []) if o.get("type") in HAUT_PAR_DEFAUT]
+    mesures = [float(o.get("allege", 0.0) or 0.0) + float(o["hauteur"]) for o in baies if haut_mesure(o)]
+    changes = []
+    for o in baies:
+        allege, hauteur = float(o.get("allege", 0.0) or 0.0), float(o["hauteur"])
+        if haut_mesure(o) or o["id"] in set(refusees) or (o["type"] == "fenetre" and hauteur < PETITE_FENETRE_M):
+            continue
+        if len(mesures) >= MESUREES_MIN:
+            haut, par = statistics.median(mesures), f"comme les {len(mesures)} baies mesurées sur les photos"
+        elif hsp > PLAFOND_DES_DEFAUTS:
+            haut, par = HAUT_PAR_DEFAUT[o["type"]] + hsp - PLAFOND_DES_DEFAUTS, f"monté avec le plafond de {hsp:.2f} m"
+            haut = max(haut, allege + hauteur)
+        else:
+            continue
+        haut = min(haut, hsp - SOUS_PLAFOND_MIN)
+        if abs(haut - allege - hauteur) < ECART_MIN or haut - allege < HAUTEUR_MIN:
+            continue
+        avant = {"allege": round(allege, 3), "hauteur": round(hauteur, 3)}
+        apres = {"allege": avant["allege"], "hauteur": round(haut - allege, 2)}
+        source = f"{MARQUE_SUIVIE} : {par} (avant : {allege + hauteur:.2f} m)"
+        ancienne = " ; ".join(p for p in str(o.get("source") or "").split(" ; ") if not p.startswith(MARQUE_SUIVIE))
+        o.update(hauteur=apres["hauteur"], statut="estime", source=f"{ancienne} ; {source}" if ancienne else source)
+        changes.append({"id": o["id"], "avant": avant, "apres": apres, "par": par})
+        if journal:
+            journal(f"  baie {o['id']} : aucune photo ne la mesure, son haut passe de {allege + hauteur:.2f} à {haut:.2f} m ({par})")
+    return lg, changes
 
 
 def reperes_des_photos(fiche: dict, racine, hsp: float, noms=None, outils=None) -> tuple[dict[str, dict], dict[str, tuple[int, int]]]:
