@@ -159,9 +159,7 @@ def test_le_voilage_se_resserre_contre_un_placard_bati():
     # la maquette et le juge suivent : le voilage s'arrête à 9 cm de la baie de ce côté, 15 cm de l'autre
     (vu,) = [x for x in rideaux_du_plan(Logement.model_validate(repare)) if x["id"] == "baie"]
     assert sorted(round(abs(v), 2) for v in vu["voilage_x"]) == [0.79, 0.85]
-    mur = next(m for m in repare["murs"] if m["id"] == "nord")
-    baie = next(o for o in repare["ouvertures"] if o["id"] == "baie")
-    voile = next(x for x in ne.rideaux_de_la_maquette(baie, mur, 2.5) if x["id"].endswith("voilage"))
+    voile = next(x for x in ne.rideaux_de_la_maquette(repare) if x["id"] == "baie__rideaux_voilage")
     xs = sorted({round(float(pt[0]), 2) for pt in voile["points"]})
     assert xs[0] == 1.75 and xs[-1] == 3.39
     # sans objet fixe : rien ne change, aucun champ nouveau

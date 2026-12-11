@@ -36,7 +36,9 @@ NOTES = {
                  "sol": "lames", "sol_couleur": [180, 145, 120], "sol_lames": "6 marquees",  # LU LE 10/12/2026 : lames étroites et courtes, du clair au brun
                  "manquants": "fauteuil 0,460,115,740 blanc ; applique 75,250,105,280 dorée ; applique 560,195,590,235 chromée ; "
                               "lampadaire 795,285,825,420 chromé",
-                 "murs": [{"point": [300, 170], "sorte": "papier_peint", "couleur": "rose"}],
+                 # RELU LE 11/12/2026 : le point montré (300, 170) tombait sur le PLAFOND (mesuré blanc, rien n'était posé) ;
+                 # (120, 200) est sur le papier peint ; les deux murs du séjour que l'on voit en sont tendus : « partout »
+                 "murs": [{"point": [120, 200], "sorte": "papier_peint", "couleur": "rose", "partout": True}],
                  "blanc": [680, 170]},
     # photo-03 : prise depuis le haut de la salle à manger (près du placard), vers le sud : la terrasse à gauche, la bibliothèque
     # blanche et le vaisselier au fond

@@ -89,6 +89,29 @@ def test_les_rideaux_sont_juges_pan_par_pan():
     assert [m["id"] for m in ne.objets_de_la_maquette(voile, CAM, 800, 600) if m["sorte"] == "rideaux"] == ["O1__rideaux_voilage"]
 
 
+def test_fenetres_et_rideaux_sont_situes_du_cote_de_la_piece():
+    """Juge 0.8.2 : la maquette pose le cadre d'une fenêtre 5 cm derrière la face intérieure du mur et accroche les rideaux
+    devant cette face, dans la pièce ; le juge les situait sur l'axe du mur (36 cm d'écart pour un mur de 40 cm)."""
+    murs = [{**m, "epaisseur": 0.4} for m in PIECE["murs"]]
+    piece = {**PIECE, "murs": murs, "pieces": [{"id": "p", "contour": [[0.2, 0.2], [3.8, 0.2], [3.8, 3.8], [0.2, 3.8]]}],
+             "ouvertures": [{**PIECE["ouvertures"][0], "rideaux": {"rideaux": [160, 130, 100]}}]}
+    elements = {e["id"]: e for e in ne.elements_de_la_maquette(piece)}
+    # M2 va de (4, 0) à (4, 4) : la pièce est à sa gauche (x < 4), la face intérieure du mur à x = 3,80
+    assert abs(elements["O1"]["centre"][0] - 3.885) < 1e-6 and np.allclose(elements["O1"]["points"][:, 0], 3.885)  # le cadre
+    assert all(abs(elements[f"O1__rideaux_{c}"]["centre"][0] - 3.64) < 1e-6 for c in ("debut", "fin"))  # 16 cm devant la face
+    assert abs(elements["O1"]["centre"][1] - 2.0) < 1e-6  # (le long du mur, rien ne bouge)
+    # une porte reste dans l'axe ; sans pièce connue d'un seul côté, la fenêtre aussi
+    assert not ne.vers_le_cadre({**PIECE["ouvertures"][0], "type": "porte"}, murs[1], piece).any()
+    assert not ne.vers_le_cadre(PIECE["ouvertures"][0], murs[1], {**piece, "pieces": []}).any()
+    # une fenêtre construite OUVERTE : rien ne pend devant la baie, le voilage est ramassé en deux pans sur les côtés
+    ouverte = {**piece, "ouvertures": [{**PIECE["ouvertures"][0], "ouverte": True,
+                                        "dessin": {"vantaux": [{"debut": 0.0, "fin": 0.5}, {"debut": 0.5, "fin": 1.0}]},
+                                        "rideaux": {"voilage": [240, 240, 235]}}]}
+    pans = {e["id"]: e for e in ne.elements_de_la_maquette(ouverte) if e["sorte"] == "rideaux"}
+    assert sorted(pans) == ["O1__rideaux_debut", "O1__rideaux_fin"]
+    assert pans["O1__rideaux_debut"]["points"][:, 1].max() <= 1.5 + 1e-6 and pans["O1__rideaux_fin"]["points"][:, 1].min() >= 2.5 - 1e-6
+
+
 def test_le_vantail_d_une_porte_ouverte_compte_pour_une_porte():
     """Juge 0.5 : sur la photo, « une porte » est souvent son vantail ouvert ; le passage dans le mur ne le représente pas."""
     piece = {**PIECE, "ouvertures": [*PIECE["ouvertures"], {"id": "O2", "type": "porte", "mur": "M1", "position": 2.0, "largeur": 0.8,

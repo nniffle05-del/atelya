@@ -44,6 +44,9 @@ MODULES_MIN = 4  # il faut au moins autant de répétitions d'accord pour recopi
 ACCORD_MIN = 0.45  # ressemblance moyenne (corrélation) des répétitions avec leur médiane, en dessous : pas de motif
 SYMETRIE_MIN = 0.75  # ressemblance du module avec son miroir à partir de laquelle il est rendu symétrique
 SYMETRIE_DEBOUT_MIN = 0.5  # … et avec son miroir de haut en bas (barreau retiré) pour que le haut et le bas se complètent
+AXE_DEBOUT = (0.38, 0.55)  # … autour d'une ligne cherchée entre ces parts de la hauteur VUE. Plus bas que 0,55, le miroir INVENTERAIT
+# sous la photo plus d'un dixième du garde-corps (jusqu'au 11/12/2026 : 0,72 ; app-005 : la frise du haut recopiée en bas, où la
+# photo montre une simple lisse ; la ressemblance n'y était mesurée que sur le milieu, la frise n'ayant pas de vis-à-vis)
 RAYON_DU_TRAIT = 0.016  # part de la hauteur : un point est du fer s'il est presque aussi sombre que le plus sombre à cette distance
 PART_DU_TRAIT = 0.6  # … « presque » : cette part du plus sombre (sépare deux fers voisins que le flou de la photo a collés)
 FER_FAIBLE = 0.22  # part du fer le plus net du module en dessous de laquelle un point n'est jamais du fer (le fond)
@@ -290,7 +293,7 @@ def axe_de_symetrie(med: np.ndarray, connu: np.ndarray | None = None) -> tuple[i
     compte = np.maximum(connu.sum(0, keepdims=True), 1)
     sans_barreau = np.where(connu, med - (med * connu).sum(0, keepdims=True) / compte, 0.0)
     meilleur = (h // 2, -1.0)
-    for a in range(int(0.38 * h), int(0.72 * h) + 1):
+    for a in range(int(AXE_DEBOUT[0] * h), int(AXE_DEBOUT[1] * h) + 1):
         n = min(a, h - a)
         deux = connu[a - n:a][::-1] & connu[a:a + n]
         if deux.sum() < 0.12 * h * l:

@@ -80,7 +80,9 @@ def _teinte(couleurs: np.ndarray) -> np.ndarray:
 
 def rapports_d_une_vue(photo: np.ndarray, rendu: np.ndarray, cam_photo, cam_rendu, logement: dict, piece: dict) -> dict | None:
     """Photo et image de la maquette (RGB 0-255) d'une même vue, avec l'appareil de chacune (la maquette est souvent rendue
-    plus petite) : {clarte (photo / maquette), teinte (r, g, b) photo / maquette, points}, ou None si trop peu de mur blanc."""
+    plus petite) : {clarte (photo / maquette), teinte (r, g, b) photo / maquette, points, blanc_photo et blanc_rendu (la
+    couleur médiane de ces murs blancs sur la photo et sur l'image de la maquette, en lumière linéaire)}, ou None si trop peu
+    de mur blanc."""
     pts = np.array([q for q in points_des_murs(logement, piece) if not _sur_un_revetement(piece, q)]).reshape(-1, 3)
     if not len(pts):
         return None
@@ -90,7 +92,8 @@ def rapports_d_une_vue(photo: np.ndarray, rendu: np.ndarray, cam_photo, cam_rend
     if len(paires) < POINTS_MIN:
         return None
     p, r = np.array([a for a, _ in paires]), np.array([b for _, b in paires])
-    return {"clarte": float(np.median(p @ POIDS) / np.median(r @ POIDS)), "teinte": _teinte(p) / _teinte(r), "points": len(paires)}
+    return {"clarte": float(np.median(p @ POIDS) / np.median(r @ POIDS)), "teinte": _teinte(p) / _teinte(r), "points": len(paires),
+            "blanc_photo": np.median(p, axis=0), "blanc_rendu": np.median(r, axis=0)}
 
 
 def _d_accord(rapports) -> float:

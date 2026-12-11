@@ -386,6 +386,11 @@ class RevetementMur(BaseModel):
     haut: Longueur | None = Field(default=None, description="Si absent : jusqu'au plafond")
     matiere: str = Field(default="peinture", min_length=1)
     couleur: Couleur | None = Field(default=None, description="La couleur d'une peinture (rouge, vert, bleu de 0 à 255)")
+    couleurs_vues: list[dict] | None = Field(
+        default=None, description="Ce que les photos MONTRENT de ce pan peint : [{\"photo\": nom, \"couleur\": [r, v, b]}], les "
+                                  "pixels de la photo au point désigné par la lecture. La peinture (`couleur`) est réglée à "
+                                  "l'image pour que le pan soit, à côté des murs blancs de la maquette, ce qu'il est à côté "
+                                  "des murs blancs sur la photo (moteur/couleur_des_murs.py)")
     carrelage: dict | None = Field(
         default=None, description="Matière « carrelage_sur_mesure » : la fiche du carrelage dessiné par Atelya (format du carreau, "
                                   "pose, couleur, joint : moteur/carrelage_sur_mesure.py)")

@@ -18,21 +18,23 @@ PAS = 0.30  # largeur du module vrai, en parts de sa hauteur
 TAILLE = (1206, 800)
 
 
-def module_vrai(haut: int = 640, anneau_bas: bool = True) -> np.ndarray:
-    """Le motif connu, en grand : (haut, haut × PAS) uint8, 1 dans le fer."""
+def module_vrai(haut: int = 640, anneau_bas: bool = True, lisses: tuple = ()) -> np.ndarray:
+    """Le motif connu, en grand : (haut, haut × PAS) uint8, 1 dans le fer. lisses : des lisses couchées, à ces hauteurs."""
     large = int(round(haut * PAS))
     m = np.zeros((haut, large), np.uint8)
     cv2.line(m, (large // 2, 0), (large // 2, haut), 1, thickness=int(0.035 * haut))
     for y in (0.2, 0.8) if anneau_bas else (0.2,):
         cv2.circle(m, (large // 2, int(y * haut)), int(0.105 * haut), 1, thickness=int(0.03 * haut))
+    for y in lisses:
+        cv2.line(m, (0, int(y * haut)), (large, int(y * haut)), 1, thickness=int(0.03 * haut))
     return m
 
 
-def photo_de_face(cache_le_bas: float = 0.0, anneau_bas: bool = True) -> tuple[np.ndarray, list[dict]]:
+def photo_de_face(cache_le_bas: float = 0.0, anneau_bas: bool = True, lisses: tuple = ()) -> tuple[np.ndarray, list[dict]]:
     """Une photo : deux vantaux de 90 × 300 pixels de vitre, le garde-corps (100 pixels de haut, trois répétitions par
     vantail) dans leur tiers bas. cache_le_bas : part du bas du garde-corps couverte par un aplat gris (un meuble), que la lecture dit dans « caches »."""
     image = np.full((TAILLE[1], TAILLE[0]), 235.0, np.float32)
-    grand = np.tile(module_vrai(anneau_bas=anneau_bas), (1, 3)).astype(np.float32)
+    grand = np.tile(module_vrai(anneau_bas=anneau_bas, lisses=lisses), (1, 3)).astype(np.float32)
     petit = cv2.resize(grand, (90, 100), interpolation=cv2.INTER_AREA)
     fenetres = []
     for x in (300, 420):
@@ -110,6 +112,16 @@ def test_le_bas_cache_est_complete_par_le_haut():
     assert m is not None and m["symetrie_debout"] >= fe.SYMETRIE_DEBOUT_MIN
     bas = fe.dessiner(motif, 96, 320)[int(0.72 * 320):int(0.9 * 320)]
     assert bas[:, :30].any() and bas[:, 66:].any()  # l'anneau du bas est là, des deux côtés du barreau
+
+
+def test_une_frise_du_haut_n_est_pas_recopiee_en_bas():
+    """Un anneau en haut seulement, et deux lisses qui se répondent autour d'une ligne plus basse que le milieu (app-005 : une
+    frise en haut, une table et des chaises devant le bas) : le miroir n'invente pas d'anneau sous ce que la photo montre."""
+    m, motif = motif_de([photo_de_face(anneau_bas=False, lisses=(0.45, 0.77))])
+    assert m is not None and m["symetrie_debout"] < fe.SYMETRIE_DEBOUT_MIN
+    dessin = fe.dessiner(motif, 96, 320)
+    assert dessin[int(0.12 * 320):int(0.28 * 320), :30].any()  # l'anneau du haut est là
+    assert not dessin[int(0.84 * 320):int(0.97 * 320), :30].any()  # rien d'inventé en bas : le barreau seul
 
 
 def test_sans_repetition_nette_pas_de_motif():
