@@ -2489,3 +2489,12 @@ seule (app-004 et app-006 depuis « baies ») : 71,8 → 71,0, ouvertures −2,4
 séjour lue en DEUX morceaux, le second compté absent (défaut du juge) ; app-005 photo 06, un lampadaire lu « porte ».
 Lancé ensuite : n58 = le blanc des murs donné en entier (le crème visé d'app-006 sortait presque gris) et la clarté corrigée
 d'autant que l'image la suit vraiment (elle n'en rendait que la moitié).
+
+**11/12, 2 h 51 : essai n58 = LA NOUVELLE RÉFÉRENCE, 73,6/100 (juge 0.8.1)** (depuis « sols » de n56). La teinte des murs
+visée est donnée en entier par la balance des blancs (avant : à 70 %), bornée à 15 % du blanc neutre (avant 10 %), et chaque
+correction est agrandie d'autant que l'image la suit vraiment, mesuré d'un tour à l'autre (la clarté n'en rendait que 40 %).
+Murs +0,9, ouvertures 0,0, sol −0,1 (dans la tolérance : « sans recul d'une famille ») ; app-006 +0,8, app-004 +0,5, app-005
++0,5, app-002 +0,1, app-001 0,0. Regardé (app-006 photo 04, app-005 photo 02, app-004 photo 09) : à peine plus chaud, rien de
+faux. RESTE : la maquette suit mal le crème des photos (app-006 photo 04 : photo (233, 225, 211), maquette (202, 195, 192)) : la
+pellicule de Blender ramène les clairs vers le blanc. ET À NE PAS OUBLIER : ce blanc visé est un réglage de l'APPAREIL (comme
+l'exposition) ; quand le film reviendra, il faudra le porter dans le réglage de la caméra d'Unreal (chantier 72).
