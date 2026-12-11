@@ -1014,6 +1014,43 @@ def toile_affichee(rvba: np.ndarray) -> np.ndarray:
     return np.dstack([rvb, rvba[..., 3]])
 
 
+ETAGE_M = 0.03  # dans Blender, deux toiles du même plan sont écartées d'autant l'une de l'autre (à 35 m : rien à l'œil)
+
+
+def etager(vues: list[dict], pas: float = ETAGE_M) -> list[dict]:
+    """(11/12/2026) Les toiles pour Blender (vers_blender), sans que deux d'entre elles restent dans le MÊME PLAN.
+    Pourquoi : la toile d'une fenêtre et la toile commune de sa façade sont posées exactement à la même distance (celle des
+    immeubles d'en face). Unreal les départage par leur priorité ; Blender n'a que la distance : pour deux surfaces confondues,
+    le calcul de l'image prend l'une ou l'autre au hasard des arrondis. Vu sur app-002 (photo 15, essai n58) : la vue nette
+    des immeubles, peinte pour cette fenêtre, sortait voilée de blanc et rayée d'arcs.
+    Comment : dans chaque plan qui porte plusieurs toiles, chaque toile de fenêtre (`fenetre`) est avancée vers SA fenêtre de
+    `pas` × son rang (3 cm, 6 cm…). Les toiles communes ne bougent pas ; une toile seule dans son plan non plus."""
+    def plan(v):
+        n = np.cross(np.asarray(v["axe_u"], float), np.asarray(v["axe_v"], float))
+        n = n / max(float(np.linalg.norm(n)), 1e-12)
+        if (n[np.argmax(np.abs(n))]) < 0:
+            n = -n
+        return n, float(np.asarray(v["coin"], float) @ n)
+
+    plans = [plan(v) for v in vues]
+    cles = [(tuple(np.round(n, 3)), round(d, 2)) for n, d in plans]
+    sortie, rangs = [], {}
+    for v, (n, _), cle in zip(vues, plans, cles):
+        f = v.get("fenetre")
+        if not f or cles.count(cle) < 2:
+            sortie.append(dict(v))
+            continue
+        communes = any(c == cle and not w.get("fenetre") for w, c in zip(vues, cles))
+        rangs[cle] = rangs.get(cle, 0 if communes else -1) + 1
+        if not rangs[cle]:  # la première toile d'un plan sans toile commune reste à sa place
+            sortie.append(dict(v))
+            continue
+        vers = float((np.asarray(f["centre"], float) - np.asarray(v["coin"], float)) @ n)
+        coin = np.asarray(v["coin"], float) + (1.0 if vers >= 0 else -1.0) * rangs[cle] * pas * n
+        sortie.append({**v, "coin": [round(float(c), 4) for c in coin]})
+    return sortie
+
+
 def vers_blender(vue: dict) -> dict:
     """Une toile du film (coordonnées d'Unreal, vers_unreal / fenetre_vers_unreal) → mètres d'Atelya pour Blender."""
     atl = lambda v, k=1.0: [k * float(v[0]), -k * float(v[1]), k * float(v[2])]

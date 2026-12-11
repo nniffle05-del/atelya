@@ -193,6 +193,7 @@ def poser_la_vue(chemin_logement: Path, dossier: Path, maquette: Path) -> int:
         ecrire_image(sortie / nom, np.ascontiguousarray(affichee[..., [2, 1, 0, 3]]))
         pour_blender.append({**vue_dehors.vers_blender(v), "image": nom})
     chemin = sortie / "vues-blender.json"
+    pour_blender = vue_dehors.etager(pour_blender)  # (11/12/2026) deux toiles du même plan se brouillaient dans Blender
     chemin.write_text(json.dumps({"vues": pour_blender}, indent=1, ensure_ascii=False), encoding="utf-8")
     lancer_blender(str(maquette), "--python", str(DOSSIER_SCRIPTS / "poser_vue_dehors.py"), "--", str(chemin), str(maquette))
     print(f"vue par les fenêtres posée dans la maquette : {len(pour_blender)} toile(s) ({fiche.name})")
