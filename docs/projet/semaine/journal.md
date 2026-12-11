@@ -2701,3 +2701,66 @@ aurait été un contour plus serré autour des conduits à l'écran, et les surf
 Regardé aussi, sans suite : couleur des portes (une seule porte non blanche lue sur 25, l'entrée d'app-002) ; grandes
 « portes » d'app-002 (ce sont des façades de placard, pas des passages) ; zones de sol (seul le séjour d'app-001 en a : le
 carrelage de la cuisine s'arrête à 37 cm du mur, là où étaient les meubles ; noté au chantier 62).
+
+**11/12, 23 h 10 : les parquets laissés libres d'aller jusqu'à la couleur lue (essai n66) : MESURÉ puis ÉCARTÉ.**
+**Le constat de départ** : dans n64, le réglage de la couleur à l'image s'arrêtait à sa borne pour quatre sols (il ne descend
+pas sous le tiers de la couleur mesurée sur les pixels des photos, qui est trop pâle à cause des reflets) : le point de Hongrie
+du séjour d'app-001 (bleu vu 82 pour 64 visé) et les lames de sa chambre 1, le point de Hongrie de la chambre d'app-004 (vu
+[166, 140, 105] pour [165, 124, 80] visé : sable pâle), le carrelage de la cuisine d'app-006.
+**L'essai** : compter la borne depuis la plus foncée et la plus claire des deux couleurs connues du sol (pixels des photos,
+lecture). n66 = les cinq logements refaits depuis « sols » : les trois parquets arrivent à la couleur lue (écart à l'œil 0 à
+1,5 au lieu de 9 à 10) ; le carrelage d'app-006 ne bouge pas (son image ne suit pas sa teinte) ; les autres sols non plus.
+**La note** : 76,0 → 75,9 ; sol −0,6, les autres familles à 0. app-004 87,0 → 86,6 (sol −3,2 : les trois vues de la chambre,
+photos 09, 10 et 12 : 0,60 → 0,48 ; 0,79 → 0,68 ; 0,72 → 0,48) ; app-001 80,0 → 79,9 (photo 04 : 0,51 → 0,71 ; photo 08
++0,05 ; photos 01 à 03 : −0,05 à −0,12) ; app-002, app-005 et app-006 inchangés.
+**Ce que l'image montre** : app-001, le parquet passe d'un brun rosé à un brun doré, plus près de la teinte des photos mais
+un peu plus sombre qu'elles ; app-004, le parquet de la chambre devient plus foncé et plus orangé que sur les photos, qui le
+montrent PLUS CLAIR que celui du séjour : n64 gardait cette différence, n66 l'efface.
+**Pourquoi** : (1) la lecture donne UNE seule couleur à tous les parquets d'un logement ([165, 124, 80] pour les lames du
+séjour comme pour le point de Hongrie de la chambre d'app-004) ; (2) le réglage mesure tout le sol de la pièce vide, jusqu'au
+pied des fenêtres où le jour le blanchit, alors que la photo ne montre que le sol près de l'appareil : réglé « juste » en
+moyenne, le sol est plus foncé là où on le regarde (le juge y lit [158, 115, 69] et [148, 106, 61] pour [165, 124, 80] visé).
+La borne d'avant sert donc de compromis entre deux mesures imparfaites.
+**Décision** : ÉCARTÉ, code retiré (la borne d'avant reste). Cela confirme le constat du 11/12 à 12 h 05 (chantier 42 : la
+couleur des sols est à son plafond tant que ces deux mesures restent ce qu'elles sont). Pistes notées au chantier 42 : une
+couleur lue PAR parquet (par pièce) ; mesurer le sol de la maquette là où la photo le montre.
+**Vu en passant** : les trois plus grosses pertes de sol de n64 sont des photos où le sol « de la photo » est mesuré sur des
+meubles du premier plan (app-002 photos 06 et 10, app-004 photo 07 : chantier 81) ; le carrelage de la cuisine d'app-006 est
+délavé au fond de la pièce par le reflet de la fenêtre (un seul cas : noté, pas de règle).
+
+**12/12, 0 h 25 : le carrelage d'une cuisine ouverte va jusqu'au mur (essais n65 et n67) : GARDÉ ; deux lectures vérifiées ;
+une page pour regarder la base.**
+**Le défaut** (vu le 11/12 dans la base vide) : dans le séjour d'app-001, le carrelage de la cuisine ouverte s'arrêtait à
+37 cm d'un mur et à 20 cm de l'autre, là où étaient les meubles de cuisine (les photos ne voient le sol que devant eux) ; une
+bande de parquet restait le long des murs.
+**La règle** (générale) : un côté d'une zone de sol rectangulaire à moins de 75 cm d'un mur parallèle de sa pièce, qui lui fait
+face sur la moitié de sa longueur au moins, est poussé jusqu'à ce mur. Le relevé des sols d'app-001 fait à la main dit la même
+chose : le carrelage va jusqu'aux murs.
+**La note** (n67 = les cinq logements refaits depuis « sols » de n64) : 76,0 → 75,9 ; sol −0,2, aucune famille en recul. Seul
+app-001 change (80,0 → 79,7 ; n65, le même essai sur app-001 seul, donne la même note : la mesure est répétable) ; les quatre
+autres logements sont identiques à n64 (aucun n'a de zone de sol).
+**D'où vient le −0,3 d'app-001** : pas du carrelage. La bande le long du mur n'étant plus comptée comme du parquet, la couleur
+du parquet principal est mesurée sur 4 photos au lieu de 5 ; son point de départ change et, comme sa couleur est arrêtée à la
+borne du réglage (entrée de 23 h 10), son bleu finit à 90 au lieu de 82 (visé 64). À l'image la différence ne se voit pas
+(photo 04, n64 et n65 côte à côte).
+**Ce que l'image montre** : photos 05 et 06 d'app-001, le carrelage rejoint les deux murs, comme sur les photos ; plus de bande
+de parquet.
+**Décision** : GARDÉ, par la même exception que n64 (note stable, sous la marge de 0,3 ; aucune famille en recul ; un défaut
+visible corrigé), fusionné (30c7c40). **n67 devient l'essai SOURCE** (75,9) ; la note de référence reste celle de n61 (76,4).
+**Deux « erreurs de lecture » notées le 11/12, vérifiées en grand** (chantier 71) : (1) app-005 photo 06, « un lampadaire lu
+porte » : c'est moi qui me trompais, la lecture était juste : derrière le lampadaire il y a une porte de placard étroite, à
+fleur du mur. (2) app-002 photo 04 : la maquette a bien la baie entière ; ce sont ses deux vantaux lus dans deux rectangles.
+Rien n'est retouché, ni la lecture ni le juge.
+**Question pour NT (chantier 65)** : les photos montrent 2 portes de placard que le plan n'a pas (app-005 photo 06 ; app-001
+photo 07, entre les deux fenêtres de l'entrée) et 3 placards bâtis du sol au plafond (app-001 photo 08 ; app-002 photos 02 et
+11). Depuis le 10/12 au soir la base ne les construit plus. Mon avis : un placard bâti fait partie des murs, donc de la base ;
+je ne pose rien avant sa réponse.
+**Vérifié aussi** : la limite en biais entre les lames de l'entrée et le point de Hongrie du séjour d'app-001, qui m'avait paru
+fausse à l'image, est VRAIE (relevé fait à la main : elle suit le volume bleu) : rien à corriger. Le chantier 82 (texte de
+source recopié à chaque reprise) était déjà réparé : deux tests ajoutés pour le garantir.
+**Une page pour regarder la base** : `D:\Modélisation immobilière\atelya\b2\semaine\n67\regard\index.html` (double-clic) :
+les 52 vues des cinq logements, la photo du client à gauche, la maquette sans meubles à droite, vue du même endroit
+(`pc/semaine/page_de_la_base.py <essai>` la refait pour un autre essai ; rien ne sort du PC).
+**Tests** : 1515 passés, 1 échec attendu (20 min 50 s), sur le code fusionné.
+**Sur le disque** : n65 (app-001 seul) et n66 (essai écarté) restent dans `..\atelya\b2\semaine\` (0,5 Go à eux deux) ; la
+page d'essai faite sur n64 a été retirée.

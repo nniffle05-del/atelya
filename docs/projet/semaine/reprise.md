@@ -23,6 +23,18 @@
   meurent si la session se ferme. Ne pas chercher à contourner ; le dire à NT si cela gêne.
 - Journal pour NT : `docs/projet/semaine/journal.md`, court, sans jargon. Un point par semaine à NT.
 
+## État au 12/12/2026, 0 h 30 (FAIT FOI ; tout ce qui suit dans ce carnet est ancien)
+
+- L'état complet : CLAUDE.md § 5 ; le travail : `docs/projet/CHANTIERS.md` ; le détail : fin de `docs/projet/semaine/journal.md`.
+- **Essai SOURCE : n67 = 75,9** (juge 0.8.2 ; note de référence : n61 = 76,4). Code : `semaine-autonome` = branche `fenetres`
+  du worktree `..\atelya-code-carrelage` (les essais se lancent de là : `lancer_detache.ps1 pc/semaine/nuit_depuis.sh …`).
+- La base seule (sol, murs, plafond, fenêtres, portes, cheminées). Les plus grosses pertes de la note ne sont plus des
+  défauts du bâti (appareils mal placés, angles morts du juge : chantier 81) ; ne pas toucher au juge pour monter la note.
+- **Ce qui débloque la suite : le regard de NT sur la base** (`..\atelya\b2\semaine\n67\regard\index.html`) et les
+  appareils des photos réglés à l'écran (chantier 11). Questions posées à NT : placards bâtis et portes de placard dans la
+  base ? (chantier 65) ; volume bleu d'app-001 (chantier 68) ; exceptions de n63, n64 et n67 à regarder.
+- Ne pas réessayer : la borne du réglage des sols seule (n66, chantier 42) ; le traducteur « bouts libres » (chantier 80).
+
 ## État au 06/12/2026 21:30
 
 - **NT a ARRÊTÉ Claude parti seul, puis l'ordre a été décidé AVEC lui** : LA BASE D'ABORD (murs, sols, fenêtres et leurs
