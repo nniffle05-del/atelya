@@ -271,3 +271,15 @@ def test_la_tringle_jamais_mesuree_ne_se_colle_pas_au_plafond_au_dessus_d_une_fe
     assert pr.haut_du_tissu(None, 3.0, 0.0, 2.77, haut_vu=True) == pytest.approx(2.88)
     assert pr.haut_vu_sur_les_photos(f"{hb.MARQUE} lus sur 1 photo(s))") and pr.haut_vu_sur_les_photos("photos (haut de la baie lus…")
     assert not pr.haut_vu_sur_les_photos("lecture_claude")
+
+
+def test_un_essai_repris_ne_redit_pas_la_source():
+    """Un essai repris depuis l'étape des baies remesure une baie déjà mesurée (revenue à sa hauteur du plan, sa source déjà
+    écrite) : la même phrase n'est pas ajoutée une seconde fois (11/12/2026)."""
+    cadre, sol, plafond = photo_d_un_mur(0.35, 2.38)
+    lecture = {"photos": {"photo-01": [fenetre(cadre, sol, plafond)]}}
+    lg = logement()
+    source = hb.corriger(lg, hb.lire(lg, lecture))[0]["ouvertures"][0]["source"]
+    repris = logement(source=source)
+    apres, changes, _ = hb.corriger(repris, hb.lire(repris, lecture))
+    assert len(changes) == 1 and apres["ouvertures"][0]["source"] == source and source.count("lus sur") == 1
