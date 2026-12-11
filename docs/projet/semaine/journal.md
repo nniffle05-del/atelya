@@ -2601,3 +2601,21 @@ Regardé en image : garde-corps d'app-005 fins et sombres (la frise du bas y est
 **n62 lancé à 16 h 42 depuis « baies » de n61** = n61 + blanc des photos lu hors des meubles + peinture en butée qui garde sa
 teinte + meilleur tour choisi à l'œil + dessin du garde-corps relu (frise). Gardé si la note monte sans recul d'une famille ;
 à vérifier aussi : refaire « baies » et « appareils » redonne les mêmes appareils qu'avant.
+
+**11/12, 17 h 20 : pendant n62, revue des fenêtres et portes « absentes » de n61, et UN TROU trouvé dans un mur.**
+Ouvertures : 116 jugées, 13 absentes (3,0 de poids sur 25), 16 présentes mais décalées. Regardées une à une (photo | base vide) :
+presque toutes viennent de la PLACE DE L'APPAREIL (app-002 portes des photos 13, 12, 08 ; app-006 photo 02 ; app-001 photos 01
+et 10 ; app-005 photos 06 et 08 : chantier 11, à l'écran) ou du plan (porte de placard d'app-001 lue comme un mur mince).
+Un seul cas tient au juge : la baie à deux vantaux d'app-002 photo 04 lue en deux rectangles (chantier 71). Rien que le moteur
+puisse corriger seul de ce côté.
+**Le trou (chantier 75)** : sur la photo 07 d'app-001, la maquette avait une fente claire du sol au plafond dans l'angle du
+séjour. C'est un vrai trou de 17 cm dans le mur extérieur : un mur de 8 cm rejoint un mur de 30 cm en biais, leurs bouts lus à
+7 cm l'un de l'autre ; la règle de l'angle « croisé » (faite pour l'équerre) coupait le mur mince sur la face de l'autre
+prolongée au-delà de son bout. La chaîne écrivait « 1 fente restante » à chaque essai. Corrigé dans `moteur/geometrie.py`
+(coin en biais coupé d'onglet même si ses bouts ne se touchent pas, sauf si un troisième mur arrive au coin ; sol calé sur le
+mur tel qu'il est construit), avec un test à trois variantes. Deux versions plus larges essayées et retirées : onglet dès 1°
+d'écart à l'équerre (changeait 21 plans, des murs se recouvraient sur fr-003 et fr-017) et règle de l'angle croisé élargie
+(un trou de plus sur fr-005). Version gardée, comparée avant / après sur 43 logements : app-001 fente 1,12 m → 0 et ses deux
+pans coupés fermés proprement, fr-012 mieux, aucun recul, 36 inchangés. Branche `coins-en-biais` (e4fd0fe), poussée ; elle
+sera jugée dans n63 avec le partage crédence / peinture (chantier 76, bc9b86b).
+Suite complète des tests sur le code de n62 : 1 486 réussis, 1 échec attendu.
