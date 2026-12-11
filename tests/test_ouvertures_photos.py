@@ -72,3 +72,14 @@ def test_porte_fenetre_vue_sur_allege_redevient_fenetre_et_porte_jamais_touchee(
     apres, changes = op.corriger(lg, {"O1": [0, 12], "O2": [0, 30]})
     assert apres["ouvertures"][0]["type"] == "fenetre" and apres["ouvertures"][0]["allege"] == op.ALLEGE_FENETRE
     assert apres["ouvertures"][1] == lg["ouvertures"][1] and len(changes) == 1
+
+
+def test_un_essai_repris_ne_redit_pas_la_source():
+    """Un essai repris depuis l'étape des baies repasse sur son propre résultat (la baie mesurée redevenue fenêtre, sa source
+    déjà écrite) : la phrase n'est pas ajoutée une seconde fois (11/12/2026 : la même phrase quatre fois dans un essai)."""
+    lg = _logement()
+    deja = ("photos (largeur vue entière sur 2 photo(s) du client ; plan : 1.21 m) ; photos (bas de la baie vu sur les photos du client)"
+            " ; photos (bas et haut de la baie lus sur 1 photo(s) du client, sol et plafond ; avant : de 0.00 à 2.44 m)")
+    lg["ouvertures"][0]["source"] = deja
+    apres, changes = op.corriger(lg, op.votes_d_une_photo(_profil(1), CAMERA, lg))
+    assert [c["id"] for c in changes] == ["O1"] and apres["ouvertures"][0]["source"] == deja
