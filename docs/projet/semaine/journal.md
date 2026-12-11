@@ -2590,3 +2590,14 @@ couleurs des 34 rideaux : pas de biais (note moyenne 0,75).
   trois écarts du point 1 : même choix sur le parquet d'app-001, et un beige un peu sombre y bat un gris plus clair.
 - CHIFFRÉ, PAS FAIT : donner à chaque image de la maquette le blanc de SA photo (au lieu d'un blanc par logement) vaudrait au
   mieux murs 83,4 → 86,1 et rien pour les sols ; cela change les conditions de la note : chantier 74, à décider.
+
+**11/12, 16 h 45 : essai n61 = LA NOUVELLE RÉFÉRENCE, 76,4/100 (juge 0.8.2)** (depuis « sols » de n60 ; code fusionné, commit be6ad08).
+n58 75,3 → n61 76,4 : sol +0,5, murs +2,4, ouvertures 0,0, cheminées 0,0, aucune famille en recul (n60 → n61 : sol +1,2). Par
+logement : app-001 78,9 (+1,8) ; app-002 73,4 (−0,2 : photo 13 −8, la faïence grise, corrigée dans n62) ; app-004 86,8 (−0,1) ;
+app-005 76,2 (+1,4) ; app-006 66,5 (+2,2). Le parquet d'app-001 a retrouvé la couleur de n58 (photo 01 : écart 12,5 → 7,5).
+Regardé en image : garde-corps d'app-005 fins et sombres (la frise du bas y est encore : le dessin n'est relu qu'à l'étape
+« baies ») ; parquets d'app-001, 004 et 005 sans damier, des lames un peu plus marquées. Points perdus : 23,7 = ouvertures 8,2
+(absents 4,4 ; mal placés 3,2 ; couleur des rideaux 0,7), murs 8,0, sol 7,2, cheminées 0,2.
+**n62 lancé à 16 h 42 depuis « baies » de n61** = n61 + blanc des photos lu hors des meubles + peinture en butée qui garde sa
+teinte + meilleur tour choisi à l'œil + dessin du garde-corps relu (frise). Gardé si la note monte sans recul d'une famille ;
+à vérifier aussi : refaire « baies » et « appareils » redonne les mêmes appareils qu'avant.
