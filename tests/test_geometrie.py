@@ -312,6 +312,42 @@ def test_sol_loin_des_murs_non_deplace():
     assert boite(sol)[0][:2] == pytest.approx((0.5, 0.5))
 
 
+def _b1_conduit():
+    """Le studio de 4 × 3 m avec un conduit de cheminée de 1,20 × 0,20 m collé contre le mur nord, et le contour de la pièce
+    tel qu'une lecture le creuse autour de lui : 15 cm trop large de chaque côté, flancs un peu de biais, 1 cm trop profond."""
+    murs = _b1_boite_pleine(None) + [_b1_mur("C", (1.5, 2.9), (2.7, 2.9), 0.20)]
+    contour = [(0.0, 0.0), (4.0, 0.0), (4.0, 3.0), (2.86, 3.0), (2.845, 2.79), (1.355, 2.79), (1.34, 3.0), (0.0, 3.0)]
+    return murs, contour
+
+
+def test_le_sol_va_jusqu_aux_flancs_d_un_conduit_colle_contre_un_mur():
+    """(11/12/2026) Séjours d'app-004 et d'app-005 : le sol s'arrêtait 13 à 25 cm avant les flancs du conduit de cheminée ;
+    plinthes et corniches, qui suivent le contour du sol, s'arrêtaient net de chaque côté."""
+    murs, contour = _b1_conduit()
+    briques = calculer_briques(_b1_logement(murs, [_b1_piece(contour)]))
+    sol = next(b for b in briques if b.id == "sol__sejour_1")
+    attendu = [(0.0, 0.0), (4.0, 0.0), (4.0, 3.0), (2.7, 3.0), (2.7, 2.8), (1.5, 2.8), (1.5, 3.0), (0.0, 3.0)]
+    assert len(sol.contour) == len(attendu)
+    for p in attendu:
+        assert min(abs(p[0] - q[0]) + abs(p[1] - q[1]) for q in sol.contour) < 1e-6, p
+    assert not [b.id for b in briques if b.id.startswith(("joint_sol__", "joint_plafond__"))]  # plus rien à boucher
+
+
+def test_un_cote_loin_du_bout_d_un_mur_ou_plus_long_que_lui_ne_bouge_pas():
+    murs, contour = _b1_conduit()
+    # un vrai renfoncement, 45 cm au-delà du flanc du conduit : ce n'est pas une imprécision de lecture
+    loin = [(0.0, 0.0), (4.0, 0.0), (4.0, 3.0), (3.15, 3.0), (3.15, 2.79), (1.355, 2.79), (1.34, 3.0), (0.0, 3.0)]
+    sol = next(b for b in calculer_briques(_b1_logement(murs, [_b1_piece(loin)])) if b.id == "sol__sejour_1")
+    assert any(abs(x - 3.15) < 1e-6 for x, _ in sol.contour)
+    # une cloison de 10 cm qui s'arrête dans la pièce : le côté de 65 cm qui passe devant son bout ne se pose pas dessus
+    cloison = _b1_boite_pleine(None) + [_b1_mur("K", (2.0, 0.0), (2.0, 1.5), 0.10)]
+    deux = [_b1_piece([(0.0, 0.0), (1.95, 0.0), (1.95, 1.56), (2.6, 1.56), (2.6, 3.0), (0.0, 3.0)], "sejour_1"),
+            _b1_piece([(2.05, 0.0), (4.0, 0.0), (4.0, 3.0), (2.6, 3.0), (2.6, 1.56), (2.05, 1.56)], "cuisine_1")]
+    briques = calculer_briques(_b1_logement(cloison, deux))
+    for id_ in ("sol__sejour_1", "sol__cuisine_1"):
+        assert any(abs(y - 1.56) < 1e-6 for _, y in next(b for b in briques if b.id == id_).contour), id_
+
+
 def test_ouverture_reste_en_place_quand_le_debut_du_mur_bouge():
     from moteur.logement import Ouverture
     murs = _b1_boite_pleine(None)

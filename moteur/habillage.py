@@ -60,7 +60,7 @@ import unicodedata
 from dataclasses import asdict, replace
 
 from moteur import pans_rideaux
-from moteur.geometrie import Brique, Point, _arrondi, _rectangle, _sens_direct, calculer_briques
+from moteur.geometrie import Brique, Point, _arrondi, _rectangle, _sens_direct, calculer_briques, rectangles, reunir_des_rectangles
 from moteur.logement import Logement, Mur, Ouverture, Piece
 from moteur.matieres import NOMS_SOLS, SOL_PAR_SORTE, SUR_MESURE, matiere_et_teinte, nom_materiau, sorte
 
@@ -133,6 +133,7 @@ SOLEIL_HAUTEUR = 50.0
 SOLEIL_FORCE = 3.0
 # Plafonnier : une lampe plate sous le plafond, puissance selon la surface.
 PUISSANCE_PAR_M2 = 6.0  # watts (unité Blender)
+PART_DU_PANNEAU = 0.4  # le panneau lumineux tient cette part de la largeur et de la longueur de la pièce
 
 
 def plan_habille(logement: Logement) -> dict:
@@ -1449,14 +1450,36 @@ def lumieres(logement: Logement) -> list[dict]:
     liste += portails(logement)
     sombres = set(pieces_sans_fenetre(logement))
     for p in logement.pieces:
-        (x_min, y_min), (x_max, y_max) = _boite_plan(p.contour)
+        (x, y), taille = place_du_plafonnier(p.contour)
         liste.append({
             "id": f"Plafonnier_{p.id}", "type": "plafonnier", "piece": p.id, "sans_fenetre": p.id in sombres,
-            "position": _arrondi3([(x_min + x_max) / 2, (y_min + y_max) / 2, hsp - 0.02]),
-            "taille": _arrondi3([(x_max - x_min) * 0.4, (y_max - y_min) * 0.4]),
+            "position": _arrondi3([x, y, hsp - 0.02]),
+            "taille": _arrondi3(list(taille)),
             "puissance": round(PUISSANCE_PAR_M2 * p.surface_calculee, 1),
         })
     return liste
+
+
+def place_du_plafonnier(contour: list[Point]) -> tuple[Point, tuple[float, float]]:
+    """Le centre et la taille (le long de x, de y) du panneau lumineux d'une pièce : au milieu de sa boîte, PART_DU_PANNEAU de
+    celle-ci, tant que le panneau tient DANS la pièce ; sinon au milieu du plus grand rectangle de la pièce.
+    POURQUOI (11/12/2026) : le milieu de la boîte d'une pièce en L (un dégagement coudé) tombe sur un mur ou chez le voisin.
+    Celui du dégagement d'app-001, pièce sans fenêtre donc allumée de jour, débordait de 39 cm dans la chambre 2 : un filet de
+    lumière brûlé en haut de son mur, sur toutes les images depuis des semaines ; 7 panneaux sur 43 dans les cinq logements."""
+    def panneau(x0: float, x1: float, y0: float, y1: float) -> tuple[Point, tuple[float, float]]:
+        return ((x0 + x1) / 2, (y0 + y1) / 2), ((x1 - x0) * PART_DU_PANNEAU, (y1 - y0) * PART_DU_PANNEAU)
+
+    def tient(place: tuple[Point, tuple[float, float]]) -> bool:
+        (cx, cy), (tx, ty) = place
+        return all(_dans((cx + i * tx / 2, cy + j * ty / 2), contour) for i in (-1, 0, 1) for j in (-1, 0, 1))
+
+    (x_min, y_min), (x_max, y_max) = _boite_plan(contour)
+    au_milieu = panneau(x_min, x_max, y_min, y_max)
+    if tient(au_milieu):
+        return au_milieu
+    morceaux = sorted(reunir_des_rectangles(rectangles(contour)), key=lambda r: (r[1] - r[0]) * (r[3] - r[2]), reverse=True)
+    places = [panneau(*r) for r in morceaux]
+    return next((place for place in places if tient(place)), places[0] if places else au_milieu)
 
 
 def pieces_sans_fenetre(logement: Logement, tolerance: float = 0.4) -> list[str]:

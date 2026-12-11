@@ -22,7 +22,9 @@ if [ "$DEPUIS" != "images" ]; then
       [ -d "$S/$SOURCE/$L" ] || { echo "PLANTÉ : pas de $L dans $SOURCE"; exit 1; }
       mkdir -p "$S/$ESSAI"
       cp -r "$S/$SOURCE/$L" "$S/$ESSAI/$L" || { echo "PLANTÉ (copie de $L)"; exit 1; }
-      rm -rf "$S/$ESSAI/$L/vues-blender"
+      # (11/12/2026) les images de l essai source ne sont pas celles de cet essai : ni les vues, ni la base vide (restée
+      # trois essais de suite celle de n58, et regardée à tort comme celle du jour) ; « note_d_ensemble.py base » la refait
+      rm -rf "$S/$ESSAI/$L/vues-blender" "$S/$ESSAI/$L/base-vide" "$S/$ESSAI/$L/logement-base.json"
     fi
   done
   DEPUIS="$DEPUIS" bash pc/semaine/chaine_des_logements.sh "$ESSAI" meubles $LOGEMENTS || { echo "PLANTÉ (chaîne)"; exit 1; }
