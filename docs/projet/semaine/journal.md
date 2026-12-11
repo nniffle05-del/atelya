@@ -2619,3 +2619,38 @@ d'écart à l'équerre (changeait 21 plans, des murs se recouvraient sur fr-003 
 pans coupés fermés proprement, fr-012 mieux, aucun recul, 36 inchangés. Branche `coins-en-biais` (e4fd0fe), poussée ; elle
 sera jugée dans n63 avec le partage crédence / peinture (chantier 76, bc9b86b).
 Suite complète des tests sur le code de n62 : 1 486 réussis, 1 échec attendu.
+
+**11/12, 19 h 40 : n62 et n63 notés (76,6 puis 76,1) ; le recul de n63 vient d'UN mur sur UNE photo dont l'appareil est mal
+placé : code gardé par exception ; revue des 56 vues, trois défauts du moteur corrigés ; essai n64 lancé.**
+**n62** (n61 + carrelages et papier peint réglés à l'image) : 76,6 contre 76,4 (murs +0,4, sol −0,2 : sous la marge de 0,3, donc
+pas déclaré progrès par la note). À l'image, les carrelages sont nettement plus justes (app-002 photo 13 : bleuté → beige ;
+app-001 photo 12 : rosé → gris-beige).
+**n63** (n62 + crédence et peinture du même mur, chantier 76, + coin en biais fermé, chantier 75) : 76,1. Contre n62, UN seul
+chiffre change dans tout le bilan : le mur du lavabo de la salle d'eau d'app-005, photo 08, noté 0,96 → 0,13 (−0,5 sur la note
+d'ensemble à lui seul). À l'image, ce mur passe de blanc à bleu canard au-dessus et au-dessous de la faïence, comme sur la
+photo. Le juge, lui, regarde pour ce mur 60 % de l'image, douche carrelée de blanc et fenêtre comprises, parce que l'appareil
+de cette photo est mal placé (chantier 11, connu depuis le 4/12) : il lit « clair » sur la photo. Le mur blanc de n62 était donc
+bien noté pour une mauvaise raison. **Décision : code gardé PAR EXCEPTION** (comme n29), fusionné (9e337be) ; la note de
+référence reste celle de n61 (76,4) ; **n63 devient l'essai SOURCE**, les essais suivants se comparent à lui. Le regard de NT sur
+l'image (photo | n62 | n63) est attendu ; un mot de lui annule. Le trou du séjour d'app-001 est fermé à l'image (photo 07) ;
+la note ne le voit pas (app-001 +0,1). Je ne touche pas au juge (chantier 81).
+**Un piège de méthode réparé** : un essai relancé depuis une étape recopiait la « base vide » de l'essai source ; celle de n58
+est restée cinq essais de suite et je l'ai regardée une fois comme celle du jour. Le script ne la recopie plus (986855f) ;
+les 25 copies (n59 à n63, cinq logements, 1,4 Go, identiques octet pour octet à celles de n58 qui restent) sont retirées.
+**Revue des 56 vues de n62, photo à côté de la maquette.** Trois défauts du moteur, corrigés et testés, à juger dans n64 :
+(1) **panneau lumineux du plafond hors de sa pièce** dans les pièces en L (posé au milieu de la boîte de la pièce) : c'était
+la bande claire en haut d'un mur de la chambre 2 d'app-001 ; 7 panneaux sur 43 étaient dehors, 0 maintenant (7e39cba,
+chantier 79) ; (2) **fenêtres qu'aucune photo ne mesure** : haut resté à 2,20 m même sous 3 m de plafond ; sur les 20 baies
+mesurées des quatre appartements, ce défaut se trompe de 30 cm en moyenne, la médiane des autres baies mesurées de 5 cm :
+règle posée (1fc974c, chantier 78) ; (3) **moulures et plinthes coupées de chaque côté des conduits de cheminée** (app-004,
+app-005) : le contour lu de la pièce est creusé 12 à 25 cm trop large autour d'un conduit collé au mur (le traducteur du plan
+prolonge d'une demi-épaisseur un bout qu'il croit continué par le mur voisin) ; le sol va maintenant jusqu'au bout CONSTRUIT
+du mur (221608a, chantier 80) : coupures de moulure app-004 5 → 1 (celle qui reste est le passage ouvert vers l'entrée),
+app-005 8 → 0 ; 43 logements comparés avant / après : 37 inchangés, aucune fente, aucun trou, aucun mur superposé de plus.
+Le reste de ce que la revue montre : appareils mal placés (app-005 photos 07 et 09, app-006 photo 02 : chantier 11, à
+l'écran) ; porte d'entrée d'app-002 en bois foncé sur la photo, blanche dans la maquette (chantier 64) ; placards bâtis et
+volume bleu d'app-001 absents depuis la règle du 10/12 au soir (question posée à NT pour le volume, chantier 68).
+Idées regardées contre les photos et ÉCARTÉES avant de coder : le bas d'une fenêtre copié sur sa jumelle (app-005 : O7 0,78 m,
+sa jumelle O8 0,35 m) ; le dessin d'un garde-corps partagé dans le logement (celui de la chambre est un autre dessin) ;
+l'exposition réglée photo par photo (chantier 74 : ce serait « refaire la photo », § 0).
+Tests sur l'état final : 1 506 réussis, 4 sautés (Blender), 1 échec attendu. **n64** lancé à 19 h 38 depuis « baies » de n63.
