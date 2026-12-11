@@ -58,6 +58,8 @@ TOLERANCE_NOEUD = 0.03  # m : deux bouts de murs plus proches sont le même poin
 ZONE_SOL_Z = 0.0005  # m : une zone de sol (autre revêtement dans la pièce) est posée un demi-millimètre au-dessus du sol de la
 # pièce : à la même hauteur, les deux surfaces se disputeraient chaque point au rendu (taches noires)
 CALAGE_SOL = 0.10  # m : un côté de pièce à moins de ça de la face d'un mur (parallèle) est posé dessus
+CALAGE_BOUT = 0.15  # m : un petit côté de pièce en face du BOUT d'un mur, à moins de ça au-delà de sa demi-épaisseur, est posé dessus
+BIAIS_BOUT = math.cos(math.radians(10.0))  # ce petit côté peut être lu de biais : 10° au plus (et TOLERANCE_NOEUD d'un bout à l'autre)
 # Les DALLES de l'immeuble (12/11/2026, NT : « qu'Atelya empêche ces petites fuites dans les maquettes ») : plafonds et sols sont
 # des surfaces sans épaisseur posées pile sur le haut et le bas des murs ; le calcul de lumière d'Unreal (Lumen) voyait le ciel
 # par ces jonctions (bande bleutée au plafond, trait de soleil sur une porte, entrée d'app-002). Chaque pièce reçoit donc une
@@ -494,7 +496,16 @@ def _caler_sur_les_murs(contour: list[Point], murs: list[Mur], ajustements: dict
 
     (11/12/2026) Avec `ajustements`, une face va jusqu'où le mur est CONSTRUIT (rallongé dans un angle, jusqu'à la face
     extérieure de son voisin) : séjour d'app-001, une cloison de 8 cm lue 14 cm trop courte, rallongée de 32 cm par l'angle,
-    ne longeait « que » 75 % du côté de la pièce ; le sol s'arrêtait à 3,6 cm d'elle, un jour au pied du mur."""
+    ne longeait « que » 75 % du côté de la pièce ; le sol s'arrêtait à 3,6 cm d'elle, un jour au pied du mur.
+
+    (11/12/2026) LE BOUT D'UN MUR est une face lui aussi. Séjours d'app-004 et d'app-005 : le conduit de cheminée est un mur
+    court collé contre un autre ; la lecture creuse le contour de la pièce autour de lui 13 à 25 cm trop large de chaque
+    côté (elle prolonge d'une demi-épaisseur un bout qu'elle croit continué par le mur voisin) et un peu de biais. Le sol
+    s'arrêtait avant les flancs du conduit ; le vide était bouché au sol et au plafond, mais plinthes et corniches, qui
+    suivent le contour, s'arrêtaient net de chaque côté et laissaient les flancs nus. Un côté qu'aucune face ne cale, court
+    (il ne dépasse pas le bout de plus de CALAGE_SOL), en face du bout CONSTRUIT d'un mur coupé droit et à découvert
+    (_bouts_a_decouvert), à moins de sa demi-épaisseur + CALAGE_BOUT, à peu près parallèle à lui (BIAIS_BOUT), est posé
+    sur ce bout. Les faces passent d'abord : rien de ce qui était calé avant ne change."""
     pts = _sens_direct(contour)
     n = len(pts)
     if n < 3:
@@ -511,13 +522,16 @@ def _caler_sur_les_murs(contour: list[Point], murs: list[Mur], ajustements: dict
             if aj:
                 t0, t1 = min(t0, -aj[0][k]), max(t1, m.longueur + aj[1][k])
             faces.append((origine, u, (g[0] * cote, g[1] * cote), t0, t1))
+    bouts = _bouts_a_decouvert(murs, ajustements)
     sin_max = math.sin(math.radians(2.0))
     lignes: list[tuple[Point, Point] | None] = []
+    portees: list[float] = []  # jusqu'où un sommet posé sur la ligne de ce côté peut s'éloigner de sa place lue
     for k in range(n):
         a, b = pts[k], pts[(k + 1) % n]
         L = math.dist(a, b)
         if L < 1e-3:
             lignes.append(None)
+            portees.append(0.0)
             continue
         d = ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
         dedans = (-d[1], d[0])  # contour dans le sens direct : la pièce est à gauche du côté
@@ -532,6 +546,21 @@ def _caler_sur_les_murs(contour: list[Point], murs: list[Mur], ajustements: dict
             commun = min(max(ta, tb), t1) - max(min(ta, tb), t0)
             if ecart <= ecart_min and commun >= 0.9 * L:
                 meilleure, ecart_min = (origine, u), ecart
+        portee = 2 * CALAGE_SOL
+        if meilleure is None:  # aucune face : le bout d'un mur ?
+            au_plus_pres = None
+            for bout, tranche, dehors, demi in bouts:
+                biais = abs(_scalaire(d, dehors))  # sinus de l'angle entre le côté et la tranche du mur
+                if _scalaire(dehors, dedans) < BIAIS_BOUT or (biais > sin_max and L * biais > TOLERANCE_NOEUD):
+                    continue
+                ecart = _scalaire((milieu[0] - bout[0], milieu[1] - bout[1]), dehors)
+                ta = _scalaire((a[0] - bout[0], a[1] - bout[1]), tranche)
+                tb = _scalaire((b[0] - bout[0], b[1] - bout[1]), tranche)
+                commun = min(max(ta, tb), demi) - max(min(ta, tb), -demi)
+                if (-CALAGE_SOL <= ecart <= demi + CALAGE_BOUT and commun >= max(L - CALAGE_SOL, 0.5 * L)
+                        and (au_plus_pres is None or abs(ecart) < au_plus_pres)):
+                    meilleure, au_plus_pres, portee = (bout, tranche), abs(ecart), demi + CALAGE_BOUT + CALAGE_SOL
+        portees.append(portee)
         lignes.append(meilleure if meilleure is not None else (a, d))
     sortie = []
     for k in range(n):
@@ -547,11 +576,47 @@ def _caler_sur_les_murs(contour: list[Point], murs: list[Mur], ajustements: dict
             continue
         t = ((q[0] - p[0]) * v[1] - (q[1] - p[1]) * v[0]) / det
         x = (p[0] + u[0] * t, p[1] + u[1] * t)
-        sortie.append(x if math.dist(x, pts[k]) <= 2 * CALAGE_SOL else pts[k])
+        sortie.append(x if math.dist(x, pts[k]) <= max(portees[k - 1], portees[k]) else pts[k])
     a0, a1 = abs(_aire_signee(pts)), abs(_aire_signee(sortie))
     if a0 <= 0 or abs(a1 / a0 - 1) > 0.20:
         return contour
     return sortie
+
+
+def _bouts_a_decouvert(murs: list[Mur], ajustements: dict[str, Ajustement] | None) -> list[tuple[Point, Point, Point, float]]:
+    """Les bouts de murs coupés DROIT qu'aucun autre mur ne recouvre (le flanc d'un conduit, le bout d'une cloison qui
+    s'arrête dans la pièce) : pour chacun, le milieu du bout tel qu'il est CONSTRUIT, la direction de sa tranche, la
+    direction vers le dehors du mur, et sa demi-épaisseur. Un bout coupé d'onglet (angle en biais) n'en est pas un ; un
+    bout derrière lequel passe un autre mur (angle, té) non plus."""
+    def construit(m: Mur) -> tuple[float, float]:  # où le mur est construit, le long de son axe
+        aj = ajustements.get(m.id) if ajustements else None
+        return (-max(aj[0]), m.longueur + max(aj[1])) if aj else (0.0, m.longueur)
+
+    bouts = []
+    for m in murs:
+        if m.longueur < PRECISION:
+            continue
+        u = _direction(m)
+        aj = ajustements.get(m.id) if ajustements else None
+        for b in (0, 1):
+            coupe = aj[b] if aj else (0.0, 0.0)
+            if abs(coupe[0] - coupe[1]) > PRECISION:
+                continue  # coupe d'onglet : pas une tranche droite
+            t = -coupe[0] if b == 0 else m.longueur + coupe[0]
+            p = (m.debut[0] + u[0] * t, m.debut[1] + u[1] * t)
+            dehors = (-u[0], -u[1]) if b == 0 else u
+            sonde = (p[0] + dehors[0] * TOLERANCE_NOEUD, p[1] + dehors[1] * TOLERANCE_NOEUD)
+            for autre in murs:
+                if autre is m or autre.longueur < PRECISION:
+                    continue
+                v = _direction(autre)
+                rel = (sonde[0] - autre.debut[0], sonde[1] - autre.debut[1])
+                s0, s1 = construit(autre)
+                if s0 <= _scalaire(rel, v) <= s1 and abs(rel[0] * v[1] - rel[1] * v[0]) <= autre.epaisseur / 2:
+                    break  # un autre mur passe derrière ce bout
+            else:
+                bouts.append((p, (-u[1], u[0]), dehors, m.epaisseur / 2))
+    return bouts
 
 
 def _onglet(mur: Mur, bout: int, autre: Mur, bout_autre: int) -> tuple[float, float]:
