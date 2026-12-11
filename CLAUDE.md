@@ -253,6 +253,10 @@ images fixes de Blender, sans regarder une seule fois le résultat dans Unreal.)
   (f) pas de location d'Unreal lui-même (§6.e) ; contrat avec Epic Games Commerce GmbH, droit de New York, renonciation aux actions
   de groupe (opt-out possible 30 jours après acceptation). ZONES GRISES à faire confirmer (Epic ou juriste) : chaque visite = un
   produit distinct ? visite payée par l'agence puis montrée gratuitement aux acheteurs = revenu « direct » (§4.a.ii) ?
+- **CLUF UNREAL DU 10/12/2026 (sorti avec UE 5.9) : PAS ENCORE LU** (pages d'Epic fermées aux robots : NT doit fournir le PDF).
+  D'après la presse seulement : seuil de revenu de la société porté à 10 M$ pour se passer de postes, films et images sans poste ;
+  rien de dit sur la redevance de 5 % de la visite. Ne vaut qu'à partir de la 5.9 ; notre 5.8.4 reste sous le CLUF lu le 10/11.
+  À lire en entier avant de s'y fier ; détail et ce que 5.9 apporterait : `docs/projet/memoire/unreal-5-9-2026-12-11.md`.
 - **OUTILS DE DÉVELOPPEMENT pour Unreal (accord écrit NT « Oui je suis d'accord », 11/11/2026), jamais dans le produit** :
   Node.js 26.13.0 LTS PORTABLE (MIT ; zip nodejs.org, SHA256 vérifié ; `D:\Atelya-Unreal\outils\node`, 112 Mo, sans droits
   administrateur ni changement de Windows) ; MCP `@runreal/unreal-mcp` 0.1.4 (MIT, fichier LICENSE lu ; 97 modules npm, tous
@@ -484,6 +488,7 @@ sert un jour, CLUF Unreal : zones grises) ; l'API de Claude attend son accord (�
 | **L'histoire d'Atelya du 3/11 au 3/12/2026 (ancienne section 5, mot pour mot)**, les restes qui en sont extraits | `../historique/etat-d-atelya-2026-11-03--2026-12-03.md`, `../historique/restes-extraits-2026-12-04.md`, `../historique/reprise-semaine-2026-11-30--12-03.md` |
 | **Analyse du projet et plan d'action (4/12/2026)**, la méthode du § 000 | `plan-d-action-2026-12-04.md`, `../CHANTIERS.md` |
 | **LA NOUVELLE CHAÎNE (décision de NT, 6/12/2026)** : structure par Atelya, vrais meubles à la main, outils humains intuitifs | `nouvelle-chaine-2026-12-06.md` |
+| **Unreal Engine 5.9 (sorti le 10/12/2026)** : ce qu'il apporterait, nouveau CLUF pas encore lu ; rien d'installé | `unreal-5-9-2026-12-11.md` |
 | **MISSION PRIORITAIRE (NT, 9/12/2026 au soir) : la meilleure base architecturale 3D** (tout le bâti sauf les meubles mobiles ; audit intégral puis refonte profonde) | `mission-base-architecturale-2026-12-09.md` |
 | Façon de parler à NT, note /100 | `preference-explications-simples.md`, `preference-note-realiste.md` |
 
