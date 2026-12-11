@@ -15,8 +15,13 @@ que le blanc est un DOUTE (une ombre ne peint pas un mur), de même un point qui
 
 La FAÏENCE et le CARRELAGE mural sont posés en carrelage DESSINÉ SUR MESURE (moteur/carrelage_sur_mesure.py) : le format et la
 pose que disent les mots de la lecture (« métro », « grands carreaux », « marbre »…), la couleur mesurée (un carreau blanc est
-une vraie couleur de carreau). Ce que ce module ne fait pas encore : boiserie, papier peint, brique, pierre, miroir (RELEVÉS,
+une vraie couleur de carreau). Ce que ce module ne fait pas encore : boiserie, brique, pierre, miroir, le motif d'un papier peint (RELEVÉS,
 pas posés) ; les veines d'un marbre ; un mur dont la couleur change en hauteur ; un mur que l'appareil ne voit pas.
+Le PAPIER PEINT (11/12/2026) est posé en couleur unie, celle mesurée (son motif n'est pas encore dessiné) : un mur tendu de
+rose n'est pas un mur blanc. Et chaque pan peint garde sa couleur MESURÉE (`couleur_mesuree`, rapportée au blanc de la photo) à
+côté de sa peinture (`couleur`) : la peinture est ensuite réglée à l'image pour que la maquette montre la couleur mesurée
+(moteur/couleur_des_murs.py). Un point vu À TRAVERS un côté ouvert du plan (baie libre entre deux pièces) n'habille rien : le
+mur montré est dans la pièce d'à côté.
 
     lire(logement, fiche des photos placées, lecture des photos, racine) → mesures
     appliquer(logement, mesures)                                          → (logement, changements, doutes)
@@ -46,9 +51,11 @@ SATURATION_MAX_BLANC = 0.10  # … et aussi peu coloré n'est pas « de couleur 
 ALBEDO_MIN, ALBEDO_MAX = 0.015, 0.85  # aucune peinture n'est plus noire ni plus blanche que cela
 PRES_DU_COTE = 0.30  # le point touché doit tomber à cette distance au plus d'un côté de la pièce (m)
 MEME_PAN = 0.5  # deux mesures dont les pans se recouvrent de plus de cette part décrivent le même pan
+PRES_D_UN_VIDE = 0.20  # un point touché à moins de cela d'un côté sans mur (m) est vu à travers lui : rien n'est posé
 HAUTEURS = {"credence": (0.90, 1.50), "soubassement": (0.0, 1.00)}  # étendues dites par un mot ; rien : du sol au plafond
 CARRELEES = ("faience", "carrelage")  # posées en carrelage dessiné sur mesure (moteur/carrelage_sur_mesure.py)
-POSEES = ("peinture",) + CARRELEES  # les sortes que la maquette sait construire aujourd'hui
+UNIES = ("peinture", "papier_peint")  # posées en couleur unie (le motif d'un papier peint n'est pas encore dessiné)
+POSEES = UNIES + CARRELEES  # les sortes que la maquette sait construire aujourd'hui
 BLANC_DIT = (236, 236, 232)  # un carreau dit « blanc » dont la couleur n'a pas pu être mesurée
 
 
@@ -173,6 +180,14 @@ def est_blanc(a: np.ndarray) -> bool:
     return clarte >= CLARTE_BLANC_MIN and saturation <= SATURATION_MAX_BLANC
 
 
+def _pres_du_segment(p, a, b) -> float:
+    """La distance du point p au segment [a, b] (mètres, à plat)."""
+    p, a, b = (np.asarray(x, float)[:2] for x in (p, a, b))
+    e = b - a
+    t = float(np.clip((p - a) @ e / max(float(e @ e), 1e-12), 0.0, 1.0))
+    return float(np.linalg.norm(p - (a + t * e)))
+
+
 def pan_touche(logement: dict, plan: dict, cam, u: float, v: float) -> dict | None:
     """Le pan de mur que montre le pixel (u, v) : {"piece", "cote" (indice du côté du contour), "de", "a" (ses deux coins),
     "point" (où le rayon touche), "s" (abscisse le long du côté), "z" (hauteur touchée), "distance"}. None si le rayon ne
@@ -217,7 +232,10 @@ def lire(logement: dict, releve: dict, lecture: dict, racine, journal=lambda *_:
     from moteur.camera_photo import camera_depuis_dict
     from moteur.images import lire_image
 
+    from moteur.equipements import vides_du_plan
+
     plan = cp.plan_du_logement(logement)
+    vides = vides_du_plan(logement)  # les côtés SANS MUR entre deux pièces : un rayon qui s'y arrête n'a touché aucun mur
     hsp = float(logement.get("hauteur_sous_plafond", 2.5))
     dossier = Path(racine) / releve["photos"]
     fichier = releve.get("fichier", "{nom}.png")
@@ -259,6 +277,12 @@ def lire(logement: dict, releve: dict, lecture: dict, racine, journal=lambda *_:
                         + (f"couleur mesurée {mesure['couleur']}" if mesure["couleur"] else mesure["raison"]))
                 continue
             pan = pan_touche(logement, plan, cam, *m["point"])
+            if pan is not None and any(_pres_du_segment(pan["point"], v["a"], v["b"]) < PRES_D_UN_VIDE for v in vides):
+                mesure["raison"] = ("le point montré est vu à travers un côté ouvert du plan (pas de mur à cet endroit) : "
+                                    "le mur montré est dans la pièce d'à côté, rien n'est posé")
+                mesures.append(mesure)
+                journal(f"  {nom} mur {k + 1} ({mesure['dit']}) : {mesure['raison']}")
+                continue
             if pan is not None and piece_de_la_photo in contours and pan["piece"] != piece_de_la_photo:
                 mesure["raison"] = (f"le point montré tombe dans une autre pièce ({pan['piece']}) que celle de la photo "
                                     f"({piece_de_la_photo}) : appareil mal placé ou mur vu par une porte, rien n'est posé")
@@ -337,9 +361,12 @@ def appliquer(logement: dict, mesures: list[dict], journal=lambda *_: None) -> t
         colores = [m["couleur"] for m in g if m.get("couleur") is not None] or [list(BLANC_DIT)]  # un motif sans couleur mesurée
         couleur = [int(round(float(v))) for v in np.median(np.array(colores, float), axis=0)]
         photos = sorted({m["photo"] for m in g})
+        quoi = "papier peint posé en couleur unie, " if tete["sorte"] == "papier_peint" else ""
         r = {"de": tete["de"], "a": tete["a"], "bas": tete["bas"], "matiere": "peinture", "couleur": couleur, "statut": "estime",
-             "source": f"photos (couleur mesurée sur {', '.join(photos)} ; dite « {tete['dit']} »)",
+             "source": f"photos ({quoi}couleur mesurée sur {', '.join(photos)} ; dite « {tete['dit']} »)",
              "confiance": round(min(0.9, 0.6 + 0.1 * len(photos)), 2)}
+        if tete["sorte"] in UNIES:
+            r["couleur_mesuree"] = list(couleur)  # la peinture sera réglée à l'image pour montrer cette couleur
         avec_motif = [m for m in g if m.get("motif")]
         if tete["sorte"] in CARRELEES and avec_motif:  # un motif recopié de la photo : celui de la vue la plus nette
             from moteur import motif_photo as mp
