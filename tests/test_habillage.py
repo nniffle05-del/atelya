@@ -8,8 +8,8 @@ import pytest
 
 from moteur.geometrie import calculer_briques
 from moteur.habillage import (
-    EPAISSEUR_PLINTHE, FORMAT, HAUTEUR_PLINTHE, LARGEUR_CHAMBRANLE, _axes_camera, _dans, menuiseries, plan_habille,
-    sol_de_la_piece,
+    EPAISSEUR_PLINTHE, FORMAT, HAUTEUR_PLINTHE, LARGEUR_CHAMBRANLE, _axes_camera, _dans, menuiseries, place_du_plafonnier,
+    plan_habille, sol_de_la_piece,
 )
 from moteur.logement import Logement, charger_logement
 
@@ -91,6 +91,28 @@ def test_sols_du_cas_test(plan):
     sols = {b["element"]: b["materiau"] for b in plan["briques"] if b["id"].startswith("sol__")}
     assert sols == {"sejour": "chene_naturel_photo", "chambre": "chene_naturel_photo",
                     "entree": "carrelage_interieur", "sdb": "carrelage_interieur"}
+
+
+def test_le_panneau_lumineux_d_une_piece_en_l_reste_dans_la_piece():
+    """Le dégagement coudé d'app-001 : le milieu de sa boîte tombe sur le mur de la chambre voisine, où le panneau (allumé de
+    jour : pièce sans fenêtre) débordait de 39 cm."""
+    degagement = [(8.936, 8.886), (3.655, 8.886), (3.655, 6.466), (4.749, 6.466), (4.749, 7.731), (8.936, 7.731)]
+    (x, y), (tx, ty) = place_du_plafonnier(degagement)
+    assert all(_dans((x + i * tx / 2, y + j * ty / 2), degagement) for i in (-1, 0, 1) for j in (-1, 0, 1))
+    assert (x, y) == pytest.approx((6.2955, 8.3085)) and (tx, ty) == pytest.approx((0.4 * 5.281, 0.4 * 1.155))  # le grand bras
+    # une pièce d'un seul rectangle, ou à peine entaillée : au milieu de sa boîte, comme avant
+    centre, taille = place_du_plafonnier([(0, 0), (4, 0), (4, 3), (0, 3)])
+    assert centre == (2.0, 1.5) and taille == pytest.approx((1.6, 1.2))
+    entaillee = [(0, 0), (4, 0), (4, 3), (0.5, 3), (0.5, 2.6), (0, 2.6)]
+    assert place_du_plafonnier(entaillee)[0] == (2.0, 1.5)
+    # un U : aucun morceau ne contient le milieu de la boîte ; le panneau va dans le plus grand
+    u = [(0, 0), (6, 0), (6, 4), (5, 4), (5, 1), (1, 1), (1, 4), (0, 4)]
+    (x, y), (tx, ty) = place_du_plafonnier(u)
+    assert all(_dans((x + i * tx / 2, y + j * ty / 2), u) for i in (-1, 0, 1) for j in (-1, 0, 1)) and (x, y) == (3.0, 0.5)
+    # une pièce de biais (aucun côté le long des axes) : le panneau reste dedans
+    biais = [(0, 0), (4, 1), (3, 5), (-1, 4)]
+    (x, y), (tx, ty) = place_du_plafonnier(biais)
+    assert _dans((x, y), biais)
 
 
 def test_un_plafonnier_par_piece_sous_le_plafond(plan, logement):
