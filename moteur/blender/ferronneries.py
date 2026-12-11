@@ -9,7 +9,35 @@ import math
 
 import bmesh
 import bpy
-from mathutils.geometry import tessellate_polygon
+from mathutils import Vector
+from mathutils.geometry import delaunay_2d_cdt
+
+# delaunay_2d_cdt, sorte de sortie 2 : des triangles, seulement dans le plein, les trous reconnus par la règle pair-impair
+# quel que soit le sens des boucles (mesuré dans Blender 5.2 le 11/12/2026 ; la sorte 3 ne retire un trou que s'il tourne
+# à l'envers de son contour, la notice de Blender décrit mal ces numéros)
+SANS_LES_TROUS = 2
+PRES = 1e-7  # m : deux points plus proches sont le même
+
+
+def triangles_du_fer(boucles: list) -> tuple[list, list, list]:
+    """Le FER d'un morceau (son contour puis ses trous, en points (t, z)) : (points, triangles, arêtes du bord), les
+    triangles et les arêtes en indices dans les points rendus.
+
+    Par une triangulation CONTRAINTE (delaunay_2d_cdt) qui reconnaît les trous. Jusqu'au 11/12/2026 : tessellate_polygon,
+    qui se trompe dès que deux boucles se touchent en un point (un trou contre le contour, deux trous voisins : fréquent
+    dans un motif mis au trait) ; il remplissait alors les VIDES et laissait le fer vide (app-005 : des barreaux blancs
+    sur des panneaux gris, le contraire de la photo). Les arêtes du bord sont celles qui ne servent qu'à un triangle."""
+    indices, debut = [], 0
+    for b in boucles:
+        indices.append(list(range(debut, debut + len(b))))
+        debut += len(b)
+    points, _, faces, *_ = delaunay_2d_cdt([Vector(p) for b in boucles for p in b], [], indices, SANS_LES_TROUS, PRES)
+    triangles = [(f[0], f[i], f[i + 1]) for f in faces for i in range(1, len(f) - 1)]
+    emplois = {}
+    for t in triangles:
+        for a, b in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0])):
+            emplois[(min(a, b), max(a, b))] = emplois.get((min(a, b), max(a, b)), 0) + 1
+    return [(p[0], p[1]) for p in points], triangles, [arete for arete, combien in emplois.items() if combien == 1]
 
 
 def _maillage(nom: str, f: dict):
@@ -23,21 +51,15 @@ def _maillage(nom: str, f: dict):
         boucles = [b for b in [morceau["contour"], *morceau.get("trous", [])] if len(b) >= 3]
         if not boucles:
             continue
-        triangles = tessellate_polygon([[(t, z, 0.0) for t, z in b] for b in boucles])  # indices dans les points mis bout à bout
-        points = [p for b in boucles for p in b]
+        points, triangles, bord = triangles_du_fer(boucles)
         n, base = len(points), len(sommets)
         for d in (-demi, demi):
             sommets += [(ox + ux * t + gx * d, oy + uy * t + gy * d, z_bas + z) for t, z in points]
         for a, b, c in triangles:
             faces.append((base + a, base + b, base + c))
             faces.append((base + n + c, base + n + b, base + n + a))
-        debut = 0
-        for b in boucles:  # le chant : un rectangle par arête du contour
-            k = len(b)
-            for i in range(k):
-                j = (i + 1) % k
-                faces.append((base + debut + i, base + debut + j, base + n + debut + j, base + n + debut + i))
-            debut += k
+        for a, b in bord:  # le chant : un rectangle par arête du bord du fer
+            faces.append((base + a, base + b, base + n + b, base + n + a))
     maillage = bpy.data.meshes.new(nom)
     maillage.from_pydata(sommets, [], faces)
     maillage.validate()
