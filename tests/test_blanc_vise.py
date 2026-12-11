@@ -28,9 +28,10 @@ def test_rapport_photo_creme_contre_maquette_grise():
 
 def test_la_correction_suit_les_photos_dans_ses_bornes():
     vise = {"clarte_murs": 0.80, "teinte_visee": [1.0, 1.0, 1.0]}
-    plus_clair = [{"clarte": 1.2, "teinte": np.array([1.04, 1.0, 0.95])}] * 3
+    plus_clair = [{"clarte": 1.1, "teinte": np.array([1.04, 1.0, 0.95])}] * 3
     s = bv.corriger(vise, plus_clair, 0.80)
-    assert abs(s["clarte_murs"] - 0.96) < 1e-6 and s["teinte_visee"][0] > 1.0 > s["teinte_visee"][2]
+    assert abs(s["clarte_murs"] - 0.80 * 1.1 ** (1 / bv.REPONSE_DEPART["clarte"])) < 1e-6  # la clarté n'en rend que la moitié
+    assert s["teinte_visee"][0] > 1.0 > s["teinte_visee"][2]
     s = bv.corriger(vise, [{"clarte": 3.0, "teinte": np.array([1.5, 1.0, 0.5])}] * 3, 0.80)
     assert abs(s["clarte_murs"] - 0.80 * bv.BORNES[1]) < 1e-6
     assert max(abs(v - 1) for v in s["teinte_visee"]) < bv.TEINTE_MAX + 0.05
@@ -43,3 +44,14 @@ def test_pas_de_correction_quand_les_photos_se_contredisent():
     s = bv.corriger(vise, melange, 0.80)
     assert s["clarte_murs"] == 0.80  # trois disent plus sombre, trois plus clair : rien
     assert s["teinte_visee"][0] > 1.0 > s["teinte_visee"][2]  # mais toutes disent plus crème
+
+
+def test_la_reponse_mesuree_d_un_tour_a_l_autre():
+    vise0 = {"clarte_murs": 0.80, "teinte_visee": [1.0, 1.0, 1.0]}
+    r0 = [{"clarte": 1.09, "teinte": np.array([1.0, 1.0, 1.0])}] * 3
+    vise1 = {"clarte_murs": 0.872, "teinte_visee": [1.0, 1.0, 1.0]}
+    r1 = [{"clarte": 1.052, "teinte": np.array([1.0, 1.0, 1.0])}] * 3  # +9 % visé → le rapport n'a perdu que 3,6 %
+    s = bv.corriger(vise1, r1, 0.80, avant=(vise0, r0))
+    g = np.log(1.09 / 1.052) / np.log(0.872 / 0.80)
+    assert abs(g - 0.41) < 0.02
+    assert abs(s["clarte_murs"] - 0.872 * 1.052 ** (1 / g)) < 1e-3  # le pas est agrandi d'autant

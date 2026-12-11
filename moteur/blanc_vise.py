@@ -31,7 +31,12 @@ POIDS = np.array([0.2126, 0.7152, 0.0722])
 POINTS_MIN = 30          # points de mur blanc lus sur une vue pour qu'elle compte
 VUES_MIN = 2             # vues mesurées pour corriger le blanc du logement
 BORNES = (0.75, 1.30)    # la clarté visée reste entre ces parts de celle par défaut (une photo surexposée…)
-TEINTE_MAX = 0.10        # chaque canal de la teinte visée reste à moins de 10 % du blanc neutre
+TEINTE_MAX = 0.15        # chaque canal de la teinte visée reste à moins de 15 % du blanc neutre (murs des photos d'app-006 :
+                         # rouge / bleu de 1,10 à 1,21 à l'écran ; 10 % ne suffisait pas)
+REPONSE_DEPART = {"clarte": 0.5, "teinte": 1.0}  # de combien la maquette suit une correction, avant de l'avoir mesuré : la
+                         # clarté n'en rend qu'environ la moitié (n56 : clarté visée +9 % → murs +4 % sur l'image : la pellicule
+                         # tasse les clairs) ; ensuite, mesuré d'un tour à l'autre
+REPONSE_BORNES = (0.25, 1.5)
 ACCORD = 0.75           # une correction n'est faite que si au moins 75 % des vues la demandent dans le même sens
 SOMBRE = 0.02            # un point plus sombre que cela (lumière linéaire) sur l'une des deux images n'est pas lu
 
@@ -98,15 +103,38 @@ def _d_accord(rapports) -> float:
     return float(np.median(v))
 
 
-def corriger(vise: dict, rapports: list[dict], clarte_par_defaut: float) -> dict | None:
+def _reponse(nom: str, avant, maintenant) -> float:
+    """De combien l'image a suivi la dernière correction : (variation du rapport mesuré) / (variation de la visée), en
+    logarithmes ; REPONSE_DEPART tant qu'il n'y a qu'une mesure, ou que la visée n'a pas bougé."""
+    if avant is None:
+        return REPONSE_DEPART[nom]
+    (v0, r0), (v1, r1) = avant, maintenant
+    if abs(np.log(v1 / v0)) < 1e-3 or r0 <= 0 or r1 <= 0:
+        return REPONSE_DEPART[nom]
+    return float(np.clip(np.log(r0 / r1) / np.log(v1 / v0), *REPONSE_BORNES))
+
+
+def corriger(vise: dict, rapports: list[dict], clarte_par_defaut: float, avant: tuple | None = None) -> dict | None:
     """Le blanc visé du tour suivant : {clarte_murs, teinte_visee} corrigés par la médiane des rapports des vues, bornés ;
-    None si trop peu de vues."""
+    None si trop peu de vues. avant = (blanc visé, rapports) du tour d'avant, pour mesurer de combien l'image suit."""
     if len(rapports) < VUES_MIN:
         return None
-    clarte = float(vise["clarte_murs"]) * _d_accord([r["clarte"] for r in rapports])
+    r_clarte = _d_accord([r["clarte"] for r in rapports])
+    a = None
+    if avant is not None and len(avant[1]) >= VUES_MIN:
+        a = (float(avant[0]["clarte_murs"]), _d_accord([r["clarte"] for r in avant[1]]))
+    g = _reponse("clarte", a, (float(vise["clarte_murs"]), r_clarte))
+    clarte = float(vise["clarte_murs"]) * r_clarte ** (1 / g)
     clarte = float(np.clip(clarte, clarte_par_defaut * BORNES[0], clarte_par_defaut * BORNES[1]))
     teintes = np.asarray([r["teinte"] for r in rapports], float)
-    teinte = np.asarray(vise["teinte_visee"], float) * np.array([_d_accord(teintes[:, k]) for k in range(3)])
+    pas = []
+    for k in range(3):
+        r_k = _d_accord(teintes[:, k])
+        a = None
+        if avant is not None and len(avant[1]) >= VUES_MIN:
+            a = (float(avant[0]["teinte_visee"][k]), _d_accord(np.asarray([r["teinte"] for r in avant[1]], float)[:, k]))
+        pas.append(r_k ** (1 / _reponse("teinte", a, (float(vise["teinte_visee"][k]), r_k))))
+    teinte = np.asarray(vise["teinte_visee"], float) * np.array(pas)
     teinte = np.clip(teinte / float(teinte @ POIDS), 1 - TEINTE_MAX, 1 + TEINTE_MAX)
     teinte = teinte / float(teinte @ POIDS)
     return {"clarte_murs": round(clarte, 4), "teinte_visee": [round(float(v), 4) for v in teinte]}
