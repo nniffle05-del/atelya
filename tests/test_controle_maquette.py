@@ -97,3 +97,34 @@ def test_bouche_trous_tournes_dans_le_bon_sens():
         if b.id.startswith("joint_"):
             aire = sum(x1 * y2 - x2 * y1 for (x1, y1), (x2, y2) in zip(b.contour, b.contour[1:] + b.contour[:1])) / 2
             assert aire > 0, b.id  # sens direct, comme toutes les briques : sinon Blender voit la face de dos (noire)
+
+
+def _pan_coupe(ecart=0.068):
+    """Un séjour en L dont l'angle rentrant est un pan coupé (app-001) : une cloison mince de 8 cm (M8) rejoint un mur épais
+    EN BIAIS (M7) ; leurs deux bouts, lus à la main, sont à `ecart` l'un de l'autre au lieu de se toucher."""
+    murs = [_mur("S", (6.7, 0.0), (0.0, 0.0), 0.30), _mur("W", (0.0, 0.0), (0.0, 7.2), 0.30), _mur("H", (0.0, 7.2), (3.036, 7.2), 0.30),
+            _mur("M6", (3.036, 7.2), (3.036, 4.49), 0.321), _mur("M7", (3.068, 4.421), (3.992, 3.096), 0.301),
+            _mur("M8", (4.0, 3.096 + ecart), (4.0, 2.14), 0.08), _mur("M9", (4.0, 2.0), (6.7, 2.0), 0.361),
+            _mur("E", (6.7, 2.0), (6.7, 0.0), 0.30)]
+    sejour = _piece("sejour_1", "Séjour", [(0.15, 0.15), (6.55, 0.15), (6.55, 1.82), (3.93, 1.82), (3.93, 2.90), (2.88, 4.43),
+                                             (2.88, 7.05), (0.15, 7.05)])
+    return _log(murs, [sejour])
+
+
+@pytest.mark.parametrize("ecart", (0.068, 0.0, 0.15))
+def test_un_mur_mince_et_un_mur_epais_en_biais_se_rejoignent_sans_trou(ecart):
+    """11/12/2026, séjour d'app-001 : les deux bouts étaient à 7 cm l'un de l'autre ; le mur mince était coupé sur la face du
+    mur en biais PROLONGÉE au-delà de son bout, 34 cm trop tôt : un trou de 17 cm dans le mur extérieur, par où passait le
+    jour. Un coin en biais se ferme par une coupe d'onglet, que ses deux bouts se touchent exactement ou non ; et le sol va
+    jusqu'à la face du mur mince, que son voisin recouvre au-delà de son bout."""
+    from moteur.controle_maquette import fentes_vers_dehors
+
+    briques = calculer_briques(_pan_coupe(ecart))
+    assert fentes_vers_dehors(briques) == []
+    r = controler(briques, 2.5)
+    assert r["sol"]["trous"] == 0 and r["plafond"]["trous"] == 0
+    sol = next(b for b in briques if b.id == "sol__sejour_1")
+    assert any(abs(x - 3.96) < 5e-3 and abs(y - 2.88) < 0.015 for x, y in sol.contour)  # le coin du sol : là où les deux faces se croisent
+    # les deux murs s'arrêtent sur la même ligne (l'onglet), sans se recouvrir : mêmes deux points au bout de l'un et de l'autre
+    m7, m8 = (next(b for b in briques if b.id == f"{m}__plein_1").contour for m in ("M7", "M8"))
+    assert len([p for p in m7 if any(abs(p[0] - q[0]) < 2e-3 and abs(p[1] - q[1]) < 2e-3 for q in m8)]) == 2
