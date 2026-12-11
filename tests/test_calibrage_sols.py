@@ -1,5 +1,6 @@
 """La couleur de chaque sol réglée à l'image, dans Blender (7/12/2026)."""
 import numpy as np
+import pytest
 
 from moteur import calibrage_sols as cs
 
@@ -63,6 +64,20 @@ def test_la_mesure_lit_chaque_parquet_la_ou_le_plan_dit_qu_il_est():
     cs.poser(groupes[bois], [1.5, 1.2, 0.9])
     assert set(cs.mesurer(lg, [(CAM, largeur, hauteur, rendu)], groupes)) == {bois, carreaux}
     assert bois not in cs.mesurer(lg, [(CAM, largeur, hauteur, rendu)])
+
+
+def test_a_egalite_du_plus_grand_ecart_les_deux_autres_couleurs_departagent():
+    """Le bleu en butée est aussi faux aux deux tours : c'est le tour juste sur le rouge et le vert qui doit gagner, même
+    mesuré après l'autre (n60 : le premier tour mesuré gagnait)."""
+    cible = np.array([0.35, 0.16, 0.05])
+    tour_2, tour_3 = np.array([0.39, 0.145, 0.082]), np.array([0.35, 0.162, 0.0822])  # le bleu : 0,082 des deux côtés, au grain près
+    assert cs.ecart(tour_2, cible) < cs.ecart(tour_3, cible) < cs.ecart(tour_2, cible) + cs.EGAL  # l'ancien choix : le tour 2
+    rangs = [cs.rang(tour_2, cible), cs.rang(tour_3, cible)]
+    assert rangs[0][0] == pytest.approx(cs.ecart(tour_2, cible), abs=1e-4) and rangs[0][0] >= rangs[0][1] >= rangs[0][2]
+    assert cs.le_meilleur(rangs) == 1  # le tour 3 : juste sur le rouge et le vert
+    assert cs.le_meilleur(rangs[::-1]) == 0  # … quel que soit l'ordre des tours
+    assert cs.le_meilleur([rangs[1], cs.rang([0.35, 0.16, 0.07], cible)]) == 1  # un plus grand écart nettement plus petit l'emporte
+    assert cs.le_meilleur([rangs[0], rangs[0]]) == 0  # deux tours pareils : le premier mesuré
 
 
 def test_la_correction_va_vers_la_cible_sans_sortir_des_bornes():

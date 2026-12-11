@@ -218,6 +218,28 @@ def ecart(vu, cible) -> float:
     return float(np.max(np.abs(np.log(np.maximum(vu, 1e-4) / np.maximum(cible, 1e-4)))))
 
 
+EGAL = 0.01  # deux écarts à moins de 1 % l'un de l'autre sont tenus pour égaux (le grain de l'image d'un tour à l'autre)
+
+
+def rang(vu, cible) -> tuple:
+    """Les écarts relatifs des trois couleurs entre la couleur vue et la couleur visée, du plus grand au plus petit."""
+    e = np.abs(np.log(np.maximum(np.asarray(vu, float), 1e-4) / np.maximum(np.asarray(cible, float), 1e-4)))
+    return tuple(round(float(v), 4) for v in sorted(e.ravel().tolist(), reverse=True))
+
+
+def le_meilleur(rangs: list) -> int:
+    """Le numéro (dans la liste) du MEILLEUR tour de réglage d'après les `rang` de chaque tour : le plus petit plus grand
+    écart d'abord (comme `ecart`) ; entre les tours égaux là-dessus (à EGAL près), le plus petit deuxième écart, puis le
+    troisième ; enfin le premier mesuré. Une couleur en BUTÉE (le bleu d'un parquet que la borne de la teinte arrête) est
+    aussi fausse à tous les tours : seule, elle laissait gagner le premier tour mesuré, même quand un tour suivant tombait
+    juste sur les deux autres couleurs (n60, 11/12/2026 : le parquet du séjour d'app-001 gardé 5 % trop rouge)."""
+    gardes = list(range(len(rangs)))
+    for k in range(min(len(r) for r in rangs)):
+        plus_petit = min(rangs[i][k] for i in gardes)
+        gardes = [i for i in gardes if rangs[i][k] <= plus_petit + EGAL]
+    return gardes[0]
+
+
 def gain_mesure(teinte_avant, vu_avant, teinte, vu) -> np.ndarray:
     """De combien l'image a suivi la teinte entre deux tours, couleur par couleur (1 : autant ; 0,5 : moitié moins, en
     logarithme) ; GAIN là où la teinte a trop peu changé pour le dire ; tenu dans GAINS."""
