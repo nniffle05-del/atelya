@@ -66,18 +66,18 @@ def test_la_mesure_lit_chaque_parquet_la_ou_le_plan_dit_qu_il_est():
     assert bois not in cs.mesurer(lg, [(CAM, largeur, hauteur, rendu)])
 
 
-def test_a_egalite_du_plus_grand_ecart_les_deux_autres_couleurs_departagent():
-    """Le bleu en butée est aussi faux aux deux tours : c'est le tour juste sur le rouge et le vert qui doit gagner, même
-    mesuré après l'autre (n60 : le premier tour mesuré gagnait)."""
+def test_le_meilleur_tour_est_celui_que_l_oeil_voit_le_plus_pres_de_la_photo():
+    """Le bleu en butée est aussi faux aux deux tours : c'est le tour juste sur le rouge et le vert qui doit gagner (n60 : le
+    premier tour mesuré gagnait). Et une teinte juste un peu sombre vaut mieux qu'un gris plus clair (faïence d'app-002)."""
     cible = np.array([0.35, 0.16, 0.05])
     tour_2, tour_3 = np.array([0.39, 0.145, 0.082]), np.array([0.35, 0.162, 0.0822])  # le bleu : 0,082 des deux côtés, au grain près
-    assert cs.ecart(tour_2, cible) < cs.ecart(tour_3, cible) < cs.ecart(tour_2, cible) + cs.EGAL  # l'ancien choix : le tour 2
-    rangs = [cs.rang(tour_2, cible), cs.rang(tour_3, cible)]
-    assert rangs[0][0] == pytest.approx(cs.ecart(tour_2, cible), abs=1e-4) and rangs[0][0] >= rangs[0][1] >= rangs[0][2]
-    assert cs.le_meilleur(rangs) == 1  # le tour 3 : juste sur le rouge et le vert
-    assert cs.le_meilleur(rangs[::-1]) == 0  # … quel que soit l'ordre des tours
-    assert cs.le_meilleur([rangs[1], cs.rang([0.35, 0.16, 0.07], cible)]) == 1  # un plus grand écart nettement plus petit l'emporte
-    assert cs.le_meilleur([rangs[0], rangs[0]]) == 0  # deux tours pareils : le premier mesuré
+    assert cs.ecart(tour_2, cible) < cs.ecart(tour_3, cible)  # le plus grand écart d'une couleur garderait le tour 2, à tort
+    assert cs.ecart_a_l_oeil(tour_3, cible) < cs.ecart_a_l_oeil(tour_2, cible)
+    assert cs.ecart_a_l_oeil(cible, cible) == pytest.approx(0.0, abs=1e-3)
+    beige = cs.lineaire(np.array([213, 193, 184]) / 255.0)  # la faïence de la photo
+    gris, sombre = cs.lineaire(np.array([189, 185, 182]) / 255.0), cs.lineaire(np.array([187, 172, 164]) / 255.0)
+    assert cs.ecart(gris, beige) < cs.ecart(sombre, beige)  # le gris est plus près, couleur par couleur…
+    assert cs.ecart_a_l_oeil(sombre, beige) < cs.ecart_a_l_oeil(gris, beige)  # … mais c'est le beige un peu sombre qui lui ressemble
 
 
 def test_la_correction_va_vers_la_cible_sans_sortir_des_bornes():
