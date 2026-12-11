@@ -2516,3 +2516,34 @@ logements (une « cheminee » est bâtie : manteau ou foyer dans le mur, conduit
 59,6 → 64,1 ; les quatre autres inchangés ; ancienne note gardée dans `n58/note-avant-cheminee-mobile`). CE N'EST PAS un progrès
 de la maquette (elle est la même) : c'est une erreur de lecture retirée du compte. Vu aussi, laissé : app-004 photo 07, la
 cheminée est au bord de l'image, la maquette l'a mais le juge ne la compte pas (0,2 point).
+
+**11/12, 14 h 10 : murs peints réglés à l'image (essai n59) : murs +1,1 mais un recul du sol, cause trouvée ; deux réparations
+et le juge 0.8.2.**
+n59 = chaque mur peint visé d'après ce que SA photo montre, ramené au blanc des murs de la même vue (`moteur/couleur_des_murs.py`,
+peinture corrigée à chaque tour du réglage à l'image) ; le papier peint posé en couleur unie. Résultat (juge 0.8.1) : 74,5 → 74,7 ;
+murs +1,1 (app-001 photo 12 +11 : le mur rouge sortait rose (226, 164, 151), il sort (205, 92, 75) pour (168, 74, 59) sur la
+photo ; app-005 photos 08 +5 et 09 +7 : bleu canard et gris-vert), ouvertures 0,0, MAIS sol −0,8 : recul, donc pas gardé tel quel.
+CAUSE DU RECUL (app-006 photo 02, sol −4 sur ce logement) : l'image règle sa clarté sur les murs BLANCS qu'elle voit ; la peau
+d'un mur peint était retirée de cette mesure. Le mur du séjour devenu rose saumon, il ne restait du blanc que sur 4 % de l'image
+(26 % avant) et la clarté s'est réglée sur la fenêtre à contre-jour : exposition 3,2 au lieu de 4,5, sol sorti (140, 117, 96)
+pour (194, 158, 127) sur la photo. RÉPARÉ (`moteur/blender/rendre.py`, commit 41a60c0) : pour la photo d'essai de l'exposition,
+un mur peint ou carrelé compte comme un mur blanc (un appareil se règle sur la lumière de la pièce, pas sur la couleur de ses
+murs). Vérifié en image : la même vue ressort à 4,6, claire comme dans n58, avec le mur saumon.
+VUE PAR LES FENÊTRES VOILÉE DE BLANC, RÉPARÉE (vue en regardant la chambre 2 d'app-002, photo 15 : les immeubles d'en face,
+nets sur la photo, sortaient presque blancs et rayés d'arcs). Cause : la toile peinte pour une fenêtre et la toile commune de
+sa façade étaient posées EXACTEMENT à la même distance ; Unreal les départage par leur priorité, Blender non : l'image prenait
+l'une ou l'autre au hasard des arrondis. Les cinq logements étaient touchés (toutes les fenêtres qui ont leur toile). Réparé
+(`moteur/vue_dehors.etager`, commit f5e29b5 : chaque toile de fenêtre avancée de 3 cm × son rang) ; vérifié en image sur
+app-002 photo 15 : on voit les immeubles, les arbres et le garde-corps comme sur la photo. Le juge ne note pas la vue : pas de
+point à en attendre, mais c'est ce que NT voit par chaque fenêtre.
+JUGE 0.8.2 (commit 96a626c) : le juge situait le cadre d'une fenêtre et ses rideaux sur l'AXE du mur ; la maquette pose le cadre
+5 cm derrière la face intérieure et les rideaux devant elle (ramassés quand la fenêtre est ouverte). Pour un mur épais vu de
+biais, des rideaux présents étaient comptés absents (app-004 photo 03, app-005 photos 06 et 07). **Référence n58 RENOTÉE :
+74,5 → 75,3** (app-001 77,1 ; app-002 73,6 ; app-004 86,9 ; app-005 74,8 ; app-006 64,3 ; anciennes notes dans
+`n58/note-juge-0.8.1`). CE N'EST PAS un progrès de la maquette : c'est une erreur du juge retirée. (Essayé aussi, écarté : ne
+juger que la partie visible d'une fenêtre : −0,02.)
+Vu en passant, noté aux chantiers : menuiseries toutes blanches (la baie coulissante de la chambre 2 d'app-002 est en aluminium
+gris sur la photo : chantier 64) ; les murs blancs des photos d'un même logement vont de 0,6 à 1,3 fois ceux de la maquette selon
+la photo (contre-jour, exposition de chaque photo) : rien à régler d'un bloc par logement.
+**n60 lancé à 14 h 09** (depuis « murs » de n59) : n59 + ces deux réparations + les FAÏENCES UNIES réglées à l'image comme une
+peinture (commit 87a77a4 : la faïence beige de la salle d'eau d'app-001, (169, 160, 150) sur la photo, sortait presque blanche).
