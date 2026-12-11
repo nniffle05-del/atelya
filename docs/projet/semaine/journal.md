@@ -2479,3 +2479,13 @@ app-006 aussi (0,92). Regardé (app-006 photo 04, app-002 photo 09) : murs plus 
 le même soir : n54 73,3 (sol −0,4 : les sols gardés avaient été mesurés sous un autre blanc que le final) ; n55 73,1 (sol −1,2 :
 le réglage des sols rebondissait quand le blanc changeait, et la clarté d'app-001 suivait des photos qui se contredisent, de
 0,76 à 1,32) ; les deux causes corrigées dans n56.
+
+**11/12, 1 h 39 : essai n57, NON GARDÉ, code retiré** (fenêtres et portes, 8,9 points perdus). Revue des pertes de n56 : presque
+toutes viennent d'APPAREILS mal placés (app-006 photos 02, 03, 04 ; app-002 photos 08, 12, 13 ; app-004 photo 03), pas de
+fenêtres mal posées. L'essai du 7/12 (branche `appareils-fenetres` : les fenêtres lues seules règlent l'appareil quand lignes et
+fenêtres ne s'accordent pas) avait été écarté surtout parce que des meubles venaient devant l'appareil ; refait sur la base
+seule (app-004 et app-006 depuis « baies ») : 71,8 → 71,0, ouvertures −2,4, sol −1,0 (app-006 photo 03 : appareil déplacé de
+0,97 m, −4). Même verdict qu'au 7/12 : ne plus le refaire. Vu aussi, à noter sans y toucher : app-002 photo 04, la baie du
+séjour lue en DEUX morceaux, le second compté absent (défaut du juge) ; app-005 photo 06, un lampadaire lu « porte ».
+Lancé ensuite : n58 = le blanc des murs donné en entier (le crème visé d'app-006 sortait presque gris) et la clarté corrigée
+d'autant que l'image la suit vraiment (elle n'en rendait que la moitié).
