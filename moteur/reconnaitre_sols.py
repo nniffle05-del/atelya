@@ -633,6 +633,7 @@ def reconnaitre(releve: dict, logement: dict, racine, oeil, clf: Classifieur, jo
     zones_d_un_meme_sol(pieces)
     sens_des_sols(pieces, vues, logement, pas_du_sol, journal, lus)
     parquets_des_sols(pieces, vues, logement, pas_du_sol)
+    largeurs_contredites(pieces, lus or {}, journal)
     # (3/12/2026) une PETITE pièce carrelée, trop peu vue pour l'œil (salle d'eau d'app-001 : 1 m² de sol vu, aucune vignette
     # d'un mètre : elle gardait le carrelage beige par défaut au lieu de ses petits carreaux) mais que la lecture dit « carreaux » :
     # son motif est cherché quand même sur ses photos ; la pièce n'est gardée que si un motif net est retrouvé
@@ -773,6 +774,29 @@ def parquets_des_sols(pieces: dict, vues, logement: dict, pas_du_sol=None) -> No
             mesure["photos"] = len(images)
             for sol in sols:
                 sol["parquet_mesure"] = mesure
+
+
+LARGEUR_CONTREDITE = 1.8  # une largeur mesurée près de deux fois plus grande (ou plus petite) que celle que la lecture voit
+
+
+def largeurs_contredites(pieces: dict, lus: dict, journal=lambda *_: None) -> None:
+    """(12/12/2026, essai n68) La largeur des lames MESURÉE sur les photos précise celle que la LECTURE y voit ; elle ne la
+    contredit pas. Mesurée près de deux fois plus large ou plus étroite (LARGEUR_CONTREDITE), elle a pris plusieurs lames
+    pour une (des lames étroites vues par groupes de même ton, les planches d'un parquet à plusieurs frises), ou le fil du
+    bois pour un joint : elle est écartée, avec ce qui a été mesuré d'après elle (longueur, nuances), et le parquet de la
+    pièce est dit par la lecture (lames_dites). app-006 : des lames de 6 cm mesurées à 23,5 cm dans la salle à manger, qui
+    recevait de larges planches, quand le séjour voisin, non mesuré, gardait les lames étroites de la lecture : deux
+    parquets pour un même sol, et un réglage de la couleur qui ne tombait plus juste."""
+    for pid, s in pieces.items():
+        lue = ((lus.get(pid) or {}).get("lames") or {}).get("largeur_m")
+        if not lue or s.get("famille") != "lames":
+            continue
+        mesures = [("parquet_mesure", (s.get("parquet_mesure") or {}).get("largeur_m")), ("largeur_lames", s.get("largeur_lames"))]
+        for cle, mesuree in mesures:
+            if mesuree and not 1.0 / LARGEUR_CONTREDITE < float(mesuree) / float(lue) < LARGEUR_CONTREDITE:
+                del s[cle]
+                journal(f"  largeur des lames, {pid} : {100 * float(mesuree):.1f} cm mesurés contre {100 * float(lue):.0f} cm lus sur les "
+                        "photos : la mesure est écartée (plusieurs lames prises pour une, ou le fil du bois pour un joint)")
 
 
 def zones_d_un_meme_sol(pieces: dict) -> None:
