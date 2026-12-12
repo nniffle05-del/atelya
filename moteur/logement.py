@@ -453,6 +453,10 @@ class Piece(Element):
     revetements: list[RevetementMur] = Field(
         default_factory=list, description="Pans de murs qui ne sont pas blancs (peinture de couleur, faïence, crédence…)"
     )
+    niveau: Annotated[float, Field(ge=0, le=1.5)] = Field(
+        default=0.0, description="Hauteur du sol de la pièce au-dessus du niveau 0 du logement (m) : une pièce surélevée de "
+                                 "quelques marches (séjour en estrade). Le plafond ne bouge pas (moteur/geometrie.py, les marches)"
+    )
 
     @property
     def surface_calculee(self) -> float:

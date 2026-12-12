@@ -117,7 +117,14 @@ def jours_a_boucher(briques: list[Brique], hauteur_sous_plafond: float) -> list[
                 cle = (tuple(contour), bool(len(voisins)))
                 if len(voisins):
                     piece = pieces[int(np.bincount(voisins).argmax()) - 1]
-                    sortie.append(Brique(f"joint_{nom}__{piece.element}_{len(sortie) + 1}", nom, piece.element, contour, z, z))
+                    hauteur = z
+                    if nom == "sol":
+                        # (12/12/2026) entre deux pièces de niveaux différents (Piece.niveau), la fente est au pied de la
+                        # plus haute : elle prend le sol de la plus BASSE, à sa hauteur (la contremarche ferme le reste)
+                        piece = min((pieces[int(v) - 1] for v in np.unique(voisins)), key=lambda b: (b.z_bas, b is not piece))
+                        hauteur = piece.z_bas
+                    sortie.append(Brique(f"joint_{nom}__{piece.element}_{len(sortie) + 1}", nom, piece.element, contour,
+                                         hauteur, hauteur))
                 elif cle not in vus:  # enclos par des murs (fente, gaine, niche fermée) : plein du sol au plafond, une seule fois
                     mur = min(murs, key=lambda m: min(abs(px - contour[0][0]) + abs(py - contour[0][1]) for px, py in m.contour))
                     sortie.append(Brique(f"joint_mur__{mur.element}_{len(sortie) + 1}", "mur", mur.element, contour, 0.0, hsp))

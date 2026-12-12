@@ -60,7 +60,8 @@ import unicodedata
 from dataclasses import asdict, replace
 
 from moteur import pans_rideaux
-from moteur.geometrie import Brique, Point, _arrondi, _rectangle, _sens_direct, calculer_briques, rectangles, reunir_des_rectangles
+from moteur.geometrie import (Brique, Point, _arrondi, _rectangle, _sens_direct, calculer_briques, pied_de_l_ouverture,
+                              rectangles, reunir_des_rectangles)
 from moteur.logement import Logement, Mur, Ouverture, Piece
 from moteur.matieres import NOMS_SOLS, SOL_PAR_SORTE, SUR_MESURE, matiere_et_teinte, nom_materiau, sorte
 
@@ -144,7 +145,8 @@ def plan_habille(logement: Logement) -> dict:
     briques = [replace(b, materiau=materiau_de(b, logement)) for b in calculer_briques(logement)]
     # B2-3 : les bandes qui raccordent deux sols (B1) passent un demi-millimètre plus bas : posées à la même hauteur que les
     # sols qu'elles touchent, elles se chevauchaient et faisaient de fines lignes sombres au rendu.
-    briques = [replace(b, z_bas=JOINT_SOL_Z, z_haut=JOINT_SOL_Z) if b.id.startswith("joint_sol__") else b for b in briques]
+    briques = [replace(b, z_bas=b.z_bas + JOINT_SOL_Z, z_haut=b.z_haut + JOINT_SOL_Z) if b.id.startswith("joint_sol__") else b
+               for b in briques]
     briques += menuiseries(logement)
     briques += tablettes_des_passe_plats(logement)
     briques += revetements_des_murs(briques, logement)  # avant les plinthes : elles passent devant la peau des murs
@@ -229,10 +231,27 @@ def meubles_du_plan(logement: Logement) -> list[dict]:
     """Les meubles du logement pour Blender (B4). Le modèle ABO de chaque meuble du commerce est choisi par
     moteur.construire.choisir_modeles (il faut la bibliothèque) ; sans lui, Blender pose un bloc aux bonnes dimensions."""
     from moteur.meubles import SUR_MESURE
+    niveau = {p.id: p.niveau for p in logement.pieces}
+    hsp = logement.hauteur_sous_plafond
+
+    def pose(m) -> tuple[list[float], float]:
+        """(12/12/2026) Dans une pièce surélevée (Piece.niveau), un meuble monte avec son sol ; ce qui toucherait alors le
+        plafond reste dessous : un meuble accroché (rosace, meuble haut) garde sa place, un meuble posé est raccourci."""
+        dims, bas = list(m.dimensions), m.altitude
+        monte = niveau.get(m.piece, 0.0)
+        if monte > 0:
+            if bas + monte + dims[2] <= hsp + 1e-6:
+                bas += monte
+            elif bas <= 0.05:
+                bas, dims[2] = monte, max(0.05, hsp - monte)
+        return dims, bas
+
     return [{"id": m.id, "categorie": m.categorie, "position": list(m.position), "face": m.face,
-             "dimensions": list(m.dimensions), "altitude": m.altitude, "couleur": list(m.couleur) if m.couleur else None,
+             "dimensions": pose(m)[0], "altitude": pose(m)[1], "couleur": list(m.couleur) if m.couleur else None,
              "couleur_dite": list(m.couleur_dite) if m.couleur_dite else None,
              "modele": m.modele, "sur_mesure": m.categorie in SUR_MESURE, "description": m.description, "image": m.image,
+             # (12/12/2026) un placard BÂTI est dessiné d'après les mots de la lecture (moteur/blender/sur_mesure.placard)
+             "bati": m.bati,
              "literie": m.literie.model_dump() if m.literie else None,
              "photo_vue": m.photo_vue.model_dump() if m.photo_vue else None,
              "cuisine": m.cuisine.model_dump() if m.cuisine else None,
@@ -298,7 +317,8 @@ def vue_de_reglage(piece: Piece, sol: list[Point]) -> dict | None:
     (px, py) = meilleur[1]
     if math.dist((px, py), (cx, cy)) < 0.5:  # pièce trop petite pour s'éloigner : on regarde vers le mur le plus loin
         cx, cy = max(piece.contour, key=lambda q: math.dist(q, (px, py)))
-    return {"position": _arrondi3((px, py, HAUTEUR_OEIL)), "cible": _arrondi3((cx, cy, 0.3)),
+    pied = piece.niveau  # (12/12/2026) dans une pièce surélevée, la caméra monte avec le sol qu'elle regarde
+    return {"position": _arrondi3((px, py, pied + HAUTEUR_OEIL)), "cible": _arrondi3((cx, cy, pied + 0.3)),
             "focale": FOCALE_REGLAGE, "capteur": CAPTEUR}
 
 
@@ -450,6 +470,8 @@ def materiau_de(brique: Brique, logement: Logement) -> str:
     """Le matériau d'une brique des murs, sols et plafonds."""
     if brique.categorie == "mur":
         return "mur_blanc"
+    if brique.categorie == "menuiserie":  # (12/12/2026) une contremarche : sa matière est dite par la géométrie
+        return brique.materiau or "menuiserie_blanche"
     if brique.categorie in ("plafond", "dalle"):  # dalle : au-dessus du plafond ou sous le sol, jamais vue
         return "plafond_blanc"
     pieces = {p.id: p for p in logement.pieces}
@@ -509,7 +531,8 @@ def menuiseries(logement: Logement) -> list[Brique]:
             briques += porte
         else:
             gauche, droite = _cotes_dans_une_piece(o, mur, logement)
-            briques += _fenetre(o, mur, cote_interieur=(1 if gauche else -1) if gauche != droite else 0)
+            briques += _fenetre(o, mur, cote_interieur=(1 if gauche else -1) if gauche != droite else 0,
+                                pied=pied_de_l_ouverture(mur, o, logement))
     return briques
 
 
@@ -537,16 +560,18 @@ def _boite(o: Ouverture, mur: Mur, nom: str, t: tuple[float, float],
     return Brique(f"{o.id}__{nom}", "menuiserie", o.id, contour, z[0], z[1], materiau)
 
 
-def _fenetre(o: Ouverture, mur: Mur, cote_interieur: int = 0) -> list[Brique]:
+def _fenetre(o: Ouverture, mur: Mur, cote_interieur: int = 0, pied: float = 0.0) -> list[Brique]:
     """Cadre tout autour, une ou deux vitres, un montant au milieu si elle est large ; ou, si les photos ont dit le DESSIN de
     la fenêtre (o.dessin, 20/11/2026), la fenêtre qu'elles montrent (_fenetre_dessinee).
 
     cote_interieur : +1 si la pièce est à gauche du mur, -1 à droite, 0 si on ne sait pas (pièce des deux côtés ou
     d'aucun). Le cadre est alors posé RETRAIT_FENETRE derrière la face intérieure (sinon au milieu du mur), avec un appui
     sous une fenêtre (pas sous une porte-fenêtre).
+    pied : la hauteur du sol au pied de l'ouverture (pièce surélevée, 12/12/2026) : une porte-fenêtre qui part d'un sol haut
+    n'a pas d'appui pour autant.
     """
     if o.dessin is not None:
-        return _fenetre_dessinee(o, mur, cote_interieur)
+        return _fenetre_dessinee(o, mur, cote_interieur, pied)
     l, p = o.largeur, PROFIL
     bas, haut = o.allege, o.allege + o.hauteur
     s = cote_interieur
@@ -554,7 +579,7 @@ def _fenetre(o: Ouverture, mur: Mur, cote_interieur: int = 0) -> list[Brique]:
     cadre = (centre - PROFONDEUR_CADRE / 2, centre + PROFONDEUR_CADRE / 2)
     vitre = (centre - EPAISSEUR_VITRE / 2, centre + EPAISSEUR_VITRE / 2)
     m = "menuiserie_blanche"
-    appui = _appui(o, mur, s, centre, bas) if o.type == "fenetre" and bas >= ALLEGE_MIN_APPUI else []
+    appui = _appui(o, mur, s, centre, bas) if o.type == "fenetre" and bas - pied >= ALLEGE_MIN_APPUI else []
     briques = [
         _boite(o, mur, "montant_1", (0, p), cadre, (bas, haut), m),
         _boite(o, mur, "montant_2", (l - p, l), cadre, (bas, haut), m),
@@ -665,7 +690,7 @@ def _battants_ouverts(o: Ouverture, mur: Mur, s: int, centre: float, z_menuiseri
     return briques
 
 
-def _fenetre_dessinee(o: Ouverture, mur: Mur, cote_interieur: int = 0) -> list[Brique]:
+def _fenetre_dessinee(o: Ouverture, mur: Mur, cote_interieur: int = 0, pied: float = 0.0) -> list[Brique]:
     """La fenêtre que les photos montrent (o.dessin : parts de la baie, moteur/dessin_fenetres.py) : le cadre à sa vraie
     largeur, un battement entre deux vantaux, les petits bois de chaque vantail, la partie pleine sous la menuiserie (allège
     basse d'une fenêtre ancienne : un morceau de mur, avec son appui), le garde-corps dehors."""
@@ -688,7 +713,7 @@ def _fenetre_dessinee(o: Ouverture, mur: Mur, cote_interieur: int = 0) -> list[B
     g, dr = d.vantaux[0].debut * l, d.vantaux[-1].fin * l
     if _s_ouvre(o) and s:  # (sans savoir de quel côté est la pièce, elle reste fermée)
         briques += _battants_ouverts(o, mur, s, centre, z_menuiserie, z_vb, z_vh)
-        if z_menuiserie >= ALLEGE_MIN_APPUI or (o.type == "fenetre" and bas >= ALLEGE_MIN_APPUI):
+        if z_menuiserie - pied >= ALLEGE_MIN_APPUI or (o.type == "fenetre" and bas - pied >= ALLEGE_MIN_APPUI):
             briques += _appui(o, mur, s, centre, z_menuiserie)
         if d.garde_corps is not None:
             briques += _garde_corps_de_fenetre(o, mur, s)
@@ -710,7 +735,7 @@ def _fenetre_dessinee(o: Ouverture, mur: Mur, cote_interieur: int = 0) -> list[B
         for k, (a, b) in enumerate(v.traverses, start=1):
             if bas + a * h > z_vb and bas + b * h < z_vh:
                 briques.append(_boite(o, mur, f"petit_bois_{i}_t{k}", (v.debut * l, v.fin * l), bois, (bas + a * h, bas + b * h), m))
-    if z_menuiserie >= ALLEGE_MIN_APPUI or (o.type == "fenetre" and bas >= ALLEGE_MIN_APPUI):
+    if z_menuiserie - pied >= ALLEGE_MIN_APPUI or (o.type == "fenetre" and bas - pied >= ALLEGE_MIN_APPUI):
         briques += _appui(o, mur, s, centre, z_menuiserie)
     if d.garde_corps is not None and s:
         briques += _garde_corps_de_fenetre(o, mur, s)
@@ -822,7 +847,7 @@ def _porte(o: Ouverture, mur: Mur, entree: bool, hsp: float = 99.0,
 
     libres : la place sur le mur de chaque côté (_place_de_chaque_cote) ; par défaut, jusqu'aux bouts du mur."""
     l, p = o.largeur, PROFIL
-    haut = o.allege + o.hauteur
+    bas, haut = o.allege, o.allege + o.hauteur  # bas : 0, ou le sol d'une pièce surélevée (12/12/2026)
     e = mur.epaisseur / 2 + DEBORD_CHAMBRANLE
     m = "menuiserie_blanche"
     battant = "porte_entree" if entree else "porte_interieure"
@@ -834,12 +859,12 @@ def _porte(o: Ouverture, mur: Mur, entree: bool, hsp: float = 99.0,
     decalage = 0.0
     if o.sens is not None:
         decalage = (1 if o.sens.ouvre_vers == "gauche" else -1) * max(0.0, mur.epaisseur / 2 - demi - 0.005)
-    z_poignee = (HAUTEUR_POIGNEE - 0.01, HAUTEUR_POIGNEE + 0.01)
+    z_poignee = (bas + HAUTEUR_POIGNEE - 0.01, bas + HAUTEUR_POIGNEE + 0.01)
     briques = [
-        _boite(o, mur, "montant_1", (0, p), (-e, e), (0, haut), m),
-        _boite(o, mur, "montant_2", (l - p, l), (-e, e), (0, haut), m),
+        _boite(o, mur, "montant_1", (0, p), (-e, e), (bas, haut), m),
+        _boite(o, mur, "montant_2", (l - p, l), (-e, e), (bas, haut), m),
         _boite(o, mur, "traverse_haut", (p, l - p), (-e, e), (haut - p, haut), m),
-        _boite(o, mur, "battant", (p, l - p), (decalage - demi, decalage + demi), (JEU_SOL, haut - p), battant),
+        _boite(o, mur, "battant", (p, l - p), (decalage - demi, decalage + demi), (bas + JEU_SOL, haut - p), battant),
         _boite(o, mur, "poignee_1", poignee, (decalage + demi, decalage + demi + 0.05), z_poignee, "metal"),
         _boite(o, mur, "poignee_2", poignee, (decalage - demi - 0.05, decalage - demi), z_poignee, "metal"),
     ]
@@ -853,8 +878,8 @@ def _porte(o: Ouverture, mur: Mur, entree: bool, hsp: float = 99.0,
     for nom, s in (("a", 1), ("b", -1)):
         n = tuple(sorted((s * mur.epaisseur / 2, s * (mur.epaisseur / 2 + EPAISSEUR_CHAMBRANLE))))
         briques += [
-            _boite(o, mur, f"chambranle_{nom}_1", gauche, n, (0, z_haut), m),
-            _boite(o, mur, f"chambranle_{nom}_2", droite, n, (0, z_haut), m),
+            _boite(o, mur, f"chambranle_{nom}_1", gauche, n, (bas, z_haut), m),
+            _boite(o, mur, f"chambranle_{nom}_2", droite, n, (bas, z_haut), m),
         ]
         if z_haut > haut - recouvre + 0.005:
             briques.append(_boite(o, mur, f"chambranle_{nom}_haut", (recouvre, l - recouvre), n,
@@ -892,7 +917,7 @@ def _portes_de_placard_dans(o: Ouverture, mur: Mur, piece: Piece, cote: int) -> 
     origine = (mur.debut[0] + ux * debut + gauche[0] * face, mur.debut[1] + uy * debut + gauche[1] * face)
     dedans = (gauche[0] * cote, gauche[1] * cote)
     choix = choix_placard(piece, l - 2 * p)
-    return _vantaux_placard(f"{o.id}__placard", o.id, origine, (ux, uy), dedans, l - 2 * p, JEU_SOL, haut - p, choix,
+    return _vantaux_placard(f"{o.id}__placard", o.id, origine, (ux, uy), dedans, l - 2 * p, o.allege + JEU_SOL, haut - p, choix,
                             profondeur_max=mur.epaisseur - 0.01)
 
 
@@ -912,7 +937,8 @@ def sous_sols(briques: list[Brique]) -> list[Brique]:
         if b.categorie == "sol" and b.id == f"sol__{b.element}":
             contour = _elargir(b.contour, SOUS_SOL_DEBORD)
             if contour:
-                sortie.append(Brique(f"sous_sol__{b.element}", "sol", b.element, contour, SOUS_SOL_Z, SOUS_SOL_Z, b.materiau))
+                sortie.append(Brique(f"sous_sol__{b.element}", "sol", b.element, contour, b.z_bas + SOUS_SOL_Z,
+                                     b.z_bas + SOUS_SOL_Z, b.materiau))
     return sortie
 
 
@@ -1193,9 +1219,17 @@ def plinthes(briques: list[Brique], logement: Logement) -> list[Brique]:
     SONDE_MUR) : rien devant une porte, une porte-fenêtre ou un passage ouvert. On retire la place du chambranle autour de
     chaque porte. Dans un angle où deux morceaux se rejoignent, coupe en biseau (onglet) ; ailleurs, bout droit.
     """
-    murs_au_sol = [b.contour for b in briques
-                   if b.categorie == "mur" and b.z_bas <= 1e-6 and b.z_haut >= HAUTEUR_PLINTHE - 1e-6]
-    boites = [_boite_plan(c) for c in murs_au_sol]
+    par_niveau: dict[float, tuple[list, list]] = {}
+
+    def murs_a(z: float) -> tuple[list, list]:
+        """Les murs présents au pied d'une pièce dont le sol est à la hauteur z (12/12/2026 : une pièce surélevée ; le
+        morceau de mur sous une porte-fenêtre qui part de ce sol ne porte pas de plinthe)."""
+        if z not in par_niveau:
+            contours = [b.contour for b in briques
+                        if b.categorie == "mur" and b.z_bas <= z + 1e-6 and b.z_haut >= z + HAUTEUR_PLINTHE - 1e-6]
+            par_niveau[z] = (contours, [_boite_plan(c) for c in contours])
+        return par_niveau[z]
+
     murs = {m.id: m for m in logement.murs}
     portes = [(o, murs[o.mur]) for o in logement.ouvertures if o.type == "porte" and o.mur in murs]
     sols = {b.element: b for b in briques if b.categorie == "sol" and b.id == f"sol__{b.element}"}
@@ -1214,6 +1248,8 @@ def plinthes(briques: list[Brique], logement: Logement) -> list[Brique]:
         else:
             epaisseur, hauteur, materiau = EPAISSEUR_PLINTHE, HAUTEUR_PLINTHE, "menuiserie_blanche"
         contour = sols[piece.id].contour  # sens direct : l'intérieur de la pièce est à gauche de chaque côté
+        pied = sols[piece.id].z_bas
+        murs_au_sol, boites = murs_a(pied)
         n = len(contour)
         cotes = []  # par côté : (a, u, gauche, longueur, morceaux [(s0, s1)])
         for i in range(n):
@@ -1254,7 +1290,7 @@ def plinthes(briques: list[Brique], logement: Logement) -> list[Brique]:
                 if _aire_signee_plan(quad) <= 1e-9 or _projete(q1, a, u) < _projete(q0, a, u):
                     quad = [p0, p1, droit1, droit0]  # biseau impossible (morceau trop court) : bouts droits
                 sortie.append(Brique(f"plinthe__{piece.id}__{i}_{k}", "menuiserie", piece.id,
-                                     _sens_direct([_arrondi(q) for q in quad]), 0.0, hauteur, materiau))
+                                     _sens_direct([_arrondi(q) for q in quad]), pied, pied + hauteur, materiau))
     return sortie
 
 
@@ -1306,7 +1342,8 @@ def revetements_des_murs(briques: list[Brique], logement: Logement) -> list[Briq
         contour = sols[piece.id].contour  # sens direct : l'intérieur de la pièce est à gauche de chaque côté
         n = len(contour)
         for k, r in enumerate(piece.revetements):
-            bas, haut = float(r.bas), min(float(r.haut), hsp) if r.haut is not None else hsp
+            pied = sols[piece.id].z_bas  # (12/12/2026) les hauteurs d'un pan se comptent depuis le sol de SA pièce
+            bas, haut = float(r.bas) + pied, min(float(r.haut) + pied, hsp) if r.haut is not None else hsp
             if haut - bas < PEAU_MIN:
                 continue
             for i in range(n):
@@ -1610,8 +1647,8 @@ def vue_interieure(logement: Logement, piece: Piece) -> dict:
     (cx, cy), (tx, ty) = max(candidats, key=score)
     return {
         "id": piece.id, "projection": "perspective", "piece": piece.id,
-        "position": _arrondi3((cx, cy, HAUTEUR_OEIL)),
-        "cible": _arrondi3((tx, ty, HAUTEUR_CIBLE)),
+        "position": _arrondi3((cx, cy, piece.niveau + HAUTEUR_OEIL)),
+        "cible": _arrondi3((tx, ty, piece.niveau + HAUTEUR_CIBLE)),
         "focale": FOCALE_INTERIEUR, "capteur": CAPTEUR,
         "masquer": [], "format": list(FORMAT),
     }

@@ -64,6 +64,7 @@ SORTES = tuple(dict.fromkeys((*NOMS_MEUBLES, *EQUIPEMENTS, *OUVERTURES, "autre",
 NUANCES_DES_LAMES = ("unies", "marquees")  # (10/12/2026) des lames presque pareilles, ou nettement du clair au foncé
 SENS_DU_SOL = ("fond", "travers")  # (10/12/2026) le sens d'un parquet dit sur la photo, par rapport au regard
 TRAIT_MIN_PX = 20.0  # (12/12/2026) le trait posé sur le bord d'une lame : au moins 20 pixels de long
+MARCHES_MAX = 6  # (12/12/2026) une pièce surélevée de plus de marches que cela est un autre étage (moteur/niveaux.py)
 FAMILLES_DE_SOL = ("lames", "point_de_hongrie", "batons_rompus", "carreaux")
 COULEURS_DITES = ("blanc cassé", "bois clair", "bois foncé", "gris clair", "gris anthracite", "blanc", "blanche", "noir", "noire", "gris",
                   "grise", "bleu", "bleue", "jaune", "beige", "crème", "rouge", "vert", "verte", "rose", "mauve", "brun", "marron",
@@ -125,6 +126,10 @@ il se trompe souvent sur ce que c'est. Tu remplis une fiche JSON au format {SCHE
   la photo, du bord LONG d'une lame bien visible du sol de cette pièce (pour un point de Hongrie : d'un long joint entre deux
   rangs de chevrons), [[x1, y1], [x2, y2]]. Ne suis jamais le bord d'une tache de soleil, d'une ombre, d'un tapis ou d'un
   meuble ; si aucune lame ne se distingue nettement, n'écris pas « trait ».
+  « marches » (un nombre entier ; seulement si on le VOIT) : si le sol de la pièce que la photo montre est plus HAUT que
+  celui de la pièce voisine d'où l'on y monte (séjour surélevé, estrade), le nombre de marches à monter, compté sur la photo
+  (deux contremarches l'une au-dessus de l'autre : 2). Ne compte ni un escalier qui mène à un autre étage, ni un seuil de
+  porte ; dans le doute, n'écris pas « marches ».
   « lames » (seulement pour des lames droites) : « largeur_m », la largeur d'une lame estimée d'après un objet voisin (une
   plinthe, un pied de chaise) ; « nuances » : « unies » si les lames ont presque toutes la même couleur, « marquees » si elles
   vont nettement du clair au foncé (parquet ancien, bois mélangés). Si les lames ne se voient pas assez, n'écris pas « lames ».
@@ -223,6 +228,10 @@ def controler(fiche: dict, numeros: set[int]) -> list[str]:
             defauts.append(f"sol : trait de moins de {TRAIT_MIN_PX:.0f} pixels (trop court pour dire un sens)")
         if sol.get("famille") not in ("lames", "point_de_hongrie", "batons_rompus"):
             defauts.append("sol : « trait » dit pour un sol qui n'est pas un parquet")
+    if sol.get("marches") is not None:
+        n = sol["marches"]
+        if not (isinstance(n, int) and not isinstance(n, bool) and 1 <= n <= MARCHES_MAX):
+            defauts.append(f"sol : marches {n!r} n'est pas un nombre entier de 1 à {MARCHES_MAX}")
     if sol.get("carreaux") is not None:
         c = sol["carreaux"]
         if sol.get("famille") != "carreaux":
@@ -547,13 +556,14 @@ def fiche_depuis_notes(objets: str, sol: str | None = None, manquants: str = "",
                        blanc: list | None = None, corniche: str | None = None, plinthes: str | None = None,
                        cuisine: dict | str | None = None, sol_couleur: list | None = None,
                        sol_couleur_autre: list | None = None, sol_carreaux: str | None = None, sol_sens: str | None = None,
-                       sol_lames: str | None = None, sol_trait: list | None = None) -> dict:
+                       sol_lames: str | None = None, sol_trait: list | None = None, sol_marches: int | None = None) -> dict:
     """Une fiche lecture-photos/0.1 depuis des notes courtes (verites/<logement>/lecture_des_photos.py) :
     - objets : « 1 canape bleu ; 2 table ronde, bois ; 3 = 1 ; 4 faux » (numéro, sorte, puis ce qu'on en dit ; « = n » : même objet) ;
     - sol : « lames », ou « lames + carreaux » si la pièce a deux sols ; sol_couleur, sol_couleur_autre : [r, v, b] de 0 à 255,
       la couleur du sol (et du second sol) hors reflets et ombres ; sol_carreaux : « hexagones 20 », « carres 60 »,
       « carres 16 nuances » (la forme des carreaux, leur largeur en centimètres, « nuances » s'ils ne sont pas tous pareils) ;
       sol_sens : « fond » ou « travers » ; sol_trait : [[x1, y1], [x2, y2]], les deux bouts du bord long d'une lame, en pixels ;
+      sol_marches : de combien de marches le sol de la pièce montrée est plus haut que celui de la pièce voisine ;
     - manquants : « radiateur 0,600,215,790 ; canape 0,660,250,803 gris »."""
     fiche: dict = {"objets": {}, "sol": {"famille": None, "uniforme": True}, "manquants": []}
     for morceau in (m.strip() for m in objets.split(";")):
@@ -589,6 +599,8 @@ def fiche_depuis_notes(objets: str, sol: str | None = None, manquants: str = "",
             fiche["sol"]["sens"] = sol_sens
         if sol_trait:
             fiche["sol"]["trait"] = [[float(c) for c in p] for p in sol_trait]
+        if sol_marches:
+            fiche["sol"]["marches"] = sol_marches
         if sol_lames:  # « 7 marquees » : largeur en centimètres, puis « unies » ou « marquees » (facultatif)
             mots = sol_lames.split()
             fiche["sol"]["lames"] = {"largeur_m": round(float(mots[0].replace(",", ".")) / 100.0, 3),
@@ -674,5 +686,6 @@ def lecture_depuis_notes(notes: dict[str, dict]) -> dict:
                                                                  cuisine=n.get("cuisine"), sol_couleur=n.get("sol_couleur"),
                                                                  sol_couleur_autre=n.get("sol_couleur_autre"),
                                                                  sol_carreaux=n.get("sol_carreaux"), sol_sens=n.get("sol_sens"),
-                                                                 sol_lames=n.get("sol_lames"), sol_trait=n.get("sol_trait"))
+                                                                 sol_lames=n.get("sol_lames"), sol_trait=n.get("sol_trait"),
+                                                                 sol_marches=n.get("sol_marches"))
                                          for nom, n in notes.items()}}

@@ -40,6 +40,9 @@ NOTES = {
                  # LU LE 12/12/2026 (NT : « le sens du parquet n'est pas bon ») : le bord d'une lame, suivi sur la photo agrandie ;
                  # les lames filent le long de la façade aux portes-fenêtres, dans la salle à manger comme dans le séjour
                  "sol_trait": [[252, 602], [346, 628]],
+                 # (12/12/2026, NT : « il y a un petit escalier ») le séjour est plus haut que la salle à manger d'où la
+                 # photo est prise : deux contremarches au premier plan (une blanche, une en bois), une marche entre elles
+                 "sol_marches": 2,
                  "manquants": "fauteuil 0,460,115,740 blanc ; applique 75,250,105,280 dorée ; applique 560,195,590,235 chromée ; "
                               "lampadaire 795,285,825,420 chromé",
                  # RELU LE 11/12/2026 : le point montré (300, 170) tombait sur le PLAFOND (mesuré blanc, rien n'était posé) ;

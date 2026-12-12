@@ -13,7 +13,9 @@ Ce que la version 0.1 sait faire :
 - les angles entre deux murs perpendiculaires, fermés proprement ;
 - (A3) les angles quelconques (pans coupés, arrondis en segments) : coupe d'onglet,
   chaque mur s'arrête sur la ligne qui joint les croisements de leurs faces ;
-- un sol et un plafond par pièce, plus un seuil au sol sous chaque porte.
+- un sol et un plafond par pièce, plus un seuil au sol sous chaque porte ;
+- (12/12/2026) une pièce plus HAUTE que sa voisine (Piece.niveau) : son sol à sa hauteur, son bord ouvert fermé par une
+  contremarche, et les marches qui y montent (_marches).
 
 Ce qu'elle refuse (avec un message clair) : deux ouvertures qui se
 chevauchent, plus de deux murs qui se rejoignent au même point (sauf un « T » : voir B1).
@@ -69,6 +71,19 @@ DALLE_EPAISSEUR = 0.30  # m
 DALLE_DEBORD = 0.20  # m : recouvre le dessus des murs (14 à 20 cm d'épaisseur)
 DALLE_JEU = 0.002  # m : au-dessus du plafond / sous le sol (pas de surfaces confondues : taches au rendu)
 DEPASSEMENT_MAX = 0.50  # m : un bout qui traverse un autre mur et dépasse de moins que ça est coupé (angle lu croisé)
+# LES MARCHES (12/12/2026, NT devant la base d'app-006 : « il y a une sorte d'élévation entre le fond de la pièce et le
+# séjour […] un petit escalier. Celui-ci n'y est pas »). Une pièce peut être plus haute que sa voisine (Piece.niveau).
+HAUTEUR_DE_MARCHE = 0.16  # m : une marche d'intérieur ; le nombre de marches d'une dénivelée en découle
+GIRONS = (0.28, 0.25, 0.22, 0.20, 0.18)  # m : la profondeur d'une marche, de la plus confortable à la plus courte
+CONTREMARCHE = 0.02  # m : l'épaisseur de la planche qui ferme le bord du sol haut
+EPAISSEUR_MARCHE = 0.03  # m : le dessus d'une marche, dans le sol de la pièce haute (on voit sa tranche)
+PASSAGE_MIN = 0.40  # m : un bord ouvert plus court entre deux niveaux est fermé, sans marche devant
+SONDES_NIVEAU = (0.01, 0.03, 0.06, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35)  # m : au-delà du bord du sol haut, où l'on cherche un mur puis la pièce voisine
+PAS_NIVEAU = 0.05  # m : le bord du sol haut est sondé tous les 5 cm, ses bouts affinés au demi-centimètre
+BOUT_NIVEAU = 0.10  # m : un bord ouvert qui s'arrête plus près d'un angle de la pièce va jusqu'à l'angle
+DEVANT_UNE_PORTE = 0.50  # m : ce qu'une porte garde de libre devant elle, de chaque côté : une marche n'y avance pas
+JEU_MARCHE = 0.002  # m : la contremarche du haut s'arrête juste sous le sol (pas de faces confondues)
+SONDES_PIED = (0.05, 0.15, 0.25, 0.35)  # m : de chaque côté d'un mur, où l'on cherche la pièce sur laquelle donne une ouverture
 ALIGNES_T = math.cos(math.radians(10.0))  # deux murs d'un même nœud à moins de 10° l'un de l'autre se prolongent (T)
 
 Point = tuple[float, float]
@@ -136,9 +151,11 @@ def calculer_briques(logement: Logement) -> list[Brique]:
         )
 
     hsp = logement.hauteur_sous_plafond
+    sols: dict[str, list[Point]] = {}
     for p in logement.pieces:
         contour = _sens_direct([_arrondi(pt) for pt in _caler_sur_les_murs(list(p.contour), murs_lus, ajustements)])
-        briques.append(Brique(f"sol__{p.id}", "sol", p.id, contour, 0.0, 0.0))
+        sols[p.id] = contour
+        briques.append(Brique(f"sol__{p.id}", "sol", p.id, contour, p.niveau, p.niveau))
         briques.append(Brique(f"plafond__{p.id}", "plafond", p.id, contour, hsp, hsp))
         for k, zone in enumerate(p.zones_sol, start=1):
             morceau = _couper_par_convexe(contour, _sens_direct([_arrondi(pt) for pt in zone.contour]))
@@ -146,12 +163,13 @@ def calculer_briques(logement: Logement) -> list[Brique]:
                 # chaque zone un demi-millimètre au-dessus de la précédente (17/11/2026) : deux zones qui se recouvrent un peu
                 # (enveloppes de deux sols voisins) se disputaient chaque point au rendu (tache noire au pied de l'îlot
                 # d'app-001) ; la dernière de la liste l'emporte, comme dans le format (les petites sont rangées après les grandes)
-                briques.append(Brique(f"zone_sol__{p.id}__{k}", "sol", p.id, _sens_direct(morceau), ZONE_SOL_Z * k, ZONE_SOL_Z * k))
+                briques.append(Brique(f"zone_sol__{p.id}__{k}", "sol", p.id, _sens_direct(morceau),
+                                      p.niveau + ZONE_SOL_Z * k, p.niveau + ZONE_SOL_Z * k))
 
     murs = {m.id: m for m in murs_lus}
     for o in ouvertures:
-        if o.allege == 0:
-            briques.extend(_seuils(murs[o.mur], o, logement))
+        briques.extend(_seuils(murs[o.mur], o, logement))
+    briques += _marches(logement, sols, briques, murs, ouvertures)
 
     from moteur.controle_maquette import jours_a_boucher  # importé ici : il importe Brique de ce module
 
@@ -724,6 +742,12 @@ def _seuils(mur: Mur, o: Ouverture, logement: Logement) -> list[Brique]:
     pièce de son côté (la limite tombe sous le vantail, comme dans un vrai logement), au lieu d'un gris uni qui coupait le
     parquet à chaque porte. Un côté sans pièce (palier, dehors) prend le sol de l'autre côté. Sans pièce d'aucun côté :
     l'ancien seuil gris (élément = la porte)."""
+    pied = pied_de_l_ouverture(mur, o, logement)
+    if abs(o.allege - pied) > PRECISION:
+        return []  # une fenêtre, ou une ouverture qui ne part pas du sol de sa pièce : pas de seuil
+    # (12/12/2026) sous une ouverture qui part d'un sol surélevé, il y a un morceau de mur (l'allège) : le seuil est posé
+    # un demi-millimètre au-dessus (pas de faces confondues)
+    z = pied + (ZONE_SOL_Z if pied > PRECISION else 0.0)
     ux, uy = _direction(mur)
     gx, gy = -uy, ux
     t = o.position + o.largeur / 2
@@ -735,11 +759,205 @@ def _seuils(mur: Mur, o: Ouverture, logement: Logement) -> list[Brique]:
         cote.append(next((p.id for p in logement.pieces if _dans_le_contour(point, p.contour)), None))
     droite, gauche = cote
     if droite is None and gauche is None:
-        return [Brique(f"seuil__{o.id}", "sol", o.id, _rectangle(mur, o.position, o.position + o.largeur), 0.0, 0.0)]
+        return [Brique(f"seuil__{o.id}", "sol", o.id, _rectangle(mur, o.position, o.position + o.largeur), z, z)]
     droite, gauche = droite or gauche, gauche or droite
+    niveau = {p.id: p.niveau for p in logement.pieces}
+    if niveau[droite] < pied - PRECISION:  # entre deux niveaux, la porte est en haut : son seuil a le sol de la pièce haute
+        droite = gauche
+    if niveau[gauche] < pied - PRECISION:
+        gauche = droite
     e = mur.epaisseur / 2
-    return [Brique(f"seuil__{o.id}__d", "sol", droite, _rectangle(mur, o.position, o.position + o.largeur, -e, 0.0), 0.0, 0.0),
-            Brique(f"seuil__{o.id}__g", "sol", gauche, _rectangle(mur, o.position, o.position + o.largeur, 0.0, e), 0.0, 0.0)]
+    return [Brique(f"seuil__{o.id}__d", "sol", droite, _rectangle(mur, o.position, o.position + o.largeur, -e, 0.0), z, z),
+            Brique(f"seuil__{o.id}__g", "sol", gauche, _rectangle(mur, o.position, o.position + o.largeur, 0.0, e), z, z)]
+
+
+def pieces_de_l_ouverture(mur: Mur, o: Ouverture, logement: Logement) -> list[str]:
+    """Les pièces sur lesquelles donne une ouverture : de chaque côté du mur, au milieu de l'ouverture, la première trouvée à
+    35 cm au plus de la face (le contour d'une pièce lue s'arrête au nu du mur DESSINÉ, souvent plus épais)."""
+    ux, uy = _direction(mur)
+    gx, gy = -uy, ux
+    t = o.position + o.largeur / 2
+    milieu = (mur.debut[0] + ux * t, mur.debut[1] + uy * t)
+    trouvees = []
+    for signe in (-1.0, 1.0):
+        for plus in SONDES_PIED:
+            d = (mur.epaisseur / 2 + plus) * signe
+            point = (milieu[0] + gx * d, milieu[1] + gy * d)
+            piece = next((p.id for p in logement.pieces if _dans_le_contour(point, p.contour)), None)
+            if piece is not None:
+                trouvees.append(piece)
+                break
+    return trouvees
+
+
+def pied_de_l_ouverture(mur: Mur, o: Ouverture, logement: Logement) -> float:
+    """La hauteur du sol au pied d'une ouverture (m) : le niveau de la plus HAUTE des pièces sur lesquelles elle donne (une
+    porte entre deux niveaux est en haut des marches) ; 0 sans pièce d'aucun côté."""
+    niveau = {p.id: p.niveau for p in logement.pieces}
+    return max((niveau[i] for i in pieces_de_l_ouverture(mur, o, logement)), default=0.0)
+
+
+def _marches(logement: Logement, sols: dict[str, list[Point]], briques: list[Brique], murs: dict[str, Mur],
+             ouvertures: list[Ouverture]) -> list[Brique]:
+    """Autour de chaque pièce plus HAUTE que ses voisines (Piece.niveau ; 12/12/2026) :
+    - là où le bord de son sol n'a PAS de mur derrière lui (limite ouverte entre deux pièces, passage), une CONTREMARCHE
+      ferme le dessous du sol haut, du sol de la pièce d'en face (ou du niveau 0) jusqu'au sol haut : jamais de vue sous
+      un sol surélevé ;
+    - devant un bord ouvert d'au moins PASSAGE_MIN sur une pièce plus basse, et devant une porte qui y mène, les MARCHES :
+      une tous les HAUTEUR_DE_MARCHE environ, qui avancent dans la pièce BASSE ; chacune est un bloc blanc (sa
+      contremarche) coiffé d'un dessus dans le sol de la pièce haute. Leur profondeur se réduit (GIRONS) pour ne passer
+      devant aucune autre porte, n'entrer dans aucun meuble posé au sol et rester dans la pièce basse ; si même la plus
+      courte gêne, pas de marche (le bord reste fermé par sa contremarche).
+    Rien si aucune pièce n'est surélevée."""
+    niveau = {p.id: p.niveau for p in logement.pieces}
+    if max(niveau.values(), default=0.0) <= PRECISION:
+        return []
+    pleins = []  # les murs présents au sol, comme ils sont construits : (contour, xmin, xmax, ymin, ymax)
+    for b in briques:
+        if b.categorie == "mur" and b.z_bas <= PRECISION and b.z_haut > b.z_bas + PRECISION:
+            xs, ys = [x for x, _ in b.contour], [y for _, y in b.contour]
+            pleins.append((b.contour, min(xs), max(xs), min(ys), max(ys)))
+
+    def sur_un_mur(pt: Point) -> bool:
+        return any(x0 <= pt[0] <= x1 and y0 <= pt[1] <= y1 and _dans_le_contour(pt, c) for c, x0, x1, y0, y1 in pleins)
+
+    # ce que chaque ouverture qui part du sol garde de libre devant elle, de chaque côté de son mur
+    passages = []
+    for o in ouvertures:
+        mur = murs[o.mur]
+        if abs(o.allege - pied_de_l_ouverture(mur, o, logement)) <= PRECISION:
+            d = mur.epaisseur / 2 + DEVANT_UNE_PORTE
+            passages.append((o.id, _rectangle(mur, o.position, o.position + o.largeur, -d, d)))
+
+    # ce qui est posé au sol (cheminée, placard bâti, muret…) : une marche n'entre dans aucun (règle 22, zéro collision)
+    poses = []
+    for m in logement.meubles:
+        if m.altitude < 0.5:
+            c, s = math.cos(math.radians(m.face)), math.sin(math.radians(m.face))
+            l, p = m.dimensions[0] / 2, m.dimensions[1] / 2
+            poses.append((m.id, _sens_direct([(m.position[0] + a * l * -s + b * p * c, m.position[1] + a * l * c + b * p * s)
+                                              for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))])))
+
+    def genee(rect: list[Point], bouts: list[Point], basse: str, sauf: str | None = None) -> bool:
+        """Vrai si la bande des marches passe devant une porte (autre que `sauf`), entre dans un meuble posé au sol, touche
+        un mur ou sort de la pièce basse (`bouts` : des points de son bord le plus avancé)."""
+        if any(i != sauf and abs(_aire_signee(_couper_par_convexe(rect, zone))) > 1e-4 for i, zone in passages + poses):
+            return True
+        return any(sur_un_mur(pt) or not _dans_le_contour(pt, sols[basse]) for pt in bouts)
+
+    def blocs(nom: str, haute: str, bas: float, haut: float, bande, gene) -> list[Brique]:
+        """Les marches entre le niveau `bas` et le niveau `haut` : bande(d0, d1) donne le rectangle entre les distances d0 et
+        d1 du pied de la dernière montée, vers la pièce basse ; gene(d) dit si des marches avancées jusqu'à d gênent. La
+        dernière montée est faite par le bord du sol haut (ou par le mur sous la porte)."""
+        n = max(1, round((haut - bas) / HAUTEUR_DE_MARCHE))
+        if n < 2:
+            return []
+        giron = next((g for g in GIRONS if not gene((n - 1) * g)), None)
+        if giron is None:
+            return []
+        marches = []
+        for k in range(1, n):
+            contour = bande((n - k - 1) * giron, (n - k) * giron)
+            dessus = bas + k * (haut - bas) / n
+            marches.append(Brique(f"contremarche__{nom}_{k}", "menuiserie", haute, contour, bas, dessus - EPAISSEUR_MARCHE,
+                                  "menuiserie_blanche"))
+            marches.append(Brique(f"marche__{nom}_{k}", "sol", haute, contour, dessus - EPAISSEUR_MARCHE, dessus))
+        return marches
+
+    sortie: list[Brique] = []
+    for p in logement.pieces:
+        h = p.niveau
+        if h <= PRECISION:
+            continue
+        contour = sols[p.id]
+        autres = [q for q in logement.pieces if q.id != p.id]
+        for i, (a, b) in enumerate(zip(contour, contour[1:] + contour[:1])):
+            longueur = math.dist(a, b)
+            if longueur < 2 * PAS_NIVEAU:
+                continue
+            u = ((b[0] - a[0]) / longueur, (b[1] - a[1]) / longueur)
+            dehors = (u[1], -u[0])  # contour en sens direct : l'intérieur est à gauche, le dehors à droite
+
+            def point(s: float, d: float, a=a, u=u, dehors=dehors) -> Point:
+                return (a[0] + u[0] * s + dehors[0] * d, a[1] + u[1] * s + dehors[1] * d)
+
+            def en_face(s: float, point=point) -> str:
+                """Ce qu'il y a derrière le bord à l'abscisse s : « mur », l'identifiant d'une pièce, ou « vide »."""
+                for d in SONDES_NIVEAU:
+                    pt = point(s, d)
+                    if sur_un_mur(pt):
+                        return "mur"
+                    voisine = next((q.id for q in autres if _dans_le_contour(pt, sols[q.id])), None)
+                    if voisine is not None:
+                        return voisine
+                return "vide"
+
+            places = [PAS_NIVEAU / 2 + k * PAS_NIVEAU for k in range(int(longueur / PAS_NIVEAU))]
+            vus = [en_face(s) for s in places]
+            rang = numero = 0
+            while rang < len(places):
+                quoi = vus[rang]
+                fin = rang
+                while fin + 1 < len(places) and vus[fin + 1] == quoi:
+                    fin += 1
+                s0, s1 = places[rang], places[fin]  # deux endroits sondés ; les bouts sont cherchés au-delà, juste après
+                rang = fin + 1
+                bas = 0.0 if quoi == "vide" else niveau.get(quoi, h)
+                if quoi == "mur" or bas >= h - PRECISION:
+                    continue
+                # les bouts, au demi-centimètre : jusqu'au mur qui borne le passage, ou jusqu'à l'angle de la pièce
+                while s0 > 0.005 and en_face(s0 - 0.005) == quoi:
+                    s0 -= 0.005
+                while s1 < longueur - 0.005 and en_face(s1 + 0.005) == quoi:
+                    s1 += 0.005
+                s0 = 0.0 if s0 < BOUT_NIVEAU else s0
+                s1 = longueur if s1 > longueur - BOUT_NIVEAU else s1
+                numero += 1
+
+                def bande(d0: float, d1: float, s0=s0, s1=s1, point=point) -> list[Point]:
+                    return _sens_direct([_arrondi(point(s, d)) for s, d in ((s0, d0), (s1, d0), (s1, d1), (s0, d1))])
+
+                def gene(d: float, s0=s0, s1=s1, quoi=quoi, bande=bande, point=point) -> bool:
+                    bouts = [point(s, d - 0.01) for s in (s0 + 0.02, (s0 + s1) / 2, s1 - 0.02)]
+                    return genee(bande(0.0, d), bouts, quoi)
+
+                # la contremarche du haut : sous le bord du sol haut, du sol d'en face jusque sous le sol haut
+                sortie.append(Brique(f"contremarche__{p.id}__{i}_{numero}_haut", "menuiserie", p.id, bande(-CONTREMARCHE, 0.0),
+                                     bas, h - JEU_MARCHE, "menuiserie_blanche"))
+                if quoi != "vide" and s1 - s0 >= PASSAGE_MIN:
+                    sortie += blocs(f"{p.id}__{i}_{numero}", p.id, bas, h, bande, gene)
+
+    # devant une porte qui mène d'une pièce basse à une pièce haute (elle part du sol haut : il y a un mur dessous)
+    par_id = {p.id: p for p in logement.pieces}
+    for o in ouvertures:
+        mur = murs[o.mur]
+        cotes = pieces_de_l_ouverture(mur, o, logement)
+        if len(cotes) != 2 or o.allege <= PRECISION:
+            continue
+        haute, basse = sorted(cotes, key=lambda i: -niveau[i])
+        if niveau[haute] - niveau[basse] <= PRECISION or abs(o.allege - niveau[haute]) > PRECISION:
+            continue
+        ux, uy = _direction(mur)
+        t = o.position + o.largeur / 2
+        milieu = (mur.debut[0] + ux * t, mur.debut[1] + uy * t)
+        signe = next((s for s in (1.0, -1.0) for plus in SONDES_PIED
+                      if _dans_le_contour((milieu[0] - uy * s * (mur.epaisseur / 2 + plus),
+                                           milieu[1] + ux * s * (mur.epaisseur / 2 + plus)), par_id[basse].contour)), None)
+        if signe is None:
+            continue
+
+        def bande(d0: float, d1: float, mur=mur, o=o, signe=signe) -> list[Point]:
+            n1, n2 = sorted((signe * (mur.epaisseur / 2 + d0), signe * (mur.epaisseur / 2 + d1)))
+            return _rectangle(mur, o.position, o.position + o.largeur, n1, n2)
+
+        def gene(d: float, mur=mur, o=o, signe=signe, basse=basse, bande=bande, ux=ux, uy=uy) -> bool:
+            n = signe * (mur.epaisseur / 2 + d - 0.01)
+            bouts = [(mur.debut[0] + ux * s - uy * n, mur.debut[1] + uy * s + ux * n)
+                     for s in (o.position + 0.02, o.position + o.largeur / 2, o.position + o.largeur - 0.02)]
+            return genee(bande(0.0, d), bouts, basse, sauf=o.id)
+
+        sortie += blocs(f"{haute}__{o.id}", haute, niveau[basse], niveau[haute], bande, gene)
+    return sortie
 
 
 def _rectangle(
