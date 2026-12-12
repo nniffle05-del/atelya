@@ -70,7 +70,9 @@ NOTES = {
                  "murs": [{"point": [300, 330], "de": [215, 330], "a": [590, 330], "sorte": "faience",
                            "couleur": "cubes blancs, gris et ocre", "etendue": "credence"}],
                  "blanc": [625, 280]},
-    "photo-07": {"objets": "1 etagere_cubes blanc ; 2 porte blanche ; 3 rangement buffet bois et blanc ; 4 banc noir, à chaussures ; "
+    # (RELU LE 12/12/2026) la porte blanche 2 est sur le petit mur de façade entre les deux fenêtres : elle ne peut mener à
+    # aucune pièce, c'est une PORTE DE PLACARD (le plan ne la dessine pas)
+    "photo-07": {"objets": "1 etagere_cubes blanc ; 2 porte blanche, porte de placard ; 3 rangement buffet bois et blanc ; 4 banc noir, à chaussures ; "
                            "5 colonne_cuisine grise, vue par l'ouverture ; 6 fenetre ; 7 fenetre",
                  "sol": "lames", "sol_couleur": [160, 112, 64],
                  "manquants": "horloge 838,110,1075,308 grande, noire et dorée ; applique 588,170,618,210 ; applique 765,238,783,262",

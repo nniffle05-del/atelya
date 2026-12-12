@@ -167,3 +167,29 @@ def test_elle_est_sur_le_mur_que_le_regard_touche_meme_pres_d_un_coin():
     # le regard touche la fenêtre du mur ouest : pas de porte
     vers_l_ouest = (2.0, 1.5, 1.2, 180.0, 0.0, 600.0, 400.0, 300.0)
     assert eq.porte_sur_son_mur([350, 60, 450, 660], vers_l_ouest, plan, lg) is None
+
+
+def test_le_regard_touche_le_bout_du_mur_voisin_la_porte_est_sur_le_petit_mur_qui_le_prolonge():
+    """(app-001, photo 07) Un mur épais s'arrête au coin ; un petit mur mince part de son bout, dans le même plan que lui. Le
+    regard par le milieu de la porte touche le BOUT du mur épais : la porte est sur le petit mur, pas sur la face du mur épais."""
+    from moteur import caler_photos as cp
+
+    mur = lambda i, a, b, ep=0.2: {"id": i, "debut": a, "fin": b, "epaisseur": ep, "statut": "mesure", "source": "essai"}
+    lg = {"schema": "logement/0.1", "projet_id": "essai", "unites": "m", "hauteur_sous_plafond": 2.5, "ouvertures": [], "meubles": [],
+          "murs": [mur("sud", [-0.1, -0.1], [5.1, -0.1]), mur("est", [5.1, -0.1], [5.1, 3.1]), mur("ouest", [-0.1, -0.1], [-0.1, 4.5]),
+                   mur("epais", [2.0, 3.18], [5.1, 3.18], 0.36),  # sa face (y = 3) regarde la pièce ; son bout est à x = 2
+                   mur("petit", [2.04, 3.3], [2.04, 4.5], 0.08),  # sa face (x = 2) regarde le renfoncement
+                   mur("nord", [-0.1, 4.5], [2.1, 4.5])],
+          "pieces": [{"id": "sejour", "nom": "Séjour", "contour": [[0, 0], [5, 0], [5, 3], [2, 3], [2, 4.4], [0, 4.4]], "statut": "mesure",
+                      "source": "essai"}]}
+    plan = cp.plan_du_logement(lg)
+    # l'appareil dans le renfoncement regarde vers l'est le plan x = 2, à 1,5 m ; le milieu de la porte vise y = 3,3
+    cam = (0.5, 3.3, 1.2, 0.0, 0.0, 600.0, 400.0, 300.0)
+    boite = [400 - 600 * 0.35 / 1.5, 300 - 600 * 0.8 / 1.5, 400 + 600 * 0.35 / 1.5, 300 + 600 * 1.2 / 1.5]
+    v = eq.porte_sur_son_mur(boite, cam, plan, lg)
+    assert v is not None and abs(v["point"][0] - 1.97) < 0.02 and abs(v["largeur"] - 0.70) < 0.03
+    vues = eq.vues_d_une_photo([{"numero": 1, "sorte": "porte", "dit": "blanche, porte de placard", "boite": boite, "note": 0.6}], cam, {}, plan,
+                               None, 1000, 800, lg, photo=0)
+    m = eq.poser(vues, lg, [])["meubles"][0]
+    assert abs(abs(m["face"]) - 180.0) < 0.5 and abs(m["position"][0] - 1.97) < 0.01  # sur le petit mur, tournée vers le renfoncement
+    assert 3.3 + 0.35 - 0.01 <= m["position"][1] <= 3.3 + 0.35 + 0.06  # tout entière sur lui (il commence à y = 3,3)

@@ -77,6 +77,8 @@ RAYON_MUR_M = 1.5  # un équipement adossé cherche son mur à moins de 1,5 m du
 GLISSE_MAX_M = 1.0  # il glisse le long du mur d'au plus 1 m pour trouver sa place
 GLISSE_A_FLEUR_M = 0.5  # … une porte de placard, d'au plus 50 cm (plus loin, ce n'est plus l'endroit que la photo montre)
 PORTE_DU_PLAN_M = 0.6  # une porte de placard lue à moins de 60 cm d'une porte ou d'un placard du plan EST celle du plan
+PLAN_DE_LA_FACE_M = 0.08  # le regard touche une face de mur si le point touché est à moins de 8 cm de son plan …
+AU_BOUT_M = 0.4  # … et au plus 40 cm au-delà de son bout (il a touché le bout du mur voisin, qui la prolonge)
 PAS_M = 0.05
 MARGE_BAIE_M = 0.05
 MARGE_HAUTEUR_M = 0.15
@@ -283,7 +285,9 @@ def porte_sur_son_mur(boite, cam, plan: dict, logement: dict) -> dict | None:
     """Où une porte de placard lue est sur son mur. Une porte est À PLAT sur son mur : le mur est celui que le regard touche
     au MILIEU de son rectangle, et ses deux bords sont là où les regards de ses deux côtés coupent ce mur. (La profondeur de la
     photo, juste à 10-15 % près, la mettait sur le mur voisin quand elle est près d'un coin : app-005, photo 06, essai à blanc
-    du 12/12/2026.) Rend {"point" (3 cm devant le mur), "bas", "haut", "largeur"} ; {"du_plan": True} si le regard passe
+    du 12/12/2026.) La face touchée est celle dont le PLAN passe par le point touché, tournée vers l'appareil ; le point peut
+    être un peu au-delà de son bout (app-001, photo 07 : le regard touche le bout du mur de la fenêtre, qui prolonge le petit
+    mur de la porte). Rend {"point" (3 cm devant le mur), "bas", "haut", "largeur"} ; {"du_plan": True} si le regard passe
     d'abord par une PORTE DU PLAN (c'est elle que la photo montre) ; None si le regard ne touche aucun mur plein."""
     from moteur import caler_photos as cp
     from moteur.photos_lues import rayon
@@ -305,12 +309,21 @@ def porte_sur_son_mur(boite, cam, plan: dict, logement: dict) -> dict | None:
         return None  # rien, ou une fenêtre
     if sorte == 1:
         return {"du_plan": True}
-    devant = depart + max(t - 0.05, 0.0) * d
-    piece = piece_de(devant, logement["pieces"])
-    faces = faces_proches(devant, piece, logement, rayon=0.25) if piece is not None else []
+    touche = depart + t * d
+    piece = piece_de(depart + max(t - 0.05, 0.0) * d, logement["pieces"])
+    if piece is None:
+        return None
+    faces = []
+    for f in faces_de_la_piece(piece, logement):
+        if float(f["n"] @ d) > -0.2:
+            continue  # elle tourne le dos à l'appareil, ou il la voit par la tranche
+        le_long, ecart = float((touche - f["a"]) @ f["t"]), abs(float((touche - f["a"]) @ f["n"]))
+        au_bout = max(-le_long, le_long - f["longueur"], 0.0)
+        if ecart <= PLAN_DE_LA_FACE_M and au_bout <= AU_BOUT_M:
+            faces.append((au_bout > 1e-6, ecart, au_bout, len(faces), f))  # d'abord celles qui contiennent le point touché
     if not faces:
         return None
-    face = faces[0]
+    face = min(faces, key=lambda c: c[:4])[4]
     bords = []
     for u in (x0, x1):  # le regard d'un bord coupe la droite de la face : origine + k r = a + s t
         r = direction(u)
@@ -712,7 +725,7 @@ def _adosser(e: dict, dims, altitude: float, largeur_min: float, logement: dict,
     Sur une face plus courte que lui il rétrécit jusqu'à `largeur_min` (une cheminée sur son avancée de mur, une baignoire
     d'un mur à l'autre). `au_dessus` (étagères, niche) : s'il y a déjà un objet bas accroché là (un radiateur), l'équipement
     commence 5 cm au-dessus de lui au lieu de glisser à côté (son haut ne bouge pas). `une_face` (porte de placard) : la face
-    la plus proche ou rien, sans rétrécir ; `glisse` : de combien il peut glisser le long d'elle."""
+    la plus proche ou rien ; `glisse` : de combien il peut glisser le long d'elle."""
     from moteur.sol_a_plat import piece_de
 
     piece = piece_de(e["point"], logement["pieces"]) or pieces.get(e["piece"])
