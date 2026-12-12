@@ -374,11 +374,24 @@ def servir(enchainement: Enchainement, port: int = 8765, essais: int = 20) -> tu
             else:
                 _json(self, 404, {"erreur": "page inconnue"})
 
+        def _lire_avant_de_refuser(self) -> None:
+            """Lit l'envoi qu'on va refuser (s'il n'est pas trop gros). Répondre puis fermer sans l'avoir lu coupait net la
+            connexion sous Windows : le refus n'arrivait pas toujours, le navigateur voyait « connexion abandonnée » au lieu
+            du code 403 (12/12/2026 : test du service en échec une fois sur douze quand le PC est chargé)."""
+            try:
+                taille = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                return
+            if 0 < taille <= TAILLE_MAX:
+                self.rfile.read(taille)
+
         def do_POST(self):
             chemin = self.path.split("?", 1)[0]
             if not self._chez_nous():
+                self._lire_avant_de_refuser()
                 return _json(self, 403, {"erreur": "adresse refusée"})
             if chemin not in ("/atelya/plan", "/atelya/photos"):
+                self._lire_avant_de_refuser()
                 return _json(self, 404, {"erreur": "page inconnue"})
             try:
                 taille = int(self.headers.get("Content-Length") or 0)
