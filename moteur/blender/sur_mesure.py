@@ -180,8 +180,11 @@ def placard(m, racine, collection):
                 l, h = pas - JOINT - 2 * marge, z1 - z0 - 2 * marge
                 if l > 3 * large and h > 3 * large:
                     yc = y - EPAISSEUR_PORTE / 2 - relief / 2
+                    # les montants tiennent ENTRE les traverses : deux pièces l'une sur l'autre dans les angles donnaient
+                    # quatre carrés noirs par porte à l'image (essai n69, placard d'app-002)
                     for k, (dx, dz, lx, lz) in enumerate(((0, 0, l, large), (0, h - large, l, large),
-                                                          (-(l - large) / 2, 0, large, h), ((l - large) / 2, 0, large, h))):
+                                                          (-(l - large) / 2, large, large, h - 2 * large),
+                                                          ((l - large) / 2, large, large, h - 2 * large))):
                         boite(f"Moulure_{m['id']}_{i + 1}{suffixe}_{k + 1}", (cx + dx, yc, z0 + marge + dz), (lx, relief, lz),
                               facade, racine, collection, biseau=0.0)
             # la poignée, du côté de la porte voisine (les portes s'ouvrent par paires)
