@@ -106,6 +106,27 @@ def test_la_peinture_est_corrigee_vers_la_cible_et_reste_une_peinture():
     assert cm.ecart(vu, vu) == 0 and abs(cm.ecart(vu * 1.1, vu) - np.log(1.1)) < 1e-9
 
 
+def test_le_reglage_ne_change_pas_la_teinte_de_la_peinture():
+    """(essai n68, salle d'eau d'app-001) Un mur de carreaux beige-gris à l'ombre, à côté d'un mur rouge brique, sort rosé à
+    l'image : le réglage ne le peint pas turquoise pour compenser le reflet."""
+    depart = lineaire(np.array([226, 223, 209]))
+    vu, vise = lineaire(np.array([157, 127, 120])), lineaire(np.array([163, 160, 154]))
+    p = depart
+    for _ in range(4):
+        p = cm.corriger(p, depart, vu, vise)  # l'image ne suit pas : le réglage insiste, quatre tours
+    r, v, b = cm.ecran(p)
+    assert max(r, v, b) - min(r, v, b) <= 8 and min(r, v, b) >= 200  # clair et presque neutre : pas (172, 237, 236)
+    # une peinture franche peut devenir plus vive ou plus éteinte, à sa teinte : le rouge brique reste rouge brique
+    rouge = lineaire(np.array([237, 112, 89]))
+    vive = cm.garder_la_teinte(lineaire(np.array([189, 74, 61])), rouge)
+    assert np.allclose(vive, lineaire(np.array([189, 74, 61])), atol=0.004)  # (le réglage gardé de n61 : inchangé)
+    # … jamais retournée en sa couleur opposée : demandée bleu-vert, elle devient grise
+    assert np.ptp(cm.garder_la_teinte(np.array([0.2, 0.5, 0.5]), rouge)) <= 2 * cm.NEUTRE * 0.4 + 1e-9
+    # une peinture grise au départ reste presque grise, et sa clarté n'est pas touchée
+    grise = cm.garder_la_teinte(np.array([0.3, 0.5, 0.7]), np.array([0.5, 0.5, 0.5]))
+    assert abs(float(grise.mean()) - 0.5) < 1e-9 and np.ptp(grise) <= 2 * cm.NEUTRE * 0.5 + 1e-9
+
+
 def test_poser_ecrit_la_peinture_sans_toucher_a_ce_que_les_photos_montrent():
     pan = dict(ROUGE)
     cm.poser([pan], lineaire(np.array([150, 40, 30])), "peinture réglée à l'image")

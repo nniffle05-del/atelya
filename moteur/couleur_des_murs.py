@@ -54,6 +54,17 @@ GAINS = (0.3, 1.5)   # le gain mesuré entre deux tours est tenu dans ces bornes
 PEINTURE = (0.004, 0.85)   # aucune peinture n'est plus noire ni plus blanche que cela (lumière linéaire, par canal)
 DU_DEPART = (0.05, 3.0)    # de combien la peinture peut s'écarter de celle de départ, par canal, tous tours cumulés
 RAPPORT = (0.6, 1.7)       # le rapport des blancs (image / photo) d'une vue est tenu dans ces bornes (une vue mal mesurée)
+# LA TEINTE EST CELLE DE LA PHOTO (12/12/2026). Le réglage peut éclaircir, foncer, aviver ou éteindre une peinture ; il ne peut
+# pas lui donner une AUTRE teinte. Vu dans l'essai n68 (salle d'eau d'app-001) : un mur de carreaux beige-gris, à l'ombre à
+# côté d'un mur rouge brique, sort rosé à l'image (le reflet du mur rouge) ; pour le ramener au gris de la photo, le réglage
+# l'avait peint TURQUOISE (178, 237, 230), et il sortait bleu-vert depuis toute autre place. La lumière vient du moteur :
+# on ne peint pas dans un mur le contraire d'un reflet (CLAUDE.md § 0, « matières à plat »).
+# La teinte de référence est celle de la couleur VISÉE (ce que la photo montre du mur, ramené au blanc de l'image), pas celle
+# de la peinture de départ : butée au blanc, celle-ci peut avoir perdu sa teinte (carreaux rosés de la salle d'eau d'app-005,
+# partis de (237, 237, 234)).
+HORS_TEINTE = 0.30         # la part de couleur à côté de la teinte visée : au plus 30 % de la part qui la suit …
+NEUTRE = 0.03              # … ou 3 % de la clarté de la peinture (une peinture presque grise peut se teinter d'autant)
+SATURATION = 2.0           # et jamais plus de 2 fois plus vive que la couleur visée, à clarté égale
 
 
 def ecran(lin) -> list[int]:
@@ -169,14 +180,34 @@ def gain_mesure(peinture_avant, vu_avant, peinture_, vu) -> np.ndarray:
     return np.clip(np.where(franc, dv / np.where(franc, dp, 1.0), GAIN), *GAINS)
 
 
+def garder_la_teinte(peinture_, vise) -> np.ndarray:
+    """La peinture ramenée à la TEINTE de la couleur visée (lumière linéaire). Sa couleur (ce qui dépasse de son gris moyen)
+    est séparée en deux parts : celle qui suit la couleur visée (plus vive ou plus éteinte qu'elle : gardée, jamais retournée
+    en sa couleur opposée, ni plus de SATURATION fois plus vive qu'elle) et celle qui s'en écarte (une autre teinte : tenue
+    sous HORS_TEINTE de la première, ou NEUTRE de la clarté). Sa clarté ne change pas."""
+    p, v = np.asarray(peinture_, float), np.asarray(vise, float)
+    gris, gris_v = float(p.mean()), float(v.mean())
+    couleur, couleur_v = p - gris, v - gris_v
+    norme = float(couleur_v @ couleur_v)
+    le_long = float(couleur @ couleur_v) / norme if norme > 1e-12 else 0.0
+    a_cote = couleur - le_long * couleur_v
+    suit = min(max(le_long, 0.0), SATURATION * gris / max(gris_v, 1e-6)) * couleur_v
+    permis, ecart_ = max(HORS_TEINTE * float(np.linalg.norm(suit)), NEUTRE * gris), float(np.linalg.norm(a_cote))
+    if ecart_ > permis:
+        a_cote = a_cote * (permis / ecart_)
+    return gris + suit + a_cote
+
+
 def corriger(peinture_, depart, vu, vise, gain=GAIN) -> np.ndarray:
-    """La peinture du tour suivant : × (visé / vu) ^ (1 / gain), tenue près de celle de départ (DU_DEPART) et dans ce qu'une
-    peinture peut être (PEINTURE). Demandée plus claire qu'une peinture ne peut l'être, elle s'arrête à la plus claire EN
-    GARDANT SA TEINTE (les trois couleurs baissées ensemble) : butées une à une, elles finissaient toutes au même blanc et
-    un carrelage beige sortait gris (essai n60, salle d'eau d'app-002 : [237, 237, 237] dès le deuxième tour)."""
+    """La peinture du tour suivant : × (visé / vu) ^ (1 / gain), tenue près de celle de départ (DU_DEPART), à la TEINTE de
+    la couleur visée (garder_la_teinte) et dans ce qu'une peinture peut être (PEINTURE). Demandée plus claire qu'une peinture ne peut l'être,
+    elle s'arrête à la plus claire EN GARDANT SA TEINTE (les trois couleurs baissées ensemble) : butées une à une, elles
+    finissaient toutes au même blanc et un carrelage beige sortait gris (essai n60, salle d'eau d'app-002 : [237, 237, 237]
+    dès le deuxième tour)."""
     p, d = np.asarray(peinture_, float), np.asarray(depart, float)
     p = p * (np.maximum(vise, 1e-4) / np.maximum(vu, 1e-4)) ** (1.0 / np.asarray(gain, float))
     p = np.clip(p, d * DU_DEPART[0], d * DU_DEPART[1])
+    p = garder_la_teinte(p, vise)
     if float(p.max()) > PEINTURE[1]:
         p = p * (PEINTURE[1] / float(p.max()))
     return np.clip(p, *PEINTURE)
