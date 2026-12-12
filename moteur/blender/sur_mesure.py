@@ -148,6 +148,9 @@ CADRE_MOULURE = (0.07, 0.035, 0.006)  # une porte moulurée : un cadre à 7 cm d
 BOUTON = 0.028  # le côté d'un bouton de porte
 
 
+FACADE_MATE, FACADE_LAQUEE = 0.9, 0.3  # la rugosité des portes d'un placard bâti (0 = miroir, 1 = craie)
+
+
 def placard(m, racine, collection):
     """Un placard : des portes d'environ 50 cm. Un placard BÂTI (12/12/2026, champ « bati ») est dessiné d'après les mots de la
     lecture (« description ») : portes lisses SANS poignée par défaut (les barres sombres d'une armoire ne se voyaient sur
@@ -156,11 +159,16 @@ def placard(m, racine, collection):
     largeur, profondeur, hauteur = m["dimensions"]
     rgb, sombre = couleurs(m, (225, 215, 195))
     corps(m, racine, collection, materiau(f"Corps_{m['id']}", sombre, 0.6))
-    facade = materiau(f"Facade_{m['id']}", rgb, 0.45)
-    miroir = materiau("Miroir", (235, 235, 235), 0.02, 1.0)
-    n = max(2, round(largeur / 0.5))
     dit = (m.get("description") or "").lower()
     bati = bool(m.get("bati"))
+    # (12/12/2026) un placard BÂTI est peint comme son mur : MAT (la peinture des murs : 0,9), sauf si la lecture le dit laqué
+    # ou brillant. Satiné (0,45), ses portes vues de biais renvoyaient la fenêtre du bout de la pièce : le dressing taupe
+    # d'app-001 (168, 153, 138) sortait presque blanc à l'image, (201, 202, 202) pour (190, 176, 167) sur la photo (essai n70,
+    # photo 08)
+    eclat = 0.45 if not bati else (FACADE_LAQUEE if "laqu" in dit or "brillant" in dit else FACADE_MATE)
+    facade = materiau(f"Facade_{m['id']}", rgb, eclat)
+    miroir = materiau("Miroir", (235, 235, 235), 0.02, 1.0)
+    n = max(2, round(largeur / 0.5))
     avec_miroirs = "miroir" in dit
     poignees = "bouton" if "bouton" in dit else ("barre" if not bati or ("poign" in dit and "sans poign" not in dit) else None)
     rangs = [(0.02, hauteur - 0.02)]
