@@ -198,6 +198,30 @@ def etagere_murale(m, racine, collection):
         boite(f"Tablette_{m['id']}_{k + 1}", (0, 0, k * (H - ep) / (n - 1)), (L - 2 * ep, P, ep), bois, racine, collection, biseau=0.002)
 
 
+def porte_de_placard(m, racine, collection):
+    """Une porte de placard prise dans un mur (12/12/2026) : un vantail plat de la couleur dite (blanc sinon), son cadre fin sur
+    trois côtés, le trait sombre du jeu entre les deux, un bouton. Les mots de la lecture : « sans cadre », « invisible »,
+    « à fleur » → pas de cadre (un simple trait dans le mur) ; « sans poignée », « à pousser » → pas de bouton."""
+    L, P, H = m["dimensions"]
+    dit = str(m.get("description") or "").lower()
+    laque = materiau(f"Porte_de_placard_{m['id']}", _teinte(m, BLANC), 0.4)
+    ombre = materiau("Porte_de_placard_jeu", (58, 56, 54), 0.9)
+    cadre = 0.0 if any(mot in dit for mot in ("sans cadre", "invisible", "fleur")) else min(0.05, L * 0.08)
+    jeu, sous = 0.003, 0.008
+    # le fond sombre, contre le mur : il ne se voit que par le jeu de 3 mm autour du vantail et par le jour sous la porte
+    boite(f"Jeu_{m['id']}", (0, P / 2 - 0.002, 0), (min(L, L - 2 * cadre + 0.002), 0.004, min(H, H - cadre + 0.001)), ombre, racine, collection,
+          biseau=0.0)
+    boite("Bloc_" + m["id"], (0, P / 2 - 0.013, sous), (L - 2 * cadre - 2 * jeu, 0.018, H - cadre - jeu - sous), laque, racine, collection,
+          biseau=0.002)
+    if cadre:
+        for nom, cote in (("g", -1), ("d", 1)):
+            boite(f"Montant_{m['id']}_{nom}", (cote * (L - cadre) / 2, P / 2 - 0.014, 0), (cadre, 0.028, H), laque, racine, collection, biseau=0.003)
+        boite(f"Traverse_{m['id']}", (0, P / 2 - 0.014, H - cadre), (L - 2 * cadre, 0.028, cadre), laque, racine, collection, biseau=0.003)
+    if not any(mot in dit for mot in ("sans poign", "pousser")):
+        disque_de_face(f"Bouton_{m['id']}", (L / 2 - cadre - 0.06, min(1.0, H * 0.5)), 0.014, (-P / 2, P / 2 - 0.022),
+                       materiau("Porte_de_placard_bouton", (176, 178, 180), 0.35, 0.6), racine, collection)
+
+
 # ------------------------------------------------------------------ cuisine
 def refrigerateur(m, racine, collection):
     """Un réfrigérateur posé : un corps, deux portes (congélateur en bas), deux poignées."""
@@ -607,4 +631,4 @@ DESSINS = {"table": table, "bureau": table, "table_basse": table, "table_d_appoi
            "commode": meuble_bas, "rangement": meuble_bas, "meuble_tv": meuble_bas, "miroir": miroir,
            "cheminee": cheminee, "radiateur": radiateur, "applique": applique, "plafonnier": plafonnier, "etagere_murale": etagere_murale, "rosace": rosace,
            "refrigerateur": refrigerateur, "four": four, "plaque": plaque, "hotte": hotte, "evier": evier, "electromenager": electromenager,
-           "lavabo": lavabo, "baignoire": baignoire, "douche": douche, "wc": wc}
+           "lavabo": lavabo, "baignoire": baignoire, "douche": douche, "wc": wc, "porte_de_placard": porte_de_placard}

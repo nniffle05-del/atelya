@@ -56,7 +56,8 @@ PRES_M = 0.25  # m : avant de chercher plus loin, on essaie de rester à moins d
 PAS = 0.05
 MINCE_M = 0.13  # un objet accroché d'au plus 13 cm d'épaisseur est « mince »
 SOUS_LA_TABLE = 0.35
-AU_MUR = ("television", "tableau", "miroir", "horloge", "meuble_cuisine_haut", "radiateur", "applique", "etagere_murale", "hotte")
+AU_MUR = ("television", "tableau", "miroir", "horloge", "meuble_cuisine_haut", "radiateur", "applique", "etagere_murale", "hotte",
+          "porte_de_placard")
 AU_PLAFOND = ("suspension", "plafonnier")
 BATI = ("cheminee", "baignoire", "douche", "wc", "lavabo", "refrigerateur", "electromenager")
 ENCASTRES = ("evier", "plaque", "four")

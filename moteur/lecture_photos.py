@@ -91,7 +91,8 @@ il se trompe souvent sur ce que c'est. Tu remplis une fiche JSON au format {SCHE
 - Pour CHAQUE numéro, « sorte » dit ce que le rectangle montre vraiment, parmi : {", ".join(SORTES)}.
   « faux » : le rectangle ne montre rien de tel (un reflet, un morceau de mur, un filigrane). « autre » : un objet hors de la liste.
   Une fenêtre dont la vitre descend jusqu'au sol est une « porte_fenetre » ; sur allège (un mur dessous), une « fenetre ».
-  Une armoire ou un placard à portes est un « placard » ; un buffet est un « rangement » ; les meubles de cuisine sont
+  Une armoire ou un placard à portes est un « placard » ; une porte de placard PRISE DANS UN MUR (étroite, à fleur du mur,
+  souvent sans chambranle) reste une « porte », avec « porte de placard » dans sa note ; un buffet est un « rangement » ; les meubles de cuisine sont
   « meuble_cuisine_bas », « meuble_cuisine_haut » ou « colonne_cuisine » ; un luminaire qui pend du plafond est une
   « suspension », collé au plafond un « plafonnier », fixé au mur une « applique ». Un écran d'ordinateur n'est pas une « television ».
   Une « cheminee » est BÂTIE : un manteau ou un foyer pris dans le mur, avec son conduit. Une cheminée électrique ou décorative

@@ -18,7 +18,7 @@ CATEGORIES_BATI = frozenset({
     "cheminee", "radiateur", "rosace", "muret", "caisson",
     "meuble_cuisine_bas", "meuble_cuisine_haut", "colonne_cuisine", "ilot",
     "evier", "plaque", "four", "hotte", "refrigerateur", "electromenager",
-    "lavabo", "baignoire", "douche", "wc",
+    "lavabo", "baignoire", "douche", "wc", "porte_de_placard",
 })
 MOTS_ENCASTRE = ("niche", "encastr", "intégr", "integr", "bâti", "bati ")
 
@@ -41,10 +41,20 @@ def est_un_placard_bati(m: dict) -> bool:
     return m.get("categorie") == "placard" and m.get("bati") is True
 
 
+def est_une_porte_de_placard(m: dict) -> bool:
+    """Une porte de placard à fleur de mur, lue sur une photo là où le plan n'a ni porte ni placard (moteur/equipements.py)."""
+    return m.get("categorie") == "porte_de_placard"
+
+
+def est_a_maitriser(m: dict) -> bool:
+    """Ce qui n'entre dans la base que « bien maîtrisé » (NT, 12/12/2026) : placards bâtis et portes de placard."""
+    return est_un_placard_bati(m) or est_une_porte_de_placard(m)
+
+
 def est_de_la_base(m: dict) -> bool:
     """Vrai si cet élément rangé avec les meubles est de la base : un muret (un mur), une rosace (le plafond), une cheminée,
-    un placard bâti (12/12/2026)."""
-    return m.get("categorie") in CATEGORIES_DE_LA_BASE or est_un_placard_bati(m)
+    un placard bâti ou une porte de placard (12/12/2026)."""
+    return m.get("categorie") in CATEGORIES_DE_LA_BASE or est_a_maitriser(m)
 
 
 def defaut_d_un_placard_bati(m: dict, logement: dict) -> str | None:
@@ -99,20 +109,20 @@ def defaut_d_un_placard_bati(m: dict, logement: dict) -> str | None:
 
 
 def placards_bien_maitrises(logement: dict) -> list[tuple[str, str]]:
-    """Retire du logement (champ « meubles », EN PLACE) chaque placard bâti qui n'est pas bien maîtrisé, et renvoie
-    [(identifiant, raison)]. Bien maîtrisé : dans une pièce, dos contre un mur, devant aucune porte ni fenêtre
-    (defaut_d_un_placard_bati), et ZÉRO COLLISION avec un mur, un rideau ou le reste de la base (moteur.collisions.mesurer).
-    Un placard douteux n'est pas déplacé ni rogné : il n'est pas posé (« rien en cas de doute »)."""
+    """Retire du logement (champ « meubles », EN PLACE) chaque placard bâti et chaque porte de placard qui n'est pas bien
+    maîtrisé, et renvoie [(identifiant, raison)]. Bien maîtrisé : dans une pièce, dos contre un mur, devant aucune porte ni
+    fenêtre (defaut_d_un_placard_bati), et ZÉRO COLLISION avec un mur, un rideau ou le reste de la base
+    (moteur.collisions.mesurer). Un placard douteux n'est pas déplacé ni rogné : il n'est pas posé (« rien en cas de doute »)."""
     from moteur import collisions
 
     ecartes: list[tuple[str, str]] = []
-    for m in [x for x in logement.get("meubles", []) if est_un_placard_bati(x)]:
+    for m in [x for x in logement.get("meubles", []) if est_a_maitriser(x)]:
         raison = defaut_d_un_placard_bati(m, logement)
         if raison is not None:
             ecartes.append((m["id"], raison))
             logement["meubles"] = [x for x in logement["meubles"] if x is not m]
     while True:
-        placards = {x["id"] for x in logement.get("meubles", []) if est_un_placard_bati(x)}
+        placards = {x["id"] for x in logement.get("meubles", []) if est_a_maitriser(x)}
         heurt = next((c for c in collisions.mesurer(logement) if c["a"] in placards or c["b"] in placards), None)
         if heurt is None:
             return ecartes
