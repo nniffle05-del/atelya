@@ -98,3 +98,13 @@ def test_un_cadre_qui_sort_de_l_image_est_borne_et_rien_n_est_ajoute():
     loin = fenetres_par_leur_cadre([_fenetre(3, [241.0, 150.0, 294.0, 564.0])], [{"baie": "O13", "cadre": [[285, 222], [455, 225], [455, 500], [285, 532]]}])
     assert loin[0]["boite"] == [241.0, 150.0, 294.0, 564.0]  # un battant ouvert à côté du cadre n'est pas la fenêtre
     assert fenetres_par_leur_cadre([_fenetre(3, [10, 10, 50, 50])], [{"baie": "O1"}]) == [_fenetre(3, [10, 10, 50, 50])]  # sans cadre : rien
+
+
+def test_les_carreaux_d_un_sol_dits_avec_leurs_joints():
+    from moteur.lecture_photos import carreaux_depuis_notes, defauts_des_joints_et_du_fini
+
+    c = carreaux_depuis_notes("carres 20 nuances fortes mat joint:8 joint:clair")
+    assert c == {"pose": "carres", "taille_m": 0.2, "nuances": True, "nuances_fortes": True, "fini": "mat", "joint_mm": 8.0, "joint": "clair"}
+    assert defauts_des_joints_et_du_fini(c) == [] and carreaux_depuis_notes("hexagones 20") == {"pose": "hexagones", "taille_m": 0.2}
+    assert defauts_des_joints_et_du_fini({"joint_mm": 80}) != [] and defauts_des_joints_et_du_fini({"joint": "rose"}) != []
+    assert defauts_des_joints_et_du_fini({"fini": "verni"}) != []

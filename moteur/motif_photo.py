@@ -63,6 +63,9 @@ COULEURS_MAX = 5
 PX_PAR_M = 600  # finesse de l'image de matière écrite (1,7 mm par pixel)
 COTE_MIN_M, COTE_MAX_M = 0.6, 2.4  # l'image de matière est carrée, un nombre entier de motifs dans chaque sens
 RUGOSITE = 0.35  # un carreau ciré ou satiné : ni miroir, ni craie
+# (12/12/2026) le fini DIT par la lecture : une terre cuite mate ne renvoie pas la fenêtre comme un grès ciré (cuisine
+# d'app-006 : à 0,35 le reflet de la fenêtre couvrait la couleur des tomettes, que le réglage à l'image n'atteignait plus)
+FINIS = {"brillant": 0.15, "satine": RUGOSITE, "mat": 0.7}
 RUGOSITE_JOINT = 0.85
 
 
@@ -702,7 +705,9 @@ def parts_des_formes(famille: str, rapport: float, joint: float) -> dict:
 
 
 def cle(fiche_: dict) -> str:
-    texte = json.dumps({k: fiche_[k] for k in ("famille", "rapport", "pas", "joint_m", "palettes", "joint")} | {"v": VERSION}, sort_keys=True)
+    # « rugosite » n'entre dans la clé que si la fiche la porte : les matières déjà écrites gardent leur nom
+    texte = json.dumps({k: fiche_[k] for k in ("famille", "rapport", "pas", "joint_m", "palettes", "joint", "rugosite") if k in fiche_}
+                       | {"v": VERSION}, sort_keys=True)
     return hashlib.sha1(texte.encode("utf-8")).hexdigest()[:10]
 
 
@@ -787,7 +792,8 @@ def dessiner(fiche_: dict, px_par_m: int = PX_PAR_M) -> dict:
     dy = (np.roll(hauteur_, -1, 0) - np.roll(hauteur_, 1, 0)) * 1.5
     normales = np.stack([-dx, dy, np.ones_like(hauteur_)], -1)
     normales /= np.linalg.norm(normales, axis=-1, keepdims=True)
-    rugosite = RUGOSITE + (RUGOSITE_JOINT - RUGOSITE) * joint_
+    du_carreau = float(fiche_.get("rugosite") or RUGOSITE)
+    rugosite = du_carreau + (RUGOSITE_JOINT - du_carreau) * joint_
     return {"couleur": _srgb(couleur), "relief": ((normales * 0.5 + 0.5) * 255).astype(np.uint8),
             "brillance": np.repeat((np.clip(rugosite, 0, 1) * 255 + 0.5).astype(np.uint8)[..., None], 3, -1), "taille_m": cote}
 

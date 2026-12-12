@@ -101,7 +101,13 @@ NOTES = {
                  "sol_carreaux": "carres 12 nuances",
                  # LU LE 30/11/2026 (point 2 : les murs)
                  "murs": [{"point": [1050, 300], "sorte": "peinture", "couleur": "rouge brique", "corniche": "aucune"},
-                          {"point": [640, 300], "sorte": "faience", "couleur": "beige"}],
+                          # RELU LE 12/12/2026 (NT : « les carrés sont trop gros ») : petits carreaux d'environ 10 cm (la niche
+                          # aux flacons, 30 cm, en compte trois), unis et à motif mêlés ; le mur de la fenêtre, à gauche, est
+                          # carrelé aussi, en carreaux unis d'environ 12 cm, beiges et gris clair
+                          {"point": [640, 300], "sorte": "faience", "couleur": "beige",
+                           "carreaux": {"largeur_m": 0.10, "hauteur_m": 0.10, "nuances": True}},
+                          {"point": [60, 440], "sorte": "faience", "couleur": "beige et gris clair",
+                           "carreaux": {"largeur_m": 0.12, "hauteur_m": 0.12, "nuances": True}}],
                  "blanc": [900, 640]},
     # LU LE 9/12/2026 (soir) : la photo 09, jamais placée par Atelya seul, rangée par NT à l'écran dans la salle d'eau. RÉSERVE :
     # c'est un MONTAGE de deux photos côte à côte (à gauche la douche, à droite le meuble vasque) ; un seul appareil ne peut

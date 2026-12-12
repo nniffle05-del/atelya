@@ -651,6 +651,12 @@ def reconnaitre(releve: dict, logement: dict, racine, oeil, clf: Classifieur, jo
 
 
 LARGEUR_ECARTS_MIN = 25  # la largeur des lames n'est retenue que mesurée sur au moins 25 écarts entre joints voisins
+# (12/12/2026, NT devant la base d'app-006 : « le sens du parquet n'est pas bon ») Qui dit le sens des lames : la mesure des
+# joints quand elle est FORTE (beaucoup de joints, presque aucun dans l'autre sens) ; sinon le sens DIT PAR LA LECTURE de la
+# photo quand il existe ; sinon la mesure simplement sûre. Jusque-là la lecture ne servait que si la mesure n'était pas sûre :
+# dans la maison app-006, 3,6 m de traits « sûrs » (bords d'ombres et de seuils) donnaient des lames en travers des vraies.
+MESURE_FORTE_M = 6.0  # mètres de joints comptés (le double de ce qu'il faut pour une mesure sûre)
+MESURE_FORTE_RAPPORT = 4.0  # fois plus que dans l'autre sens des murs (le double aussi)
 
 
 def sens_des_sols(pieces: dict, vues, logement: dict, pas_du_sol=None, journal=lambda *_: None, lus: dict | None = None) -> None:
@@ -689,15 +695,19 @@ def sens_des_sols(pieces: dict, vues, logement: dict, pas_du_sol=None, journal=l
                 choix = sl.sens_par_photos(les_traits, axes) or choix
             nom_du_sol = f"{pid}" + (f" (zones {sols[0]['famille']})" if sols[0] is not s else "")
             lu = (lus or {}).get(pid) or {}
-            if (choix is None or not choix["sur"]) and sols[0] is s and lu.get("sens") is not None                     and lu.get("famille") == s["famille"]:  # (10/12/2026) la mesure n'est pas sûre : le sens dit par la lecture
+            forte = (choix is not None and choix["sur"] and choix["note"] >= MESURE_FORTE_M
+                     and choix["note"] >= MESURE_FORTE_RAPPORT * choix["autre"])
+            if not forte and sols[0] is s and lu.get("sens") is not None and lu.get("famille") == s["famille"]:
+                contredite = choix is not None and choix["sur"] and abs((choix["sens"] - float(lu["sens"]) + 90.0) % 180.0 - 90.0) > 1.0
                 choix = {"sens": float(lu["sens"]), "note": choix["note"] if choix else 0.0, "autre": choix["autre"] if choix else 0.0,
-                         "sur": True, "lu": True}
+                         "sur": True, "lu": True, "contredite": contredite}
             if choix is None or not choix["sur"]:
                 journal(f"  sens des lames, {nom_du_sol} : pas sûr ({len(les_traits)} traits"
                         + (f", {choix['note']} m contre {choix['autre']}" if choix else "") + ")")
                 continue
             journal(f"  sens des lames, {nom_du_sol} : {choix['sens']:.0f}° ({choix['note']} m contre {choix['autre']}"
-                    + (", photo par photo" if choix.get("par_photos") else "") + (", DIT PAR LA LECTURE des photos" if choix.get("lu") else "") + ")")
+                    + (", photo par photo" if choix.get("par_photos") else "") + (", DIT PAR LA LECTURE des photos" if choix.get("lu") else "")
+                    + (" contre une mesure faible de l'autre sens" if choix.get("contredite") else "") + ")")
             droites = sols[0]["famille"] == "lames"
             largeur = sl.largeur_des_lames(les_traits, choix["sens"]) if droites else None
             chevrons = sl.angle_des_chevrons(les_traits, choix["sens"]) if sols[0]["famille"] == "point_de_hongrie" else None

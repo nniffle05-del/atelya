@@ -35,6 +35,25 @@ def test_la_lecture_dit_la_forme_des_carreaux():
     assert any("pas carrelé" in d for d in lp.controler(pas_carrele, set()))
 
 
+def test_les_joints_le_fini_et_les_tons_d_un_carrelage_dit():
+    from moteur import motif_photo
+
+    simple = sd.fiche_du_carrelage({"pose": "carres", "taille_m": 0.16, "nuances": True}, [152, 116, 100])
+    assert simple["joint_m"] == sd.JOINT_M and "rugosite" not in simple and len(simple["palettes"]["1"]) == len(sd.NUANCES)
+    tomettes = sd.fiche_du_carrelage({"pose": "carres", "taille_m": 0.2, "nuances": True, "nuances_fortes": True, "fini": "mat",
+                                      "joint_mm": 8.0, "joint": "clair"}, [152, 116, 100])
+    assert tomettes["pas"][0][0] == 0.2 and tomettes["joint_m"] == 0.008 and tomettes["rugosite"] == motif_photo.FINIS["mat"]
+    assert len(tomettes["palettes"]["1"]) == len(sd.NUANCES_FORTES) and min(tomettes["joint"]) > 152  # un joint plus clair que le carreau
+    clartes = [sum(c) for c, _ in tomettes["palettes"]["1"]]
+    assert max(clartes) / min(clartes) > 1.5  # du très clair au très foncé
+    # le fini entre dans le nom de la matière seulement quand il est dit : les carrelages déjà posés gardent le leur
+    assert motif_photo.cle(tomettes) != motif_photo.cle({**tomettes, "rugosite": 0.15})
+    sans = {k: v for k, v in tomettes.items() if k != "rugosite"}
+    assert motif_photo.cle(sans) != motif_photo.cle(tomettes)
+    # le dessin : un carreau mat a une brillance plus forte (plus rugueux) qu'un carreau satiné
+    assert motif_photo.dessiner(tomettes)["brillance"].mean() > motif_photo.dessiner(sans)["brillance"].mean()
+
+
 def test_les_sols_dits_par_piece():
     releve = {"cameras": {"photo-01": {"piece": "salle_d_eau_1"}, "photo-02": {"piece": "salle_d_eau_1"}, "photo-03": {"piece": "entree_1"}}}
     lecture = {"photos": {"photo-01": {"sol": {"famille": "carreaux", "couleur": [210, 210, 210], "carreaux": {"pose": "hexagones", "taille_m": 0.2}}},

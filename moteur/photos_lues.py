@@ -1049,7 +1049,10 @@ def sols_lus(lecture: dict, releve: dict, logement: dict) -> dict[str, dict]:
                 continue
             pid = piece["id"]
         v = voix.setdefault(pid, {"familles": {}, "autres": set(), "photos": 0, "sens": []})
-        if sol.get("sens") in ("fond", "travers"):  # (10/12/2026) le sens du parquet dit sur la photo, ramené sur le plan
+        trait = sens_du_trait(sol.get("trait"), d["camera"])
+        if trait is not None:  # (12/12/2026) le bord d'une lame pointé sur la photo : il passe avant « fond » / « travers »
+            v["sens"].append((sol["famille"], trait))
+        elif sol.get("sens") in ("fond", "travers"):  # (10/12/2026) le sens du parquet dit sur la photo, ramené sur le plan
             regard = float(d["camera"]["cap"]) + (90.0 if sol["sens"] == "travers" else 0.0)
             v["sens"].append((sol["famille"], regard % 180.0))
         if sol.get("lames") and sol.get("famille") == "lames":  # (10/12/2026) les lames dites sur la photo
@@ -1072,6 +1075,24 @@ def sols_lus(lecture: dict, releve: dict, logement: dict) -> dict[str, dict]:
         if sens is not None:
             sortie[pid]["sens"] = sens
     return sortie
+
+
+def sens_du_trait(trait, camera: dict) -> float | None:
+    """(12/12/2026, NT devant la base d'app-006 : « le sens du parquet n'est pas bon ») Le sens, sur le plan (degrés, de 0 à
+    180), du bord d'une lame POINTÉ SUR LA PHOTO par la lecture (« trait » : ses deux bouts en pixels), reporté sur le sol par
+    l'appareil de la photo ; None si le trait manque ou passe au-dessus de l'horizon. Contrairement à « fond » / « travers »,
+    il vaut pour une photo prise de biais (les photos d'annonce le sont presque toutes : prises d'un coin de la pièce) ; et
+    un appareil mal placé ne le fausse que de son erreur de cap (le report d'une direction ne dépend pas de la place)."""
+    from moteur.camera_photo import camera_depuis_dict
+    from moteur.sens_des_lames import vers_le_sol
+
+    if not trait:
+        return None
+    cam = camera_depuis_dict(camera)
+    (xa, ya), (xb, yb) = (vers_le_sol(float(p[0]), float(p[1]), cam) for p in trait)
+    if not np.isfinite([xa, ya, xb, yb]).all() or math.hypot(xb - xa, yb - ya) < 1e-6:
+        return None
+    return float(math.degrees(math.atan2(yb - ya, xb - xa)) % 180.0)
 
 
 SENS_LU_PART_MIN = 2 / 3  # deux photos sur trois au moins disent le même sens

@@ -74,9 +74,15 @@ def pierre_dite(mots: str) -> str | None:
     return next((matiere for clefs, matiere in PIERRES_DITES if all(c in m for c in clefs)), None)
 
 
-def carrelage_dit(sorte: str, mots: str, couleur) -> dict | None:
+NUANCE_DITE = 0.07  # l'écart de ton d'un carreau à l'autre quand la lecture dit des carreaux « nuancés » (plusieurs tons mêlés)
+
+
+def carrelage_dit(sorte: str, mots: str, couleur, carreaux: dict | None = None) -> dict | None:
     """La fiche du carrelage que disent les mots de la lecture (« blanche, carreaux métro », « grands carreaux beiges ») et la
-    couleur mesurée. Sans couleur mesurée : un carreau dit blanc est blanc ; sinon None (on ne devine pas une couleur)."""
+    couleur mesurée. Sans couleur mesurée : un carreau dit blanc est blanc ; sinon None (on ne devine pas une couleur).
+    `carreaux` (12/12/2026, NT devant la base : « les carrés sont trop petits » dans la salle de bains d'app-002, « trop gros »
+    dans celle d'app-001) : la TAILLE d'un carreau LUE sur la photo ({"largeur_m", "hauteur_m", "pose", "nuances"}) passe
+    avant le format que disent les mots (« grands carreaux » valait 60 × 30 cm d'office, une faïence sans mot 20 × 20)."""
     from moteur import carrelage_sur_mesure as csm
 
     m = (mots or "").lower()
@@ -86,8 +92,16 @@ def carrelage_dit(sorte: str, mots: str, couleur) -> dict | None:
         couleur = BLANC_DIT
     dit = csm.format_dit(m)
     carreau, pose = dit if dit else (((0.20, 0.20), "droite") if sorte == "faience" else ((0.60, 0.30), "droite"))
+    lus = carreaux or {}
+    if lus.get("largeur_m") and lus.get("hauteur_m"):
+        carreau = (float(lus["largeur_m"]), float(lus["hauteur_m"]))
+        pose = lus["pose"] if lus.get("pose") in csm.POSES else (pose if dit else "droite")
     fini = "mat" if " mat" in " " + m else ("satine" if sorte == "carrelage" or "marbre" in m else "brillant")
-    return csm.fiche(carreau=carreau, pose=pose, couleur=couleur, fini=fini, nuance=0.03 if "marbre" in m or carreau[0] >= 0.5 else 0.015)
+    if lus.get("fini") in csm.FINIS:
+        fini = lus["fini"]
+    nuance = NUANCE_DITE if lus.get("nuances") else (0.03 if "marbre" in m or carreau[0] >= 0.5 else 0.015)
+    return csm.fiche(carreau=carreau, pose=pose, couleur=couleur, fini=fini, nuance=nuance, joint_mm=lus.get("joint_mm"),
+                     ton_joint=lus.get("joint"))
 
 
 # LE MOTIF D'UNE FAÏENCE RECOPIÉ DU MUR MIS À PLAT : EN RÉSERVE (1/12/2026). Mesuré sur la seule crédence à motif des quatre
@@ -127,7 +141,7 @@ def _couleur_mesuree(mesure: dict, rgb, point, blanc) -> None:
         mesure["couleur_vue"] = [int(round(float(v))) for v in np.median(carre, axis=0)]
     if mesure["sorte"] in CARRELEES:
         # un carreau BLANC est une vraie couleur de carreau : la règle « aussi clair que le blanc = doute » ne vaut que pour la peinture
-        fiche = carrelage_dit(mesure["sorte"], mesure["dit"], ecran(a) if a is not None else None)
+        fiche = carrelage_dit(mesure["sorte"], mesure["dit"], ecran(a) if a is not None else None, mesure.get("carreaux"))
         if fiche is None:
             mesure["raison"] = "carreau de couleur dont la couleur n'a pas pu être mesurée (pas de blanc bien éclairé sur la photo)"
         else:
@@ -263,6 +277,8 @@ def lire(logement: dict, releve: dict, lecture: dict, racine, journal=lambda *_:
         for k, m in enumerate(murs):
             mesure = {"photo": nom, "sorte": m.get("sorte", "peinture"), "dit": m.get("couleur") or m.get("note") or "",
                       "couleur": None, "raison": None}
+            if m.get("carreaux"):  # la taille des carreaux lue sur cette photo
+                mesure["carreaux"] = dict(m["carreaux"])
             bas, haut = HAUTEURS.get(m.get("etendue") or "", (0.0, None))
             mesure.update(bas=bas, haut=haut)
             if m.get("partout"):
@@ -428,10 +444,14 @@ def appliquer(logement: dict, mesures: list[dict], journal=lambda *_: None) -> t
             r.pop("couleur", None)
             r["source"] = f"photos ({tete['sorte']} dite « {tete['dit']} » sur {', '.join(photos)} : {pierre})"
         elif tete["sorte"] in CARRELEES:  # un carrelage dessiné sur mesure : le format dit par la lecture, la couleur mesurée
-            r.update(matiere="carrelage_sur_mesure", carrelage={**tete["carrelage"], "couleur": couleur})
+            # la taille LUE des carreaux l'emporte : la photo qui la dit donne le dessin, même si une autre voit un pan plus long
+            mesure_ = next((m for m in sorted(g, key=lambda m: -math.dist(m["de"], m["a"])) if m.get("carreaux")), tete)
+            r.update(matiere="carrelage_sur_mesure", carrelage={**mesure_["carrelage"], "couleur": couleur})
             if vues:  # (11/12/2026) un carreau uni se règle à l'image comme une peinture (moteur/couleur_des_murs.py)
                 r["couleurs_vues"] = [{"photo": photo, "couleur": list(c)} for photo, c in sorted(vues.items())]
-            r["source"] = f"photos ({tete['sorte']} dite « {tete['dit']} » sur {', '.join(photos)})"
+            l_cm, h_cm = (int(round(100 * v)) for v in r["carrelage"]["carreau"])
+            taille = f" ; carreaux de {l_cm} × {h_cm} cm lus sur {mesure_['photo']}" if mesure_.get("carreaux") else ""
+            r["source"] = f"photos ({tete['sorte']} dite « {tete['dit']} » sur {', '.join(photos)}{taille})"
         if tete["haut"] is not None:
             r["haut"] = tete["haut"]
         piece = pieces[tete["piece"]]

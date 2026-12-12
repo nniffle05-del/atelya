@@ -25,6 +25,9 @@ NOTES = {
                            "17 table_basse dorée, plateau de verre ; 18 autre cheminée électrique posée sur un cube miroir, vitre noire (mobile) ; 19 tableau ; 20 tableau ; 21 faux ; "
                            "22 chaise rouge, médaillon, assise rayée ; 23 tableau ; 24 tableau",
                  "sol": "lames", "sol_couleur": [180, 145, 120], "sol_lames": "6 marquees",  # LU LE 10/12/2026 : lames étroites et courtes, du clair au brun
+                 # LU LE 12/12/2026 (NT : « le sens du parquet n'est pas bon ») : le bord d'une lame, suivi sur la photo agrandie ;
+                 # les lames filent le long de la façade aux portes-fenêtres, dans la salle à manger comme dans le séjour
+                 "sol_trait": [[550, 700], [633, 747]],
                  "manquants": "porte_fenetre 870,150,1206,560",
                  "murs": [{"point": [300, 300], "sorte": "papier_peint", "couleur": "rose"}],
                  "blanc": [90, 330]},
@@ -34,6 +37,9 @@ NOTES = {
                            "6 faux ; 7 fauteuil doré, médaillon, assise rouge ; 8 rideaux blancs, voilage fleuri ; 9 chaise bois clair ; 10 tableau ; "
                            "11 tableau ; 12 bureau bois clair, pieds fins ; 13 tableau ; 14 lampe ; 15 applique dorée ; 16 faux",
                  "sol": "lames", "sol_couleur": [180, 145, 120], "sol_lames": "6 marquees",  # LU LE 10/12/2026 : lames étroites et courtes, du clair au brun
+                 # LU LE 12/12/2026 (NT : « le sens du parquet n'est pas bon ») : le bord d'une lame, suivi sur la photo agrandie ;
+                 # les lames filent le long de la façade aux portes-fenêtres, dans la salle à manger comme dans le séjour
+                 "sol_trait": [[252, 602], [346, 628]],
                  "manquants": "fauteuil 0,460,115,740 blanc ; applique 75,250,105,280 dorée ; applique 560,195,590,235 chromée ; "
                               "lampadaire 795,285,825,420 chromé",
                  # RELU LE 11/12/2026 : le point montré (300, 170) tombait sur le PLAFOND (mesuré blanc, rien n'était posé) ;
@@ -50,6 +56,9 @@ NOTES = {
                            "17 chaise rouge, médaillon, assise rayée ; 18 table_d_appoint noire, métal ; 19 tableau ; 20 faux ; "
                            "21 chaise rouge, médaillon, assise rayée",
                  "sol": "lames", "sol_couleur": [180, 145, 120], "sol_lames": "6 marquees",  # LU LE 10/12/2026 : lames étroites et courtes, du clair au brun
+                 # LU LE 12/12/2026 (NT : « le sens du parquet n'est pas bon ») : le bord d'une lame, suivi sur la photo agrandie ;
+                 # les lames filent le long de la façade aux portes-fenêtres, dans la salle à manger comme dans le séjour
+                 "sol_trait": [[50, 690], [247, 627]],
                  "manquants": "porte_fenetre 585,235,690,395 ; rideaux 490,210,525,480 beiges",
                  "blanc": [160, 300]},
     # photo-04 : prise dans la cuisine, vers la fenêtre du fond ; la péninsule (muret blanc, plan de travail bois) au milieu
@@ -61,8 +70,12 @@ NOTES = {
                  # couleur des tomettes HORS REFLETS (7/12/2026 : [196, 170, 158] était prise dans le reflet du premier plan,
                  # le sol sortait rose pâle) : médiane de trois sondes sans reflet (fond de la cuisine [138, 92, 65], sous la
                  # chaise [152, 116, 100], à droite du muret [188, 156, 140])
-                 "sol": "carreaux", "sol_couleur": [152, 116, 100], "sol_carreaux": "carres 16 nuances",
+                 # RELU LE 12/12/2026 (NT : « pas ressemblant à celui de la photo ») : tomettes carrées d'environ 20 cm (deux
+                 # fois la hauteur de la plinthe), MATES, de tons très mêlés (de l'orangé au brun rosé), joints de ciment
+                 # larges et clairs
+                 "sol": "carreaux", "sol_couleur": [152, 116, 100], "sol_carreaux": "carres 20 nuances fortes mat joint:8 joint:clair",
                  "manquants": "evier 430,362,490,402 ; muret 300,405,620,720 blanc, tablette bois ; fenetre 660,155,745,430",
-                 "murs": [{"point": [470, 355], "sorte": "faience", "couleur": "blanche", "etendue": "credence"}],
+                 "murs": [{"point": [470, 355], "sorte": "faience", "couleur": "blanche", "etendue": "credence",
+                           "carreaux": {"largeur_m": 0.10, "hauteur_m": 0.10}}],  # RELU LE 12/12/2026 : petits carreaux de 10 cm
                  "blanc": [900, 250]},
 }

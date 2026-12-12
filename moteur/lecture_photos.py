@@ -63,10 +63,14 @@ OUVERTURES = ("fenetre", "porte_fenetre", "porte")
 SORTES = tuple(dict.fromkeys((*NOMS_MEUBLES, *EQUIPEMENTS, *OUVERTURES, "autre", "faux")))
 NUANCES_DES_LAMES = ("unies", "marquees")  # (10/12/2026) des lames presque pareilles, ou nettement du clair au foncé
 SENS_DU_SOL = ("fond", "travers")  # (10/12/2026) le sens d'un parquet dit sur la photo, par rapport au regard
+TRAIT_MIN_PX = 20.0  # (12/12/2026) le trait posé sur le bord d'une lame : au moins 20 pixels de long
 FAMILLES_DE_SOL = ("lames", "point_de_hongrie", "batons_rompus", "carreaux")
 COULEURS_DITES = ("blanc cassé", "bois clair", "bois foncé", "gris clair", "gris anthracite", "blanc", "blanche", "noir", "noire", "gris",
                   "grise", "bleu", "bleue", "jaune", "beige", "crème", "rouge", "vert", "verte", "rose", "mauve", "brun", "marron",
                   "doré", "inox", "bois", "pin", "rotin")
+FINIS_DE_CARREAUX = ("mat", "satine", "brillant")  # (12/12/2026) un carreau de terre cuite est mat, une faïence brillante
+TONS_DE_JOINT = ("clair", "sombre")  # le joint, à côté des carreaux qu'il sépare
+JOINTS_MM = (1.0, 20.0)
 POSES_DE_CARREAUX = ("carres", "hexagones")  # les formes de carreaux qu'Atelya sait dessiner d'après la lecture (moteur/sols_dits.py)
 FORMES_DITES = ("ronde", "rond", "ovale", "rectangulaire", "carrée", "carré", "d'angle", "octogonal", "une place", "double")
 
@@ -79,7 +83,7 @@ il se trompe souvent sur ce que c'est. Tu remplis une fiche JSON au format {SCHE
 {{"objets": {{"<numéro>": {{"sorte": "…", "meme_que": <numéro>, "forme": "…", "couleur": "…", "note": "…",
                           "gauche": "…", "droite": "…", "pied_cache": true}}, …}},
  "sol": {{"famille": "…", "uniforme": true, "autre_famille": "…", "couleur": [r, v, b], "couleur_autre": [r, v, b],
-         "carreaux": {{"pose": "…", "taille_m": 0.2, "nuances": false}}, "sens": "fond",
+         "carreaux": {{"pose": "…", "taille_m": 0.2, "nuances": false}}, "sens": "fond", "trait": [[x1, y1], [x2, y2]],
          "lames": {{"largeur_m": 0.07, "nuances": "marquees"}}}},
  "manquants": [{{"sorte": "…", "boite": [x0, y0, x1, y1]}}]}}
 
@@ -117,13 +121,20 @@ il se trompe souvent sur ce que c'est. Tu remplis une fiche JSON au format {SCHE
   « sens » (seulement pour un parquet : lames, point_de_hongrie, batons_rompus) : « fond » si les lames (les rangs de chevrons
   pour un point de Hongrie) partent du photographe vers le fond de l'image, « travers » si elles vont de gauche à droite ; si le
   parquet est vu trop de biais pour le dire, n'écris pas « sens ».
+  « trait » (même cas ; il passe avant « sens » et vaut aussi quand le parquet est vu de biais) : les deux bouts, en pixels de
+  la photo, du bord LONG d'une lame bien visible du sol de cette pièce (pour un point de Hongrie : d'un long joint entre deux
+  rangs de chevrons), [[x1, y1], [x2, y2]]. Ne suis jamais le bord d'une tache de soleil, d'une ombre, d'un tapis ou d'un
+  meuble ; si aucune lame ne se distingue nettement, n'écris pas « trait ».
   « lames » (seulement pour des lames droites) : « largeur_m », la largeur d'une lame estimée d'après un objet voisin (une
   plinthe, un pied de chaise) ; « nuances » : « unies » si les lames ont presque toutes la même couleur, « marquees » si elles
   vont nettement du clair au foncé (parquet ancien, bois mélangés). Si les lames ne se voient pas assez, n'écris pas « lames ».
   « carreaux » (seulement si la famille est « carreaux ») : la forme des carreaux, parmi {", ".join(POSES_DE_CARREAUX)} (des
   tomettes carrées sont des « carres ») ; « taille_m » : la largeur d'un carreau en mètres, estimée d'après un objet voisin
   (une cuvette de WC fait 0,38 m de large, une porte 0,80 m) ; « nuances » : vrai si les carreaux n'ont pas tous la même
-  clarté (terre cuite, pierre). N'écris que ce que tu vois.
+  clarté (terre cuite, pierre), et « nuances_fortes » : vrai s'ils vont du très clair au très foncé (vieilles tomettes) ;
+  « joint_mm » : la largeur des joints (2 pour un joint fin, 8 à 10 pour un joint large) ; « joint » : « clair » ou « sombre »
+  (plus clair ou plus sombre que les carreaux) ; « fini » : « mat » (terre cuite, pierre brute), « satine » ou « brillant ».
+  N'écris que ce que tu vois.
 - « manquants » : ce que la photo montre d'important et qu'aucun rectangle n'encadre (rectangle approché, en pixels).
 - Pour un GRAND MEUBLE ADOSSÉ à un mur (buffet, armoire, placard, bibliothèque, meuble télé, meubles et colonnes de cuisine) dont
   le rectangle ne montre qu'un morceau : « gauche » et « droite » disent où le meuble finit VRAIMENT de chaque côté de l'image :
@@ -143,7 +154,11 @@ il se trompe souvent sur ce que c'est. Tu remplis une fiche JSON au format {SCHE
   « gris anthracite », « blanc », « noir »)}}. Ne dis que ce que tu vois.
 - Les MURS QUI NE SONT PAS BLANCS : « murs » : pour chaque pan peint d'une couleur, carrelé, en faïence, en boiserie…,
   {{"point": [x, y] (un pixel bien au milieu de ce pan, loin des ombres, des reflets et des objets), "sorte" (peinture, faience,
-  carrelage, boiserie, papier_peint, brique, pierre, miroir), "couleur" (deux mots : « vert foncé »)}} ; si la couleur ne tient
+  carrelage, boiserie, papier_peint, brique, pierre, miroir), "couleur" (deux mots : « vert foncé »)}} ; pour une faïence ou
+  un carrelage, "carreaux": {{"largeur_m", "hauteur_m" (la taille d'UN carreau, comptée contre une hauteur connue : tant de
+  rangs du sol au plafond, une porte de 2,04 m, un plan de travail à 0,90 m ; ne l'écris que si les joints se voient),
+  "pose" (« droite » : joints alignés ; « decalee » : en briques), "nuances" (vrai si les carreaux n'ont pas tous le même
+  ton), "joint_mm", "joint" et "fini" (comme pour un sol carrelé)}} ; si la couleur ne tient
   qu'un morceau du mur, ses deux bouts "de" et "a" (deux pixels, à la même hauteur) ; "etendue" : « credence » (la bande
   au-dessus d'un plan de travail) ou « soubassement » (le bas du mur) ; "partout": true si TOUS les murs de la pièce où se tient
   le photographe ont cette couleur (une petite salle d'eau peinte d'une seule teinte). Et « blanc » : [x, y], un pixel d'une surface BLANCHE de
@@ -153,7 +168,7 @@ il se trompe souvent sur ce que c'est. Tu remplis une fiche JSON au format {SCHE
 - Le PLAFOND et le BAS DES MURS de la pièce où se tient le photographe : « corniche » : « aucune » (le mur rejoint le plafond
   à angle vif), « simple » (une bande ou une gorge unie) ou « moulure » (un profil en plusieurs gradins, une frise) ;
   « plinthes » : « bois » (une plinthe, peinte ou non), « carrelage » (un carreau coupé) ou « aucune ». Ne dis que ce que tu vois.
-- Ne donne aucune mesure en mètres. Ne recopie aucun nom ni aucune adresse.
+- Ne donne aucune autre mesure en mètres. Ne recopie aucun nom ni aucune adresse.
 
 Réponds uniquement par la fiche JSON."""
 
@@ -198,6 +213,16 @@ def controler(fiche: dict, numeros: set[int]) -> list[str]:
             defauts.append(f"sol : nuances des lames {lames['nuances']!r} inconnues ({' ou '.join(NUANCES_DES_LAMES)})")
     if sol.get("sens") is not None and sol["sens"] not in SENS_DU_SOL:
         defauts.append(f"sol : sens {sol['sens']!r} inconnu ({' ou '.join(SENS_DU_SOL)})")
+    if sol.get("trait") is not None:
+        t = sol["trait"]
+        if not (isinstance(t, (list, tuple)) and len(t) == 2 and all(
+                isinstance(p, (list, tuple)) and len(p) == 2
+                and all(isinstance(v, (int, float)) and not isinstance(v, bool) and v >= 0 for v in p) for p in t)):
+            defauts.append(f"sol : trait {t!r} n'est pas [[x1, y1], [x2, y2]] en pixels de la photo")
+        elif ((t[1][0] - t[0][0]) ** 2 + (t[1][1] - t[0][1]) ** 2) ** 0.5 < TRAIT_MIN_PX:
+            defauts.append(f"sol : trait de moins de {TRAIT_MIN_PX:.0f} pixels (trop court pour dire un sens)")
+        if sol.get("famille") not in ("lames", "point_de_hongrie", "batons_rompus"):
+            defauts.append("sol : « trait » dit pour un sol qui n'est pas un parquet")
     if sol.get("carreaux") is not None:
         c = sol["carreaux"]
         if sol.get("famille") != "carreaux":
@@ -206,6 +231,8 @@ def controler(fiche: dict, numeros: set[int]) -> list[str]:
             defauts.append(f"sol : pose de carreaux {c.get('pose') if isinstance(c, dict) else c!r} inconnue")
         elif c.get("taille_m") is not None and not 0.02 <= float(c["taille_m"]) <= 1.2:
             defauts.append(f"sol : taille de carreau {c['taille_m']} m hors de 0,02 à 1,2 m")
+        if isinstance(c, dict):
+            defauts += [f"sol : {d}" for d in defauts_des_joints_et_du_fini(c)]
     for m in fiche.get("manquants") or []:
         if m.get("sorte") not in SORTES:
             defauts.append(f"manquant : sorte {m.get('sorte')!r} inconnue")
@@ -230,6 +257,21 @@ def controler(fiche: dict, numeros: set[int]) -> list[str]:
         c = fiche["cuisine"]
         if not isinstance(c, dict) or set(c) - {"facade", "poignees", "plan"} or len(style_valide(c)) != len(c):
             defauts.append(f"cuisine : {c!r} illisible (facade, poignees, plan)")
+    return defauts
+
+
+def defauts_des_joints_et_du_fini(c: dict) -> list[str]:
+    """Les défauts des champs communs aux carreaux d'un sol et d'un mur : « joint_mm », « joint », « fini », « nuances_fortes »."""
+    defauts = []
+    j = c.get("joint_mm")
+    if j is not None and (not isinstance(j, (int, float)) or isinstance(j, bool) or not JOINTS_MM[0] <= float(j) <= JOINTS_MM[1]):
+        defauts.append(f"carreaux : joint de {j!r} mm (attendu : de {JOINTS_MM[0]:g} à {JOINTS_MM[1]:g})")
+    if c.get("joint") is not None and c["joint"] not in TONS_DE_JOINT:
+        defauts.append(f"carreaux : joint {c['joint']!r} (attendu : {' ou '.join(TONS_DE_JOINT)})")
+    if c.get("fini") is not None and c["fini"] not in FINIS_DE_CARREAUX:
+        defauts.append(f"carreaux : fini {c['fini']!r} (attendu : {', '.join(FINIS_DE_CARREAUX)})")
+    if c.get("nuances_fortes") is not None and not isinstance(c["nuances_fortes"], bool):
+        defauts.append("carreaux : « nuances_fortes » se dit par vrai ou faux")
     return defauts
 
 
@@ -443,11 +485,37 @@ CORNICHES_DITES = ("aucune", "simple", "moulure")
 PLINTHES_DITES = ("aucune", "bois", "carrelage")
 SORTES_DE_MURS = ("peinture", "faience", "carrelage", "boiserie", "papier_peint", "brique", "pierre", "miroir")
 ETENDUES_DE_MURS = ("credence", "soubassement")
+CARRELES = ("faience", "carrelage")  # les sortes de murs qui ont des carreaux
+POSES_DE_CARREAUX_DE_MUR = ("droite", "decalee")
+COTES_D_UN_CARREAU_M = (0.02, 1.2)
+
+
+def defauts_des_carreaux_d_un_mur(m: dict) -> list[str]:
+    """Les défauts du champ `carreaux` d'un mur lu ({"largeur_m", "hauteur_m", "pose", "nuances"} ; liste vide = bon)."""
+    c = m.get("carreaux")
+    if c is None:
+        return []
+    if not isinstance(c, dict):
+        return ["« carreaux » : il faut {largeur_m, hauteur_m, pose, nuances}"]
+    defauts = []
+    if m.get("sorte", "peinture") not in CARRELES:
+        defauts.append(f"« carreaux » ne se dit que d'une faïence ou d'un carrelage (ici : {m.get('sorte', 'peinture')})")
+    lo, hi = COTES_D_UN_CARREAU_M
+    for cote in ("largeur_m", "hauteur_m"):
+        v = c.get(cote)
+        if not isinstance(v, (int, float)) or isinstance(v, bool) or not lo <= float(v) <= hi:
+            defauts.append(f"« carreaux » : {cote} {v!r} (attendu : un nombre de {lo} à {hi} m)")
+    if c.get("pose") is not None and c["pose"] not in POSES_DE_CARREAUX_DE_MUR:
+        defauts.append(f"« carreaux » : pose {c['pose']!r} (attendu : {', '.join(POSES_DE_CARREAUX_DE_MUR)})")
+    if c.get("nuances") is not None and not isinstance(c["nuances"], bool):
+        defauts.append("« carreaux » : « nuances » se dit par vrai ou faux")
+    return defauts + defauts_des_joints_et_du_fini(c)
 
 
 def defauts_des_murs(fiche: dict) -> list[str]:
     """Les défauts des champs `murs` et `blanc` d'une fiche (liste vide = bons). `murs` : les pans qui ne sont pas blancs,
-    chacun {"point": [x, y] (un pixel du mur), "sorte", "couleur" (ses mots), et s'il ne couvre qu'une partie du mur
+    chacun {"point": [x, y] (un pixel du mur), "sorte", "couleur" (ses mots), "carreaux" (la taille lue des carreaux d'une
+    faïence ou d'un carrelage : `defauts_des_carreaux_d_un_mur`), et s'il ne couvre qu'une partie du mur
     "de" / "a" (ses deux bouts, en pixels) ou "etendue" (« credence », « soubassement »)} ; `blanc` : [x, y], un pixel BLANC de
     la même photo (plafond ou mur blanc), l'étalon de la couleur (moteur/murs_photos.py)."""
     defauts = []
@@ -469,6 +537,7 @@ def defauts_des_murs(fiche: dict) -> list[str]:
             defauts.append(f"mur {k} : étendue {m['etendue']!r} (attendu : {', '.join(ETENDUES_DE_MURS)})")
         if (m.get("de") is None) != (m.get("a") is None) or any(m.get(c) is not None and not point(m[c]) for c in ("de", "a")):
             defauts.append(f"mur {k} : « de » et « a » vont ensemble, chacun un point [x, y]")
+        defauts += [f"mur {k} : {d}" for d in defauts_des_carreaux_d_un_mur(m)]
     if fiche.get("murs") and any(m.get("sorte", "peinture") == "peinture" for m in fiche["murs"] if isinstance(m, dict)) and not fiche.get("blanc"):
         defauts.append("des murs peints sont dits, mais aucun « blanc » n'est montré sur cette photo")
     return defauts
@@ -478,12 +547,13 @@ def fiche_depuis_notes(objets: str, sol: str | None = None, manquants: str = "",
                        blanc: list | None = None, corniche: str | None = None, plinthes: str | None = None,
                        cuisine: dict | str | None = None, sol_couleur: list | None = None,
                        sol_couleur_autre: list | None = None, sol_carreaux: str | None = None, sol_sens: str | None = None,
-                       sol_lames: str | None = None) -> dict:
+                       sol_lames: str | None = None, sol_trait: list | None = None) -> dict:
     """Une fiche lecture-photos/0.1 depuis des notes courtes (verites/<logement>/lecture_des_photos.py) :
     - objets : « 1 canape bleu ; 2 table ronde, bois ; 3 = 1 ; 4 faux » (numéro, sorte, puis ce qu'on en dit ; « = n » : même objet) ;
     - sol : « lames », ou « lames + carreaux » si la pièce a deux sols ; sol_couleur, sol_couleur_autre : [r, v, b] de 0 à 255,
       la couleur du sol (et du second sol) hors reflets et ombres ; sol_carreaux : « hexagones 20 », « carres 60 »,
       « carres 16 nuances » (la forme des carreaux, leur largeur en centimètres, « nuances » s'ils ne sont pas tous pareils) ;
+      sol_sens : « fond » ou « travers » ; sol_trait : [[x1, y1], [x2, y2]], les deux bouts du bord long d'une lame, en pixels ;
     - manquants : « radiateur 0,600,215,790 ; canape 0,660,250,803 gris »."""
     fiche: dict = {"objets": {}, "sol": {"famille": None, "uniforme": True}, "manquants": []}
     for morceau in (m.strip() for m in objets.split(";")):
@@ -517,6 +587,8 @@ def fiche_depuis_notes(objets: str, sol: str | None = None, manquants: str = "",
             fiche["sol"]["carreaux"] = carreaux_depuis_notes(sol_carreaux)
         if sol_sens:
             fiche["sol"]["sens"] = sol_sens
+        if sol_trait:
+            fiche["sol"]["trait"] = [[float(c) for c in p] for p in sol_trait]
         if sol_lames:  # « 7 marquees » : largeur en centimètres, puis « unies » ou « marquees » (facultatif)
             mots = sol_lames.split()
             fiche["sol"]["lames"] = {"largeur_m": round(float(mots[0].replace(",", ".")) / 100.0, 3),
@@ -552,13 +624,25 @@ def fiche_depuis_notes(objets: str, sol: str | None = None, manquants: str = "",
 
 
 def carreaux_depuis_notes(texte: str) -> dict:
-    """« hexagones 20 » → {"pose": "hexagones", "taille_m": 0.2} ; « carres 16 nuances » → {…, "nuances": True}."""
+    """« hexagones 20 » → {"pose": "hexagones", "taille_m": 0.2} ; « carres 16 nuances » → {…, "nuances": True} ;
+    « carres 20 nuances fortes mat joint:8 joint:clair » → {…, "nuances_fortes": True, "fini": "mat", "joint_mm": 8.0,
+    "joint": "clair"}."""
     c: dict = {}
     for mot in texte.split():
         if mot in POSES_DE_CARREAUX:
             c["pose"] = mot
         elif mot == "nuances":
             c["nuances"] = True
+        elif mot == "fortes":
+            c["nuances"] = c["nuances_fortes"] = True
+        elif mot in FINIS_DE_CARREAUX:
+            c["fini"] = mot
+        elif mot.startswith("joint:"):
+            valeur = mot.partition(":")[2]
+            if valeur.replace(",", ".").replace(".", "", 1).isdigit():
+                c["joint_mm"] = float(valeur.replace(",", "."))
+            else:
+                c["joint"] = valeur  # un mot inconnu : le contrôle le dira
         elif mot.replace(",", ".").replace(".", "", 1).isdigit():
             c["taille_m"] = round(float(mot.replace(",", ".")) / 100.0, 3)
         else:
@@ -590,5 +674,5 @@ def lecture_depuis_notes(notes: dict[str, dict]) -> dict:
                                                                  cuisine=n.get("cuisine"), sol_couleur=n.get("sol_couleur"),
                                                                  sol_couleur_autre=n.get("sol_couleur_autre"),
                                                                  sol_carreaux=n.get("sol_carreaux"), sol_sens=n.get("sol_sens"),
-                                                                 sol_lames=n.get("sol_lames"))
+                                                                 sol_lames=n.get("sol_lames"), sol_trait=n.get("sol_trait"))
                                          for nom, n in notes.items()}}

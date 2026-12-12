@@ -49,7 +49,9 @@ NOTES = {
     "photo-11": {"objets": "1 autre paroi vitrée de la baignoire ; 2 baignoire pare-baignoire vitré ; 3 wc ; 4 = 3 ; 5 autre pommeau de douche",
                  "sol": "carreaux", "sol_couleur": [215, 212, 208], "sol_carreaux": "hexagones 20", "manquants": "porte_fenetre 285,205,500,600 vitrage dépoli, garde-corps ; radiateur 225,175,270,700 sèche-serviettes",
                  # LU LE 30/11/2026 (point 2 : les murs)
-                 "murs": [{"point": [900, 300], "sorte": "faience", "couleur": "marbre blanc veiné, grand format"}],
+                 # RELU LE 12/12/2026 : dalles posées debout, deux fois plus hautes que larges, environ 60 × 120 cm
+                 "murs": [{"point": [900, 300], "sorte": "faience", "couleur": "marbre blanc veiné, grand format",
+                           "carreaux": {"largeur_m": 0.60, "hauteur_m": 1.20}}],
                  "blanc": [120, 300]},
     "photo-12": {"objets": "1 lit ; 2 rideaux ; 3 table ronde, celle du séjour ; 4 porte_fenetre ; 5 suspension ; "
                            "6 chaise blanche, scandinave, pieds bois clair, celle du séjour ; 7 rangement meuble bas blanc {entier pied} ; 8 faux",

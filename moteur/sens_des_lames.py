@@ -6,7 +6,8 @@ logement, le même partout (moteur.habillage.orientation_sols).
 
 Comment : sur une photo, les joints entre les lames sont de longs traits fins. On relève les traits droits de la photo
 (détecteur de segments d'OpenCV), on ne garde que ceux qui sont posés sur le SOL d'une pièce (pas sur un meuble : masque
-« pas du sol » ; pas au pied d'un mur : ce serait la plinthe), et on reporte chacun sur le plan grâce à la place de l'appareil.
+« pas du sol » ; pas au pied d'un mur : ce serait la plinthe ; pas le bord d'une tache de soleil ou d'une ombre :
+`bords_de_taches`), et on reporte chacun sur le plan grâce à la place de l'appareil.
 Sur le plan, tous les joints d'un parquet à lames droites ont la même direction : c'est le pic de l'histogramme des directions.
 La largeur des lames est l'écart le plus fréquent entre deux joints voisins.
 
@@ -32,6 +33,47 @@ CASE_PEIGNE_M = 0.02  # les joints sont rangés en travers par cases de 2 cm
 PLAFOND_CASE_M = 0.5  # une case ne compte pas plus de 50 cm de traits (un bord de table ne vaut pas dix joints)
 NOTE_MIN_M = 3.0  # il faut au moins 3 m de joints ainsi comptés (six joints distincts au moins)
 RAPPORT_MIN = 2.0  # et deux fois plus que dans l'autre sens des murs
+# (12/12/2026) Une fois les bords de taches de soleil écartés (bords_de_taches), il reste moins de traits mais ils sont plus
+# justes : 2 m de joints suffisent quand l'autre sens des murs n'en a presque aucun (quatre fois moins). Chambre 1 d'app-001 :
+# 2,9 m contre 0, après 3,2 m contre 0,5 avant le filtre ; le même sens, qui serait sinon passé « pas sûr » à 10 cm près.
+NOTE_MIN_NETTE_M = 2.0
+RAPPORT_NET = 4.0
+# (12/12/2026, NT devant la base de la maison app-006 : « le sens du parquet n'est pas bon ») Un JOINT est un trait fin entre deux
+# lames presque aussi claires l'une que l'autre ; le BORD D'UNE TACHE de soleil ou d'une ombre sépare un côté clair d'un côté
+# sombre. Sur des photos en plein soleil, ces bords sont les traits les plus longs et les plus nets du sol, et tous parallèles
+# (ils suivent le soleil) : le sens trouvé était celui du soleil (salle à manger d'app-006 : 8,3 m « de joints » le long de x,
+# presque tous des bords de taches).
+MARCHE = 0.20  # écart de clarté entre les deux côtés d'un trait, en part du côté le plus clair, à partir duquel c'est un bord de tache
+BRULE = 240.0  # un côté aussi clair (sur 255) est une tache de soleil, quel que soit l'autre
+COTE_DES_SONDES = 5.0 / 1206.0  # distance des sondes au trait, en part de la largeur de la photo
+
+
+def bords_de_taches(gris: np.ndarray, segments: np.ndarray) -> np.ndarray:
+    """Vrai pour chaque segment (N, 4 : u1, v1, u2, v2) de l'image en gris qui est le bord d'une tache de soleil ou d'une ombre :
+    la clarté médiane, sondée le long du trait de chaque côté, saute de MARCHE ou plus, ou l'un des côtés est brûlé."""
+    import cv2
+
+    s = np.asarray(segments, float).reshape(-1, 4)
+    if not len(s):
+        return np.zeros(0, bool)
+    h, w = gris.shape[:2]
+    flou = cv2.GaussianBlur(np.asarray(gris, np.float32), (0, 0), 1.5)
+    d = max(3.0, COTE_DES_SONDES * w)
+    du, dv = s[:, 2] - s[:, 0], s[:, 3] - s[:, 1]
+    longueur = np.maximum(np.hypot(du, dv), 1e-9)
+    nu, nv = -dv / longueur, du / longueur
+    t = np.linspace(0.15, 0.85, 9)[None, :]
+    cotes = []
+    for signe in (-1.0, 1.0):
+        u = s[:, 0:1] + du[:, None] * t + signe * d * nu[:, None]
+        v = s[:, 1:2] + dv[:, None] * t + signe * d * nv[:, None]
+        dedans = (u >= 0) & (u <= w - 1) & (v >= 0) & (v <= h - 1)
+        valeurs = flou[np.clip(v.round().astype(int), 0, h - 1), np.clip(u.round().astype(int), 0, w - 1)]
+        cotes.append(np.ma.median(np.ma.array(valeurs, mask=~dedans), axis=1).filled(np.nan))
+    a, b = cotes
+    clair = np.fmax(a, b)
+    with np.errstate(invalid="ignore"):
+        return (np.abs(a - b) >= MARCHE * np.maximum(clair, 1.0)) | (clair >= BRULE)
 
 
 def vers_le_sol(u, v, cam):
@@ -60,6 +102,7 @@ def traits_du_sol(photo_rgb: np.ndarray, cam, logement: dict, pas_du_sol: np.nda
         return []
     s = np.asarray(lignes, float).reshape(-1, 4)  # (N, 1, 4) ou (N, 4) selon la version d'OpenCV
     s = s[np.hypot(s[:, 2] - s[:, 0], s[:, 3] - s[:, 1]) >= LONGUEUR_MIN_PX]
+    s = s[~bords_de_taches(gris, s)]  # ni le bord d'une tache de soleil, ni celui d'une ombre
     if not len(s):
         return []
     h, w = gris.shape
@@ -253,4 +296,5 @@ def sens_parmi(traits: list[dict], axes: tuple[float, float]) -> dict | None:
     k = int(np.argmax(notes))
     note, autre = notes[k], notes[1 - k]
     return {"sens": float(axes[k]), "note": round(note, 1), "autre": round(autre, 1),
-            "sur": bool(note >= NOTE_MIN_M and note >= RAPPORT_MIN * autre)}
+            "sur": bool((note >= NOTE_MIN_M and note >= RAPPORT_MIN * autre)
+                        or (note >= NOTE_MIN_NETTE_M and note >= RAPPORT_NET * autre))}

@@ -149,3 +149,50 @@ def test_l_angle_des_chevrons_est_mesure_sur_les_bords_des_lames():
     traits = [{"angle": a, "longueur": 0.4} for a in (38.0, 142.0) * 8] + [{"angle": 90.0, "longueur": 1.0}] * 5
     assert angle_des_chevrons(traits, 90.0) == {"angle": 52.0, "m": 6.4}
     assert angle_des_chevrons(traits[:4], 90.0) is None  # trop peu de bords pour le dire
+
+
+def test_le_bord_d_une_tache_de_soleil_n_est_pas_un_joint():
+    """(12/12/2026) Un joint sépare deux lames presque aussi claires l'une que l'autre ; le bord d'une tache de soleil sépare un
+    côté clair d'un côté sombre, et une zone brûlée ne montre plus rien : ces traits-là ne comptent pas."""
+    gris = np.full((400, 600), 120.0, np.float32)
+    gris[:, 300:] = 200.0  # une tache de soleil à droite, son bord à u = 300
+    gris[200:202, :280] = 90.0  # un joint fin dans la partie à l'ombre
+    gris[:, 520:] = 250.0  # une zone brûlée
+    segments = np.array([[300.0, 50.0, 300.0, 350.0],  # le bord de la tache
+                         [20.0, 201.0, 260.0, 201.0],  # le joint
+                         [560.0, 50.0, 560.0, 350.0]])  # un trait dans la zone brûlée
+    assert sl.bords_de_taches(gris, segments).tolist() == [True, False, True]
+    assert sl.bords_de_taches(gris, np.zeros((0, 4))).tolist() == []
+
+
+def test_peu_de_joints_suffisent_quand_l_autre_sens_n_en_a_aucun():
+    """(12/12/2026) 2 m de joints et rien dans l'autre sens : sûr ; les mêmes avec 1 m en face : pas sûr."""
+    lames = _joints(90.0, 5, 0.1, longueur=0.5)  # cinq joints de 50 cm : 2,5 m
+    assert sl.sens_parmi(lames, (0.0, 90.0))["sur"]
+    assert not sl.sens_parmi(lames + _joints(0.0, 2, 0.4, longueur=0.5), (0.0, 90.0))["sur"]
+    assert not sl.sens_parmi(_joints(90.0, 3, 0.1, longueur=0.5), (0.0, 90.0))["sur"]  # 1,5 m : trop peu
+
+
+def test_la_lecture_dit_le_sens_quand_la_mesure_n_est_pas_forte(monkeypatch):
+    """(12/12/2026, app-006) Mesure FORTE (beaucoup de joints, presque rien en face) > sens dit par la lecture > mesure
+    seulement sûre. Avant, une mesure sûre mais faible (3,6 m de bords d'ombres) passait avant la lecture."""
+    from types import SimpleNamespace
+
+    logement = {"murs": [{"debut": [0, 0], "fin": [8, 0]}, {"debut": [8, 0], "fin": [8, 4]}],
+                "pieces": [{"id": "sejour_1", "contour": [[0, 0], [8, 0], [8, 4], [0, 4]]}]}
+    vues = [("photo-01", None, SimpleNamespace(photo=np.zeros((4, 4, 3), np.uint8), camera=None))]
+
+    def sens_pose(traits, lus):
+        monkeypatch.setattr(sl, "traits_du_sol", lambda *a, **k: traits)
+        pieces = {"sejour_1": {"famille": "lames", "zones": []}}
+        rs.sens_des_sols(pieces, vues, logement, lus=lus)
+        return pieces["sejour_1"].get("sens")
+
+    faible = _joints(0.0, 8, 0.1, longueur=0.5)  # 4 m le long de x : sûr, mais pas fort
+    forte = _joints(0.0, 20, 0.1, longueur=0.5)  # 10 m le long de x, rien en face : fort
+    lu = {"sejour_1": {"famille": "lames", "sens": 90.0}}
+    assert sens_pose(faible, None) == 0.0  # sans lecture, la mesure sûre est gardée
+    assert sens_pose(faible, lu) == 90.0  # la lecture passe avant une mesure faible
+    assert sens_pose(forte, lu) == 0.0  # mais pas avant une mesure forte
+    assert sens_pose([], lu) == 90.0  # et elle sert quand rien ne se mesure
+    assert sens_pose(faible, {"sejour_1": {"famille": "point_de_hongrie", "sens": 90.0}}) == 0.0  # lecture d'un autre sol : non

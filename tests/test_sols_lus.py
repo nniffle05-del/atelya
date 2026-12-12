@@ -130,3 +130,32 @@ def test_les_lames_dites_par_la_lecture():
     Parquet.model_validate(dite)  # reste au format du logement
     mesuree = psm.fiche({"largeur_m": 0.12, "nuance": 0.05})
     assert psm.avec_la_lecture(mesuree, {"largeur_m": 0.07, "nuances": "marquees"})["largeur"] == 0.12  # la mesure prime
+
+
+def test_le_sens_du_parquet_dit_par_un_trait_pose_sur_une_lame():
+    """(12/12/2026, NT devant la base d'app-006 : « le sens du parquet n'est pas bon ») La lecture pointe les deux bouts du bord
+    d'une lame ; l'appareil de la photo le reporte sur le sol : cela vaut pour une photo prise de biais, où « fond » et
+    « travers » ne votent pas, et le trait passe avant eux."""
+    import math
+
+    from moteur import camera_photo as cp
+    from moteur import lecture_photos as lp
+
+    camera = {"x": 1.0, "y": 1.0, "z": 1.4, "cap": 40.0, "tangage": -15.0, "f": 700.0, "u0": 600.0, "v0": 400.0}
+    cam = cp.camera_depuis_dict(camera)
+    bouts = [list(cp.projeter(p, cam)[:2]) for p in ([4.0, 2.0, 0.0], [4.0, 3.5, 0.0])]  # une lame le long de y
+    assert abs(pl.sens_du_trait(bouts, camera) - 90.0) < 0.5
+    assert pl.sens_du_trait(None, camera) is None
+    assert pl.sens_du_trait([[600.0, 10.0], [700.0, 20.0]], camera) is None  # au-dessus de l'horizon : pas sur le sol
+    fiche = lp.fiche_depuis_notes("1 canape gris", sol="lames", sol_sens="fond", sol_trait=bouts)
+    assert fiche["sol"]["trait"] == bouts and lp.controler(fiche, {1}) == []
+    assert any("trait" in d for d in lp.controler({**fiche, "sol": {**fiche["sol"], "trait": [[10, 10], [12, 11]]}}, {1}))
+    assert any("trait" in d for d in lp.controler({**fiche, "sol": {**fiche["sol"], "trait": [[10, 10]]}}, {1}))
+    assert any("trait" in d for d in lp.controler({**fiche, "sol": {**fiche["sol"], "famille": "carreaux"}}, {1}))
+    logement = {"pieces": [{"id": "sejour_1", "contour": [[0, 0], [8, 0], [8, 6], [0, 6]]}],
+                "murs": [{"id": "M1", "debut": [0, 0], "fin": [8, 0], "epaisseur": 0.2},
+                         {"id": "M2", "debut": [8, 0], "fin": [8, 6], "epaisseur": 0.2}]}
+    releve = {"cameras": {"photo-01": {"piece": "sejour_1", "camera": camera}}}
+    # vu à 40° des murs, « fond » ne vote pas ; le trait, lui, dit 90°
+    assert "sens" not in pl.sols_lus({"photos": {"photo-01": {"sol": {"famille": "lames", "sens": "fond"}}}}, releve, logement)["sejour_1"]
+    assert pl.sols_lus({"photos": {"photo-01": fiche}}, releve, logement)["sejour_1"]["sens"] == 90.0

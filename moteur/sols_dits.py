@@ -39,6 +39,9 @@ COULEUR = (205, 200, 192)  # un carrelage clair, quand la lecture ne dit pas sa 
 JOINT_M = 0.003
 JOINT_PLUS_SOMBRE = 0.82  # le joint : la couleur du carreau, un peu plus sombre
 NUANCES = (0.9, 1.0, 1.1)  # des carreaux « nuancés » (terre cuite, pierre) : trois clartés autour de la couleur dite
+NUANCES_FORTES = (0.76, 0.88, 1.0, 1.12, 1.24)  # (12/12/2026) du très clair au très foncé : de vieilles tomettes
+JOINTS_M = (0.001, 0.02)
+JOINT_CLAIR = (0.45, (214, 208, 198))  # un joint « clair » : cette part de la couleur du carreau, le reste d'un ciment clair
 PIECES_SECHES = ("entree", "degagement", "sejour", "chambre", "bureau", "placard")
 GARDE = ("matiere", "parquet", "motif", "teinte", "couleur_photo", "echelle", "sens")
 
@@ -92,22 +95,35 @@ def sols_dits(lecture: dict, releve: dict, logement: dict) -> dict[str, dict]:
 
 def fiche_du_carrelage(carreaux: dict | None, couleur=None) -> dict:
     """Le motif (champ `motif` d'un sol « carrelage_photo », moteur/motif_photo.py) d'un carrelage DIT : des carreaux carrés
-    ou des hexagones, de la taille dite, d'une seule couleur (ou de trois clartés voisines s'ils sont « nuancés »)."""
+    ou des hexagones, de la taille dite, d'une seule couleur (ou de trois clartés voisines s'ils sont « nuancés », de cinq
+    s'ils le sont fortement). (12/12/2026, NT devant la cuisine d'app-006 : « pas ressemblant à celui de la photo ») : la
+    lecture dit aussi la largeur des joints, s'ils sont plus clairs que les carreaux, et le fini (mat, satiné, brillant)."""
+    from moteur import motif_photo
+
     carreaux = carreaux or {}
     pose = carreaux.get("pose") if carreaux.get("pose") in POSES else "carres"
     taille = float(np.clip(float(carreaux.get("taille_m") or TAILLE_M), *TAILLES_M))
     c = np.asarray(couleur if couleur is not None else COULEUR, float)
-    if carreaux.get("nuances"):
-        palette = [[[int(round(min(255.0, v * k))) for v in c], round(1.0 / len(NUANCES), 4)] for k in NUANCES]
+    if carreaux.get("nuances") or carreaux.get("nuances_fortes"):
+        tons = NUANCES_FORTES if carreaux.get("nuances_fortes") else NUANCES
+        palette = [[[int(round(min(255.0, v * k))) for v in c], round(1.0 / len(tons), 4)] for k in tons]
     else:
         palette = [[[int(round(v)) for v in c], 1.0]]
     if pose == "hexagones":  # réseau en triangles : deux pas égaux à 60°, la taille = d'un côté plat à l'autre
         pas = [[round(taille, 5), 0.0], [round(taille / 2.0, 5), round(taille * math.sqrt(3.0) / 2.0, 5)]]
     else:
         pas = [[round(taille, 5), 0.0], [0.0, round(taille, 5)]]
-    return {"famille": pose, "rapport": 1.0, "pas": pas, "joint_m": JOINT_M, "palettes": {"1": palette},
-            "joint": [int(round(v * JOINT_PLUS_SOMBRE)) for v in c], "note": 0.0, "ajustement": 0.0, "photo": None,
-            "repetitions": 0.0}
+    joint_m = float(np.clip(float(carreaux["joint_mm"]) / 1000.0, *JOINTS_M)) if carreaux.get("joint_mm") else JOINT_M
+    if carreaux.get("joint") == "clair":
+        part, ciment = JOINT_CLAIR
+        joint = [int(round(part * v + (1.0 - part) * g)) for v, g in zip(c, ciment)]
+    else:
+        joint = [int(round(v * JOINT_PLUS_SOMBRE)) for v in c]
+    fiche = {"famille": pose, "rapport": 1.0, "pas": pas, "joint_m": round(joint_m, 4), "palettes": {"1": palette},
+             "joint": joint, "note": 0.0, "ajustement": 0.0, "photo": None, "repetitions": 0.0}
+    if carreaux.get("fini") in motif_photo.FINIS and carreaux["fini"] != "satine":  # satiné : le fini d'office, rien à écrire
+        fiche["rugosite"] = motif_photo.FINIS[carreaux["fini"]]
+    return fiche
 
 
 def contredit(sol: dict | None, carreaux: dict | None) -> bool:
