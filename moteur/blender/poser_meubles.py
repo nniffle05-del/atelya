@@ -52,7 +52,12 @@ def poser_meubles(scene, meubles: list[dict]) -> int:
         if m.get("photo_vue"):  # la photo du client recollée sur les faces tournées vers son appareil (3/12/2026)
             from recoller import recoller
             print(f"   photo recollée sur {m['id']} ({m['categorie']}) : {recoller(m, racine, collection)} face(s)")
-    limiter_textures(scene)
+    # (12/12/2026) la limite ne sert qu'aux modèles du commerce (photos de 4096 points) : posée dès qu'un logement avait UN
+    # objet, même dessiné (une cheminée, un placard bâti), elle divisait par deux la finesse de TOUTES les images de la
+    # maquette, sols compris (un parquet sur mesure de 2072 points rendu à 1036 : lames et joints flous). Vu dans l'essai
+    # n69 : app-001, seul logement sans objet jusque-là, perdait un quart de la netteté de ses sols avec son premier placard.
+    if _MODELES:
+        limiter_textures(scene)
     return len(meubles)
 
 
