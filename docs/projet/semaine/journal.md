@@ -2764,3 +2764,93 @@ les 52 vues des cinq logements, la photo du client à gauche, la maquette sans m
 **Tests** : 1515 passés, 1 échec attendu (20 min 50 s), sur le code fusionné.
 **Sur le disque** : n65 (app-001 seul) et n66 (essai écarté) restent dans `..\atelya\b2\semaine\` (0,5 Go à eux deux) ; la
 page d'essai faite sur n64 a été retirée.
+
+**12/12, 19 h 46 : le regard de NT sur la base (« dans l'ensemble, c'est très bien et je suis très content ») ; ses cinq
+défauts corrigés ; placards bâtis, portes de placard et marche dans la base (essais n68, n69, n70) : GARDÉ, n70 = 76,0
+devient l'essai source.**
+**Ce que NT a dit** (mots exacts dans `docs/projet/memoire/nouvelle-chaine-2026-12-06.md`) : cinq défauts : (1) salle de
+bains d'app-002, carreaux des murs trop petits ; (2) salle d'eau d'app-001, carreaux trop gros, « ne ressemblent pas à la
+photo » ; (3) app-006, le petit escalier entre la salle à manger et le séjour surélevé manque ; (4) app-006, le sens du
+parquet n'est pas bon ; (5) cuisine d'app-006, le carrelage ne ressemble pas à celui de la photo. Deux décisions : placards
+bâtis et portes de placard DANS la base, « mais à condition que ça soit bien maîtrisé » ; le volume bleu d'app-001 est une
+construction exceptionnelle, qui ne s'apprend pas à Atelya (« ça sera à nous de le faire après, nous-mêmes »).
+**Les causes, et ce qui a été écrit (règles générales, aucune retouche d'un logement)** :
+- *Carreaux des murs (1 et 2)* : leur taille était devinée d'après des mots de la lecture (« petits », « grands »). Elle est
+  maintenant LUE sur la photo, en centimètres, avec les joints, le fini et les tons mêlés (5f3822c).
+- *Sens du parquet (4)* : la mesure suivait les bords des taches de soleil, plus nets que les joints des lames. La lecture
+  pose maintenant un trait sur une lame (il vaut aussi de biais) ; les bords de taches de soleil sont écartés de la mesure ;
+  la lecture passe avant une mesure qui n'est pas forte (5f3822c).
+- *Carrelage de cuisine (5)* : carreaux dits avec leurs joints clairs, leur fini mat et leurs tons très mêlés (tomettes).
+- *La marche (3)* : une pièce peut être PLUS HAUTE que sa voisine (`moteur/niveaux.py`) : la lecture dit le nombre de marches
+  vues, le sol de la pièce monte de 16 cm par marche (le plafond ne bouge pas), ses plinthes, ses portes et ses
+  portes-fenêtres partent de son sol, et une marche est posée sur toute la largeur du passage (8d29b9c). app-006 : séjour à
+  32 cm, une marche de 1,97 m × 18 cm.
+- *Placards bâtis* : du sol au plafond, fixes, dessinés d'après les mots de la lecture (lisses, moulurés, à deux rangs,
+  boutons) ; gardés dans la base seulement s'ils passent un contrôle (dans une pièce, dos contre un mur, devant aucune
+  porte ni fenêtre, zéro collision) ; sinon ils ne sont pas posés et la chaîne le dit (af0fe75).
+- *Portes de placard à fleur de mur* (que le plan ne dessine pas) : la lecture dit « porte de placard » ; le mur est choisi
+  par le REGARD de la photo (la ligne qui part de l'appareil et traverse le milieu de la porte), pas par la profondeur ; si
+  ce regard tombe sur une porte du plan, c'est elle, rien n'est posé ; sinon une porte mince est posée sur ce mur seul, à
+  50 cm au plus de l'endroit mesuré, large de 35 cm à 1 m, haute de 1,90 à 2,60 m (10092ff, a80b0cf).
+**Essai n68** (carreaux, sens du parquet, tomettes ; depuis « murs » de n67) : **75,7 contre 75,9**, sol −0,6, murs −0,1.
+À l'image les défauts visés étaient corrigés, mais le recul avait deux vraies causes, cherchées zone par zone :
+- *Un mur devenu turquoise* (app-001 photo 12, mur de côté de la salle d'eau, 0,77 → 0,66) : le réglage des couleurs à l'image
+  avait peint ce mur de carreaux beige-gris en turquoise (172, 237, 236) pour compenser le reflet du mur rouge brique voisin.
+  Règle écrite (f663056) : le réglage peut éclaircir, foncer, aviver ou éteindre une peinture, jamais lui donner une autre
+  teinte que celle de la photo, ni plus de deux fois sa vivacité. Dans n69 ce mur est clair et neutre (233, 237, 234).
+- *Deux parquets pour un même sol* (app-006 photo 02, sol 0,72 → 0,61) : une fois le sens du parquet corrigé, la mesure de la
+  largeur des lames a pris quatre lames étroites pour une (23,5 cm mesurés, 6 cm lus ; les photos montrent bien des lames
+  étroites et courtes). La salle à manger recevait de larges planches, le séjour (non mesuré) gardait les lames étroites :
+  deux parquets, dont un dont la couleur ne se réglait plus (écart 32 %). Règle écrite (918a674) : une largeur mesurée près
+  de deux fois plus large ou plus étroite que celle lue sur la photo est écartée, avec ce qui a été mesuré d'après elle ; la
+  lecture dit alors le parquet. Dans n69 et n70 : un seul parquet à lames de 6 cm, couleur réglée à 4 % près.
+**Essai n69** (n68 + les deux règles + placards, portes de placard, marche ; depuis « sols ») : **75,8**. Zéro collision.
+La base garde : app-001 le dressing de la chambre (4,94 m, toute hauteur) et la porte de placard de l'entrée (79 cm ×
+2,23 m, entre les deux fenêtres) ; app-002 le placard de la chambre (1,81 m, deux rangs de portes moulurées) ; app-005 la
+porte de placard du séjour (40 cm × 2,42 m) ; app-006 la marche. Trois défauts trouvés en regardant n69 :
+- *Les sols d'app-001 avaient perdu un quart de leur netteté* (toutes ses vues, sol −0,5). Cause, ancienne : dès qu'un
+  logement avait UN objet (une cheminée, un placard), la maquette divisait par deux la finesse de toutes ses images, sols
+  compris (une précaution faite pour les meubles du commerce, lourds). app-001, seul logement sans objet jusque-là, avait
+  les seuls parquets nets. Corrigé (8912ff9) : la limite ne se pose que si un meuble du commerce est dans la scène ; les
+  parquets des cinq logements sont maintenant rendus à leur pleine finesse.
+- *Le séjour surélevé vu de trop bas* (app-006 photo 02) : l'appareil de la photo restait à sa hauteur d'avant, 32 cm trop
+  bas par rapport au sol monté. Règle (c2c0546) : un appareil se tient sur le sol de SA pièce ; dans les vues il monte avec
+  lui ; le juge, le réglage des sols et le relief des parquets cherchent le sol à sa vraie hauteur. Le juge passe à 0.8.3
+  pour cela seulement : n61 et n67 renotés avec lui donnent exactement les mêmes notes (76,4 et 75,9 ; bilans identiques),
+  il ne change rien pour un logement sans pièce surélevée. Les notes du 0.8.2 sont gardées (`note-juge-0.8.2`).
+- *Quatre petits carrés noirs aux angles de chaque porte moulurée* (placard d'app-002) : les pièces du cadre se
+  recouvraient dans les angles. Corrigé (8d21611), vérifié dans Blender (32 recouvrements, puis 0) et à l'image.
+**Essai n70** (n69 + ces trois corrections ; les cinq logements depuis « sols ») : 76,0 contre 75,9 pour n67, aucune
+famille en recul. **Un quatrième défaut, trouvé en regardant n70 avant de le montrer** : *le dressing taupe d'app-001
+sortait presque blanc* (photo 08 : 201, 202, 202 à l'image pour 190, 176, 167 sur la photo, plus clair que le mur blanc d'en
+face). Vérifié dans la maquette : ses portes avaient bien leur couleur taupe (168, 153, 138), mais elles étaient satinées et,
+vues de biais, renvoyaient la lumière de la fenêtre du bout de la pièce. Règle (27428d8) : un placard bâti est peint MAT,
+comme son mur, sauf si la lecture le dit laqué ou brillant. Images d'app-001 et d'app-002 refaites dans n70 (seule la vue
+08 d'app-001 change parmi ses onze vues), les cinq logements renotés : dressing à l'image 179, 174, 169, plus foncé que le mur blanc (186) ; sa zone de mur passe de 0,71 à 0,86.
+**n70, note finale : 76,0 contre 75,9 pour n67** ; familles : sol +0,3, murs +0,3, ouvertures 0,0, cheminées 0,0 ; aucune en
+recul. Par logement : app-001 79,9 (+0,2 ; murs +0,9), app-002 73,5 (−0,1), app-004 87,0 (0,0 ; sol +0,7), app-005 73,3
+(−0,1), app-006 66,5 (+0,6 ; sol +1,1, murs +0,7). Points perdus 23,9 : ouvertures 8,3 (absents 4,4, mal placés 3,2,
+couleur 0,7), murs 8,2, sol 7,3, cheminées 0,2.
+**Ce que l'image montre** (regardé vue par vue, photo | n67 | n70) : app-002 photo 12, grands carreaux ; app-001 photo 12,
+petits carreaux, mur de côté clair ; app-006 photos 01 et 03, lames étroites dans le sens de la photo ; photo 01, séjour du
+fond surélevé avec sa marche ; app-006 photo 04, tomettes aux tons mêlés et joints clairs ; app-001
+photo 08, dressing sur tout le mur, du sol au plafond ; app-001 photo 07 et app-005 photo 06, porte de placard à sa place ;
+app-002 photo 11, placard à deux rangs, sans carrés noirs.
+**Décision** : GARDÉ. La note est stable (+0,1, sous la marge de 0,3), aucune famille ne recule, et les cinq défauts
+nommés par NT sont corrigés à l'image ; placards et portes de placard sont dans la base par sa décision. **n70 devient
+l'essai SOURCE (76,0, juge 0.8.3)** ; la note de référence reste celle de n61 (76,4).
+**Ce qui reste faux ou limité, à dire à NT** : (a) la marche d'app-006 ne se voit que depuis la photo 01 : sur la photo 02,
+celle où NT a vu le petit escalier, l'appareil est toujours placé à tort DANS le séjour et la maquette montre sa baie
+(chantier 69, à régler à l'écran) ; (b) app-002 photo
+11 perd 4 points : le mur à côté du nouveau placard est rendu un peu plus sombre que sur la photo ; (c) le juge ne voit ni
+les placards bâtis ni les portes de placard (une « porte » lue qui est une porte de placard reste comptée absente) : la
+note ne les récompense pas, je n'ai pas touché au juge pour cela (chantier 86) ; (d) le dressing d'app-001 reste plus
+gris et plus clair que le taupe de la photo : la couleur d'un placard bâti n'est pas encore réglée à l'image comme celle
+d'un mur (chantier 89) ; (e) le carrelage de la cuisine d'app-006 reste plus clair que visé (réglage au bout de sa
+course : visé 152, 116, 100 ; vu 170, 144, 136).
+**Pour regarder** : `D:\Modélisation immobilière\atelya\b2\semaine\n70\regard\index.html` (les 52 vues, photo | maquette).
+**Tests** : 1543 réussis, 4 sautés (Blender), 1 échec attendu (21 min 14 s), sur le code fusionné (0cb153e). Un test du petit serveur de l'écran de vérification
+échouait une fois sur douze quand le PC est chargé (« connexion abandonnée » au lieu du refus attendu, sans lien avec le
+travail du jour) : le serveur fermait la connexion sans avoir lu l'envoi qu'il refusait ; corrigé (47bf1e5), 0 échec
+sur 40 lancements.
+**Sur le disque** : n68 et n69 (0,4 Go chacun) restent à côté de n70 ; D a 46 Go libres.

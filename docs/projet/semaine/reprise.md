@@ -23,17 +23,23 @@
   meurent si la session se ferme. Ne pas chercher à contourner ; le dire à NT si cela gêne.
 - Journal pour NT : `docs/projet/semaine/journal.md`, court, sans jargon. Un point par semaine à NT.
 
-## État au 12/12/2026, 0 h 30 (FAIT FOI ; tout ce qui suit dans ce carnet est ancien)
+## État au 12/12/2026, 19 h 46 (FAIT FOI ; tout ce qui suit dans ce carnet est ancien)
 
 - L'état complet : CLAUDE.md § 5 ; le travail : `docs/projet/CHANTIERS.md` ; le détail : fin de `docs/projet/semaine/journal.md`.
-- **Essai SOURCE : n67 = 75,9** (juge 0.8.2 ; note de référence : n61 = 76,4). Code : `semaine-autonome` = branche `fenetres`
-  du worktree `..\atelya-code-carrelage` (les essais se lancent de là : `lancer_detache.ps1 pc/semaine/nuit_depuis.sh …`).
-- La base seule (sol, murs, plafond, fenêtres, portes, cheminées). Les plus grosses pertes de la note ne sont plus des
-  défauts du bâti (appareils mal placés, angles morts du juge : chantier 81) ; ne pas toucher au juge pour monter la note.
-- **Ce qui débloque la suite : le regard de NT sur la base** (`..\atelya\b2\semaine\n67\regard\index.html`) et les
-  appareils des photos réglés à l'écran (chantier 11). Questions posées à NT : placards bâtis et portes de placard dans la
-  base ? (chantier 65) ; volume bleu d'app-001 (chantier 68) ; exceptions de n63, n64 et n67 à regarder.
+- **Essai SOURCE : n70 = 76,0** (juge 0.8.3 ; note de référence : n61 = 76,4, identique avec le 0.8.3). Code : `semaine-autonome`
+  = branche `fenetres` du worktree `..\atelya-code-carrelage` (les essais se lancent de là : `lancer_detache.ps1
+  pc/semaine/nuit_depuis.sh …`).
+- **NT a regardé la base le 12/12 : « dans l'ensemble, c'est très bien et je suis très content »** ; ses cinq défauts sont
+  corrigés dans n70 (carreaux des murs d'app-002 et d'app-001, marche et sens du parquet d'app-006, carrelage de sa cuisine).
+  La base = sol, murs, plafond, fenêtres, portes, cheminées + placards bâtis, portes de placard (« à condition que ça soit
+  bien maîtrisé » : `placards_bien_maitrises`) et marches. Le volume bleu d'app-001 : à la main, ne pas l'apprendre à Atelya.
+- **Ce qui débloque la suite : le second regard de NT** (`..\atelya\b2\semaine\n70\regard\index.html`) et les appareils
+  des photos réglés à l'écran (chantiers 11 et 69 : la marche d'app-006 ne se voit que depuis la photo 01).
+- Limites dites à NT : app-002 photo 11 (mur plus sombre à côté du placard), le juge ne voit ni placards ni portes de
+  placard (chantier 86 : ne pas y toucher pour monter la note), dressing d'app-001 encore plus gris que la photo (chantier
+  89), carrelage de la cuisine d'app-006 plus clair que visé.
 - Ne pas réessayer : la borne du réglage des sols seule (n66, chantier 42) ; le traducteur « bouts libres » (chantier 80).
+- Sur le disque : n65, n66, n68, n69 peuvent être retirés (essais d'étape, 0,4 Go chacun) ; garder n61, n67, n70.
 
 ## État au 06/12/2026 21:30
 
