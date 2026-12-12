@@ -84,3 +84,74 @@ def poser_les_niveaux(logement: dict, marches: dict[str, int], journal=print) ->
     if not any(b.id.startswith("marche__") for b in briques):
         journal(f"niveaux : aucune marche posée ({fermes} bord(s) ouvert(s) fermé(s) par une contremarche)")
     return hautes
+
+
+def meuble_sur_son_sol(dimensions, altitude: float, monte: float, hsp: float) -> tuple[list[float], float]:
+    """(dimensions, bas) d'un meuble dans une pièce dont le sol est `monte` mètres plus haut : il monte avec son sol ; ce
+    qui toucherait alors le plafond reste dessous : un meuble accroché (rosace, meuble haut) garde sa place, un meuble
+    posé est raccourci. La même règle pour la maquette (moteur/habillage.py) et pour le juge (moteur/fidelite_photos.py)."""
+    dims, bas = [float(v) for v in dimensions], float(altitude)
+    if monte > 0:
+        if bas + monte + dims[2] <= hsp + 1e-6:
+            bas += monte
+        elif bas <= 0.05:
+            bas, dims[2] = monte, max(0.05, hsp - monte)
+    return dims, bas
+
+
+def monter_les_appareils(fiche: dict, logement: dict) -> dict[str, float]:
+    """Un appareil se tient sur le sol de SA pièce : sa hauteur « z », calée sur les photos, se compte depuis ce sol (comme
+    l'altitude d'un meuble). Pour REGARDER la maquette depuis lui (vues rendues, juge, réglage des sols), il monte avec le
+    sol de la pièce où il se tient. Change la fiche EN PLACE (à faire sur la fiche des vues rendues, jamais sur la fiche
+    calée, qui sert aux mesures) : chaque appareil monté reçoit une NOUVELLE caméra (celle de la fiche calée, qui peut être
+    le même objet, n'est pas touchée) et la marque « niveau_du_sol », qui empêche de le monter deux fois. Rend {photo :
+    hauteur ajoutée}."""
+    from moteur.camera_photo import camera_depuis_dict
+    from moteur.sol_a_plat import piece_de_l_appareil
+
+    montes = {}
+    for nom, d in fiche.get("cameras", {}).items():
+        if not d.get("camera") or d.get("niveau_du_sol"):
+            continue
+        piece, _ = piece_de_l_appareil(camera_depuis_dict(d["camera"]), logement["pieces"])
+        haut = float((piece or {}).get("niveau") or 0.0)
+        if haut > 0:
+            d["camera"] = {**d["camera"], "z": round(float(d["camera"]["z"]) + haut, 4)}
+            d["niveau_du_sol"] = haut
+            montes[nom] = haut
+    return montes
+
+
+AU_PIED_DES_MURS_M = 0.25  # le sol d'une pièce va, pour le regard, jusqu'à l'axe de ses murs (un demi-mur épais au plus)
+
+
+def toucher_le_sol(logement: dict, x: float, y: float, z: float, dx, dy, dz):
+    """Le long de chaque regard parti de (x, y, z) dans la direction (dx, dy, dz), la distance où il touche le SOL : le sol
+    d'une pièce surélevée s'il l'atteint à sa hauteur (dans la pièce, ou au pied de ses murs : à AU_PIED_DES_MURS_M de son
+    contour au plus, hors de toute autre pièce), sinon le sol courant (hauteur 0). inf pour un regard qui ne descend pas.
+    Sans pièce surélevée : −z / dz, comme toujours."""
+    import numpy as np
+
+    from moteur.sol_a_plat import dans_polygone
+
+    dx, dy, dz = (np.asarray(v, float) for v in (dx, dy, dz))
+    descend = dz < -1e-6
+    pente = np.where(descend, dz, -1.0)
+    t = np.where(descend, -z / pente, np.inf)
+    pieces = logement.get("pieces", [])
+    for p in pieces:
+        haut = float(p.get("niveau") or 0.0)
+        if haut <= 0 or z <= haut:
+            continue
+        t_haut = np.where(descend, (haut - z) / pente, 0.0)
+        X, Y = x + t_haut * dx, y + t_haut * dy
+        pres = np.zeros(np.shape(X), bool)
+        for ex in (-AU_PIED_DES_MURS_M, 0.0, AU_PIED_DES_MURS_M):
+            for ey in (-AU_PIED_DES_MURS_M, 0.0, AU_PIED_DES_MURS_M):
+                pres |= dans_polygone(X + ex, Y + ey, p["contour"])
+        ailleurs = np.zeros(np.shape(X), bool)
+        for autre in pieces:
+            if autre is not p:
+                ailleurs |= dans_polygone(X, Y, autre["contour"])
+        t = np.where(descend & pres & ~ailleurs, t_haut, t)
+    return t

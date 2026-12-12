@@ -117,6 +117,11 @@ def maquette_et_vues(logement_f: Path, logement: dict, releve: dict, sortie: Pat
     for c in libre["cameras"].values():
         cam = c["camera"]
         c["portes_ouvertes"] = navigation.portes_pour_une_photo(logement, cam["x"], cam["y"], cam.get("cap"))
+    # (12/12/2026) dans une pièce surélevée (marches), l'appareil se tient sur le sol haut : il monte avec lui pour regarder la
+    # maquette ; la fiche des vues rendues (celle que le juge relit) le dit, la fiche calée n'est pas touchée
+    from moteur import niveaux
+    for photo, monte in niveaux.monter_les_appareils(libre, logement).items():
+        print(f"{nom} {photo} : l'appareil se tient dans une pièce surélevée : il monte de {monte:.2f} m avec son sol".strip(), flush=True)
     (sortie / "fiche.json").write_text(json.dumps(libre, ensure_ascii=False, indent=1), encoding="utf-8")
     for photo, raison in raisons.items():
         print(f"{nom} {photo} : la caméra n'est pas à la place de l'appareil : {raison}".strip(), flush=True)

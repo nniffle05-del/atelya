@@ -237,14 +237,9 @@ def meubles_du_plan(logement: Logement) -> list[dict]:
     def pose(m) -> tuple[list[float], float]:
         """(12/12/2026) Dans une pièce surélevée (Piece.niveau), un meuble monte avec son sol ; ce qui toucherait alors le
         plafond reste dessous : un meuble accroché (rosace, meuble haut) garde sa place, un meuble posé est raccourci."""
-        dims, bas = list(m.dimensions), m.altitude
+        from moteur.niveaux import meuble_sur_son_sol
         monte = niveau.get(m.piece, 0.0)
-        if monte > 0:
-            if bas + monte + dims[2] <= hsp + 1e-6:
-                bas += monte
-            elif bas <= 0.05:
-                bas, dims[2] = monte, max(0.05, hsp - monte)
-        return dims, bas
+        return meuble_sur_son_sol(m.dimensions, m.altitude, monte, hsp) if monte > 0 else (list(m.dimensions), m.altitude)
 
     return [{"id": m.id, "categorie": m.categorie, "position": list(m.position), "face": m.face,
              "dimensions": pose(m)[0], "altitude": pose(m)[1], "couleur": list(m.couleur) if m.couleur else None,

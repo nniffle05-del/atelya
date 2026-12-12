@@ -202,3 +202,56 @@ def test_les_marches_lues_sur_les_photos_posent_les_niveaux():
     plat = _deux_pieces(niveau=0, ouvertures=[porte, baie])
     avant = copy.deepcopy(plat)
     assert niveaux.poser_les_niveaux(plat, {}, journal=journal.append) == 0 and plat == avant
+
+
+def test_l_appareil_d_une_photo_se_tient_sur_le_sol_de_sa_piece():
+    """(12/12/2026) La hauteur d'un appareil se compte depuis le sol de SA pièce : pour regarder la maquette (vues rendues,
+    juge, réglage des sols), il monte avec ce sol ; la fiche calée, qui sert aux mesures, n'est pas touchée."""
+    from moteur import appareil_libre, niveaux
+
+    logement = _deux_pieces()
+    cam = lambda y, cap: {"x": 2.0, "y": y, "z": 1.2, "cap": cap, "tangage": -10.0, "f": 700.0, "u0": 600.0, "v0": 400.0}
+    calee = {"cameras": {"en_haut": {"piece": "haut", "largeur": 1200, "hauteur": 800, "camera": cam(5.0, -90.0)},
+                         "en_bas": {"piece": "haut", "largeur": 1200, "hauteur": 800, "camera": cam(1.0, 90.0)}}}
+    avant = copy.deepcopy(calee)
+    rendue, _ = appareil_libre.liberer_la_fiche(calee, logement)
+    assert niveaux.monter_les_appareils(rendue, logement) == {"en_haut": 0.32}
+    assert rendue["cameras"]["en_haut"]["camera"]["z"] == 1.52 and rendue["cameras"]["en_haut"]["niveau_du_sol"] == 0.32
+    assert rendue["cameras"]["en_bas"]["camera"]["z"] == 1.2 and "niveau_du_sol" not in rendue["cameras"]["en_bas"]
+    assert calee == avant  # la fiche calée n'est pas touchée
+    assert niveaux.monter_les_appareils(rendue, logement) == {}  # jamais monté deux fois
+    assert niveaux.monter_les_appareils(copy.deepcopy(calee), _deux_pieces(niveau=0)) == {}  # logement plat : rien
+
+
+def test_le_sol_d_une_piece_surelevee_se_cherche_a_sa_hauteur():
+    """Le juge, le réglage des sols et le relief des parquets cherchent le sol là où la maquette le pose : celui d'une pièce
+    surélevée à sa hauteur, les autres à 0 ; dans un logement plat, rien ne change (−z / dz)."""
+    import numpy as np
+
+    from moteur import niveaux
+    from moteur.calibrage_sols import sol_vu
+    from moteur.note_d_ensemble import carte_du_fond
+
+    dx, dy, dz = np.array([0.0, 0.0, 0.0, 0.3]), np.array([1.0, 1.0, -1.0, 1.0]), np.array([-0.4, -1.5, -0.5, 0.2])
+    plat = niveaux.toucher_le_sol(_deux_pieces(niveau=0), 2.0, 2.0, 1.2, dx, dy, dz)
+    assert np.allclose(plat[:3], -1.2 / dz[:3]) and np.isinf(plat[3])
+    haut = niveaux.toucher_le_sol(_deux_pieces(), 2.0, 2.0, 1.2, dx, dy, dz)
+    assert np.isclose(haut[0], (0.32 - 1.2) / -0.4)  # ce regard atteint la pièce haute : il touche son sol, à 32 cm
+    assert np.allclose(haut[1:3], plat[1:3]) and np.isinf(haut[3])  # ceux-ci restent dans la pièce basse
+    # depuis la pièce haute, l'appareil monté avec son sol voit le sol exactement là où il le voyait dans le logement plat
+    cam_plat = [2.0, 5.5, 1.2, -90.0, -20.0, 700.0, 600.0, 400.0]
+    cam_haut = [2.0, 5.5, 1.52, -90.0, -20.0, 700.0, 600.0, 400.0]
+    ferme = lambda niveau: _deux_pieces(niveau=niveau, passage=False)
+    sol_plat = carte_du_fond(ferme(0), cam_plat, 1200, 800) == -2
+    sol_haut = carte_du_fond(ferme(0.32), cam_haut, 1200, 800) == -2
+    assert sol_plat.sum() > 100 and (sol_plat == sol_haut).all()
+    a, b = sol_vu(ferme(0), cam_plat, 1200, 800), sol_vu(ferme(0.32), cam_haut, 1200, 800)
+    assert all(np.allclose(u, v) for u, v in zip(a, b))  # mêmes points du plan
+    # un meuble de la pièce haute est jugé là où la maquette le pose : monté avec son sol
+    from moteur import fidelite_photos as fp
+    meuble = {"id": "c", "categorie": "cheminee", "piece": "haut", "position": [2.0, 5.8], "face": -90.0,
+              "dimensions": [1.2, 0.3, 1.1], "altitude": 0.0}
+    points = {e["id"]: e["points"] for e in fp.elements_de_la_maquette({**_deux_pieces(), "meubles": [meuble]})}
+    assert np.isclose(points["c"][:, 2].min(), 0.32) and np.isclose(points["c"][:, 2].max(), 1.42)
+    points = {e["id"]: e["points"] for e in fp.elements_de_la_maquette({**_deux_pieces(niveau=0), "meubles": [meuble]})}
+    assert np.isclose(points["c"][:, 2].min(), 0.0)

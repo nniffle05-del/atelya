@@ -117,11 +117,15 @@ def objets_de_la_photo(detections: list[dict], largeur: int, hauteur: int) -> li
 
 
 # ---------------------------------------------------------------- 2. ce que la maquette montre, vue de la même place
-def _points_du_meuble(m: dict) -> np.ndarray:
+def _points_du_meuble(m: dict, monte: float = 0.0, hsp: float = 2.5) -> np.ndarray:
+    """monte : la hauteur du sol de sa pièce (pièce surélevée, 12/12/2026) : le meuble y est posé comme dans la maquette."""
     l, p, h = (float(v) for v in m["dimensions"])
     a = math.radians(float(m.get("face", 0.0)))
     f, t = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)])
     z0 = float(m.get("altitude", 0.0))
+    if monte > 0:
+        from moteur.niveaux import meuble_sur_son_sol
+        (l, p, h), z0 = meuble_sur_son_sol((l, p, h), z0, monte, hsp)
     pts = []
     for u in (-0.5, -0.25, 0.0, 0.25, 0.5):
         for v in (-0.5, -0.25, 0.0, 0.25, 0.5):
@@ -133,12 +137,15 @@ def _points_du_meuble(m: dict) -> np.ndarray:
 def elements_de_la_maquette(logement: dict) -> list[dict]:
     """Ce que la maquette contient et qui se juge sur une photo : meubles et ouvertures, avec des points sur leur volume."""
     murs = {m["id"]: m for m in logement.get("murs", [])}
+    niveau = {p["id"]: float(p.get("niveau") or 0.0) for p in logement.get("pieces", [])}
+    sous_plafond = float(logement.get("hauteur_sous_plafond", 2.5))
     sortie = []
     for m in logement.get("meubles", []):
         sorte = SORTE_DU_MEUBLE.get(m["categorie"])
         if sorte is None:
             continue
-        sortie.append({"id": m["id"], "sorte": sorte, "categorie": m["categorie"], "points": _points_du_meuble(m),
+        sortie.append({"id": m["id"], "sorte": sorte, "categorie": m["categorie"],
+                       "points": _points_du_meuble(m, niveau.get(m.get("piece"), 0.0), sous_plafond),
                        "centre": (float(m["position"][0]), float(m["position"][1])), "mur": None})
     for o in logement.get("ouvertures", []):
         mur = murs.get(o.get("mur"))
