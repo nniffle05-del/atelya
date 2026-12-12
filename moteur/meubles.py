@@ -80,12 +80,14 @@ CATEGORIES: dict[str, tuple[str, tuple[str, ...] | None, tuple[str, ...], tuple[
     "plafonnier": ("Plafonnier, spots", None, (), ()),
     "rosace": ("Rosace de plâtre au plafond", None, (), ()),
     "etagere_murale": ("Étagères murales, niche", None, (), ()),
+    # (12/12/2026) une porte de placard prise dans un mur, que le plan ne dessine pas : de la base (moteur/bati.py)
+    "porte_de_placard": ("Porte de placard à fleur de mur", None, (), ()),
 }
 NOMS_MEUBLES = tuple(CATEGORIES)
 SUR_MESURE = {c for c, v in CATEGORIES.items() if v[1] is None}
 # les équipements du logement : fixés au bâti, jamais « rangés » comme des meubles (un évier est DANS son meuble)
 EQUIPEMENTS = ("cheminee", "radiateur", "refrigerateur", "four", "plaque", "hotte", "evier", "electromenager", "lavabo", "baignoire",
-               "douche", "wc", "applique", "plafonnier", "etagere_murale", "rosace")
+               "douche", "wc", "applique", "plafonnier", "etagere_murale", "rosace", "porte_de_placard")
 
 # Couleurs des mots de couleur d'ABO (champ « color », souvent un nom commercial : on garde le premier mot connu).
 COULEURS_NOMMEES = {

@@ -120,6 +120,13 @@ def test_la_lecture_dit_les_murs_et_le_blanc():
     assert defauts_des_murs({"murs": [{"sorte": "peinture"}], "blanc": [1, 2]}) != []  # sans point
     assert defauts_des_murs({"murs": [{"point": [1, 2], "sorte": "moquette"}], "blanc": [1, 2]}) != []  # sorte inconnue
     assert defauts_des_murs({"murs": [{"point": [1, 2], "de": [0, 2]}], "blanc": [1, 2]}) != []  # « de » sans « a »
+    # (12/12/2026) la taille lue des carreaux d'un mur : deux côtés en mètres, pour une faïence ou un carrelage seulement
+    bon = {"point": [1, 2], "sorte": "faience", "carreaux": {"largeur_m": 0.1, "hauteur_m": 0.1, "pose": "droite", "nuances": True}}
+    assert defauts_des_murs({"murs": [bon]}) == []
+    assert defauts_des_murs({"murs": [{**bon, "carreaux": {"largeur_m": 0.1}}]}) != []  # il manque la hauteur
+    assert defauts_des_murs({"murs": [{**bon, "carreaux": {"largeur_m": 10, "hauteur_m": 10}}]}) != []  # des centimètres pour des mètres
+    assert defauts_des_murs({"murs": [{**bon, "carreaux": {"largeur_m": 0.1, "hauteur_m": 0.1, "pose": "chevrons"}}]}) != []
+    assert defauts_des_murs({"murs": [{**bon, "sorte": "peinture"}], "blanc": [1, 2]}) != []  # une peinture n'a pas de carreaux
     assert "murs" not in fiche_depuis_notes("1 lit blanc", "lames")  # rien de dit : rien d'écrit
 
 

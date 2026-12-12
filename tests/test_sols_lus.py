@@ -130,3 +130,58 @@ def test_les_lames_dites_par_la_lecture():
     Parquet.model_validate(dite)  # reste au format du logement
     mesuree = psm.fiche({"largeur_m": 0.12, "nuance": 0.05})
     assert psm.avec_la_lecture(mesuree, {"largeur_m": 0.07, "nuances": "marquees"})["largeur"] == 0.12  # la mesure prime
+
+
+def test_le_sens_du_parquet_dit_par_un_trait_pose_sur_une_lame():
+    """(12/12/2026, NT devant la base d'app-006 : « le sens du parquet n'est pas bon ») La lecture pointe les deux bouts du bord
+    d'une lame ; l'appareil de la photo le reporte sur le sol : cela vaut pour une photo prise de biais, où « fond » et
+    « travers » ne votent pas, et le trait passe avant eux."""
+    import math
+
+    from moteur import camera_photo as cp
+    from moteur import lecture_photos as lp
+
+    camera = {"x": 1.0, "y": 1.0, "z": 1.4, "cap": 40.0, "tangage": -15.0, "f": 700.0, "u0": 600.0, "v0": 400.0}
+    cam = cp.camera_depuis_dict(camera)
+    bouts = [list(cp.projeter(p, cam)[:2]) for p in ([4.0, 2.0, 0.0], [4.0, 3.5, 0.0])]  # une lame le long de y
+    assert abs(pl.sens_du_trait(bouts, camera) - 90.0) < 0.5
+    assert pl.sens_du_trait(None, camera) is None
+    assert pl.sens_du_trait([[600.0, 10.0], [700.0, 20.0]], camera) is None  # au-dessus de l'horizon : pas sur le sol
+    fiche = lp.fiche_depuis_notes("1 canape gris", sol="lames", sol_sens="fond", sol_trait=bouts)
+    assert fiche["sol"]["trait"] == bouts and lp.controler(fiche, {1}) == []
+    assert any("trait" in d for d in lp.controler({**fiche, "sol": {**fiche["sol"], "trait": [[10, 10], [12, 11]]}}, {1}))
+    assert any("trait" in d for d in lp.controler({**fiche, "sol": {**fiche["sol"], "trait": [[10, 10]]}}, {1}))
+    assert any("trait" in d for d in lp.controler({**fiche, "sol": {**fiche["sol"], "famille": "carreaux"}}, {1}))
+    logement = {"pieces": [{"id": "sejour_1", "contour": [[0, 0], [8, 0], [8, 6], [0, 6]]}],
+                "murs": [{"id": "M1", "debut": [0, 0], "fin": [8, 0], "epaisseur": 0.2},
+                         {"id": "M2", "debut": [8, 0], "fin": [8, 6], "epaisseur": 0.2}]}
+    releve = {"cameras": {"photo-01": {"piece": "sejour_1", "camera": camera}}}
+    # vu à 40° des murs, « fond » ne vote pas ; le trait, lui, dit 90°
+    assert "sens" not in pl.sols_lus({"photos": {"photo-01": {"sol": {"famille": "lames", "sens": "fond"}}}}, releve, logement)["sejour_1"]
+    assert pl.sols_lus({"photos": {"photo-01": fiche}}, releve, logement)["sejour_1"]["sens"] == 90.0
+
+
+def test_une_largeur_de_lames_mesuree_ne_contredit_pas_la_lecture():
+    """(12/12/2026, essai n68, app-006) Des lames de 6 cm lues sur la photo et mesurées à 23,5 cm : la mesure a pris plusieurs
+    lames pour une. Elle est écartée, le parquet est celui de la lecture, le même que dans la pièce voisine non mesurée ; une
+    mesure proche de la lecture (12 cm contre 9) est gardée, et sans lecture rien n'est écarté."""
+    from moteur import reconnaitre_sols as rs
+
+    lames = {"lames": {"largeur_m": 0.06, "nuances": "marquees"}, "famille": "lames"}
+    mesure = lambda largeur: {"largeur_m": largeur, "largeur": {"fenetres": 8}, "rangs_m": 20.0, "nuance": 0.05, "longueur_m": 1.4}
+    pieces = {"salle_a_manger": {"famille": "lames", "zones": [], "parquet_mesure": mesure(0.235), "largeur_lames": 0.24},
+              "sejour": {"famille": "lames", "zones": []},
+              "chambre": {"famille": "lames", "zones": [], "parquet_mesure": mesure(0.12)},
+              "bureau": {"famille": "lames", "zones": [], "parquet_mesure": mesure(0.235)}}
+    lus = {"salle_a_manger": lames, "sejour": lames, "chambre": {"lames": {"largeur_m": 0.09}, "famille": "lames"}}
+    dits = []
+    rs.largeurs_contredites(pieces, lus, dits.append)
+    assert "parquet_mesure" not in pieces["salle_a_manger"] and "largeur_lames" not in pieces["salle_a_manger"]
+    assert len(dits) == 2 and "23.5 cm mesurés contre 6 cm lus" in dits[0]
+    assert pieces["chambre"]["parquet_mesure"]["largeur_m"] == 0.12  # proche de la lecture : la mesure prime
+    assert pieces["bureau"]["parquet_mesure"]["largeur_m"] == 0.235  # pas de lecture : rien à contredire
+    rs.memes_parquets(pieces)
+    rs.lames_dites(pieces, lus)
+    a, b = pieces["salle_a_manger"]["parquet"], pieces["sejour"]["parquet"]
+    assert a == b and a["largeur"] == 0.06 and a["longueur"] == 0.6  # un seul parquet, celui de la photo
+    assert pieces["chambre"]["parquet"]["largeur"] == 0.12

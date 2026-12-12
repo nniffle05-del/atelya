@@ -745,6 +745,7 @@
     electromenager: "Lave-linge, lave-vaisselle", lavabo: "Lavabo, vasque", baignoire: "Baignoire", douche: "Douche", wc: "WC",
     applique: "Applique murale", plafonnier: "Plafonnier, spots", rosace: "Rosace de plâtre au plafond",
     etagere_murale: "Étagères murales, niche",
+    porte_de_placard: "Porte de placard à fleur de mur",
   };
   // Taille d'un meuble courant (largeur, profondeur, hauteur en m) et hauteur du bas pour ceux qui sont au mur ou au plafond.
   const TAILLES_MEUBLES = {
@@ -758,6 +759,7 @@
     plaque: [0.6, 0.52, 0.01], hotte: [0.7, 0.45, 0.5], evier: [0.8, 0.5, 0.02], electromenager: [0.6, 0.6, 0.85],
     lavabo: [0.7, 0.48, 0.88], baignoire: [1.7, 0.75, 0.58], douche: [0.9, 0.9, 2.0], wc: [0.38, 0.66, 0.8],
     applique: [0.2, 0.12, 0.25], plafonnier: [0.4, 0.4, 0.1], rosace: [0.5, 0.5, 0.035], etagere_murale: [0.9, 0.25, 1.2],
+    porte_de_placard: [0.7, 0.04, 2.04],
   };
   const ALTITUDES_MEUBLES = { tableau: 1.3, miroir: 1.1, horloge: 1.6, meuble_cuisine_haut: 1.45, television: 0.6,
     radiateur: 0.12, four: 0.85, plaque: 0.9, hotte: 1.6, evier: 0.9, applique: 1.7, plafonnier: 2.4, rosace: 2.465, etagere_murale: 1.0 };

@@ -64,7 +64,9 @@ NOTES = {
                  # même réserve ; pan qui avance : colonne, réfrigérateur, petit meuble bas, jusqu'au mur de la porte
                  "rangees": "vers2 : angle bas*(2) coin ; vers4 : coin colonne(6) frigo(4) bas(8) coin ; gauche2 : cadre basx3(1) coin",
                  # LU LE 30/11/2026 (point 2 : les murs)
-                 "murs": [{"point": [220, 250], "sorte": "carrelage", "couleur": "grands carreaux beige clair"}],
+                 # RELU LE 12/12/2026 : grands carreaux d'environ 60 cm de côté, joints fins
+                 "murs": [{"point": [220, 250], "sorte": "carrelage", "couleur": "grands carreaux beige clair",
+                           "carreaux": {"largeur_m": 0.60, "hauteur_m": 0.60, "joint_mm": 2}}],
                  "blanc": [300, 40]},
     "photo-10": {"objets": "1 commode blanche, trois tiroirs ; 2 miroir posé au sol, cadre blanc ; 3 lit double, blanc, vu derrière sa tête de lit en panneau ; "
                            "4 meuble_tv blanc, bas ; 5 bibliotheque colonne blanche, étroite ; 6 suspension globe blanc ; 7 television",
@@ -72,7 +74,7 @@ NOTES = {
                  "manquants": "porte_fenetre 270,235,545,520 ; radiateur 565,405,612,445 ; caisson 540,425,872,700 panneau blanc à mi-hauteur", "corniche": "simple"},
     # LUES LE 30/11/2026 (point 1 de la semaine en autonomie). photo-11 : la chambre 1 vue depuis la fenêtre ; le mur du fond à
     # droite est un PLACARD BÂTI toute hauteur (portes blanches moulurées, deux rangs), absent du plan.
-    "photo-11": {"objets": "1 lit double, blanc, tête de lit haute en panneau blanc ; 2 placard bâti toute hauteur, portes blanches moulurées {g=coin d=cadre} ; "
+    "photo-11": {"objets": "1 lit double, blanc, tête de lit haute en panneau blanc ; 2 placard bâti toute hauteur, portes blanches moulurées, deux rangs, boutons {g=coin d=cadre} ; "
                            "3 meuble_tv blanc, bas, à tiroirs ; 4 = 2 ; 5 television ; 6 radiateur ; 7 suspension globe blanc ; 8 = 2",
                  "sol": "lames", "sol_couleur": [176, 137, 100], "corniche": "simple"},
     # photo-12 et photo-13 : la salle d'eau ; murs carrelés de grands carreaux beiges jusqu'au plafond, sol de même
@@ -80,12 +82,17 @@ NOTES = {
                            "3 miroir armoire de toilette à trois miroirs ; 4 = 1 ; 5 banc bois, à lattes ; 6 faux ; 7 applique réglette lumineuse",
                  "sol": "carreaux", "sol_couleur": [192, 180, 170], "manquants": "porte 1028,0,1206,800 blanche, ouverte",
                  # LU LE 30/11/2026 (point 2 : les murs)
-                 "murs": [{"point": [620, 300], "sorte": "carrelage", "couleur": "grands carreaux beiges", "partout": True}],
+                 # RELU LE 12/12/2026 (NT : « les carrés sont trop petits ») : carreaux CARRÉS d'environ 80 cm (photo 13, de
+                 # face : un carreau fait les deux tiers de l'armoire à glace à trois portes, 120 cm ; trois rangs du sol au
+                 # plafond), mats, joints fins un peu plus clairs que le carreau
+                 "murs": [{"point": [620, 300], "sorte": "carrelage", "couleur": "grands carreaux beiges", "partout": True,
+                           "carreaux": {"largeur_m": 0.80, "hauteur_m": 0.80, "joint_mm": 2, "joint": "clair", "fini": "mat"}}],
                  "blanc": [1120, 300], "corniche": "aucune"},
     "photo-13": {"objets": "1 douche à l'italienne, paroi vitrée ; 2 lavabo meuble vasque suspendu, blanc, deux tiroirs ; "
                            "3 miroir armoire de toilette à trois miroirs ; 4 banc bois, à lattes ; 5 = 2 ; 6 applique réglette lumineuse",
                  "sol": "carreaux", "sol_couleur": [192, 180, 170], "manquants": "porte 905,0,1206,800 blanche, ouverte",
-                 "murs": [{"point": [400, 430], "sorte": "carrelage", "couleur": "grands carreaux beiges", "partout": True}],
+                 "murs": [{"point": [400, 430], "sorte": "carrelage", "couleur": "grands carreaux beiges", "partout": True,
+                           "carreaux": {"largeur_m": 0.80, "hauteur_m": 0.80, "joint_mm": 2, "joint": "clair", "fini": "mat"}}],
                  "blanc": [1050, 300], "corniche": "aucune"},
     "photo-14": {"objets": "1 lit double, blanc ; 2 porte_fenetre ; 3 autre boîte de rangement en tissu ; 4 suspension globe blanc ; "
                            "5 autre clavier sur pied ; 6 chaise noire ; 7 faux ; 8 radiateur",

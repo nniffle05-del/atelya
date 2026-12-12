@@ -69,7 +69,9 @@ def mesurer(logement: dict, vues: list[tuple], groupes: dict[str, list[dict]]) -
         u, v = U * PAS + PAS / 2, V * PAS + PAS / 2
         d = vue[None, :] + ((u - u0) / f)[:, None] * droite[None, :] - ((v - v0) / f)[:, None] * haut[None, :]
         bas = d[:, 2] < -1e-6
-        t = -z / np.where(bas, d[:, 2], -1.0)
+        from moteur.niveaux import toucher_le_sol
+
+        t = np.where(bas, toucher_le_sol(logement, x, y, z, d[:, 0], d[:, 1], d[:, 2]), z)
         cles = np.array([c or "" for c in cs.parquet_de_chaque_point(logement, x + t * d[:, 0], y + t * d[:, 1], groupes)])
         cles[~bas] = ""
         petit = lambda im: cv2.resize(np.ascontiguousarray(im[:, :, :3]), (carte.shape[1], carte.shape[0]), interpolation=cv2.INTER_AREA)

@@ -37,6 +37,7 @@ RUGOSITE_JOINT = 0.9
 DEFAUTS = {"carreau": [0.20, 0.20], "pose": "droite", "couleur": [236, 236, 232], "joint_mm": 2.0, "couleur_joint": None,
            "nuance": 0.015, "fini": "brillant"}
 BORNES = {"carreau": (0.02, 1.2), "joint_mm": (0.5, 8.0), "nuance": (0.0, 0.08)}
+JOINT_CLAIR = (0.45, 232)  # (12/12/2026) un joint dit « clair » : cette part de la couleur du carreau, le reste d'un blanc de joint
 # ce que disent les mots d'une lecture de photo : le format d'un carreau courant (largeur, hauteur en m) et sa pose
 FORMATS_DITS = {
     "metro": ((0.15, 0.075), "decalee"),
@@ -74,7 +75,12 @@ def fiche(**forces) -> dict:
     f["couleur"] = [int(np.clip(round(float(v)), 0, 255)) for v in f["couleur"]]
     f["joint_mm"] = round(float(np.clip(f["joint_mm"], *BORNES["joint_mm"])), 1)
     f["nuance"] = round(float(np.clip(f["nuance"], *BORNES["nuance"])), 3)
-    if f["couleur_joint"] is None:
+    if f.get("ton_joint") != "clair":  # « ton_joint » n'est écrit que pour un joint clair : les autres fiches gardent leur nom
+        f.pop("ton_joint", None)
+    if f["couleur_joint"] is None and f.get("ton_joint") == "clair":
+        part, blanc = JOINT_CLAIR  # un joint plus clair que le carreau (grands carreaux de pierre aux joints presque blancs)
+        f["couleur_joint"] = [int(round(part * v + (1.0 - part) * blanc)) for v in f["couleur"]]
+    elif f["couleur_joint"] is None:
         # un joint gris clair, un peu plus sombre que le carreau (un joint blanc sur carreau blanc ne se lit pas)
         f["couleur_joint"] = [int(round(0.78 * v + 0.22 * 150)) for v in f["couleur"]]
     else:

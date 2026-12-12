@@ -84,3 +84,26 @@ def test_appliquer_pose_un_carrelage_avec_sa_couleur_mesuree():
     assert r["matiere"] == "carrelage_sur_mesure" and r["carrelage"]["pose"] == "decalee" and r["carrelage"]["couleur"] == [236, 234, 228]
     assert r["bas"] == 0.9 and r["haut"] == 1.5 and pans[0]["sorte"] == "faience" and doutes == []
     Logement.model_validate({"schema": "x"} | {}) if False else None  # (le format complet est vérifié par test_un_mur_carrele…)
+
+
+def test_la_taille_lue_des_carreaux_passe_avant_les_mots():
+    # (12/12/2026, NT devant la base) « grands carreaux » valait 60 × 30 cm d'office : la salle de bains d'app-002 a des carrés
+    # de 60 cm ; une faïence sans mot valait 20 × 20 : celle d'app-001 a de petits carreaux de 10 cm, de plusieurs tons
+    lus = mp.carrelage_dit("carrelage", "grands carreaux beiges", [205, 190, 168], {"largeur_m": 0.6, "hauteur_m": 0.6})
+    assert lus["carreau"] == [0.6, 0.6] and lus["pose"] == "droite" and lus["fini"] == "satine"
+    petits = mp.carrelage_dit("faience", "beige", [200, 190, 175], {"largeur_m": 0.1, "hauteur_m": 0.1, "nuances": True})
+    assert petits["carreau"] == [0.1, 0.1] and petits["nuance"] == mp.NUANCE_DITE > mp.carrelage_dit("faience", "beige", [200, 190, 175])["nuance"]
+    # la pose lue passe aussi avant celle des mots ; sans taille lue, rien ne change
+    assert mp.carrelage_dit("faience", "blanche, carreaux métro", None, {"largeur_m": 0.2, "hauteur_m": 0.1, "pose": "droite"})["pose"] == "droite"
+    assert mp.carrelage_dit("faience", "blanche, carreaux métro", None, {"nuances": False})["carreau"] == [0.15, 0.075]
+
+
+def test_les_joints_et_le_fini_lus_d_un_mur():
+    # un joint dit « clair » est plus clair que le carreau, et le reste quand la couleur du carreau est réglée à l'image
+    f = mp.carrelage_dit("carrelage", "grands carreaux beiges", [200, 188, 172],
+                         {"largeur_m": 0.6, "hauteur_m": 0.6, "joint_mm": 2, "joint": "clair", "fini": "mat"})
+    assert f["fini"] == "mat" and f["joint_mm"] == 2.0 and f["ton_joint"] == "clair" and min(f["couleur_joint"]) > max(f["couleur"])
+    regle = csm.fiche(**{**{k: v for k, v in f.items() if k != "couleur_joint"}, "couleur": [180, 170, 160]})
+    assert regle["ton_joint"] == "clair" and min(regle["couleur_joint"]) > 180
+    # sans joint clair, la fiche est celle d'avant : pas de champ en plus (les matières déjà écrites gardent leur nom)
+    assert "ton_joint" not in mp.carrelage_dit("faience", "blanche", None) and "ton_joint" not in csm.fiche(ton_joint="sombre")

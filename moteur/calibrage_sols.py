@@ -142,8 +142,10 @@ def sol_vu(logement: dict, cam, largeur: int, hauteur: int, pas: int = PAS):
     us, vs = np.arange(pas / 2, largeur, pas), np.arange(pas / 2, hauteur, pas)
     U, V = np.meshgrid(us, vs)
     d = vue[None, None, :] + ((U - u0) / f)[..., None] * droite[None, None, :] - ((V - v0) / f)[..., None] * haut[None, None, :]
+    from moteur.niveaux import toucher_le_sol
+
     sol = (carte == -2) & (d[..., 2] < -1e-6)
-    t = -z / d[..., 2][sol]
+    t = toucher_le_sol(logement, x, y, z, d[..., 0][sol], d[..., 1][sol], d[..., 2][sol])
     return U[sol], V[sol], x + t * d[..., 0][sol], y + t * d[..., 1][sol]
 
 

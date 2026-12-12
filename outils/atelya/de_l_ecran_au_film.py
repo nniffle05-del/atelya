@@ -364,12 +364,30 @@ def main() -> int:
         # LA BASE SEULE (NT, 10/12/2026, puis le soir même : « arrête de meubler, aussi dans la salle de bain, les cuisines ») :
         # sol, murs, plafond, fenêtres (rideaux compris), portes ; de ce qui est rangé avec les meubles, seuls les murets et les
         # rosaces, et les cheminées (NT, le même soir) (moteur/bati.est_de_la_base)
-        from moteur.bati import est_de_la_base
+        # LES PLACARDS BÂTIS (NT, 12/12/2026 : dans la base « à condition que ça soit bien maîtrisé ») : gardés seulement
+        # dos contre un mur, devant aucune porte ni fenêtre, sans aucune collision ; sinon pas posés, et c'est dit. De même
+        # LES PORTES DE PLACARD prises dans un mur que le plan ne dessine pas (moteur/equipements.py)
+        from moteur.bati import est_a_maitriser, est_de_la_base, est_un_placard_bati, est_une_porte_de_placard, placards_bien_maitrises
         pose = json.loads(meuble.read_text(encoding="utf-8"))
         retires = [m for m in pose.get("meubles", []) if not est_de_la_base(m)]
         pose["meubles"] = [m for m in pose.get("meubles", []) if est_de_la_base(m)]
+        ecartes = placards_bien_maitrises(pose)
         meuble.write_text(json.dumps(pose, ensure_ascii=False, indent=1), encoding="utf-8")
-        dire(f"   base seule : {len(pose['meubles'])} muret(s), rosace(s) et cheminée(s) gardé(s), {len(retires)} meuble(s) et équipement(s) non posé(s)")
+        placards = [m for m in pose["meubles"] if est_un_placard_bati(m)]
+        portes = [m for m in pose["meubles"] if est_une_porte_de_placard(m)]
+        dire(f"   base seule : {sum(1 for m in pose['meubles'] if not est_a_maitriser(m))} muret(s), rosace(s) et cheminée(s) gardé(s), "
+             f"{len(placards)} placard(s) bâti(s) et {len(portes)} porte(s) de placard gardé(s), "
+             f"{len(retires)} meuble(s) et équipement(s) non posé(s)")
+        for m in portes:
+            dire(f"   porte de placard {m['id']} ({m.get('piece')}) : {m['dimensions'][0]:.2f} m de large, {m['dimensions'][2]:.2f} m de haut")
+        for m in placards:
+            dire(f"   placard bâti {m['id']} ({m.get('piece')}) : {m['dimensions'][0]:.2f} m de large, {m['dimensions'][1]:.2f} m de "
+                 f"profondeur, jusqu'à {m['dimensions'][2]:.2f} m")
+        for ident, raison in ecartes:
+            if ident.startswith("porte_de_placard"):
+                dire(f"   porte de placard {ident} NON POSÉE : {raison}")
+            else:
+                dire(f"   placard bâti {ident} NON POSÉ : {raison}")
         # LE DESSIN DES FENÊTRES lu sur les photos (moteur/vitrages.py, F2, 20/11/2026) : rangé à côté du logement meublé, où le
         # décor du film le prend (outils/unreal/vue_dehors_photos.lire_vitrages) : la vue n'est peinte que par les vitres nues
         if a.lecture_photos and (a.lecture_photos / "vitrages.json").is_file():

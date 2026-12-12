@@ -44,6 +44,11 @@ AU_MUR = {
     "etagere_murale": ((0.9, 0.25, 1.2), (0.2, 1.6), (0.4, 2.0), (0.3, 2.0)),
     "niche": ((0.9, 0.12, 1.2), (0.2, 1.6), (0.4, 2.0), (0.3, 2.0)),
     "hotte": ((0.7, 0.45, 0.6), (1.5, 1.75), (0.55, 1.0), (0.09, 1.1)),
+    # (12/12/2026) une PORTE DE PLACARD prise dans un mur, que le plan ne dessine pas (NT, après son regard sur la base : « mettre
+    # les placards bâtis et les portes de placard dans la base, mais à condition que ça soit bien maîtrisé ») : mince, du sol à
+    # la hauteur d'une porte (ou plus haut : 2,44 m sous 2,65 m de plafond dans app-005). Posée seulement là où le plan n'a ni
+    # porte ni placard (deja_dans_le_plan)
+    "porte_de_placard": ((0.7, 0.04, 2.04), (0.0, 0.0), (0.35, 1.0), (1.9, 2.6)),
 }
 # volumes posés au sol, adossés : taille courante (largeur le long du mur, profondeur, hauteur)
 AU_SOL = {"refrigerateur": (0.6, 0.65, 1.8), "electromenager": (0.6, 0.6, 0.85), "lavabo": (0.7, 0.48, 0.88),
@@ -62,6 +67,7 @@ CATEGORIE = {"seche_serviettes": "radiateur", "niche": "etagere_murale", "micro_
 UNE_PAR_PIECE = ("cheminee", "hotte", "baignoire", "douche", "plaque", "evier", "four", "micro_ondes", "refrigerateur")
 VOLUMES = ("cheminee", *AU_SOL)  # ne traversent ni un meuble ni un autre volume
 BATI = ("cheminee",)  # bâti dans le mur : posé d'abord, ce sont les meubles qui s'écartent
+A_FLEUR = ("porte_de_placard",)  # fait partie du mur : posé juste après, sur la face de mur la plus proche, sans glisser loin
 SANS_DESSIN = ("store",)  # compris par la lecture, pas encore dessinés
 SORTES_LUES = (*AU_MUR, *AU_SOL, *ENCASTRES, *AU_PLAFOND, "lave_linge", "lave_vaisselle", "rideaux", "passe_plat", *SANS_DESSIN)
 
@@ -69,6 +75,10 @@ FUSION_M = 1.0  # deux vues de la même sorte (photos différentes) à moins de 
 MEME_OBJET_M = 0.3  # … et à moins de 30 cm, même sur une seule photo
 RAYON_MUR_M = 1.5  # un équipement adossé cherche son mur à moins de 1,5 m du point mesuré
 GLISSE_MAX_M = 1.0  # il glisse le long du mur d'au plus 1 m pour trouver sa place
+GLISSE_A_FLEUR_M = 0.5  # … une porte de placard, d'au plus 50 cm (plus loin, ce n'est plus l'endroit que la photo montre)
+PORTE_DU_PLAN_M = 0.6  # une porte de placard lue à moins de 60 cm d'une porte ou d'un placard du plan EST celle du plan
+PLAN_DE_LA_FACE_M = 0.08  # le regard touche une face de mur si le point touché est à moins de 8 cm de son plan …
+AU_BOUT_M = 0.4  # … et au plus 40 cm au-delà de son bout (il a touché le bout du mur voisin, qui la prolonge)
 PAS_M = 0.05
 MARGE_BAIE_M = 0.05
 MARGE_HAUTEUR_M = 0.15
@@ -93,7 +103,8 @@ COULEURS = {"blanc cassé": (236, 232, 222), "blanc": (240, 240, 236), "blanche"
             "bleu": (70, 100, 150), "bleue": (70, 100, 150), "jaune": (225, 185, 60), "beige": (214, 200, 172), "crème": (235, 226, 205),
             "rouge": (165, 55, 50), "vert": (90, 125, 85), "verte": (90, 125, 85), "rose": (225, 170, 180), "mauve": (170, 140, 190),
             "brun": (110, 78, 55), "marron": (110, 78, 55), "doré": (200, 165, 80), "inox": (188, 190, 193), "bois clair": (200, 170, 125),
-            "bois foncé": (95, 65, 45), "bois": (170, 130, 90), "pin": (215, 180, 125), "rotin": (190, 155, 105)}
+            "bois foncé": (95, 65, 45), "bois": (170, 130, 90), "pin": (215, 180, 125), "rotin": (190, 155, 105),
+            "taupe": (168, 153, 138)}
 
 
 def _sans_accents(texte: str) -> str:
@@ -122,6 +133,10 @@ def preciser(sorte: str, dit: str | None) -> str | None:
         return "voilage" if ("voil" in mots and "avec voil" not in mots) else "rideaux"
     if sorte in ("lave_linge", "lave_vaisselle"):
         return "electromenager"
+    if sorte == "porte":
+        # une porte ordinaire est une ouverture du PLAN, pas un équipement ; seule une « porte de placard » est posée d'après
+        # la photo, et seulement là où le plan n'a ni porte ni placard (poser)
+        return "porte_de_placard" if "placard" in mots else None
     if sorte in SANS_DESSIN:
         return None
     return sorte if sorte in (*AU_MUR, *AU_SOL, *ENCASTRES, *AU_PLAFOND, "passe_plat") else None
@@ -266,6 +281,66 @@ def point_vu(origine, point, plan: dict, logement: dict) -> np.ndarray | None:
     return p
 
 
+def porte_sur_son_mur(boite, cam, plan: dict, logement: dict) -> dict | None:
+    """Où une porte de placard lue est sur son mur. Une porte est À PLAT sur son mur : le mur est celui que le regard touche
+    au MILIEU de son rectangle, et ses deux bords sont là où les regards de ses deux côtés coupent ce mur. (La profondeur de la
+    photo, juste à 10-15 % près, la mettait sur le mur voisin quand elle est près d'un coin : app-005, photo 06, essai à blanc
+    du 12/12/2026.) La face touchée est celle dont le PLAN passe par le point touché, tournée vers l'appareil ; le point peut
+    être un peu au-delà de son bout (app-001, photo 07 : le regard touche le bout du mur de la fenêtre, qui prolonge le petit
+    mur de la porte). Rend {"point" (3 cm devant le mur), "bas", "haut", "largeur"} ; {"du_plan": True} si le regard passe
+    d'abord par une PORTE DU PLAN (c'est elle que la photo montre) ; None si le regard ne touche aucun mur plein."""
+    from moteur import caler_photos as cp
+    from moteur.photos_lues import rayon
+    from moteur.sol_a_plat import piece_de
+
+    x0, y0, x1, y1 = (float(v) for v in boite)
+    origine = np.array([float(cam[0]), float(cam[1])])
+    direction = lambda u: (lambda a: np.array([math.cos(a), math.sin(a)]))(math.radians(rayon(cam, u, (y0 + y1) / 2)[0]))
+    angle = rayon(cam, (x0 + x1) / 2, (y0 + y1) / 2)[0]
+    d = direction((x0 + x1) / 2)
+    depart = origine
+    for avance in np.arange(0.0, 1.01, 0.1):  # (comme premier_mur) un appareil placé dans l'épaisseur d'un mur ne bute pas sur lui
+        if piece_de(origine + avance * d, logement["pieces"]) is not None:
+            depart = origine + avance * d
+            break
+    T, S, _ = cp.tirs(plan, depart[None], np.array([angle]))
+    t, sorte = float(T[0, 0]), int(S[0, 0])
+    if not math.isfinite(t) or sorte == 2:
+        return None  # rien, ou une fenêtre
+    if sorte == 1:
+        return {"du_plan": True}
+    touche = depart + t * d
+    piece = piece_de(depart + max(t - 0.05, 0.0) * d, logement["pieces"])
+    if piece is None:
+        return None
+    faces = []
+    for f in faces_de_la_piece(piece, logement):
+        if float(f["n"] @ d) > -0.2:
+            continue  # elle tourne le dos à l'appareil, ou il la voit par la tranche
+        le_long, ecart = float((touche - f["a"]) @ f["t"]), abs(float((touche - f["a"]) @ f["n"]))
+        au_bout = max(-le_long, le_long - f["longueur"], 0.0)
+        if ecart <= PLAN_DE_LA_FACE_M and au_bout <= AU_BOUT_M:
+            faces.append((au_bout > 1e-6, ecart, au_bout, len(faces), f))  # d'abord celles qui contiennent le point touché
+    if not faces:
+        return None
+    face = min(faces, key=lambda c: c[:4])[4]
+    bords = []
+    for u in (x0, x1):  # le regard d'un bord coupe la droite de la face : origine + k r = a + s t
+        r = direction(u)
+        systeme = np.array([[r[0], -face["t"][0]], [r[1], -face["t"][1]]])
+        if abs(float(np.linalg.det(systeme))) < 1e-6:
+            return None
+        k, s = np.linalg.solve(systeme, face["a"] - origine)
+        if k <= 0:
+            return None
+        bords.append(float(s))
+    sur_la_face = face["a"] + (bords[0] + bords[1]) / 2 * face["t"]
+    point = sur_la_face + 0.03 * face["n"]
+    distance = float(np.linalg.norm(sur_la_face - origine))
+    bas, haut = (float(cam[2]) + rayon(cam, (x0 + x1) / 2, v)[1] * distance for v in (y1, y0))
+    return {"point": [float(point[0]), float(point[1])], "bas": float(bas), "haut": float(haut), "largeur": abs(bords[1] - bords[0])}
+
+
 # ------------------------------------------------------------------ 1. ce qu'UNE photo montre
 def vues_d_une_photo(objets: list[dict], cam, camera: dict, plan: dict, repere: dict | None, largeur: int, hauteur: int,
                      logement: dict, rgb=None, photo: int | None = None, vides: list[dict] | None = None) -> list[dict]:
@@ -281,9 +356,9 @@ def vues_d_une_photo(objets: list[dict], cam, camera: dict, plan: dict, repere: 
     vers = np.asarray(dedans, float) if dedans is not None else origine
     sortie = []
     for o in objets:
-        if o["sorte"] not in SORTES_LUES:
-            continue
         precise = preciser(o["sorte"], o.get("dit"))
+        if o["sorte"] not in SORTES_LUES and precise not in A_FLEUR:
+            continue  # (une porte ordinaire n'est pas un équipement : elle passe sans un mot)
         x0, y0, x1, y1 = (float(v) for v in o["boite"])
         base = {"lu": o["sorte"], "sorte": precise, "photo": photo, "dit": o.get("dit"), "poids": (x1 - x0) * (y1 - y0),
                 "note": float(o.get("note", 0.5)), "couleur": couleur_dite(o.get("couleur_dite") or o.get("dit")),
@@ -296,6 +371,13 @@ def vues_d_une_photo(objets: list[dict], cam, camera: dict, plan: dict, repere: 
                                                    pente_d_une_horizontale(cam, plan, logement, x0, x1, y0))
         if precise is None:
             sortie.append(base)
+            continue
+        if precise in A_FLEUR:  # une porte de placard est à plat sur son mur : c'est le regard qui dit lequel, pas la profondeur
+            sur_le_mur = porte_sur_son_mur(o["boite"], cam, plan, logement)
+            if sur_le_mur is not None and not sur_le_mur.get("du_plan"):
+                piece = piece_de(sur_le_mur["point"], logement["pieces"]) or piece_cam
+                sur_le_mur["piece"] = piece["id"] if piece else None
+            sortie.append({**base, **(sur_le_mur or {})})
             continue
         mesure = None
         if repere is not None:
@@ -638,17 +720,19 @@ def _bornes(valeur: float | None, bornes: tuple[float, float], defaut: float) ->
 
 
 def _adosser(e: dict, dims, altitude: float, largeur_min: float, logement: dict, pieces: dict, obstacles: list[dict],
-             accroches: list[dict], au_dessus: bool = False) -> dict | None:
+             accroches: list[dict], au_dessus: bool = False, glisse: float = GLISSE_MAX_M, une_face: bool = False) -> dict | None:
     """L'équipement collé à la face de mur de sa pièce la plus proche où il tient (de proche en proche, à moins de RAYON_MUR_M).
     Sur une face plus courte que lui il rétrécit jusqu'à `largeur_min` (une cheminée sur son avancée de mur, une baignoire
     d'un mur à l'autre). `au_dessus` (étagères, niche) : s'il y a déjà un objet bas accroché là (un radiateur), l'équipement
-    commence 5 cm au-dessus de lui au lieu de glisser à côté (son haut ne bouge pas)."""
+    commence 5 cm au-dessus de lui au lieu de glisser à côté (son haut ne bouge pas). `une_face` (porte de placard) : la face
+    la plus proche ou rien ; `glisse` : de combien il peut glisser le long d'elle."""
     from moteur.sol_a_plat import piece_de
 
     piece = piece_de(e["point"], logement["pieces"]) or pieces.get(e["piece"])
     if piece is None:
         return None
-    for face in faces_proches(e["point"], piece, logement):
+    faces = faces_proches(e["point"], piece, logement)
+    for face in (faces[:1] if une_face else faces):
         d, bas = list(dims), altitude
         if face["longueur"] < d[0]:
             if face["longueur"] < largeur_min:
@@ -661,11 +745,50 @@ def _adosser(e: dict, dims, altitude: float, largeur_min: float, logement: dict,
             if dessous and bas + d[2] - (max(dessous) + 0.05) >= 0.3:
                 d[2] = round(bas + d[2] - (max(dessous) + 0.05), 3)
                 bas = max(dessous) + 0.05
-        s = place_libre(face, face["s"], d, bas, logement, obstacles, accroches)
+        s = place_libre(face, face["s"], d, bas, logement, obstacles, accroches, glisse=glisse)
         if s is not None:
             return {**_meuble(face, s, d, bas), "piece": piece["id"], "glisse": abs(s - face["s"]), "sur": {**face, "s": s},
                     "accroche": {"mur": face["mur"], "cote": face["cote"], "s0": face["s0"] + s - d[0] / 2, "s1": face["s0"] + s + d[0] / 2,
                                  "z0": bas, "z1": bas + d[2]}}
+    return None
+
+
+def deja_dans_le_plan(point, logement: dict) -> str | None:
+    """Ce que le plan a DÉJÀ à l'endroit où une photo montre une porte de placard : « la porte O5 » (une porte du plan à moins
+    de PORTE_DU_PLAN_M du point mesuré : c'est elle que la photo montre) ou « le placard placard_1 » (une pièce-placard du
+    plan, dont Atelya pose déjà les portes : moteur.habillage.portes_de_placard) ; None si le plan n'a rien là.
+    Pourquoi : la place d'un objet lu est juste à 30-40 cm près ; sans ce contrôle, la porte lue glisserait À CÔTÉ de la vraie
+    porte du plan et la maquette en aurait deux."""
+    p = np.asarray(point, float)
+    murs = {m["id"]: m for m in logement.get("murs", []) if m.get("id")}
+    for o in logement.get("ouvertures", []):
+        mur = murs.get(o.get("mur"))
+        if o.get("type") != "porte" or mur is None:
+            continue
+        a, b = np.asarray(mur["debut"], float), np.asarray(mur["fin"], float)
+        longueur = float(np.linalg.norm(b - a))
+        if longueur < 1e-6:
+            continue
+        u = (b - a) / longueur
+        s = float(np.clip((p - a) @ u, float(o["position"]), float(o["position"]) + float(o["largeur"])))
+        if float(np.linalg.norm(p - (a + s * u))) <= PORTE_DU_PLAN_M:
+            return f"la porte {o.get('id')}"
+    from moteur.habillage import MOTS_PLACARD, PLACARD_MAX
+    from moteur.sol_a_plat import dans_polygone
+
+    for piece in logement.get("pieces", []):
+        c = np.asarray(piece.get("contour") or [], float)
+        if len(c) < 3:
+            continue
+        surface = 0.5 * abs(float(np.sum(c[:, 0] * np.roll(c[:, 1], -1) - np.roll(c[:, 0], -1) * c[:, 1])))
+        nom = _sans_accents(str(piece.get("nom") or ""))
+        if not (piece.get("placard") or (any(mot in nom for mot in MOTS_PLACARD) and surface <= PLACARD_MAX)):
+            continue
+        suivants = np.roll(c, -1, axis=0)
+        le_long = np.clip(np.einsum("ij,ij->i", p - c, suivants - c) / np.maximum(np.einsum("ij,ij->i", suivants - c, suivants - c), 1e-12), 0, 1)
+        au_bord = float(np.min(np.linalg.norm(p - (c + le_long[:, None] * (suivants - c)), axis=1)))
+        if au_bord <= PORTE_DU_PLAN_M or bool(dans_polygone(float(p[0]), float(p[1]), c)):
+            return f"le placard {piece.get('id')}"
     return None
 
 
@@ -887,7 +1010,9 @@ def poser(vues: list[dict], logement: dict, meubles: list[dict], journal=lambda 
             refuse(v, "compris, pas encore dessiné")
     connues = [v for v in vues if v["sorte"] is not None]
     for v in connues:
-        if v["sorte"] != "passe_plat" and v.get("point") is None:
+        if v.get("du_plan"):
+            journal(f"  porte de placard lue ({v.get('piece')}) : le regard passe par une porte du plan, c'est elle ; rien à poser")
+        elif v["sorte"] != "passe_plat" and v.get("point") is None:
             refuse(v, "sa place n'a pas pu être mesurée")
 
     # --- les rideaux : la fenêtre du plan la plus proche
@@ -899,6 +1024,12 @@ def poser(vues: list[dict], logement: dict, meubles: list[dict], journal=lambda 
     avec_trous = {**logement, "murs": [*logement.get("murs", []), *murets], "passe_plats": [*logement.get("passe_plats", []), *passe_plats]}
 
     fusionnes = fusionner([v for v in connues if v["sorte"] not in ("rideaux", "voilage", "passe_plat")])
+    # --- une porte de placard lue là où le plan a déjà une porte ou un placard : c'est celle du plan, rien à poser
+    for e in [e for e in fusionnes if e["sorte"] in A_FLEUR]:
+        deja = deja_dans_le_plan(e["point"], logement)
+        if deja is not None:
+            fusionnes = [x for x in fusionnes if x is not e]
+            journal(f"  porte de placard lue ({e['piece']}) : c'est {deja}, déjà dans le plan ; rien à poser")
     # --- une vasque lue sur (ou tout près d')un meuble est portée par lui ; sinon c'est un lavabo sur son propre meuble
     for e in fusionnes:
         if e["sorte"] == "lavabo" and porteur_de({**e, "sorte": "vasque"}, meubles, VASQUE_MAX_M) is not None:
@@ -916,6 +1047,8 @@ def poser(vues: list[dict], logement: dict, meubles: list[dict], journal=lambda 
             altitude = _bornes(e["bas"], bas, 1.6)
             return (_bornes(e["largeur"], larg, l0), ep, round(hsp - altitude - 0.01, 2) if hsp - altitude <= haut[1] else haut[0]), altitude, larg[0]
         h = _bornes(e["haut"] - e["bas"], haut, h0)
+        if e["sorte"] in A_FLEUR:
+            h = round(min(h, hsp - 0.06), 3)  # une porte s'arrête sous le plafond
         return (_bornes(e["largeur"], larg, l0), ep, h), min(_bornes(e["bas"], bas, sum(bas) / 2), hsp - h - 0.05), larg[0]
 
     def adosse(e: dict, obstacles: list[dict], accroches: list[dict]) -> dict | None:
@@ -923,9 +1056,12 @@ def poser(vues: list[dict], logement: dict, meubles: list[dict], journal=lambda 
         if e["sorte"] == "douche":  # (2/12/2026) un banc, un tabouret peuvent être DANS la douche : ils ne la repoussent pas
             from moteur.collisions import SIEGES_DE_DOUCHE
             obstacles = [o for o in obstacles if o.get("categorie") not in SIEGES_DE_DOUCHE]
-        pose = _adosser(e, dims, altitude, largeur_min, avec_trous, pieces, obstacles, accroches, au_dessus=e["sorte"] in ("etagere_murale", "niche"))
+        a_fleur = e["sorte"] in A_FLEUR
+        pose = _adosser(e, dims, altitude, largeur_min, avec_trous, pieces, obstacles, accroches, au_dessus=e["sorte"] in ("etagere_murale", "niche"),
+                        glisse=GLISSE_A_FLEUR_M if a_fleur else GLISSE_MAX_M, une_face=a_fleur)
         if pose is None:
-            refuse(e, "pas de place contre un mur de sa pièce à moins d'un mètre de l'endroit mesuré")
+            refuse(e, "pas de place sur le mur le plus proche, à moins de 50 cm de l'endroit mesuré" if a_fleur
+                   else "pas de place contre un mur de sa pièce à moins d'un mètre de l'endroit mesuré")
             return None
         pose.update(sorte=e["sorte"], vues=e["vues"], note=e["note"], dit=e["dit"], couleur=e["couleur"], ou="mur")
         return pose
@@ -940,6 +1076,14 @@ def poser(vues: list[dict], logement: dict, meubles: list[dict], journal=lambda 
             batis.append(pose)
             accroches.append(pose["accroche"])
     meubles = faire_place(meubles, batis, logement, journal)
+    # --- 1 bis. les PORTES DE PLACARD à fleur de mur (12/12/2026) : elles sont du mur, donc posées avant tout le reste (sauf
+    # les cheminées, qu'elles ne traversent pas) ; le reste se pose à côté d'elles
+    portes: list[dict] = []
+    for e in par_vues([e for e in fusionnes if e["sorte"] in A_FLEUR]):
+        pose = adosse(e, batis, accroches)
+        if pose is not None:
+            portes.append(pose)
+            accroches.append(pose["accroche"])
     au_sol = [m for m in meubles if float(m.get("altitude") or 0.0) < 0.3 and float(m["dimensions"][2]) > 0.1]
     # --- 2. les autres volumes posés au sol : ils se glissent à côté des meubles et des volumes déjà là
     volumes = list(batis)
@@ -950,13 +1094,13 @@ def poser(vues: list[dict], logement: dict, meubles: list[dict], journal=lambda 
             accroches.append(pose["accroche"])
     # --- 3. les objets minces accrochés au mur : les radiateurs d'abord (leur hauteur est fixe, une niche se pose au-dessus)
     minces = []
-    for e in sorted(par_vues([e for e in fusionnes if e["sorte"] in AU_MUR and e["sorte"] not in BATI]),
+    for e in sorted(par_vues([e for e in fusionnes if e["sorte"] in AU_MUR and e["sorte"] not in (*BATI, *A_FLEUR)]),
                     key=lambda e: e["sorte"] not in ("radiateur", "seche_serviettes")):
         pose = adosse(e, [], accroches)
         if pose is not None:
             minces.append(pose)
             accroches.append(pose["accroche"])
-    poses += volumes + minces
+    poses += volumes + portes + minces
 
     # --- au plafond
     for e in (e for e in fusionnes if e["sorte"] in AU_PLAFOND):
@@ -1007,6 +1151,8 @@ def poser(vues: list[dict], logement: dict, meubles: list[dict], journal=lambda 
             m["couleur"] = [int(c) for c in p["couleur"]]
         if p.get("dit"):
             m["description"] = p["dit"]
+        if p["sorte"] in A_FLEUR:
+            m["bati"] = True  # elle tient à son mur
         sortie.append(m)
     colonnes = [m["id"] for m in meubles if m["categorie"] == "colonne_cuisine" and "lecture" in str(m.get("source", ""))]
     mesures = [{"sorte": e["sorte"], "piece": e["piece"], "point": [round(v, 2) for v in e["point"]], "vues": e["vues"]} for e in fusionnes]

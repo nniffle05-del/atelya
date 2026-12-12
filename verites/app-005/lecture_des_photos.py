@@ -73,8 +73,12 @@ NOTES = {
                            "4 faux ; 5 faux ; 6 autre porte-savon ; 7 = 3 ; 8 faux",
                  "sol": "carreaux", "sol_couleur": [170, 166, 163], "manquants": "fenetre 495,175,555,430",
                  "murs": [{"point": [215, 300], "sorte": "peinture", "couleur": "bleu canard", "partout": True, "corniche": "aucune"},
-                          {"point": [1000, 400], "sorte": "faience", "couleur": "blanche", "etendue": "credence"},
-                          {"point": [440, 330], "sorte": "faience", "couleur": "blanche"}],
+                          # RELU LE 12/12/2026 : carreaux couchés d'environ 30 × 15 cm (deux rangs font la hauteur du robinet,
+                          # 15 cm, deux fois), posés droit, les joints les uns au-dessus des autres
+                          {"point": [1000, 400], "sorte": "faience", "couleur": "blanche", "etendue": "credence",
+                           "carreaux": {"largeur_m": 0.30, "hauteur_m": 0.15, "pose": "droite"}},
+                          {"point": [440, 330], "sorte": "faience", "couleur": "blanche",
+                           "carreaux": {"largeur_m": 0.30, "hauteur_m": 0.15, "pose": "droite"}}],
                  "blanc": [1000, 400]},
     # photo-09 : prise de l'entrée ; à gauche la salle d'eau par sa porte, au fond la chambre par la sienne, à droite le séjour
     "photo-09": {"objets": "1 lavabo plan vasque blanc sur piètement chromé ; 2 table_basse noire, laquée, ovale ; 3 faux ; 4 porte blanche, moulurée ; "

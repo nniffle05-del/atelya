@@ -70,7 +70,9 @@ NOTES = {
                  "murs": [{"point": [300, 330], "de": [215, 330], "a": [590, 330], "sorte": "faience",
                            "couleur": "cubes blancs, gris et ocre", "etendue": "credence"}],
                  "blanc": [625, 280]},
-    "photo-07": {"objets": "1 etagere_cubes blanc ; 2 porte blanche ; 3 rangement buffet bois et blanc ; 4 banc noir, à chaussures ; "
+    # (RELU LE 12/12/2026) la porte blanche 2 est sur le petit mur de façade entre les deux fenêtres : elle ne peut mener à
+    # aucune pièce, c'est une PORTE DE PLACARD (le plan ne la dessine pas)
+    "photo-07": {"objets": "1 etagere_cubes blanc ; 2 porte blanche, porte de placard ; 3 rangement buffet bois et blanc ; 4 banc noir, à chaussures ; "
                            "5 colonne_cuisine grise, vue par l'ouverture ; 6 fenetre ; 7 fenetre",
                  "sol": "lames", "sol_couleur": [160, 112, 64],
                  "manquants": "horloge 838,110,1075,308 grande, noire et dorée ; applique 588,170,618,210 ; applique 765,238,783,262",
@@ -78,7 +80,7 @@ NOTES = {
                  "murs": [{"point": [1000, 420], "sorte": "peinture", "couleur": "gris clair", "corniche": "simple"},
                           {"point": [790, 400], "sorte": "peinture", "couleur": "gris clair"}],
                  "blanc": [60, 300]},
-    "photo-08": {"objets": "1 lit double, beige ; 2 rideaux beige, avec voilages ; 3 placard dressing toute hauteur {g=bord d=cadre} ; 4 table_de_chevet noire ; "
+    "photo-08": {"objets": "1 lit double, beige ; 2 rideaux beige, avec voilages ; 3 placard dressing toute hauteur, taupe, portes lisses sans poignée {g=bord d=cadre} ; 4 table_de_chevet noire ; "
                            "5 rideaux beige, avec voilages ; 6 = 3 ; 7 lampadaire ; 8 fauteuil noir ; 9 radiateur",
                  "sol": "lames", "sol_couleur": [160, 112, 64], "manquants": "applique 243,312,300,395 ; applique 490,338,530,385", "corniche": "simple"},
     "photo-10": {"objets": "1 chaise_de_bureau blanche ; 2 tapis gris, étoiles ; 3 bureau bois clair ; 4 rideaux mauve, avec voilages ; "
@@ -101,7 +103,13 @@ NOTES = {
                  "sol_carreaux": "carres 12 nuances",
                  # LU LE 30/11/2026 (point 2 : les murs)
                  "murs": [{"point": [1050, 300], "sorte": "peinture", "couleur": "rouge brique", "corniche": "aucune"},
-                          {"point": [640, 300], "sorte": "faience", "couleur": "beige"}],
+                          # RELU LE 12/12/2026 (NT : « les carrés sont trop gros ») : petits carreaux d'environ 10 cm (la niche
+                          # aux flacons, 30 cm, en compte trois), unis et à motif mêlés ; le mur de la fenêtre, à gauche, est
+                          # carrelé aussi, en carreaux unis d'environ 12 cm, beiges et gris clair
+                          {"point": [640, 300], "sorte": "faience", "couleur": "beige",
+                           "carreaux": {"largeur_m": 0.10, "hauteur_m": 0.10, "nuances": True}},
+                          {"point": [60, 440], "sorte": "faience", "couleur": "beige et gris clair",
+                           "carreaux": {"largeur_m": 0.12, "hauteur_m": 0.12, "nuances": True}}],
                  "blanc": [900, 640]},
     # LU LE 9/12/2026 (soir) : la photo 09, jamais placée par Atelya seul, rangée par NT à l'écran dans la salle d'eau. RÉSERVE :
     # c'est un MONTAGE de deux photos côte à côte (à gauche la douche, à droite le meuble vasque) ; un seul appareil ne peut

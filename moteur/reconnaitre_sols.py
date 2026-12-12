@@ -633,6 +633,7 @@ def reconnaitre(releve: dict, logement: dict, racine, oeil, clf: Classifieur, jo
     zones_d_un_meme_sol(pieces)
     sens_des_sols(pieces, vues, logement, pas_du_sol, journal, lus)
     parquets_des_sols(pieces, vues, logement, pas_du_sol)
+    largeurs_contredites(pieces, lus or {}, journal)
     # (3/12/2026) une PETITE pièce carrelée, trop peu vue pour l'œil (salle d'eau d'app-001 : 1 m² de sol vu, aucune vignette
     # d'un mètre : elle gardait le carrelage beige par défaut au lieu de ses petits carreaux) mais que la lecture dit « carreaux » :
     # son motif est cherché quand même sur ses photos ; la pièce n'est gardée que si un motif net est retrouvé
@@ -651,6 +652,12 @@ def reconnaitre(releve: dict, logement: dict, racine, oeil, clf: Classifieur, jo
 
 
 LARGEUR_ECARTS_MIN = 25  # la largeur des lames n'est retenue que mesurée sur au moins 25 écarts entre joints voisins
+# (12/12/2026, NT devant la base d'app-006 : « le sens du parquet n'est pas bon ») Qui dit le sens des lames : la mesure des
+# joints quand elle est FORTE (beaucoup de joints, presque aucun dans l'autre sens) ; sinon le sens DIT PAR LA LECTURE de la
+# photo quand il existe ; sinon la mesure simplement sûre. Jusque-là la lecture ne servait que si la mesure n'était pas sûre :
+# dans la maison app-006, 3,6 m de traits « sûrs » (bords d'ombres et de seuils) donnaient des lames en travers des vraies.
+MESURE_FORTE_M = 6.0  # mètres de joints comptés (le double de ce qu'il faut pour une mesure sûre)
+MESURE_FORTE_RAPPORT = 4.0  # fois plus que dans l'autre sens des murs (le double aussi)
 
 
 def sens_des_sols(pieces: dict, vues, logement: dict, pas_du_sol=None, journal=lambda *_: None, lus: dict | None = None) -> None:
@@ -689,15 +696,19 @@ def sens_des_sols(pieces: dict, vues, logement: dict, pas_du_sol=None, journal=l
                 choix = sl.sens_par_photos(les_traits, axes) or choix
             nom_du_sol = f"{pid}" + (f" (zones {sols[0]['famille']})" if sols[0] is not s else "")
             lu = (lus or {}).get(pid) or {}
-            if (choix is None or not choix["sur"]) and sols[0] is s and lu.get("sens") is not None                     and lu.get("famille") == s["famille"]:  # (10/12/2026) la mesure n'est pas sûre : le sens dit par la lecture
+            forte = (choix is not None and choix["sur"] and choix["note"] >= MESURE_FORTE_M
+                     and choix["note"] >= MESURE_FORTE_RAPPORT * choix["autre"])
+            if not forte and sols[0] is s and lu.get("sens") is not None and lu.get("famille") == s["famille"]:
+                contredite = choix is not None and choix["sur"] and abs((choix["sens"] - float(lu["sens"]) + 90.0) % 180.0 - 90.0) > 1.0
                 choix = {"sens": float(lu["sens"]), "note": choix["note"] if choix else 0.0, "autre": choix["autre"] if choix else 0.0,
-                         "sur": True, "lu": True}
+                         "sur": True, "lu": True, "contredite": contredite}
             if choix is None or not choix["sur"]:
                 journal(f"  sens des lames, {nom_du_sol} : pas sûr ({len(les_traits)} traits"
                         + (f", {choix['note']} m contre {choix['autre']}" if choix else "") + ")")
                 continue
             journal(f"  sens des lames, {nom_du_sol} : {choix['sens']:.0f}° ({choix['note']} m contre {choix['autre']}"
-                    + (", photo par photo" if choix.get("par_photos") else "") + (", DIT PAR LA LECTURE des photos" if choix.get("lu") else "") + ")")
+                    + (", photo par photo" if choix.get("par_photos") else "") + (", DIT PAR LA LECTURE des photos" if choix.get("lu") else "")
+                    + (" contre une mesure faible de l'autre sens" if choix.get("contredite") else "") + ")")
             droites = sols[0]["famille"] == "lames"
             largeur = sl.largeur_des_lames(les_traits, choix["sens"]) if droites else None
             chevrons = sl.angle_des_chevrons(les_traits, choix["sens"]) if sols[0]["famille"] == "point_de_hongrie" else None
@@ -763,6 +774,29 @@ def parquets_des_sols(pieces: dict, vues, logement: dict, pas_du_sol=None) -> No
             mesure["photos"] = len(images)
             for sol in sols:
                 sol["parquet_mesure"] = mesure
+
+
+LARGEUR_CONTREDITE = 1.8  # une largeur mesurée près de deux fois plus grande (ou plus petite) que celle que la lecture voit
+
+
+def largeurs_contredites(pieces: dict, lus: dict, journal=lambda *_: None) -> None:
+    """(12/12/2026, essai n68) La largeur des lames MESURÉE sur les photos précise celle que la LECTURE y voit ; elle ne la
+    contredit pas. Mesurée près de deux fois plus large ou plus étroite (LARGEUR_CONTREDITE), elle a pris plusieurs lames
+    pour une (des lames étroites vues par groupes de même ton, les planches d'un parquet à plusieurs frises), ou le fil du
+    bois pour un joint : elle est écartée, avec ce qui a été mesuré d'après elle (longueur, nuances), et le parquet de la
+    pièce est dit par la lecture (lames_dites). app-006 : des lames de 6 cm mesurées à 23,5 cm dans la salle à manger, qui
+    recevait de larges planches, quand le séjour voisin, non mesuré, gardait les lames étroites de la lecture : deux
+    parquets pour un même sol, et un réglage de la couleur qui ne tombait plus juste."""
+    for pid, s in pieces.items():
+        lue = ((lus.get(pid) or {}).get("lames") or {}).get("largeur_m")
+        if not lue or s.get("famille") != "lames":
+            continue
+        mesures = [("parquet_mesure", (s.get("parquet_mesure") or {}).get("largeur_m")), ("largeur_lames", s.get("largeur_lames"))]
+        for cle, mesuree in mesures:
+            if mesuree and not 1.0 / LARGEUR_CONTREDITE < float(mesuree) / float(lue) < LARGEUR_CONTREDITE:
+                del s[cle]
+                journal(f"  largeur des lames, {pid} : {100 * float(mesuree):.1f} cm mesurés contre {100 * float(lue):.0f} cm lus sur les "
+                        "photos : la mesure est écartée (plusieurs lames prises pour une, ou le fil du bois pour un joint)")
 
 
 def zones_d_un_meme_sol(pieces: dict) -> None:

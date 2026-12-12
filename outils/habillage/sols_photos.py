@@ -158,6 +158,9 @@ def commande_logement(args) -> int:
         from moteur import sols_dits
         n = sols_dits.completer_les_sols(sortie, sols_dits.sols_dits(lecture, releve, sortie), journal=print)
         print(f"{n} sol(s) donné(s) d'après la lecture des photos (pièces trop peu vues ou sans photo)")
+        # (12/12/2026) une pièce plus haute que sa voisine de quelques marches, vues sur les photos (moteur/niveaux.py)
+        from moteur import niveaux
+        niveaux.poser_les_niveaux(sortie, niveaux.marches_lues(lecture, releve, sortie), journal=print)
     Logement.model_validate(sortie)
     args.sortie.parent.mkdir(parents=True, exist_ok=True)
     args.sortie.write_text(json.dumps(sortie, ensure_ascii=False, indent=1), encoding="utf-8")
