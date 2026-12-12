@@ -143,25 +143,56 @@ def ilot(m, racine, collection):
         portes(m, racine, collection, facade, SOCLE, hauteur, cote=cote)
 
 
+RANG_BAS = 0.72  # un placard bâti « à deux rangs » : les grandes portes montent à cette part de sa hauteur
+CADRE_MOULURE = (0.07, 0.035, 0.006)  # une porte moulurée : un cadre à 7 cm du bord, large de 3,5 cm, en relief de 6 mm
+BOUTON = 0.028  # le côté d'un bouton de porte
+
+
 def placard(m, racine, collection):
+    """Un placard : des portes d'environ 50 cm. Un placard BÂTI (12/12/2026, champ « bati ») est dessiné d'après les mots de la
+    lecture (« description ») : portes lisses SANS poignée par défaut (les barres sombres d'une armoire ne se voyaient sur
+    aucune photo), petits boutons si elle dit « boutons », barres si elle dit « poignées » ; un second rang de petites portes
+    en haut si elle dit « deux rangs » ; un cadre en relief sur chaque porte si elle dit « moulurées »."""
     largeur, profondeur, hauteur = m["dimensions"]
     rgb, sombre = couleurs(m, (225, 215, 195))
     corps(m, racine, collection, materiau(f"Corps_{m['id']}", sombre, 0.6))
     facade = materiau(f"Facade_{m['id']}", rgb, 0.45)
     miroir = materiau("Miroir", (235, 235, 235), 0.02, 1.0)
     n = max(2, round(largeur / 0.5))
-    avec_miroirs = "miroir" in (m.get("description") or "").lower()
+    dit = (m.get("description") or "").lower()
+    bati = bool(m.get("bati"))
+    avec_miroirs = "miroir" in dit
+    poignees = "bouton" if "bouton" in dit else ("barre" if not bati or ("poign" in dit and "sans poign" not in dit) else None)
+    rangs = [(0.02, hauteur - 0.02)]
+    if bati and "deux rangs" in dit:
+        rangs = [(0.02, hauteur * RANG_BAS - JOINT / 2), (hauteur * RANG_BAS + JOINT / 2, hauteur - 0.02)]
     pas = largeur / n
     y = -(profondeur / 2 + SAILLIE + EPAISSEUR_PORTE / 2)
     metal = materiau("Poignee", (70, 70, 72), 0.3, 1.0)
-    for i in range(n):
-        cx = -largeur / 2 + (i + 0.5) * pas
-        mat = miroir if avec_miroirs and 0 < i < n - 1 else facade
-        boite(f"Porte_{m['id']}_{i + 1}", (cx, y, 0.02), (pas - JOINT, EPAISSEUR_PORTE, hauteur - 0.04), mat, racine, collection)
-        # poignée verticale du côté de la porte voisine (les portes s'ouvrent par paires)
-        bord = cx + (pas / 2 - 0.05) * (1 if i % 2 == 0 else -1)
-        boite(f"Poignee_{m['id']}_{i + 1}", (bord, y - EPAISSEUR_PORTE / 2 - 0.012, hauteur * 0.45), (0.012, 0.02, 0.3),
-              metal, racine, collection, biseau=0.0)
+    for r, (z0, z1) in enumerate(rangs):
+        suffixe = "" if r == 0 else "_haut"
+        for i in range(n):
+            cx = -largeur / 2 + (i + 0.5) * pas
+            mat = miroir if avec_miroirs and 0 < i < n - 1 else facade
+            boite(f"Porte_{m['id']}_{i + 1}{suffixe}", (cx, y, z0), (pas - JOINT, EPAISSEUR_PORTE, z1 - z0), mat, racine, collection)
+            if bati and "moulur" in dit and mat is facade:
+                marge, large, relief = CADRE_MOULURE
+                l, h = pas - JOINT - 2 * marge, z1 - z0 - 2 * marge
+                if l > 3 * large and h > 3 * large:
+                    yc = y - EPAISSEUR_PORTE / 2 - relief / 2
+                    for k, (dx, dz, lx, lz) in enumerate(((0, 0, l, large), (0, h - large, l, large),
+                                                          (-(l - large) / 2, 0, large, h), ((l - large) / 2, 0, large, h))):
+                        boite(f"Moulure_{m['id']}_{i + 1}{suffixe}_{k + 1}", (cx + dx, yc, z0 + marge + dz), (lx, relief, lz),
+                              facade, racine, collection, biseau=0.0)
+            # la poignée, du côté de la porte voisine (les portes s'ouvrent par paires)
+            bord = cx + (pas / 2 - 0.05) * (1 if i % 2 == 0 else -1)
+            if poignees == "barre" and r == 0:
+                boite(f"Poignee_{m['id']}_{i + 1}", (bord, y - EPAISSEUR_PORTE / 2 - 0.012, hauteur * 0.45), (0.012, 0.02, 0.3),
+                      metal, racine, collection, biseau=0.0)
+            elif poignees == "bouton":
+                zb = min(max(1.0, z0 + 0.08), z1 - 0.08) if r == 0 else z0 + 0.08
+                boite(f"Poignee_{m['id']}_{i + 1}{suffixe}", (bord, y - EPAISSEUR_PORTE / 2 - BOUTON / 2, zb - BOUTON / 2),
+                      (BOUTON, BOUTON, BOUTON), metal, racine, collection, biseau=0.0)
 
 
 TABLETTE_DEBORD = 0.10  # m : la tablette d'un muret déborde de chaque côté (comptoir où l'on s'accoude)

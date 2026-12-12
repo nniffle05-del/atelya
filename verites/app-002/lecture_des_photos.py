@@ -74,7 +74,7 @@ NOTES = {
                  "manquants": "porte_fenetre 270,235,545,520 ; radiateur 565,405,612,445 ; caisson 540,425,872,700 panneau blanc à mi-hauteur", "corniche": "simple"},
     # LUES LE 30/11/2026 (point 1 de la semaine en autonomie). photo-11 : la chambre 1 vue depuis la fenêtre ; le mur du fond à
     # droite est un PLACARD BÂTI toute hauteur (portes blanches moulurées, deux rangs), absent du plan.
-    "photo-11": {"objets": "1 lit double, blanc, tête de lit haute en panneau blanc ; 2 placard bâti toute hauteur, portes blanches moulurées {g=coin d=cadre} ; "
+    "photo-11": {"objets": "1 lit double, blanc, tête de lit haute en panneau blanc ; 2 placard bâti toute hauteur, portes blanches moulurées, deux rangs, boutons {g=coin d=cadre} ; "
                            "3 meuble_tv blanc, bas, à tiroirs ; 4 = 2 ; 5 television ; 6 radiateur ; 7 suspension globe blanc ; 8 = 2",
                  "sol": "lames", "sol_couleur": [176, 137, 100], "corniche": "simple"},
     # photo-12 et photo-13 : la salle d'eau ; murs carrelés de grands carreaux beiges jusqu'au plafond, sol de même

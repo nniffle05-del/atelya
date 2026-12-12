@@ -165,3 +165,16 @@ def test_le_voilage_se_resserre_contre_un_placard_bati():
     # sans objet fixe : rien ne change, aucun champ nouveau
     libre, _ = collisions.reparer(piece([], rideaux={"baie": {"voilage": [244, 243, 238]}}))
     assert "debord_fin" not in next(o for o in libre["ouvertures"] if o["id"] == "baie")["rideaux"]
+
+
+def test_la_couleur_et_les_portes_dites_d_un_placard_bati():
+    """(12/12/2026) La couleur DITE d'un placard bâti fait foi (sa façade se mesurait gris clair quelle que soit sa couleur), et
+    ses mots suivent jusqu'au dessin (« portes moulurées, deux rangs, boutons »)."""
+    trouve = _trouve(["dressing toute hauteur, taupe, portes lisses sans poignée"])
+    trouve["mesures"] = [{"couleur": [193, 191, 191]}]
+    bati, = rm.vers_meubles_du_logement([trouve], LOGEMENT)
+    assert bati["couleur"] == [168, 153, 138] and "sans poignée" in bati["description"]
+    blanc, = rm.vers_meubles_du_logement([_trouve(["bâti toute hauteur, portes blanches moulurées, deux rangs, boutons"])], LOGEMENT)
+    assert blanc["couleur"] == [240, 240, 236] and "deux rangs" in blanc["description"]
+    sans_mot, = rm.vers_meubles_du_logement([_trouve(["dressing toute hauteur"])], LOGEMENT)
+    assert "couleur" not in sans_mot or sans_mot["couleur"] != [168, 153, 138]

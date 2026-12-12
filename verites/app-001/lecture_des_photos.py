@@ -78,7 +78,7 @@ NOTES = {
                  "murs": [{"point": [1000, 420], "sorte": "peinture", "couleur": "gris clair", "corniche": "simple"},
                           {"point": [790, 400], "sorte": "peinture", "couleur": "gris clair"}],
                  "blanc": [60, 300]},
-    "photo-08": {"objets": "1 lit double, beige ; 2 rideaux beige, avec voilages ; 3 placard dressing toute hauteur {g=bord d=cadre} ; 4 table_de_chevet noire ; "
+    "photo-08": {"objets": "1 lit double, beige ; 2 rideaux beige, avec voilages ; 3 placard dressing toute hauteur, taupe, portes lisses sans poignée {g=bord d=cadre} ; 4 table_de_chevet noire ; "
                            "5 rideaux beige, avec voilages ; 6 = 3 ; 7 lampadaire ; 8 fauteuil noir ; 9 radiateur",
                  "sol": "lames", "sol_couleur": [160, 112, 64], "manquants": "applique 243,312,300,395 ; applique 490,338,530,385", "corniche": "simple"},
     "photo-10": {"objets": "1 chaise_de_bureau blanche ; 2 tapis gris, étoiles ; 3 bureau bois clair ; 4 rideaux mauve, avec voilages ; "

@@ -363,6 +363,12 @@ def vers_meubles_du_logement(trouves: list[dict], logement: dict) -> list[dict]:
                 dims = (dims[0], dims[1], round(float(logement.get("hauteur_sous_plafond", 2.5)), 2))
                 bati = True
                 position, dims = sans_couvrir_une_baie(position, face, dims, logement)
+                # (12/12/2026) la couleur DITE d'un placard bâti fait foi (« taupe », « portes blanches ») : sa façade, grande
+                # et plate, moitié au soleil moitié à l'ombre, se mesurait gris clair quelle que soit sa couleur
+                from moteur.equipements import couleur_dite
+                dite = couleur_dite(" ; ".join(str(d) for d in m.get("phrases") or []))
+                if dite is not None:
+                    teinte = [int(v) for v in dite]
         meuble = {"id": f"reperage_{k}", "categorie": categorie, "piece": piece["id"], "position": position,
                   "face": face, "dimensions": list(dims), "statut": "estime",
                   "source": f"repérage photos ({m['vues']} photo(s))", "confiance": min(1.0, m["confiance"])}
@@ -370,7 +376,8 @@ def vers_meubles_du_logement(trouves: list[dict], logement: dict) -> list[dict]:
             meuble["couleur"] = teinte
         if bati:
             meuble["bati"] = True
-        if categorie in DECRITS:  # (2/12/2026) ce que la lecture a dit (« blanc, tablette bois ») guide le dessin sur mesure
+        if categorie in DECRITS or bati:  # (2/12/2026) ce que la lecture a dit (« blanc, tablette bois ») guide le dessin sur
+            # mesure ; (12/12/2026) de même pour un placard bâti (« portes moulurées, deux rangs, boutons »)
             dits = [d for d in m.get("phrases", []) if d and d != categorie]
             if dits:
                 meuble["description"] = dits[0]

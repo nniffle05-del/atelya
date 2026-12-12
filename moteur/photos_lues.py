@@ -741,7 +741,10 @@ def au_sol_d_une_photo(objets: list[dict], cam, largeur: int, hauteur: int, piec
                   distance=float(np.linalg.norm(np.asarray(vu["position"], float) - origine)), approche=bool(o.get("approche")),
                   appareil=[float(origine[0]), float(origine[1])], coupe=bool(y1 >= hauteur - meubles_photos.BORD_PX and g != "tapis"),
                   mesure={**meubles_photos.mesurer(o["boite"], cam, largeur, hauteur, rgb, o.get("masque")), "appareil": [float(c) for c in cam[:3]],
-                          "couleur_dite": o.get("couleur_dite")})
+                          # (12/12/2026) la couleur d'un placard BÂTI se lit dans sa phrase (« portes blanches », « taupe »),
+                          # comme celle d'un équipement : mesurée seule, sa façade à l'ombre sortait grise
+                          "couleur_dite": o.get("couleur_dite") or (o.get("dit") if meubles_photos.placard_bati(o["sorte"], o.get("dit"))
+                                                                    else None)})
         sortie.append(vu)
     return sortie
 
