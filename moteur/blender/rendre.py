@@ -161,7 +161,7 @@ BLANC_DES_MURS = "mur_blanc"  # la peinture des murs sans revêtement (moteur/bl
 # plus clairs en médiane, et toute la vue était exposée plus bas. Essai n70, app-002 photo 11, quand le placard blanc est
 # entré dans la base : exposition 3,6 au lieu de 4,0, mur voisin sorti (191, 189, 184) pour (208, 205, 201) sur la photo
 # (il valait (200, 198, 193) sans le placard).
-COMME_UN_MUR = "comme_un_mur"  # la marque posée sur un placard bâti ou une porte de placard (poser_meubles.py)
+COMME_UN_MUR = "comme_un_mur"  # la marque posée sur un placard bâti ou une porte de placard BLANC (poser_meubles.py)
 PEINTS_COMME_UN_MUR = ("Facade_", "Corps_", "Porte_de_placard_")  # ses matières peintes (sur_mesure.py, equipements.py) …
 PAS_PEINTS = ("Porte_de_placard_jeu", "Porte_de_placard_bouton")  # … sauf le jeu sombre autour d'une porte et son bouton
 

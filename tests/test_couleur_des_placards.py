@@ -93,3 +93,12 @@ def test_le_blanc_des_murs_se_lit_sans_les_points_caches_par_un_placard():
     # tous les points écartés : pas de blanc mesuré
     assert bv.rapports_d_une_vue(photo, rendu, CAM, CAM, LOGEMENT, PIECE, None, bv.POINTS_PEU,
                                  sauf=lambda pts: np.ones(len(pts), bool)) is None
+
+
+def test_blender_tient_le_meme_blanc_que_le_moteur():
+    """poser_meubles.py tourne dans Blender, sans le moteur : il recopie le seuil du blanc ; les deux doivent rester égaux
+    (un placard blanc compte comme un mur blanc quand la vue règle sa clarté, pas un placard de couleur)."""
+    import re
+    from pathlib import Path
+    texte = (Path(__file__).resolve().parents[1] / "moteur" / "blender" / "poser_meubles.py").read_text(encoding="utf-8")
+    assert int(re.search(r"^BLANC_DIT = (\d+)", texte, re.M).group(1)) == cp.BLANC_DIT
