@@ -2854,3 +2854,33 @@ course : visé 152, 116, 100 ; vu 170, 144, 136).
 travail du jour) : le serveur fermait la connexion sans avoir lu l'envoi qu'il refusait ; corrigé (47bf1e5), 0 échec
 sur 40 lancements.
 **Sur le disque** : n68 et n69 (0,4 Go chacun) restent à côté de n70 ; D a 46 Go libres.
+
+### Lundi 14/12, 1 h 00 : le dressing taupe et le mur voisin d'un placard (points 1 et 4 de NT), essais n71 à n73
+
+**Demande de NT (reprise du 13/12)** : dans l'ordre, (1) le dressing d'app-001 sort plus gris et plus clair que le taupe de
+la photo ; (2) appareil de la photo 02 d'app-006 ; (3) carrelage de la cuisine d'app-006 ; (4) app-002 photo 11, mur à
+côté du nouveau placard trop sombre ; (5) ne pas toucher au juge. Ses remarques sur la page n70 : laissées vides.
+**Point 1, cause** : la couleur d'un placard bâti venait du seul MOT de la lecture (« taupe » = 168, 153, 138), jamais
+comparée à l'image. **Fait (63733f6)** : après la pose des placards, la base est rendue en petit depuis les photos de la
+pièce ; la façade est lue aux mêmes points sur la photo et sur l'image, à côté des murs blancs, et sa peinture corrigée
+tour après tour comme celle d'un mur peint (`moteur/couleur_des_placards.py`, `outils/atelya/regler_placards.py`) ; un
+placard blanc n'est pas réglé (il suit le blanc des murs). La lecture nomme en « autre » ce qui n'a pas la couleur de la
+façade (la niche blanche du dressing, relue le 13/12) ; la photo n'est plus recollée sur un placard bâti.
+Dressing d'app-001 : peinture 168, 153, 138 → 116, 95, 78 ; à l'image 184, 178, 174 → 160, 147, 139 pour 164, 148, 136
+visés (écart 53 % → 5 %, en trois tours). **n71 : 76,0 contre 76,0 pour n70**, aucune famille en recul ; seule la photo
+08 d'app-001 change (85,4 → 84,0 : le juge mesure la zone du mur sur la partie la plus éclairée de la façade, en couleurs
+brutes, alors que le réglage vise la couleur par rapport aux murs blancs, plus sombres dans la maquette que sur la photo).
+**Point 4, cause** : pendant la petite photo d'essai qui règle la clarté d'une vue, le placard blanc d'app-002 était
+découpé de l'image ; la vue s'exposait plus bas (3,98 → 3,60) et le mur voisin sortait 191 au lieu de 200 (photo : 208).
+**Fait (6e4a46b, 484c93d)** : un placard bâti ou une porte de placard BLANC compte comme un mur blanc dans la photo
+d'essai. Premier essai (n72 : tout placard compté) : app-002 photo 11 +4, mais app-001 photo 08 −7 (le dressing taupe,
+compté blanc, assombrissait toute sa vue : murs 171 au lieu de 186) → 75,9, non gardé tel quel ; règle resserrée aux
+placards blancs.
+**n73 (points 1 et 4 ensemble) : 76,1 contre 76,0 pour n70** (+0,04) ; familles : murs +0,0, sol −0,1 (sous la marge),
+ouvertures 0,0, cheminées 0,0 ; app-001 79,8 (−0,1), app-002 73,7 (+0,2 ; photo 11 +4), app-004 87,0, app-005 73,3,
+app-006 66,5. **Regardé à l'image** (photo | n70 | n73) : le dressing est taupe, plus foncé que le mur blanc, proche de la
+photo ; le mur à côté du placard d'app-002 est plus clair.
+**Décision** : GARDÉ, fusionné (3436c23). La note est stable (sous la marge de 0,3), aucune famille ne recule, les deux
+défauts nommés par NT sont corrigés à l'image. **n73 devient l'essai SOURCE (76,1, juge 0.8.3).**
+**Tests** : 1555 réussis, 1 échec attendu (29 min), avant la règle resserrée ; les 9 tests des placards repassés après.
+**Vu en passant** : les mises à jour de Windows, suspendues jusqu'au 12/12, ne le sont plus (rien changé : à redire à NT).
