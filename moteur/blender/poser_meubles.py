@@ -36,6 +36,10 @@ def poser_meubles(scene, meubles: list[dict]) -> int:
         racine = bpy.data.objects.new("Meuble_" + m["id"], None)
         collection.objects.link(racine)
         racine["categorie"] = m["categorie"]
+        # (13/12/2026) un placard bâti ou une porte de placard à fleur de mur est PEINT COMME SON MUR : le réglage de
+        # l'appareil le mesure avec les murs (rendre.reglage_de_photographe)
+        if m.get("bati") and m["categorie"] in ("placard", "porte_de_placard"):
+            racine["comme_un_mur"] = True
         if m.get("modele"):
             racine["modele_abo"] = m["modele"]
         if m.get("fichier_image"):

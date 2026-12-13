@@ -156,6 +156,22 @@ FORCE_IMAGE_ENTIERE = 0.5
 # Quand on voit trop peu de blanc, c'est elle qui règle la balance des blancs.
 PREFIXE_PEAU = "peau__"  # le nom des peaux de mur (peinture, faïence) posées par moteur/habillage.py
 BLANC_DES_MURS = "mur_blanc"  # la peinture des murs sans revêtement (moteur/blender/materiaux.py)
+# (13/12/2026) UN PLACARD BÂTI COMPTE COMME UN MUR dans la photo d'essai, comme un mur peint : sa façade est du mur pour
+# l'appareil. Avant, il était découpé de la photo d'essai : il cachait le coin sombre d'un mur, les murs restants étaient
+# plus clairs en médiane, et toute la vue était exposée plus bas. Essai n70, app-002 photo 11, quand le placard blanc est
+# entré dans la base : exposition 3,6 au lieu de 4,0, mur voisin sorti (191, 189, 184) pour (208, 205, 201) sur la photo
+# (il valait (200, 198, 193) sans le placard).
+COMME_UN_MUR = "comme_un_mur"  # la marque posée sur un placard bâti ou une porte de placard (poser_meubles.py)
+PEINTS_COMME_UN_MUR = ("Facade_", "Corps_", "Porte_de_placard_")  # ses matières peintes (sur_mesure.py, equipements.py) …
+PAS_PEINTS = ("Porte_de_placard_jeu", "Porte_de_placard_bouton")  # … sauf le jeu sombre autour d'une porte et son bouton
+
+
+def peint_comme_un_mur(o) -> bool:
+    """Cet objet est-il une pièce PEINTE d'un placard bâti ou d'une porte de placard (ni poignée, ni miroir, ni jeu) ?"""
+    if o.parent is None or not o.parent.get(COMME_UN_MUR):
+        return False
+    noms = [m.name for m in o.data.materials if m is not None]
+    return bool(noms) and all(n.startswith(PEINTS_COMME_UN_MUR) and not n.startswith(PAS_PEINTS) for n in noms)
 RAYON_CARTE_M = 0.10
 DISTANCE_CARTE_M = 0.8  # devant l'appareil ; à mi-chemin de ce qu'il regarde si c'est plus près
 
@@ -168,7 +184,8 @@ def reglage_de_photographe(scene, dossier: Path) -> tuple[float, tuple[float, fl
     - la BALANCE DES BLANCS : la lumière qui rebondit sur un parquet orangé teinte les murs en rose ; on mesure leur couleur
       et on la ramène presque au blanc, sans toucher au reste (le parquet garde sa couleur, à peu près).
     Pour ne mesurer que les murs et plafonds, tout le reste est « découpé » de la photo d'essai (il éclaire toujours) ; un
-    mur peint ou carrelé y compte comme un mur blanc (voir plus bas : sa peau prend la peinture blanche le temps de l'essai).
+    mur peint ou carrelé y compte comme un mur blanc (voir plus bas : sa peau prend la peinture blanche le temps de l'essai),
+    et de même la façade d'un placard bâti ou d'une porte de placard (peint_comme_un_mur).
     Quand on voit trop peu de blanc (moins de PART_DE_BLANC_SURE de l'image), une seconde photo d'essai, entière, borne
     l'exposition (voir CLAIR_DE_L_IMAGE)."""
     import numpy as np
@@ -183,7 +200,7 @@ def reglage_de_photographe(scene, dossier: Path) -> tuple[float, tuple[float, fl
     # Pour la photo d'essai seulement, ces peaux prennent donc la peinture blanche des murs et sont mesurées avec eux.
     peinture = bpy.data.materials.get(BLANC_DES_MURS)
     peaux = [o for c in scene.collection.children if c.name not in blancs for o in c.objects
-             if o.type == "MESH" and o.name.startswith(PREFIXE_PEAU)] if peinture else []
+             if o.type == "MESH" and (o.name.startswith(PREFIXE_PEAU) or peint_comme_un_mur(o))] if peinture else []
     noms_des_peaux = {o.name for o in peaux}
     decoupes = [o for c in scene.collection.children if c.name not in blancs for o in c.objects
                 if o.type == "MESH" and o.name not in noms_des_peaux]
