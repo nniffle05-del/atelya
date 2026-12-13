@@ -2855,7 +2855,7 @@ travail du jour) : le serveur fermait la connexion sans avoir lu l'envoi qu'il r
 sur 40 lancements.
 **Sur le disque** : n68 et n69 (0,4 Go chacun) restent à côté de n70 ; D a 46 Go libres.
 
-### Lundi 14/12, 1 h 00 : le dressing taupe et le mur voisin d'un placard (points 1 et 4 de NT), essais n71 à n73
+### Lundi 14/12, 0 h 50 : le dressing taupe et le mur voisin d'un placard (points 1 et 4 de NT), essais n71 à n73
 
 **Demande de NT (reprise du 13/12)** : dans l'ordre, (1) le dressing d'app-001 sort plus gris et plus clair que le taupe de
 la photo ; (2) appareil de la photo 02 d'app-006 ; (3) carrelage de la cuisine d'app-006 ; (4) app-002 photo 11, mur à
