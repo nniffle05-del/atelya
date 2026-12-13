@@ -142,6 +142,8 @@ il se trompe souvent sur ce que c'est. Tu remplis une fiche JSON au format {SCHE
   (plus clair ou plus sombre que les carreaux) ; « fini » : « mat » (terre cuite, pierre brute), « satine » ou « brillant ».
   N'écris que ce que tu vois.
 - « manquants » : ce que la photo montre d'important et qu'aucun rectangle n'encadre (rectangle approché, en pixels).
+  Dans la façade d'un placard BÂTI de couleur, nomme ainsi (sorte « autre ») ce qui n'a pas sa couleur : une niche, un
+  écran, un miroir. La couleur du placard est mesurée sur sa façade, à côté d'eux (moteur/couleur_des_placards.py).
 - Pour un GRAND MEUBLE ADOSSÉ à un mur (buffet, armoire, placard, bibliothèque, meuble télé, meubles et colonnes de cuisine) dont
   le rectangle ne montre qu'un morceau : « gauche » et « droite » disent où le meuble finit VRAIMENT de chaque côté de l'image :
   « coin » (il va jusqu'au bout de son mur), « d<n> » (il s'arrête au bord droit du rectangle n, qu'il touche), « g<n> » (au bord

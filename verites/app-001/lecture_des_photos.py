@@ -82,7 +82,11 @@ NOTES = {
                  "blanc": [60, 300]},
     "photo-08": {"objets": "1 lit double, beige ; 2 rideaux beige, avec voilages ; 3 placard dressing toute hauteur, taupe, portes lisses sans poignée {g=bord d=cadre} ; 4 table_de_chevet noire ; "
                            "5 rideaux beige, avec voilages ; 6 = 3 ; 7 lampadaire ; 8 fauteuil noir ; 9 radiateur",
-                 "sol": "lames", "sol_couleur": [160, 112, 64], "manquants": "applique 243,312,300,395 ; applique 490,338,530,385", "corniche": "simple"},
+                 # RELU LE 13/12/2026 (agrandi) : la niche blanche prise dans le dressing (elle n'a pas sa couleur : nommée pour
+                 # que la couleur de la façade se mesure à côté d'elle, moteur/couleur_des_placards.py)
+                 "sol": "lames", "sol_couleur": [160, 112, 64],
+                 "manquants": "applique 243,312,300,395 ; applique 490,338,530,385 ; autre 990,28,1102,380 niche blanche du dressing",
+                 "corniche": "simple"},
     "photo-10": {"objets": "1 chaise_de_bureau blanche ; 2 tapis gris, étoiles ; 3 bureau bois clair ; 4 rideaux mauve, avec voilages ; "
                            "5 chaise_de_bureau blanche ; 6 = 11 ; 7 rideaux mauve, avec voilages ; 8 commode colonne à tiroirs, blanche ; "
                            "9 etagere_cubes blanc, bacs en tissu ; 10 bureau bois ; 11 placard armoire blanche à deux portes ; "

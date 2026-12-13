@@ -388,6 +388,14 @@ def main() -> int:
                 dire(f"   porte de placard {ident} NON POSÉE : {raison}")
             else:
                 dire(f"   placard bâti {ident} NON POSÉ : {raison}")
+        # (13/12/2026) LA COULEUR D'UN PLACARD BÂTI RÉGLÉE À L'IMAGE (moteur/couleur_des_placards.py, chantier 89) : sa couleur
+        # venait d'un mot de la lecture (« taupe ») et le dressing d'app-001 sortait gris clair. Comme un mur peint : la base
+        # est rendue en petit depuis les photos de sa pièce, sa façade comparée à ce que la photo en montre à côté des murs
+        # blancs, sa peinture corrigée. Seulement pour un placard dit de couleur ; un placard blanc suit le blanc des murs.
+        from moteur import couleur_des_placards
+        if a.lecture_photos and couleur_des_placards.a_regler(pose):
+            note("reglage-placards", lancer("reglage-placards", [py, "outils/atelya/regler_placards.py", fiche, meuble, a.lecture_photos,
+                                                                 sortie / "reglage-placards"], journaux))
         # LE DESSIN DES FENÊTRES lu sur les photos (moteur/vitrages.py, F2, 20/11/2026) : rangé à côté du logement meublé, où le
         # décor du film le prend (outils/unreal/vue_dehors_photos.lire_vitrages) : la vue n'est peinte que par les vitres nues
         if a.lecture_photos and (a.lecture_photos / "vitrages.json").is_file():
