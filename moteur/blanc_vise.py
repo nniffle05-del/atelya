@@ -101,13 +101,16 @@ def hors_des_objets(pts: np.ndarray, cam_photo, objets: list | None) -> np.ndarr
 
 
 def rapports_d_une_vue(photo: np.ndarray, rendu: np.ndarray, cam_photo, cam_rendu, logement: dict, piece: dict,
-                       objets: list | None = None, points_min: int = POINTS_MIN) -> dict | None:
+                       objets: list | None = None, points_min: int = POINTS_MIN, sauf=None) -> dict | None:
     """Photo et image de la maquette (RGB 0-255) d'une même vue, avec l'appareil de chacune (la maquette est souvent rendue
     plus petite) : {clarte (photo / maquette), teinte (r, g, b) photo / maquette, points, blanc_photo et blanc_rendu (la
     couleur médiane de ces murs blancs sur la photo et sur l'image de la maquette, en lumière linéaire)}, ou None si trop peu
     de mur blanc (moins de `points_min` points). `objets` : les rectangles des objets lus sur la photo ; un point de mur qui
-    y tombe n'est pas lu."""
+    y tombe n'est pas lu. `sauf` : une fonction (points) → masque des points de mur à ne pas lire (ceux qu'un placard bâti
+    de la maquette cache : moteur/couleur_des_placards.derriere)."""
     pts = np.array([q for q in points_des_murs(logement, piece) if not _sur_un_revetement(piece, q)]).reshape(-1, 3)
+    if sauf is not None and len(pts):
+        pts = pts[~np.asarray(sauf(pts), bool)]
     if not len(pts):
         return None
     pts = pts[visibles_depuis(pts[:, 0], pts[:, 1], (float(cam_photo[0]), float(cam_photo[1])), piece["contour"])]

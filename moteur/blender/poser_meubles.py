@@ -14,6 +14,8 @@ import math
 import bpy
 from mathutils import Vector
 
+BLANC_DIT = 220  # même seuil que moteur/couleur_des_placards.BLANC_DIT (ce fichier tourne dans Blender, sans le moteur)
+
 ECART_FORME = 0.15
 A_PLAT_AU_MUR = ("tableau", "miroir", "horloge")
 PENDUS = ("suspension",)
@@ -36,6 +38,13 @@ def poser_meubles(scene, meubles: list[dict]) -> int:
         racine = bpy.data.objects.new("Meuble_" + m["id"], None)
         collection.objects.link(racine)
         racine["categorie"] = m["categorie"]
+        # (13/12/2026) un placard bâti ou une porte de placard BLANC, à fleur de mur, est peint comme son mur : le réglage
+        # de l'appareil le mesure avec les murs blancs (rendre.reglage_de_photographe). (14/12) Pas un placard de COULEUR :
+        # il ne sera pas blanc à l'image ; compté blanc, le dressing taupe d'app-001 assombrissait toute sa vue (essai n72)
+        couleur = m.get("couleur")
+        if (m.get("bati") and m["categorie"] in ("placard", "porte_de_placard")
+                and not (couleur and min(float(v) for v in couleur) < BLANC_DIT)):
+            racine["comme_un_mur"] = True
         if m.get("modele"):
             racine["modele_abo"] = m["modele"]
         if m.get("fichier_image"):

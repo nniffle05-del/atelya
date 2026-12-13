@@ -23,6 +23,7 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 from moteur import masques, recoller_photo as rp  # noqa: E402
+from moteur.bati import est_un_placard_bati  # noqa: E402
 from moteur.images import lire_image  # noqa: E402
 
 
@@ -128,6 +129,8 @@ def main() -> int:
             continue
         if not rp.recollable(m["categorie"]) or "trellis" in str(m.get("modele") or "") or m["id"] not in trace:
             continue
+        if est_un_placard_bati(m):  # (13/12/2026) un placard bâti est PEINT comme son mur, sa couleur réglée à l'image
+            continue                #  (moteur/couleur_des_placards.py) : la photo, avec sa lumière, n'est pas recollée sur lui
         cle = (m["categorie"], m.get("modele"), tuple(round(d, 2) for d in m["dimensions"]), tuple(m.get("couleur") or ()))
         groupes.setdefault(cle, []).append(m)
     faits = []
