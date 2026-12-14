@@ -189,6 +189,18 @@ def vue_depuis_les_appareils_verifies(fiche: dict, verifies: dict | None, logeme
     return sorted(retenus)
 
 
+def appareils_du_juge(verifies: dict | None, juge: dict | None) -> dict | None:
+    """(14/12/2026, juge 0.8.5) Les appareils d'où le JUGE regarde : ceux réglés à l'écran (`verifies`), remplacés, photo par
+    photo, par leur pose fine quand elle existe (`juge` : le fichier « appareils-du-juge.json » de
+    pc/verification/appareils_du_juge.py : l'appareil réglé, affiné par Atelya sans quitter sa place, quand il colle à la
+    photo). Seules les photos réglées à l'écran sont touchées. Rend une copie de `verifies` (ou `verifies` sans pose fine)."""
+    regles = (verifies or {}).get("appareils") or {}
+    fins = {n: a for n, a in ((juge or {}).get("appareils") or {}).items() if n in regles}
+    if not fins:
+        return verifies
+    return {**verifies, "appareils": {**regles, **fins}}
+
+
 def ranger_les_reponses(pieces: dict | None, reponses: dict | None) -> dict:
     """Le fichier « pieces-des-photos.json » (ou None) complété par ce que l'écran a rendu (`resultat["photos"]`) : les
     endroits pointés s'ajoutent à « endroits » (un nouvel endroit remplace l'ancien) ; une pièce choisie remplace celle du

@@ -161,3 +161,34 @@ def test_la_maquette_se_regarde_depuis_les_appareils_verifies():
     assert c["piece"] == "sejour_1" and c["piece_de_l_appareil"] == "sejour_2"
     assert fiche["cameras"]["photo-03"]["camera"] == {"x": 6.0, "y": 1.0} and "photo-09" not in fiche["cameras"]
     assert pv.vue_depuis_les_appareils_verifies(fiche, None, logement) == []
+
+
+def test_le_juge_regarde_depuis_la_pose_fine_des_appareils_regles():
+    """(14/12/2026, juge 0.8.5) La pose fine d'un appareil réglé (affiné par Atelya sans quitter sa place) remplace l'appareil
+    réglé pour le juge ; une photo sans pose fine garde l'appareil réglé ; une pose fine sans appareil réglé est ignorée ;
+    le fichier de l'écran n'est pas modifié."""
+    a = {"x": 5.0, "y": 2.0, "z": 1.0, "cap": 180.0, "tangage": 0.0, "f": 500.0, "u0": 500.0, "v0": 330.0, "largeur": 1000}
+    fin = {**a, "x": 5.2, "f": 640.0, "largeur": 1206, "comment": "lignes"}
+    verifies = {"pieces": {"photo-02": "sejour_1"}, "appareils": {"photo-02": a, "photo-03": a}}
+    regard = pv.appareils_du_juge(verifies, {"appareils": {"photo-02": fin, "photo-09": fin}})
+    assert regard["appareils"] == {"photo-02": fin, "photo-03": a} and regard["pieces"] == verifies["pieces"]
+    assert verifies["appareils"]["photo-02"] is a
+    assert pv.appareils_du_juge(verifies, None) is verifies and pv.appareils_du_juge(None, {"appareils": {"photo-02": fin}}) is None
+
+
+def test_une_pose_fine_qui_fait_reculer_une_famille_de_reperes_n_est_pas_gardee():
+    """(14/12/2026) pc/verification/appareils_du_juge.py : un appareil calé sur les fenêtres lues au prix des lignes du sol
+    (app-005 photo 07 : lus 23 → 10 px, sol 4 → 12 px) reste tel que réglé ; un petit recul (≤ 3 px) est toléré."""
+    import importlib.util
+    from pathlib import Path
+
+    chemin = Path(__file__).resolve().parents[1] / "pc" / "verification" / "appareils_du_juge.py"
+    spec = importlib.util.spec_from_file_location("appareils_du_juge", chemin)
+    outil = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(outil)
+    assert not outil.sans_recul({"plafond": [7.5, 11.4], "sol": [3.7, 11.9], "lus": [23.3, 10.2]})
+    assert outil.sans_recul({"plafond": [40.0, 2.7], "sol": [40.0, 1.4], "lus": [33.7, 5.6]})
+    assert outil.sans_recul({"plafond": [3.1, 5.9], "sol": [4.5, 7.1], "lus": [12.1, 5.1]})
+    assert outil.sans_recul(None)
+    a = outil.pose_fine({"x": 1, "y": 2, "z": 1.2, "cap": 10, "tangage": 0, "f": 500, "u0": 603, "v0": 400}, "lignes", 1206, None)
+    assert a["largeur"] == 1206 and a["comment"] == "lignes" and "ecart" not in a
