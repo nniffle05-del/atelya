@@ -222,7 +222,7 @@ def construire(chemin_logement: str | Path, dossier_sortie: str | Path) -> Path:
         from moteur import motif_photo
 
         for nom_, fiche_ in contenu["motifs_sur_mesure"].items():
-            ecrite = motif_photo.ecrire(fiche_, dossier / "matieres-sur-mesure")
+            ecrite = motif_photo.ecrire(fiche_, dossier / "matieres-sur-mesure", matieres)
             if ecrite:
                 contenu["matieres_sur_mesure"][nom_] = ecrite
     ecrire_les_images(contenu, dossier)

@@ -32,6 +32,7 @@ import math
 import numpy as np
 
 BOIS = ("lames", "point_de_hongrie", "batons_rompus")
+from moteur.lecture_photos import MATIERES_DE_CARREAUX as MATIERES  # noqa: E402  (les matières de carreaux que la lecture peut dire)
 from moteur.lecture_photos import POSES_DE_CARREAUX as POSES  # noqa: E402  (les formes de carreaux que la lecture peut dire)
 TAILLE_M = 0.45  # le côté d'un carreau quand la lecture ne le dit pas
 TAILLES_M = (0.02, 1.2)
@@ -123,6 +124,8 @@ def fiche_du_carrelage(carreaux: dict | None, couleur=None) -> dict:
              "joint": joint, "note": 0.0, "ajustement": 0.0, "photo": None, "repetitions": 0.0}
     if carreaux.get("fini") in motif_photo.FINIS and carreaux["fini"] != "satine":  # satiné : le fini d'office, rien à écrire
         fiche["rugosite"] = motif_photo.FINIS[carreaux["fini"]]
+    if carreaux.get("matiere") in MATIERES:  # (14/12/2026) le grain viendra de la base de matières (moteur/grain_des_carreaux.py)
+        fiche["matiere"] = carreaux["matiere"]
     return fiche
 
 
@@ -181,6 +184,13 @@ def completer_les_sols(logement: dict, dits: dict[str, dict], journal=None) -> i
                 p["sol"] = copie(origine, f"« {dit['famille']} » lu sur la photo, trop peu vu pour être mesuré")
                 dire(f"{p['id']} : {p['sol']['source']}")
                 n += 1
+        elif (dit and dit["famille"] == "carreaux" and (dit.get("carreaux") or {}).get("matiere") in MATIERES and mesure(p)
+              and sol.get("matiere") == CARRELAGE_PHOTO and sol.get("motif") and not contredit(sol, dit["carreaux"])
+              and sol["motif"].get("matiere") != dit["carreaux"]["matiere"]):
+            # un motif MESURÉ sur la photo garde son dessin et prend la matière dite (le grain de la base)
+            sol["motif"] = {**sol["motif"], "matiere": dit["carreaux"]["matiere"]}
+            dire(f"{p['id']} : carrelage mesuré, matière dite par la lecture ({dit['carreaux']['matiere']})")
+            n += 1
         elif dit and dit["famille"] == "carreaux" and (
                 libre(p) or (dit.get("carreaux") and mesure(p) and _famille(sol) == "carreaux"
                              and (sol.get("matiere") not in (CARRELAGE_PHOTO, SUR_MESURE) or contredit(sol, dit["carreaux"])))):

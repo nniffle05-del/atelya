@@ -39,7 +39,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"  # 14/12/2026 : tirage des carreaux bien mêlé, image plus grande, grain de la base (moteur/grain_des_carreaux.py)
 MATIERE = "carrelage_photo"  # le nom de la matière dans le format (Sol.matiere)
 PREFIXE = "cph_"
 RESOLUTION_M = 0.003  # la mise à plat : 3 mm de sol par pixel (comme moteur/parquet_photo.py)
@@ -61,7 +61,7 @@ POINTS_CARREAU_MIN = 12  # un carreau vu n'apporte sa couleur que s'il a au moin
 ECART_COULEURS = 9.0  # deux couleurs d'une même forme plus proches que cela (écart de couleur, Lab) sont une seule couleur
 COULEURS_MAX = 5
 PX_PAR_M = 600  # finesse de l'image de matière écrite (1,7 mm par pixel)
-COTE_MIN_M, COTE_MAX_M = 0.6, 2.4  # l'image de matière est carrée, un nombre entier de motifs dans chaque sens
+COTE_MIN_M, COTE_MAX_M = 1.5, 2.4  # l'image de matière est carrée, un nombre entier de motifs dans chaque sens
 RUGOSITE = 0.35  # un carreau ciré ou satiné : ni miroir, ni craie
 # (12/12/2026) le fini DIT par la lecture : une terre cuite mate ne renvoie pas la fenêtre comme un grès ciré (cuisine
 # d'app-006 : à 0,35 le reflet de la fenêtre couvrait la couleur des tomettes, que le réglage à l'image n'atteignait plus)
@@ -705,8 +705,8 @@ def parts_des_formes(famille: str, rapport: float, joint: float) -> dict:
 
 
 def cle(fiche_: dict) -> str:
-    # « rugosite » n'entre dans la clé que si la fiche la porte : les matières déjà écrites gardent leur nom
-    texte = json.dumps({k: fiche_[k] for k in ("famille", "rapport", "pas", "joint_m", "palettes", "joint", "rugosite") if k in fiche_}
+    # « rugosite » et « matiere » n'entrent dans la clé que si la fiche les porte
+    texte = json.dumps({k: fiche_[k] for k in ("famille", "rapport", "pas", "joint_m", "palettes", "joint", "rugosite", "matiere") if k in fiche_}
                        | {"v": VERSION}, sort_keys=True)
     return hashlib.sha1(texte.encode("utf-8")).hexdigest()[:10]
 
@@ -754,9 +754,31 @@ def cote_de_l_image(p1, p2) -> tuple[np.ndarray, float]:
     return np.linalg.solve(M, np.array([[cote, 0.0], [0.0, cote]])), cote
 
 
-def dessiner(fiche_: dict, px_par_m: int = PX_PAR_M) -> dict:
+def tirage_des_carreaux(ci, cj, classe, pas, cote: float) -> np.ndarray:
+    """Un nombre de 0 à 1 par carreau (son nœud `ci`, `cj` et sa forme `classe`), le MÊME pour le même carreau de l'image
+    qui se répète (pas de couture) et sans lien entre deux carreaux voisins. (14/12/2026 : l'ancien tirage donnait presque
+    le même ton à tous les carreaux d'une rangée.) Le carreau est ramené dans l'image en nombres ENTIERS de pas : les
+    côtés de l'image sont deux combinaisons entières des pas (cote_de_l_image)."""
+    P = np.asarray(pas, float)  # lignes : les deux pas (x, y) ; M @ P = côté × identité
+    M = np.rint(cote * np.linalg.inv(P)).astype(np.int64)
+    ci, cj = np.asarray(ci, np.int64), np.asarray(cj, np.int64)
+    s1 = np.floor((ci * P[0, 0] + cj * P[1, 0]) / cote + 1e-6).astype(np.int64)  # combien de fois l'image, en x et en y
+    s2 = np.floor((ci * P[0, 1] + cj * P[1, 1]) / cote + 1e-6).astype(np.int64)
+    ki, kj = ci - s1 * M[0, 0] - s2 * M[1, 0], cj - s1 * M[0, 1] - s2 * M[1, 1]
+    with np.errstate(over="ignore"):
+        h = (ki.astype(np.uint64) * np.uint64(0x9E3779B97F4A7C15)) ^ (kj.astype(np.uint64) * np.uint64(0xC2B2AE3D27D4EB4F)) \
+            ^ (np.asarray(classe, np.int64).astype(np.uint64) * np.uint64(0x165667B19E3779F9))
+        for facteur in (0xFF51AFD7ED558CCD, 0xC4CEB9FE1A85EC53):
+            h ^= h >> np.uint64(33)
+            h *= np.uint64(facteur)
+        h ^= h >> np.uint64(33)
+    return (h >> np.uint64(11)).astype(np.float64) / float(2 ** 53)
+
+
+def dessiner(fiche_: dict, px_par_m: int = PX_PAR_M, grain: dict | None = None) -> dict:
     """Les trois images de la matière : couleur (la pose, chaque carreau tiré dans la palette de sa forme, toujours le même
-    tirage pour la même place), relief (joints en creux), brillance (carreau satiné, joint mat) ; et le côté en mètres."""
+    tirage pour la même place), relief (joints en creux), brillance (carreau satiné, joint mat) ; et le côté en mètres.
+    `grain` (moteur/grain_des_carreaux.py) : la vraie matière de la base dont chaque carreau prend les variations."""
     pas, cote = cote_de_l_image(*fiche_["pas"])
     if cote <= 0:
         return {}
@@ -768,11 +790,7 @@ def dessiner(fiche_: dict, px_par_m: int = PX_PAR_M) -> dict:
     inv = np.linalg.inv(np.array([[pas[0][0], pas[1][0]], [pas[0][1], pas[1][1]]]))  # colonnes : les deux pas en (x, y)
     a, b = inv[0, 0] * xx + inv[0, 1] * yy, inv[1, 0] * xx + inv[1, 1] * yy
     classe, ci, cj, d = poser(fiche_["famille"], a, b, rapport)
-    # le tirage d'un carreau dépend de la place de son nœud, ramenée dans l'image (qui se répète) : pas de couture
-    mx = (ci * pas[0][0] + cj * pas[1][0]) % cote
-    my = (ci * pas[0][1] + cj * pas[1][1]) % cote
-    graine = (np.round(mx * 1000).astype(np.int64) % 4000) * 4003 + (np.round(my * 1000).astype(np.int64) % 4000) * 11 + classe
-    tirage = ((graine * 2654435761) % (2 ** 32)) / float(2 ** 32)
+    tirage = tirage_des_carreaux(ci, cj, classe, pas, cote)
     couleur = np.zeros(a.shape + (3,), np.float32)
     for k, p in fiche_["palettes"].items():
         dans = classe == int(k)
@@ -783,6 +801,14 @@ def dessiner(fiche_: dict, px_par_m: int = PX_PAR_M) -> dict:
         teintes = np.stack([_lineaire(c_) for c_, _ in p])
         nuance = 1.0 + 0.03 * (np.modf(tirage[dans] * 97.0)[0] - 0.5)  # chaque carreau un rien différent
         couleur[dans] = teintes[choix] * nuance[:, None]
+    if grain is not None:  # le grain de la vraie matière, pris à la taille du carreau (la place de chaque point dans le sien)
+        from moteur import grain_des_carreaux
+
+        ox, oy = xx - (ci * pas[0][0] + cj * pas[1][0]), yy - (ci * pas[0][1] + cj * pas[1][1])
+        ox, oy = ox - ox.min(), oy - oy.min()
+        ou = grain_des_carreaux.fenetres(grain, float(ox.max()), float(oy.max()))
+        if ou is not None:
+            couleur = grain_des_carreaux.habiller(couleur, ox, oy, tirage, grain, ou)
     joint_ = np.clip(0.5 - (d * longueur - fiche_["joint_m"] / 2) / (1.5 / (px_par_m * surech)), 0, 1).astype(np.float32)
     couleur = couleur * (1 - joint_[..., None]) + _lineaire(fiche_["joint"])[None, None, :] * joint_[..., None]
     couleur = cv2.resize(couleur, (n, n), interpolation=cv2.INTER_AREA)
@@ -798,9 +824,11 @@ def dessiner(fiche_: dict, px_par_m: int = PX_PAR_M) -> dict:
             "brillance": np.repeat((np.clip(rugosite, 0, 1) * 255 + 0.5).astype(np.uint8)[..., None], 3, -1), "taille_m": cote}
 
 
-def ecrire(fiche_: dict, dossier: Path) -> dict:
+def ecrire(fiche_: dict, dossier: Path, bibliotheque: Path | None = None) -> dict:
     """Écrit la matière dans `dossier`/<nom>/ (sauf si elle y est déjà) ; rend sa fiche de matière, au format de
-    matieres.json : {"taille_image_m", "dossier" (chemin absolu), "sorte": "carrelage", …}."""
+    matieres.json : {"taille_image_m", "dossier" (chemin absolu), "sorte": "carrelage", …}. `bibliotheque` : le dossier de
+    la base de matières, où prendre le grain de la matière dite par la fiche (« matiere » : terre cuite, marbre…) ; sans
+    elle (Mac, tests) ou sans matière dite, les carreaux restent d'une couleur plate."""
     from PIL import Image
 
     n_ = nom(fiche_)
@@ -808,14 +836,20 @@ def ecrire(fiche_: dict, dossier: Path) -> dict:
     fiche_matiere = cible / "fiche.json"
     if fiche_matiere.is_file() and all((cible / f).is_file() for f in ("couleur.jpg", "relief.jpg", "brillance.jpg")):
         return {**json.loads(fiche_matiere.read_text(encoding="utf-8")), "dossier": str(cible.resolve())}
-    d = dessiner(fiche_)
+    grain = None
+    if fiche_.get("matiere") and bibliotheque is not None:
+        from moteur import grain_des_carreaux
+
+        grain = grain_des_carreaux.de_la_bibliotheque(bibliotheque, fiche_["matiere"])
+    d = dessiner(fiche_, grain=grain)
     if not d:
         return {}
     cible.mkdir(parents=True, exist_ok=True)
     for cle_ in ("couleur", "relief", "brillance"):
         Image.fromarray(d[cle_]).save(cible / f"{cle_}.jpg", quality=92)
     sortie = {"description": f"carrelage recopié de la photo du client ({fiche_.get('photo')}), dessiné par Atelya",
-              "source": f"recopié par Atelya d'après les photos du client (moteur/motif_photo.py {VERSION})", "identifiant": n_,
+              "source": f"recopié par Atelya d'après les photos du client (moteur/motif_photo.py {VERSION})"
+                        + (f", grain de la matière « {grain['nom']} » de la base" if grain else ""), "identifiant": n_,
               "licence": "photos du client", "auteurs": ["Atelya"], "sorte": "carrelage",
               "taille_image_m": [d["taille_m"], d["taille_m"]], "motif": fiche_}
     fiche_matiere.write_text(json.dumps(sortie, ensure_ascii=False, indent=1), encoding="utf-8")

@@ -125,3 +125,83 @@ def test_un_mur_mis_a_plat_se_lit_depuis_la_piece():
         assert image[5, image.shape[1] // 2, 0] < 50 or image[5, image.shape[1] // 2, 0] > 150
         gauche, droite = image[: image.shape[0] // 3].mean(), image[-image.shape[0] // 3:].mean()
         assert image[: image.shape[0] // 3, :, 0].mean() > 150 and image[-image.shape[0] // 3:, :, 0].mean() < 50, (gauche, droite)
+
+
+def _tomettes(taille=0.2):
+    return {"famille": "carres", "rapport": 1.0, "pas": [[taille, 0.0], [0.0, taille]], "joint_m": 0.008,
+            "palettes": {"1": [[[190, 120, 90], 0.34], [[150, 95, 70], 0.33], [[110, 70, 55], 0.33]]}, "joint": [200, 190, 180]}
+
+
+def test_le_tirage_des_carreaux_est_mele_et_se_repete_avec_l_image():
+    """14/12/2026 : l'ancien tirage donnait presque le même ton à tous les carreaux d'une rangée."""
+    pas, cote = mp.cote_de_l_image([0.2, 0.0], [0.0, 0.2])
+    n = int(round(cote / 0.2))
+    assert n >= 7  # l'image porte assez de carreaux pour ne pas se répéter à vue d'œil
+    cj, ci = np.mgrid[-n:2 * n, -n:2 * n]
+    t = mp.tirage_des_carreaux(ci, cj, np.ones_like(ci), pas, cote)
+    assert t.min() >= 0.0 and t.max() < 1.0
+    milieu = t[n:2 * n, n:2 * n]
+    # le même carreau d'une image à la suivante, dans les deux sens : même tirage (pas de couture)
+    assert np.array_equal(milieu, t[:n, n:2 * n]) and np.array_equal(milieu, t[n:2 * n, 2 * n:]) and np.array_equal(milieu, t[2 * n:, :n])
+    assert len(np.unique(milieu)) == n * n  # chaque carreau de l'image a le sien
+    # ni rangée ni colonne d'un seul ton : dans chaque rangée, le tirage va du bas au haut
+    assert (milieu.max(axis=1) - milieu.min(axis=1)).min() > 0.4 and (milieu.max(axis=0) - milieu.min(axis=0)).min() > 0.4
+    assert abs(np.corrcoef(milieu[:, :-1].ravel(), milieu[:, 1:].ravel())[0, 1]) < 0.35  # deux voisins sans lien
+    # des hexagones : la couture tient aussi avec des pas en biais
+    pas6, cote6 = mp.cote_de_l_image([0.2, 0.0], [0.1, 0.1732])
+    P = np.asarray(pas6)
+    M = np.rint(cote6 * np.linalg.inv(P)).astype(int)
+    ci6, cj6 = np.meshgrid(np.arange(-5, 6), np.arange(-5, 6))
+    un = mp.tirage_des_carreaux(ci6, cj6, np.ones_like(ci6), pas6, cote6)
+    for ligne in M:  # décalé d'un côté entier de l'image : le même carreau
+        assert np.allclose(un, mp.tirage_des_carreaux(ci6 + ligne[0], cj6 + ligne[1], np.ones_like(ci6), pas6, cote6))
+
+
+def test_le_grain_de_la_base_habille_les_carreaux_sans_changer_leur_couleur():
+    from moteur import grain_des_carreaux as g
+
+    hasard = np.random.default_rng(3)
+    cote_px = 1000  # une matière d'essai de 2 m : des carreaux de 25 cm au grain marqué, des joints sombres
+    image = np.full((cote_px, cote_px, 3), 0.30, np.float32) * (1.0 + 0.25 * hasard.standard_normal((cote_px, cote_px, 1))).astype(np.float32)
+    image = np.clip(image, 0.02, 1.0)
+    for k in range(0, cote_px, 125):
+        image[k:k + 4] = 0.01
+        image[:, k:k + 4] = 0.01
+    grain = {"couleur": image, "px_par_m": 500.0, "joints": g.joints(image, 500.0), "nom": "essai"}
+    f = _tomettes()
+    plat, habille = mp.dessiner(f, px_par_m=300), mp.dessiner(f, px_par_m=300, grain=grain)
+    assert plat["taille_m"] == habille["taille_m"] and plat["couleur"].shape == habille["couleur"].shape
+    assert np.array_equal(plat["relief"], habille["relief"]) and np.array_equal(plat["brillance"], habille["brillance"])
+    a, b = plat["couleur"].astype(float), habille["couleur"].astype(float)
+    assert np.abs(a.mean(axis=(0, 1)) - b.mean(axis=(0, 1))).max() < 6.0  # la couleur d'ensemble reste celle de la photo
+    carreau = (slice(12, 48), slice(12, 48))  # l'intérieur du premier carreau (20 cm = 60 pixels)
+    assert a[carreau].std(axis=(0, 1)).max() < 1.5 and b[carreau].std(axis=(0, 1)).max() > 4.0  # plat avant, du grain après
+    # sans couture : le bord droit continue le bord gauche comme deux colonnes voisines se continuent
+    saut = lambda x, y: float(np.abs(x - y).mean())  # noqa: E731
+    assert saut(b[:, -1], b[:, 0]) < 2.0 * saut(b[:, 30], b[:, 31]) + 3.0
+    # un carreau bien plus grand que ceux de la base reste plat, et la fiche sans grain ne change pas
+    grand = mp.dessiner(_tomettes(0.8), px_par_m=150, grain=grain)
+    assert np.array_equal(grand["couleur"], mp.dessiner(_tomettes(0.8), px_par_m=150)["couleur"])
+
+
+def test_la_matiere_ecrite_prend_son_grain_dans_la_bibliotheque(tmp_path):
+    import json
+
+    from moteur.images import ecrire_image
+
+    hasard = np.random.default_rng(5)
+    image = np.clip(120 + 40 * hasard.standard_normal((600, 600, 1)), 20, 255).astype(np.uint8).repeat(3, axis=2)
+    for k in range(0, 600, 150):
+        image[k:k + 4] = 8
+        image[:, k:k + 4] = 8
+    base = tmp_path / "base"
+    (base / "tomettes").mkdir(parents=True)
+    assert ecrire_image(base / "tomettes" / "couleur.jpg", image)
+    (base / "matieres.json").write_text(json.dumps({"tomettes": {"taille_image_m": [1.2, 1.2]}}), encoding="utf-8")
+    f = {**_tomettes(), "matiere": "terre_cuite"}
+    ecrite = mp.ecrire(f, tmp_path / "sur-mesure", base)
+    assert "tomettes" in ecrite["source"] and ecrite["motif"]["matiere"] == "terre_cuite" and ecrite["taille_image_m"][0] >= mp.COTE_MIN_M
+    plate = mp.ecrire(_tomettes(), tmp_path / "sur-mesure", base)
+    assert plate["identifiant"] != ecrite["identifiant"] and "grain" not in plate["source"]
+    sans_base = mp.ecrire(f, tmp_path / "ailleurs", None)  # sans la base (Mac, tests) : le carreau plat, sans plantage
+    assert sans_base["identifiant"] == ecrite["identifiant"] and "grain" not in sans_base["source"]
