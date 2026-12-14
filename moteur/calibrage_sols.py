@@ -36,7 +36,10 @@ import numpy as np
 VERSION = "0.2.0"
 GAIN = 0.6  # au premier tour : l'image change de (changement de teinte) ^ 0,6
 GAINS = (0.25, 1.0)  # le gain mesuré entre deux tours est tenu dans ces bornes
-BORNES = (0.33, 3.0)  # de combien la teinte peut s'écarter de celle calculée sur la photo, par canal, tous tours cumulés
+# de combien la teinte peut s'écarter de celle calculée sur la photo, par canal, tous tours cumulés. (14/12/2026, choix de NT
+# devant les images de l'essai n79 : 0,33 → 0,12) : à 0,33 le point de Hongrie d'app-001 restait ROSE au lieu du doré de la
+# photo ; le juge, lui, préférait l'ancienne limite pour la chambre d'app-004 (sol −0,4 au total : chantier 95)
+BORNES = (0.12, 3.0)
 TEINTE = (0.02, 4.0)  # les bornes du format (moteur/logement.py, Sol.teinte)
 TOLERANCE = 0.06  # écart relatif (par couleur) sous lequel un sol est réglé
 POINTS_MIN = 150  # points de sol d'un parquet, toutes vues réunies, en dessous desquels il n'est pas mesuré
