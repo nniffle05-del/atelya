@@ -2974,3 +2974,22 @@ ici). Page du regard : `..\atelya\b2\semaine\n79\regard\index.html`.
 penche du même côté pour app-001 (+0,5) et de l'autre pour app-004 (−0,4 : sol de la chambre). Revu sur les photos : la
 couleur lue pour la chambre d'app-004 est celle du séjour, et le juge mesure un sol plus pâle surtout là où le jour se
 reflète ; pas d'erreur nette de lecture, donc pas de retouche. Noté au chantier 96.
+
+### Lundi 14/12, 10 h 00 : la fenêtre dépolie d'app-004 relue (essai n80), GARDÉ
+
+**Trouvé en cherchant les points perdus des ouvertures** : la fenêtre de la salle d'eau d'app-004 (O5, photo 11) était
+rendue en UN panneau blanc. À la lecture des fenêtres, je n'avais pas tracé ses vitres parce que le verre est dépoli ; sans
+tracé, la maquette ne connaît pas son dessin. Relue (`verites/app-004/lecture_des_vitrages.py`) : deux battants, un montant
+au milieu, le garde-corps en fer forgé que l'on devine derrière le verre.
+**n80 = n79 + cette lecture**, app-004 refait depuis « baies » (les quatre autres recopiés de n79) : **76,1 contre 76,1**,
+familles : sol −0,2 (sous la marge de 0,3), le reste à 0,0 ; verdict « ne monte pas, sans recul d'une famille ». Le juge
+note la fenêtre comme avant : il ne regarde pas encore le dessin des fenêtres. Le −0,2 vient du réglage des sols refait :
+sa première image d'essai diffère d'un niveau sur 255, et les teintes des parquets et des rideaux bougent de 1 ou 2 niveaux.
+**GARDÉ** (même exception que n64, n70, n73 : note stable, aucune famille en recul au-delà de la marge, un défaut visible
+réparé : à l'image, deux battants et le garde-corps comme sur la photo). **n80 devient l'essai SOURCE.**
+**Pour tous les logements à venir** : la consigne de lecture des fenêtres dit maintenant qu'un vitrage dépoli se trace
+comme les autres, et le contrôle refuse un vitrage dépoli sans tracé (`moteur/vitrages.py`, un test). Les cinq logements
+passent le contrôle ; aucune autre fenêtre dépolie n'était lue sans tracé.
+**Aussi** : deux chantiers notés (97 : les portes ouvertes qui manquent à app-002, appareils posés sur le seuil ; 98 :
+l'appareil trop reculé d'app-005 photo 08).
+**Tests** : série complète, 1572 réussis, 1 échec attendu (20 min 53 s).
