@@ -83,7 +83,8 @@ def consigne() -> str:
         "- caches : tout ce qui cache une vitre et n'est pas le dehors : rideau, plante, poignée, marque de l'agence, meuble, "
         "battant ouvert, toile ou moustiquaire, muret plein et sol d'un balcon : un rectangle [x0, y0, x1, y1] ou un polygone.\n"
         "- vue : « oui » si l'on voit le dehors à travers les vitres ; « lueur » si le vitrage est dépoli ; « non » si la "
-        "fenêtre est trop coupée ou trop cachée pour montrer le dehors.\n"
+        "fenêtre est trop coupée ou trop cachée pour montrer le dehors. Un vitrage DÉPOLI se trace comme les autres (coins, "
+        "montants, traverses, garde-corps) : on voit ses vantaux et ses barres, seul le dehors est flou.\n"
         "Ne rien inventer : une barre que l'on ne voit pas n'est pas dite. Le garde-corps (dehors, devant la fenêtre) n'est pas "
         "une barre de la fenêtre : le signaler par « garde_corps » : y de son bord haut à gauche et à droite du vitrage, et "
         "« genre_garde_corps » : fer_forge, barreaudage, verre ou lisses.\n"
@@ -134,6 +135,9 @@ def controler(lecture: dict, tailles: dict[str, tuple[int, int]] | None = None, 
                 defauts.append(f"{ou} : « comme » {f['comme']!r} (attendu : une autre baie du logement)")
             if "ouverte" in f and not isinstance(f["ouverte"], bool):
                 defauts.append(f"{ou} : « ouverte » {f['ouverte']!r} (attendu : true ou false)")
+            if f.get("vue") == "lueur" and not f.get("coins") and "comme" not in f:
+                # (14/12/2026) la fenêtre dépolie d'app-004 lue sans ses vitres : la maquette posait un seul panneau blanc
+                defauts.append(f"{ou} : vitrage dépoli sans « coins » (ses vantaux et ses barres se voient : les tracer)")
             if not f.get("coins") and (f.get("vue", "oui") != "oui" or (f.get("cadre") and "vue" not in f)):
                 defauts += _defauts_du_tour(f, ou)  # pas de vitrage dit : seulement son tour (sa hauteur), ou rien
                 continue

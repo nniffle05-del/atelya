@@ -66,6 +66,16 @@ def test_le_controle_dit_les_defauts_d_une_lecture():
     assert any("inconnue" in d for d in vt.controler(bon, baies={"F9"}))
 
 
+def test_un_vitrage_depoli_se_trace_comme_les_autres():
+    """(14/12/2026) La fenêtre dépolie d'app-004 lue sans ses vitres : la maquette posait un seul panneau blanc ; ses deux
+    battants, son montant et son garde-corps se voyaient pourtant sur la photo."""
+    sans_vitres = {"format": vt.FORMAT, "photos": {"photo-01": [{"baie": "F1", "vue": "lueur", "cadre": [[380, 180], [620, 180], [620, 520], [380, 520]]}]}}
+    assert any("dépoli sans « coins »" in d for d in vt.controler(sans_vitres))
+    assert vt.controler({"format": vt.FORMAT, "photos": {"photo-01": [fenetre(vue="lueur")]}}) == []
+    assert vt.controler({"format": vt.FORMAT, "photos": {"photo-01": [{"baie": "F1", "vue": "non"}]}}) == []  # trop cachée : rien
+    assert "DÉPOLI se trace" in vt.consigne()
+
+
 def test_une_barre_est_comblee_d_apres_les_vitres_qui_la_bordent():
     """Derrière une barre mince le dehors continue : une ligne d'immeuble (ici une bande sombre horizontale) passe droit derrière
     le montant, et la barre elle-même (grise) disparaît."""
@@ -111,7 +121,7 @@ def test_la_photo_ne_peint_la_vue_que_par_ses_vitres_lues():
 
 
 def test_un_vitrage_depoli_ne_montre_qu_une_lueur():
-    lecture = {"format": vt.FORMAT, "photos": {"p1": [{"baie": "O5", "vue": "lueur"}, fenetre(baie="O7")],
+    lecture = {"format": vt.FORMAT, "photos": {"p1": [fenetre(baie="O5", vue="lueur"), fenetre(baie="O7", coins=[[700, 200], [900, 200], [900, 500], [700, 500]])],
                                                 "p2": [{"baie": "O5", "vue": "non"}, {"baie": "O9", "vue": "lueur"}, fenetre(baie="O9")]}}
     assert vt.controler({"format": vt.FORMAT, "photos": {"p1": lecture["photos"]["p1"]}}) == []
     assert vt.depolies(lecture) == {"O5"}  # O9 : une photo y voit le dehors, ce n'est pas un vitrage dépoli
