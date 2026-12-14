@@ -2884,3 +2884,40 @@ photo ; le mur à côté du placard d'app-002 est plus clair.
 défauts nommés par NT sont corrigés à l'image. **n73 devient l'essai SOURCE (76,1, juge 0.8.3).**
 **Tests** : 1555 réussis, 1 échec attendu (29 min), avant la règle resserrée ; les 9 tests des placards repassés après.
 **Vu en passant** : les mises à jour de Windows, suspendues jusqu'au 12/12, ne le sont plus (rien changé : à redire à NT).
+
+### Lundi 14/12, 3 h 40 : la place des appareils (point 2 de NT), essais n74 à n76 ; juge 0.8.4
+
+**Trouvé** : NT a déjà placé à l'écran, les 8 et 9/12, l'appareil de chaque photo des cinq logements (dont la photo 02
+d'app-006, dans la salle à manger, tournée vers le séjour) ; la chaîne de la semaine ne s'en servait pas (« Atelya seul »).
+Sur 50 photos, 10 diffèrent de plus de 0,5 m ou 15° (app-006 photo 02 : 3,8 m).
+**Essai n74 / n75 : la chaîne ENTIÈRE avec ses appareils** (plan de la lecture). Note brute 75,7 contre 76,1 pour n73.
+Deux choses mêlées, séparées ensuite :
+- (a) D'OÙ L'ON REGARDE. Depuis un appareil mieux placé, le juge voit des défauts qu'il ne voyait pas (app-005 photo 09 :
+  le vrai parquet foncé de l'entrée, clair dans la maquette ; app-004 photo 02 : le conduit de cheminée posé devant
+  l'appareil ; app-004 photo 11 : des murs qui n'étaient pas jugés du tout). La MÊME maquette (n73) regardée depuis les
+  appareils de NT vaut 75,9 au lieu de 76,1 (essai n76).
+- (b) CE QUE CELA CHANGE À LA MAQUETTE. Construite avec ses appareils (n75) et regardée de la même place : 75,7 contre
+  75,9, ouvertures −1,9 ; app-004 +0,8 (cheminées +12), app-005 +1,3, mais app-006 −1,4 (trois rideaux et voilages
+  perdus : un objet vu DANS LA PIÈCE VOISINE par le grand passage n'est pas retrouvé, « aucune fenêtre à moins de 1,2 m »)
+  et app-001 −1,5 (la photo 09, montage de deux photos, rangée par NT dans la salle d'eau sans appareil : posée « au
+  seuil », elle peint un mur en noir).
+**Défaut corrigé en passant (1840a74)** : la pièce d'une photo, dans la fiche, est celle qu'elle MONTRE (sol, murs et
+marches lus y sont rangés) ; quand l'appareil réglé à l'écran se tient dans la pièce d'à côté, Atelya prenait cette pièce-là
+(les deux marches lues de la photo 02 surélevaient la salle à manger au lieu du séjour : app-006 −7 dans n74). La pièce
+CONFIRMÉE à l'écran reste maintenant celle de la photo.
+**Décision** :
+- (a) GARDÉ : la maquette est rendue et notée DEPUIS LES APPAREILS RÉGLÉS À L'ÉCRAN quand ils existent
+  (`..\atelya\appareils-verifies\<logement>\pieces-des-photos.json`, copie de ce que l'écran a rendu). Le juge lui-même ne
+  change pas, la place d'où il regarde oui : **juge 0.8.4**, et la note BAISSE (plus honnête) : **n76 = la maquette de n73
+  vue de là = 75,9** (app-001 79,0 ; app-002 73,0 ; app-004 83,3 ; app-005 72,7 ; app-006 71,3 ; points perdus 24,1 :
+  murs 8,6, sol 7,7, ouvertures 7,4, cheminées 0,4). **n76 devient l'essai SOURCE et la note à battre.**
+  À l'image, app-006 photo 02 montre enfin le séjour surélevé, sa marche, la porte et la porte-fenêtre (avant : une
+  baie à voilage vue de face) : le point 2 de NT est réglé pour ce qu'il regarde.
+- (b) NON GARDÉ pour l'instant : la chaîne construit toujours avec les appareils d'Atelya (chantier 94 : voir dans la
+  pièce voisine, photo montée ; à remesurer ensuite contre n76).
+**Tests** : 21 réussis (vérification des photos, note). **Disque** : n74 (identique à n75 sauf app-006) et essai-placard
+retirés ; n73v (premier essai de la même mesure) à retirer.
+**Dit par NT cette nuit** : (1) base de matières : d'accord pour marier le dessin du carrelage à la matière de notre base
+(chantier 92), le reste plus tard (93) ; (2) Claude doit lui DIRE de lui-même quand il juge la maquette Blender bonne pour
+passer à Unreal (CLAUDE.md § 000, point 5). Avis donné : pas encore ; d'abord finir appareils, sols pâles et matière des
+carrelages, puis son regard sur la page ; un film d'essai sur un logement vide (app-004) pourra suivre.
