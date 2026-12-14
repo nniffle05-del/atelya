@@ -23,21 +23,21 @@
   meurent si la session se ferme. Ne pas chercher à contourner ; le dire à NT si cela gêne.
 - Journal pour NT : `docs/projet/semaine/journal.md`, court, sans jargon. Un point par semaine à NT.
 
-## État au 14/12/2026, 6 h 25 (FAIT FOI ; tout ce qui suit dans ce carnet est ancien)
+## État au 14/12/2026, 9 h 25 (FAIT FOI ; tout ce qui suit dans ce carnet est ancien)
 
 - L'état complet : CLAUDE.md § 5 ; le travail : `docs/projet/CHANTIERS.md` ; le détail : fin de `docs/projet/semaine/journal.md`.
-- **Essai SOURCE et note à battre : n78 = 76,1** (juge 0.8.4 = le même juge, mais la maquette est RENDUE ET NOTÉE depuis les
+- **Essai SOURCE et note à battre : n79 = 76,1** (= n78 + la limite basse du réglage des sols à 0,12, choix de NT le 14/12 au matin ; avant : n78 = 76,1) (juge 0.8.4 = le même juge, mais la maquette est RENDUE ET NOTÉE depuis les
   appareils que NT a réglés à l'écran, rangés dans `..\atelya\appareils-verifies\<logement>\pieces-des-photos.json` ; ne pas
   comparer aux notes d'avant le 14/12). n78 = n76 (75,9) + carrelages dessinés au grain de la base de matières, tirage des
   carreaux mêlé, cuisine d'app-006 relue (chantier 92). La chaîne CONSTRUIT toujours avec les appareils d'Atelya (chantier 94).
 - Code : `semaine-autonome` = branche `fenetres` du worktree `..\atelya-code-carrelage` (les essais se lancent de là, par
-  l'outil Bash en tâche de fond : `bash pc/semaine/nuit_depuis.sh <essai> n78 <étape> > ..\atelya\b2\semaine\<essai>.log.essai 2>&1`).
-- **Page pour le regard de NT** : `D:\Modélisation immobilière\atelya\b2\semaine\n78\regard\index.html` (52 vues).
+  l'outil Bash en tâche de fond : `bash pc/semaine/nuit_depuis.sh <essai> n79 <étape> > ..\atelya\b2\semaine\<essai>.log.essai 2>&1`).
+- **Page pour le regard de NT** : `D:\Modélisation immobilière\atelya\b2\semaine\n79\regard\index.html` (52 vues).
 - **Les cinq points de NT du 13/12** : 1 (dressing taupe) FAIT ; 2 (appareil d'app-006 photo 02) FAIT pour ce qu'il regarde ;
   3 (carrelage de la cuisine d'app-006) FAIT par la lecture et le grain ; 4 (mur voisin du placard d'app-002) FAIT ; 5 (le
   juge ne voit pas les placards) : ne pas y toucher.
-- **Attend NT** : (a) son regard sur la page n78 ; (b) chantier 95, deux planches dans `..\atelya\b2\semaine\n79\pour-nt-*.jpg`
-  (parquets plus dorés : mieux à l'œil dans app-001, moins bien pour le juge dans app-004) ; (c) la base de matières pour
+- **Attend NT** : (a) son regard sur la page n79 ; (b) le film d'essai sur app-004 vide : à lui proposer par une question
+  claire (son « vas-y » du 14/12 au matin a été lu pour les parquets, pas pour le film) ; (c) la base de matières pour
   les murs (chantier 93) : liste, taille, licence à lui préparer, téléchargement = accord écrit.
 - **Prochains chantiers, dans l'ordre** : 94 (voir un objet dans la pièce voisine, photo montée : avant de construire avec
   les appareils de NT), puis le haut de CHANTIERS.md (ouvertures absentes ou mal placées, murs).
@@ -45,10 +45,10 @@
   pas encore, mais proche ; après son regard sur n78, un film d'essai sur app-004 vide serait utile.
 - Limites connues : le juge ne voit ni placards ni portes de placard (chantier 86) ; app-004 photo 02 : depuis l'appareil
   de NT, un conduit de cheminée bouche la vue ; app-001 photo 09 = montage de deux photos.
-- Ne pas réessayer : la borne HAUTE du réglage des sols seule (n66) ; la borne BASSE sans le regard de NT (n79) ; le
+- Ne pas réessayer : la borne HAUTE du réglage des sols seule (n66) ; le
   traducteur « bouts libres » (chantier 80).
 - À redire à NT : les mises à jour de Windows ne sont plus suspendues depuis le 12/12.
-- Sur le disque : n65, n66, n68, n69, n71, n72, n75, n77 peuvent être retirés ; garder n61, n70, n73, n76, n78, n79.
+- Sur le disque : n65, n66, n68, n69, n71, n72, n75, n77 peuvent être retirés ; garder n61, n70, n73, n76, n78, n79 (n71, n72, n77 retirés le 14/12).
 
 ## État au 06/12/2026 21:30
 

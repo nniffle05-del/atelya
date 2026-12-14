@@ -2963,3 +2963,14 @@ orangée, soit le juge est trompé par les reflets : je ne tranche pas en retouc
 **Pour NT** : deux planches « photo | avant | après » gardées, `..\atelya\b2\semaine\n79\pour-nt-app-001-photo-04.jpg`
 et `pour-nt-app-004-photo-12.jpg`. S'il préfère « après » sur les deux, la limite se desserre en une ligne.
 **Essai SOURCE inchangé : n78 = 76,1.** Page du regard refaite : `..\atelya\b2\semaine\n78\regard\index.html`.
+
+### Lundi 14/12, 9 h 25 : NT choisit les parquets dorés (chantier 95) ; n79 essai SOURCE
+
+**NT, 14/12 au matin** : « Oui vas-y », lu comme une réponse à « si tu préfères après sur les deux, je remets le
+changement ». La limite basse du réglage des sols passe à 0,12 PAR DÉFAUT. Rien n'est recalculé : l'essai n79 a été fait
+avec exactement ce réglage. **n79 = 76,1 devient l'essai SOURCE** (sol −0,4 contre n78 : exception voulue par NT, dite
+ici). Page du regard : `..\atelya\b2\semaine\n79\regard\index.html`.
+**Pour le contrôle du juge** (CLAUDE.md § 000, point 1 : le juge doit pencher du même côté que NT) : sur cette paire, il
+penche du même côté pour app-001 (+0,5) et de l'autre pour app-004 (−0,4 : sol de la chambre). Revu sur les photos : la
+couleur lue pour la chambre d'app-004 est celle du séjour, et le juge mesure un sol plus pâle surtout là où le jour se
+reflète ; pas d'erreur nette de lecture, donc pas de retouche. Noté au chantier 96.
