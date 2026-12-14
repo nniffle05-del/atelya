@@ -70,6 +70,9 @@ COULEURS_DITES = ("blanc cassé", "bois clair", "bois foncé", "gris clair", "gr
                   "grise", "bleu", "bleue", "jaune", "beige", "crème", "rouge", "vert", "verte", "rose", "mauve", "brun", "marron",
                   "doré", "inox", "bois", "pin", "rotin")
 FINIS_DE_CARREAUX = ("mat", "satine", "brillant")  # (12/12/2026) un carreau de terre cuite est mat, une faïence brillante
+# (14/12/2026) la MATIÈRE des carreaux d'un sol, quand elle se voit : le dessin vient de la photo, le grain de la base de
+# matières (moteur/grain_des_carreaux.py) ; un grès, une faïence, un carreau de ciment ne se disent pas (carreau plat)
+MATIERES_DE_CARREAUX = ("terre_cuite", "marbre", "pierre", "granito")
 TONS_DE_JOINT = ("clair", "sombre")  # le joint, à côté des carreaux qu'il sépare
 JOINTS_MM = (1.0, 20.0)
 POSES_DE_CARREAUX = ("carres", "hexagones")  # les formes de carreaux qu'Atelya sait dessiner d'après la lecture (moteur/sols_dits.py)
@@ -139,8 +142,10 @@ il se trompe souvent sur ce que c'est. Tu remplis une fiche JSON au format {SCHE
   (une cuvette de WC fait 0,38 m de large, une porte 0,80 m) ; « nuances » : vrai si les carreaux n'ont pas tous la même
   clarté (terre cuite, pierre), et « nuances_fortes » : vrai s'ils vont du très clair au très foncé (vieilles tomettes) ;
   « joint_mm » : la largeur des joints (2 pour un joint fin, 8 à 10 pour un joint large) ; « joint » : « clair » ou « sombre »
-  (plus clair ou plus sombre que les carreaux) ; « fini » : « mat » (terre cuite, pierre brute), « satine » ou « brillant ».
-  N'écris que ce que tu vois.
+  (plus clair ou plus sombre que les carreaux) ; « fini » : « mat » (terre cuite, pierre brute), « satine » ou « brillant » ;
+  « matiere » : seulement si elle se reconnaît sans doute, parmi {", ".join(MATIERES_DE_CARREAUX)} (tomettes et carreaux
+  de terre cuite : « terre_cuite » ; un granito est un sol semé de petits éclats de pierre) ; pour un grès, une faïence,
+  un carreau de ciment ou dans le doute, n'écris pas « matiere ». N'écris que ce que tu vois.
 - « manquants » : ce que la photo montre d'important et qu'aucun rectangle n'encadre (rectangle approché, en pixels).
   Dans la façade d'un placard BÂTI de couleur, nomme ainsi (sorte « autre ») ce qui n'a pas sa couleur : une niche, un
   écran, un miroir. La couleur du placard est mesurée sur sa façade, à côté d'eux (moteur/couleur_des_placards.py).
@@ -245,6 +250,8 @@ def controler(fiche: dict, numeros: set[int]) -> list[str]:
             defauts.append(f"sol : taille de carreau {c['taille_m']} m hors de 0,02 à 1,2 m")
         if isinstance(c, dict):
             defauts += [f"sol : {d}" for d in defauts_des_joints_et_du_fini(c)]
+            if c.get("matiere") is not None and c["matiere"] not in MATIERES_DE_CARREAUX:
+                defauts.append(f"sol : matière de carreaux {c['matiere']!r} (attendu : {', '.join(MATIERES_DE_CARREAUX)})")
     for m in fiche.get("manquants") or []:
         if m.get("sorte") not in SORTES:
             defauts.append(f"manquant : sorte {m.get('sorte')!r} inconnue")
@@ -641,7 +648,7 @@ def fiche_depuis_notes(objets: str, sol: str | None = None, manquants: str = "",
 def carreaux_depuis_notes(texte: str) -> dict:
     """« hexagones 20 » → {"pose": "hexagones", "taille_m": 0.2} ; « carres 16 nuances » → {…, "nuances": True} ;
     « carres 20 nuances fortes mat joint:8 joint:clair » → {…, "nuances_fortes": True, "fini": "mat", "joint_mm": 8.0,
-    "joint": "clair"}."""
+    "joint": "clair"} ; « carres 20 terre_cuite » → {…, "matiere": "terre_cuite"}."""
     c: dict = {}
     for mot in texte.split():
         if mot in POSES_DE_CARREAUX:
@@ -652,6 +659,8 @@ def carreaux_depuis_notes(texte: str) -> dict:
             c["nuances"] = c["nuances_fortes"] = True
         elif mot in FINIS_DE_CARREAUX:
             c["fini"] = mot
+        elif mot in MATIERES_DE_CARREAUX:
+            c["matiere"] = mot
         elif mot.startswith("joint:"):
             valeur = mot.partition(":")[2]
             if valeur.replace(",", ".").replace(".", "", 1).isdigit():

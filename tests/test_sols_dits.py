@@ -114,3 +114,38 @@ def test_un_motif_mesure_que_la_lecture_contredit_est_redessine():
     assert sdb["sens"] == 90.0 and "motif mesuré « rectangles »" in sdb["source"] and sdb["statut"] == "ajoute"
     assert cuisine["source"].startswith("brique photos") and cuisine["motif"]["famille"] == "carres"  # la mesure d'accord reste
     assert sd.completer_les_sols(lg, dits) == 0  # rejoué : rien ne change
+
+
+def test_la_matiere_dite_des_carreaux_va_jusqu_au_dessin():
+    """14/12/2026 : le dessin vient de la photo, le grain de la base de matières (moteur/grain_des_carreaux.py)."""
+    from moteur import grain_des_carreaux as g
+
+    assert lp.MATIERES_DE_CARREAUX == g.MATIERES  # la lecture ne dit que les matières que la base sait donner
+    c = lp.carreaux_depuis_notes("carres 20 nuances fortes mat terre_cuite joint:8 joint:clair")
+    assert c["matiere"] == "terre_cuite" and c["fini"] == "mat" and c["joint_mm"] == 8.0
+    fiche = lp.fiche_depuis_notes("", "carreaux", sol_couleur=[152, 116, 100], sol_carreaux="carres 20 terre_cuite")
+    assert lp.controler(fiche, set()) == []
+    faux = {"sol": {"famille": "carreaux", "uniforme": True, "carreaux": {"pose": "carres", "matiere": "gres"}}}
+    assert any("matière de carreaux" in d for d in lp.controler({**fiche, **faux}, set()))
+    assert "terre_cuite" in lp.consigne()
+    tomettes = sd.fiche_du_carrelage(c, [152, 116, 100])
+    sans = sd.fiche_du_carrelage({k: v for k, v in c.items() if k != "matiere"}, [152, 116, 100])
+    assert tomettes["matiere"] == "terre_cuite" and "matiere" not in sans
+    assert mp.cle(tomettes) != mp.cle(sans)  # deux matières de la maquette, deux noms
+    assert "matiere" not in sd.fiche_du_carrelage({"pose": "carres", "matiere": "gres"})
+
+
+def test_un_motif_mesure_prend_la_matiere_dite_et_garde_son_dessin():
+    mesure = {"matiere": "carrelage_photo", "statut": "estime", "confiance": 0.5, "sens": 90.0,
+              "source": "brique photos (motif « carres » recopié de photo-04, 30 répétitions vues)",
+              "motif": {"famille": "carres", "rapport": 1.0, "pas": [[0.2, 0.0], [0.0, 0.2]], "joint_m": 0.003,
+                        "palettes": {"1": [[[163, 120, 100], 0.5], [[140, 100, 80], 0.5]]}, "joint": [150, 140, 129]}}
+    lg = {"pieces": [{"id": "cuisine_1", "contour": _carre(0, 0, 3, 3), "sol": mesure}]}
+    dits = {"cuisine_1": {"famille": "carreaux", "couleur": [152, 116, 100], "photos": 1,
+                          "carreaux": {"pose": "carres", "taille_m": 0.2, "nuances": True, "matiere": "terre_cuite"}}}
+    journal = []
+    assert sd.completer_les_sols(lg, dits, journal.append) == 1 and "matière dite" in journal[0]
+    sol = lg["pieces"][0]["sol"]
+    assert sol["motif"]["matiere"] == "terre_cuite" and sol["motif"]["pas"] == [[0.2, 0.0], [0.0, 0.2]]
+    assert sol["source"].startswith("brique photos") and len(sol["motif"]["palettes"]["1"]) == 2
+    assert sd.completer_les_sols(lg, dits) == 0  # rejoué : rien ne change

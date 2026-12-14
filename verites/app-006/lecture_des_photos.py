@@ -76,7 +76,7 @@ NOTES = {
                  # RELU LE 12/12/2026 (NT : « pas ressemblant à celui de la photo ») : tomettes carrées d'environ 20 cm (deux
                  # fois la hauteur de la plinthe), MATES, de tons très mêlés (de l'orangé au brun rosé), joints de ciment
                  # larges et clairs
-                 "sol": "carreaux", "sol_couleur": [152, 116, 100], "sol_carreaux": "carres 20 nuances fortes mat joint:8 joint:clair",
+                 "sol": "carreaux", "sol_couleur": [152, 116, 100], "sol_carreaux": "carres 20 nuances fortes mat terre_cuite joint:8 joint:clair",
                  "manquants": "evier 430,362,490,402 ; muret 300,405,620,720 blanc, tablette bois ; fenetre 660,155,745,430",
                  "murs": [{"point": [470, 355], "sorte": "faience", "couleur": "blanche", "etendue": "credence",
                            "carreaux": {"largeur_m": 0.10, "hauteur_m": 0.10}}],  # RELU LE 12/12/2026 : petits carreaux de 10 cm
