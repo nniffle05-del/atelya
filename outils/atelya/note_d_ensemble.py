@@ -45,6 +45,9 @@ LOGEMENTS = ["app-001", "app-002", "app-004", "app-005", "app-006"]
 # DEPUIS SES APPAREILS (moteur.photos_verification.vue_depuis_les_appareils_verifies). Avant, on regardait depuis les
 # appareils placés par Atelya seul : mal placés, le juge regardait ailleurs (chantier 81 ; app-006 photo 02 : une baie de
 # face au lieu du séjour surélevé et de sa marche). La maquette, elle, reste construite par la chaîne.
+# (14/12/2026, juge 0.8.5) Chaque appareil réglé est regardé dans sa POSE FINE quand elle existe (<logement>\appareils-du-juge.json :
+# l'appareil réglé affiné par Atelya sans quitter sa place, s'il colle à la photo ; pc/verification/appareils_du_juge.py,
+# calculé une fois puis figé) : réglés à l'œil, les appareils tombaient à 10-35 px des murs de la photo (chantier 59).
 VERIFIES = PC / "appareils-verifies"
 SCENE = "2 Jour voilé"
 RECUL = 0.3  # point(s) : un écart plus petit ne compte ni comme un gain ni comme un recul
@@ -100,12 +103,16 @@ def rendre(essai: Path, logements: list[str], echantillons: int, base: bool = Fa
             logement_f = d / "logement-base.json"
             logement_f.write_text(json.dumps(logement, ensure_ascii=False), encoding="utf-8")
         releve = json.loads(fiche_f.read_text(encoding="utf-8"))
-        verifies_f = VERIFIES / L / "pieces-des-photos.json"
+        verifies_f, juge_f = VERIFIES / L / "pieces-des-photos.json", VERIFIES / L / "appareils-du-juge.json"
         if verifies_f.is_file():
             from moteur import photos_verification
 
-            vues = photos_verification.vue_depuis_les_appareils_verifies(releve, json.loads(verifies_f.read_text(encoding="utf-8")), logement)
-            print(f"{L} : {len(vues)} photo(s) regardée(s) depuis l'appareil réglé à l'écran de vérification", flush=True)
+            verifies = json.loads(verifies_f.read_text(encoding="utf-8"))
+            juge = json.loads(juge_f.read_text(encoding="utf-8")) if juge_f.is_file() else None
+            fins = ((juge or {}).get("appareils") or {}).keys() & (verifies.get("appareils") or {}).keys()
+            vues = photos_verification.vue_depuis_les_appareils_verifies(releve, photos_verification.appareils_du_juge(verifies, juge), logement)
+            print(f"{L} : {len(vues)} photo(s) regardée(s) depuis l'appareil réglé à l'écran de vérification, dont {len(fins)} "
+                  f"dans sa pose fine (appareils-du-juge.json)", flush=True)
         rendu = maquette_et_vues(logement_f, logement, releve, sortie, echantillons, nom=L)
         if rendu is None:
             return 1
