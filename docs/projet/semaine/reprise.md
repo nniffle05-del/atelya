@@ -23,23 +23,28 @@
   meurent si la session se ferme. Ne pas chercher à contourner ; le dire à NT si cela gêne.
 - Journal pour NT : `docs/projet/semaine/journal.md`, court, sans jargon. Un point par semaine à NT.
 
-## État au 12/12/2026, 19 h 46 (FAIT FOI ; tout ce qui suit dans ce carnet est ancien)
+## État au 14/12/2026, 4 h 00 (FAIT FOI ; tout ce qui suit dans ce carnet est ancien)
 
 - L'état complet : CLAUDE.md § 5 ; le travail : `docs/projet/CHANTIERS.md` ; le détail : fin de `docs/projet/semaine/journal.md`.
-- **Essai SOURCE : n70 = 76,0** (juge 0.8.3 ; note de référence : n61 = 76,4, identique avec le 0.8.3). Code : `semaine-autonome`
-  = branche `fenetres` du worktree `..\atelya-code-carrelage` (les essais se lancent de là : `lancer_detache.ps1
-  pc/semaine/nuit_depuis.sh …`).
-- **NT a regardé la base le 12/12 : « dans l'ensemble, c'est très bien et je suis très content »** ; ses cinq défauts sont
-  corrigés dans n70 (carreaux des murs d'app-002 et d'app-001, marche et sens du parquet d'app-006, carrelage de sa cuisine).
-  La base = sol, murs, plafond, fenêtres, portes, cheminées + placards bâtis, portes de placard (« à condition que ça soit
-  bien maîtrisé » : `placards_bien_maitrises`) et marches. Le volume bleu d'app-001 : à la main, ne pas l'apprendre à Atelya.
-- **Ce qui débloque la suite : le second regard de NT** (`..\atelya\b2\semaine\n70\regard\index.html`) et les appareils
-  des photos réglés à l'écran (chantiers 11 et 69 : la marche d'app-006 ne se voit que depuis la photo 01).
-- Limites dites à NT : app-002 photo 11 (mur plus sombre à côté du placard), le juge ne voit ni placards ni portes de
-  placard (chantier 86 : ne pas y toucher pour monter la note), dressing d'app-001 encore plus gris que la photo (chantier
-  89), carrelage de la cuisine d'app-006 plus clair que visé.
-- Ne pas réessayer : la borne du réglage des sols seule (n66, chantier 42) ; le traducteur « bouts libres » (chantier 80).
-- Sur le disque : n65, n66, n68, n69 peuvent être retirés (essais d'étape, 0,4 Go chacun) ; garder n61, n67, n70.
+- **Essai SOURCE et note à battre : n76 = 75,9** (juge 0.8.4 = le même juge, mais la maquette est RENDUE ET NOTÉE depuis les
+  appareils que NT a réglés à l'écran, rangés dans `..\atelya\appareils-verifies\<logement>\pieces-des-photos.json` ; ne pas
+  comparer à n70 = 76,0 ni à n73 = 76,1, notés depuis les appareils d'Atelya). n76 = la maquette de n73 = n70 + dressing taupe
+  d'app-001 réglé à l'image (`moteur/couleur_des_placards.py`) + mur voisin d'un placard blanc (chantiers 89 et 91).
+  La chaîne CONSTRUIT toujours avec les appareils d'Atelya (chantier 94 : construire avec ceux de NT n'a pas fait monter la note).
+- Code : `semaine-autonome` = branche `fenetres` du worktree `..\atelya-code-carrelage` (les essais se lancent de là, par
+  l'outil Bash en tâche de fond : `bash pc/semaine/nuit_depuis.sh <essai> n76 <étape> > ..\atelya\b2\semaine\<essai>.log.essai 2>&1`).
+- **Page pour le regard de NT** : `D:\Modélisation immobilière\atelya\b2\semaine\n76\regard\index.html` (52 vues).
+- **En cours (accords de NT du 13-14/12)** : chantier 92, la MATIÈRE des carrelages dessinés prise dans la base de matières
+  du PC (`moteur/grain_des_carreaux.py`, à porter dans `moteur/motif_photo.py`) ; puis chantier 95, la limite basse du réglage
+  des sols (carrelage de la cuisine d'app-006 trop clair). La base de matières pour les murs (chantier 93) : plus tard,
+  téléchargement = accord écrit.
+- **À dire à NT de moi-même** (CLAUDE.md § 000 point 5) : quand je juge la maquette Blender bonne pour Unreal. Avis du 14/12 :
+  pas encore (appareils, sols pâles, matière des carrelages, puis son regard) ; film d'essai possible ensuite sur app-004 vide.
+- Limites connues : le juge ne voit ni placards ni portes de placard (chantier 86 : ne pas y toucher pour monter la note) ;
+  app-004 photo 02 : depuis l'appareil de NT, un conduit de cheminée bouche la vue ; app-001 photo 09 = montage de deux photos.
+- Ne pas réessayer : la borne HAUTE du réglage des sols seule (n66, chantier 42) ; le traducteur « bouts libres » (chantier 80).
+- À redire à NT : les mises à jour de Windows ne sont plus suspendues depuis le 12/12.
+- Sur le disque : n65, n66, n68, n69, n71, n72 peuvent être retirés (essais d'étape) ; garder n61, n70, n73, n75, n76.
 
 ## État au 06/12/2026 21:30
 
