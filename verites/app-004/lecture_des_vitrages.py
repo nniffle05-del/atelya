@@ -68,8 +68,14 @@ VITRAGES = {
          "caches": [[327, 225, 400, 560]], "garde_corps": [444, 442]},  # le rideau, à droite
     ],
     # photo-11 : la salle de bains : vitrage DÉPOLI (on ne voit qu'une clarté et l'ombre du garde-corps)
-    "photo-11": [{"baie": "O5", "vue": "lueur", "cadre": [[283, 204], [503, 229], [503, 582], [283, 596]],
-                  "sol": [[400, 668], [500, 655]], "plafond": [[240, 127], [510, 165]]}],
+    # RELU LE 14/12/2026 (la maquette posait un seul panneau blanc, faute de vitres tracées) : deux battants, une seule grande
+    # vitre dépolie chacun, sans traverse ; le garde-corps en fer forgé se devine au travers, à mi-hauteur du bas des vitres
+    "photo-11": [{"baie": "O5", "vue": "lueur", "coins": [[306, 231.5], [386.5, 235.5], [386.5, 577], [306, 588]],
+                  "garde_corps": [475.5, 473.5], "genre_garde_corps": "fer_forge",
+                  "cadre": [[283, 204], [503, 229], [503, 582], [283, 596]],
+                  "sol": [[400, 668], [500, 655]], "plafond": [[240, 127], [510, 165]]},
+                 {"baie": "O5", "vue": "lueur", "coins": [[411, 240], [481, 249.5], [481, 567.5], [411, 576.5]],
+                  "garde_corps": [471.5, 468]}],
     "photo-12": [
         {"baie": "O7", "coins": [[946.5, 249], [1021.5, 247.5], [1021.5, 547.5], [947, 536]],
          "traverses": [[345, 350.5, 345, 350.5], [445, 451, 446, 452]], "garde_corps": [450, 452], "genre_garde_corps": "fer_forge",
