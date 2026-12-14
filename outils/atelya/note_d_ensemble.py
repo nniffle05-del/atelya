@@ -40,6 +40,12 @@ LOGEMENTS = ["app-001", "app-002", "app-004", "app-005", "app-006"]
 # L'éclairage des images jugées : celui du produit et des planches (outils/atelya/banc_ressemblance.py). Sans lui Blender
 # rend la scène par défaut, plus sombre et sans la vue par les fenêtres (4/12/2026 : la nuit « n1 » perdait 1,9 point
 # pour cette seule raison, murs −13 points sur app-001).
+# (14/12/2026) LA PLACE D'OÙ L'ON REGARDE : quand un humain a réglé les appareils d'un logement à l'écran de vérification, ses
+# réponses sont rangées ici (<logement>\pieces-des-photos.json, tel que l'écran l'a rendu) et la maquette est rendue et notée
+# DEPUIS SES APPAREILS (moteur.photos_verification.vue_depuis_les_appareils_verifies). Avant, on regardait depuis les
+# appareils placés par Atelya seul : mal placés, le juge regardait ailleurs (chantier 81 ; app-006 photo 02 : une baie de
+# face au lieu du séjour surélevé et de sa marche). La maquette, elle, reste construite par la chaîne.
+VERIFIES = PC / "appareils-verifies"
 SCENE = "2 Jour voilé"
 RECUL = 0.3  # point(s) : un écart plus petit ne compte ni comme un gain ni comme un recul
 
@@ -93,7 +99,14 @@ def rendre(essai: Path, logements: list[str], echantillons: int, base: bool = Fa
             logement["meubles"] = [m for m in logement.get("meubles", []) if est_de_la_base(m)]
             logement_f = d / "logement-base.json"
             logement_f.write_text(json.dumps(logement, ensure_ascii=False), encoding="utf-8")
-        rendu = maquette_et_vues(logement_f, logement, json.loads(fiche_f.read_text(encoding="utf-8")), sortie, echantillons, nom=L)
+        releve = json.loads(fiche_f.read_text(encoding="utf-8"))
+        verifies_f = VERIFIES / L / "pieces-des-photos.json"
+        if verifies_f.is_file():
+            from moteur import photos_verification
+
+            vues = photos_verification.vue_depuis_les_appareils_verifies(releve, json.loads(verifies_f.read_text(encoding="utf-8")), logement)
+            print(f"{L} : {len(vues)} photo(s) regardée(s) depuis l'appareil réglé à l'écran de vérification", flush=True)
+        rendu = maquette_et_vues(logement_f, logement, releve, sortie, echantillons, nom=L)
         if rendu is None:
             return 1
         print(f"{L} : {len(rendu[1])} vue(s) en {time.time() - debut:.0f} s → {sortie / 'rendus'}", flush=True)
