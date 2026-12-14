@@ -2996,3 +2996,22 @@ l'appareil trop reculé d'app-005 photo 08).
 
 **NT, 14/12 vers 10 h 30** : pas de film d'essai dans Unreal (« on fera après […] on finit d'abord cette étape bien Blender ») :
 plus de proposition de tournage tant que la maquette Blender n'est pas finie. Suite : chantier 59 (l'accord de chaque appareil avec sa photo).
+
+### Lundi 14/12, 13 h 40 : chantiers 59 et 94, les appareils réglés par NT (essais n81, n82) : NON gardé
+
+**Mesuré** (sans rien changer) : pour chaque photo, l'écart en pixels entre ses lignes (pied et haut des murs trouvés sur la
+photo, lignes lues des fenêtres) et ce que verrait l'appareil. Les appareils de NT, TELS QUELS, sont souvent à 10-35 px
+(app-004 photo 11 : 37 px ; photo 05 : 32 px) ; affinés par Atelya à partir de là, ils retombent le plus souvent à quelques
+centimètres de ceux d'Atelya (photo 11 : 4 px). L'écart de NOTE entre les deux appareils ne dit pas lequel est faux
+(app-005 photo 09 : celui de NT est juste et vaut moins).
+**Essayé** : affiner aussi l'appareil réglé par NT et garder le mieux collé. n81 (12 photos sur 50 changent) : 76,0 contre
+76,1, ouvertures −0,6, sol −0,8 (app-002 photo 09 −6 : carrelage de la cuisine mesuré de là, gris bleu ; aucun des deux
+appareils n'y collait). n82 (6 photos, seulement s'il colle sous 12 px) : 75,8, ouvertures −0,7, sol −0,6. **NON GARDÉ, code
+retiré.** La perte qui reste est app-006 photo 02 (−4) : l'appareil passe dans la salle à manger et colle aux lignes
+(37 → 10 px) mais glisse le long des murs (les fenêtres du plan tombent ~200 px trop à gauche) ; le voilage du séjour n'est
+plus retrouvé. Une règle « un rideau habille la fenêtre qu'il couvre sur la photo » écrite puis retirée (rien à y gagner
+ailleurs). Le +12 d'app-004 photo 02 de n81 était du hasard : depuis l'appareil de NT, la vue y est bouchée par le conduit de
+la cheminée. Chantiers 59 et 94 mis à jour. **Essai SOURCE inchangé : n80 = 76,1.** n81 et n82 peuvent être retirés du disque.
+**Question pour NT** : le juge regarde depuis ses appareils non affinés ; il regarderait mieux depuis son appareil affiné par
+Atelya quand celui-ci colle à la photo (changement de juge : la référence serait renotée, la note ne monterait pas « pour
+rien » d'un essai à l'autre).

@@ -23,7 +23,7 @@
   meurent si la session se ferme. Ne pas chercher à contourner ; le dire à NT si cela gêne.
 - Journal pour NT : `docs/projet/semaine/journal.md`, court, sans jargon. Un point par semaine à NT.
 
-## État au 14/12/2026, 10 h 00 (FAIT FOI ; tout ce qui suit dans ce carnet est ancien)
+## État au 14/12/2026, 13 h 40 (FAIT FOI ; tout ce qui suit dans ce carnet est ancien)
 
 - L'état complet : CLAUDE.md § 5 ; le travail : `docs/projet/CHANTIERS.md` ; le détail : fin de `docs/projet/semaine/journal.md`.
 - **Essai SOURCE et note à battre : n80 = 76,1** (= n79 + la fenêtre dépolie d'app-004 relue : deux battants et son garde-corps ; n79 = n78 + la limite basse du réglage des sols à 0,12, choix de NT le 14/12 au matin) (juge 0.8.4 = le même juge, mais la maquette est RENDUE ET NOTÉE depuis les
@@ -38,8 +38,8 @@
   juge ne voit pas les placards) : ne pas y toucher.
 - **Attend NT** : (a) son regard sur la page n80 ; (b) la base de matières pour
   les murs (chantier 93) : liste, taille, licence à lui préparer, téléchargement = accord écrit.
-- **Prochains chantiers, dans l'ordre** : 59 (mesurer si chaque appareil colle à sa photo : bords des murs et ouvertures),
-  94 (voir un objet dans la pièce voisine, photo montée : avant de construire avec les appareils de NT), puis le haut de CHANTIERS.md (ouvertures absentes ou mal placées, murs).
+- **Prochains chantiers, dans l'ordre** : 59 et 94 ESSAYÉS le 14/12 (n81, n82 : non gardés ; question à NT sur le juge,
+  voir journal 13 h 40) ; puis app-006 photo 02 (lire les lignes d'une porte-fenêtre qui sort de la photo), puis le haut de CHANTIERS.md (ouvertures absentes ou mal placées, murs).
 - **À dire à NT de moi-même** (CLAUDE.md § 000 point 5) : quand je juge la maquette Blender FINIE. 14/12 vers 10 h 30, NT refuse même
   un film d'essai : « on finit d'abord cette étape bien Blender » ; ne plus proposer de tournage avant.
 - Limites connues : le juge ne voit ni placards ni portes de placard (chantier 86) ; app-004 photo 02 : depuis l'appareil
@@ -47,7 +47,7 @@
 - Ne pas réessayer : la borne HAUTE du réglage des sols seule (n66) ; le
   traducteur « bouts libres » (chantier 80).
 - À redire à NT : les mises à jour de Windows ne sont plus suspendues depuis le 12/12.
-- Sur le disque : n65, n66, n68, n69, n71, n72, n75, n77 peuvent être retirés ; garder n61, n70, n73, n76, n78, n79, n80 (n71, n72, n77 retirés le 14/12).
+- Sur le disque : n65, n66, n68, n69, n71, n72, n75, n77 peuvent être retirés ; garder n61, n70, n73, n76, n78, n79, n80 ; n81 et n82 retirables (n71, n72, n77 retirés le 14/12).
 
 ## État au 06/12/2026 21:30
 
