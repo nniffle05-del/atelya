@@ -23,7 +23,7 @@
   meurent si la session se ferme. Ne pas chercher à contourner ; le dire à NT si cela gêne.
 - Journal pour NT : `docs/projet/semaine/journal.md`, court, sans jargon. Un point par semaine à NT.
 
-## État au 14/12/2026, 6 h 35 (FAIT FOI ; tout ce qui suit dans ce carnet est ancien)
+## État au 14/12/2026, 6 h 25 (FAIT FOI ; tout ce qui suit dans ce carnet est ancien)
 
 - L'état complet : CLAUDE.md § 5 ; le travail : `docs/projet/CHANTIERS.md` ; le détail : fin de `docs/projet/semaine/journal.md`.
 - **Essai SOURCE et note à battre : n78 = 76,1** (juge 0.8.4 = le même juge, mais la maquette est RENDUE ET NOTÉE depuis les

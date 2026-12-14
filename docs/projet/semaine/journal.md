@@ -2946,9 +2946,9 @@ sous sa marge). **GARDÉ** : la famille des sols monte, rien ne recule, et à l'
 (reflet de la fenêtre, tons voisins, grain). **n78 devient l'essai SOURCE.**
 **En cours** : n79 = la limite basse du réglage des sols desserrée (chantier 95), qui concerne aussi deux parquets trop
 pâles d'app-001 et un d'app-004.
-**Tests** : 35 réussis (carrelages, grain, lecture, sols dits) ; série complète à relancer après n79.
+**Tests** : 35 réussis (carrelages, grain, lecture, sols dits) ; série complète relancée à 6 h 26 : 1571 réussis, 1 échec attendu.
 
-### Lundi 14/12, 6 h 35 : la limite basse du réglage des sols (chantier 95), essai n79 : NON gardé, à trancher par NT
+### Lundi 14/12, 6 h 25 : la limite basse du réglage des sols (chantier 95), essai n79 : NON gardé, à trancher par NT
 
 **Essayé** : la couleur d'un sol réglée à l'image ne pouvait pas descendre sous un tiers de sa couleur de départ ; limite
 desserrée (0,33 → 0,12), tous les logements depuis « sols ». Le réglage atteint alors sa cible partout (point de Hongrie
