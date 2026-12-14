@@ -2921,3 +2921,29 @@ retirés ; n73v (premier essai de la même mesure) à retirer.
 (chantier 92), le reste plus tard (93) ; (2) Claude doit lui DIRE de lui-même quand il juge la maquette Blender bonne pour
 passer à Unreal (CLAUDE.md § 000, point 5). Avis donné : pas encore ; d'abord finir appareils, sols pâles et matière des
 carrelages, puis son regard sur la page ; un film d'essai sur un logement vide (app-004) pourra suivre.
+
+### Lundi 14/12, 5 h 20 : la matière des carrelages (chantier 92, accord de NT), essais n77 et n78 ; le point 3 de NT
+
+**Fait** : un carrelage dessiné d'après la photo garde son DESSIN (pose, taille, couleurs) et prend le GRAIN d'une vraie
+matière de la base du PC quand la lecture de la photo nomme cette matière : terre cuite, marbre, pierre, granito
+(`moteur/grain_des_carreaux.py` ; chaque carreau reçoit un morceau de la matière, à sa taille réelle, pris hors des joints ;
+seule la clarté varie, la couleur reste celle de la photo). Un grès, une faïence, un carreau de ciment ne se nomment pas :
+ils restent comme avant. Aucun téléchargement.
+**Deux défauts du dessin corrigés en passant, pour tous les carrelages** : les carreaux d'une même rangée tiraient presque
+tous le même ton ; l'image se répétait tous les 60 cm (maintenant 1,5 m au moins).
+**Regardé sur les photos des cinq logements** : seule la cuisine d'app-006 (tomettes) a une matière à nommer ; les autres sols
+carrelés sont des grès unis.
+**n77 (tous les logements, depuis « sols »)** : 75,9 contre 75,9 pour n76 ; sol +0,5, aucune famille en recul ; à l'image
+agrandie, le grain se voit sur les tomettes.
+**Le point 3 de NT (carrelage de la cuisine d'app-006), mesuré sur la photo et sur la maquette agrandies** : il n'était PAS
+trop clair. Par rapport aux murs blancs, sa couleur est juste (c'est toute l'image de la maquette qui est un peu plus sombre
+que la photo : murs à 203 pour 240). Ce qui clochait : des tons trop tranchés d'un carreau à l'autre (un damier, depuis que
+le tirage est bien mêlé) et aucun reflet, alors que la photo montre la fenêtre qui se reflète sur des tomettes cirées. Ma
+lecture du 12/12 disait « mat » et « nuances fortes » : relue (tons voisins, fini satiné).
+**n78 = n77 + cette lecture** : app-006 72,5 contre 71,4 (sol +3,9, photo 04 +4). **Ensemble : 76,1 contre 75,9 pour n76**
+(sol +1,2 ; ouvertures −0,1, sous la marge ; aucun recul d'après le verdict, qui dit pourtant « ne monte pas » : +0,3 est
+sous sa marge). **GARDÉ** : la famille des sols monte, rien ne recule, et à l'image la cuisine se rapproche de la photo
+(reflet de la fenêtre, tons voisins, grain). **n78 devient l'essai SOURCE.**
+**En cours** : n79 = la limite basse du réglage des sols desserrée (chantier 95), qui concerne aussi deux parquets trop
+pâles d'app-001 et un d'app-004.
+**Tests** : 35 réussis (carrelages, grain, lecture, sols dits) ; série complète à relancer après n79.
