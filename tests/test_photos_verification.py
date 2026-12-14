@@ -126,3 +126,38 @@ def test_appareil_regle_a_l_ecran_range_puis_impose():
     assert "photo-04" not in fiche["incertaines"] and "photo-04" not in fiche["a_pointer"]
     pv.imposer_appareils(fiche, {"photo-09": a}, {"photo-04": (2000, 1333)})              # photo inconnue : rien
     assert "photo-09" not in fiche["cameras"]
+
+
+def test_la_piece_confirmee_reste_celle_de_la_photo_quand_l_appareil_est_a_cote():
+    """(14/12/2026, app-006 photo 02) : la photo MONTRE le séjour, l'appareil se tient dans la salle à manger d'à côté."""
+    logement = {"pieces": [{"id": "sejour_1", "contour": [[0, 0], [4, 0], [4, 4], [0, 4]]},
+                           {"id": "sejour_2", "contour": [[4, 0], [8, 0], [8, 4], [4, 4]]}]}
+    fiche = {"cameras": {"photo-02": {"camera": {"x": 5.0, "y": 2.0}, "piece": "sejour_2"},
+                         "photo-03": {"camera": {"x": 5.0, "y": 2.0}, "piece": "sejour_2"},
+                         "photo-04": {"camera": {"x": 1.0, "y": 2.0}, "piece": "sejour_1"}}}
+    dites = {"photo-02": "sejour_1", "photo-03": "sejour_1", "photo-04": "sejour_1", "photo-05": "cuisine"}
+    assert pv.garder_les_pieces_montrees(fiche, dites, ["photo-02", "photo-04"], logement) == ["photo-02"]
+    assert fiche["cameras"]["photo-02"]["piece"] == "sejour_1" and fiche["cameras"]["photo-02"]["piece_de_l_appareil"] == "sejour_2"
+    assert fiche["cameras"]["photo-02"]["camera"] == {"x": 5.0, "y": 2.0}  # l'appareil ne bouge pas
+    assert fiche["cameras"]["photo-03"]["piece"] == "sejour_2"  # pièce dite mais pas confirmée : l'endroit pointé compte
+    assert "piece_de_l_appareil" not in fiche["cameras"]["photo-04"]
+    assert pv.garder_les_pieces_montrees(fiche, None, None, logement) == []
+
+
+def test_la_maquette_se_regarde_depuis_les_appareils_verifies():
+    """(14/12/2026) Les images et la note regardent depuis l'appareil réglé à l'écran, quand il existe ; la pièce confirmée
+    de la photo reste celle qu'elle montre ; une photo que la fiche ne connaît pas n'est pas ajoutée."""
+    logement = {"pieces": [{"id": "sejour_1", "contour": [[0, 0], [4, 0], [4, 4], [0, 4]]},
+                           {"id": "sejour_2", "contour": [[4, 0], [8, 0], [8, 4], [4, 4]]}]}
+    a = {"x": 5.0, "y": 2.0, "z": 1.0, "cap": 180.0, "tangage": 0.0, "f": 500.0, "u0": 500.0, "v0": 330.0, "largeur": 1000}
+    fiche = {"cameras": {"photo-02": {"camera": {"x": 1.0, "y": 1.0, "z": 1.0, "cap": 0.0, "tangage": 0.0, "f": 600.0, "u0": 603.0, "v0": 400.0},
+                                      "largeur": 1206, "hauteur": 802, "piece": "sejour_1"},
+                         "photo-03": {"camera": {"x": 6.0, "y": 1.0}, "largeur": 1206, "hauteur": 802, "piece": "sejour_2"}},
+             "incertaines": {}}
+    verifies = {"pieces": {"photo-02": "sejour_1"}, "confirmees": ["photo-02"], "appareils": {"photo-02": a, "photo-09": a}}
+    assert pv.vue_depuis_les_appareils_verifies(fiche, verifies, logement) == ["photo-02"]
+    c = fiche["cameras"]["photo-02"]
+    assert c["camera"]["x"] == 5.0 and c["camera"]["cap"] == 180.0 and c["camera"]["f"] == 603.0 and c["impose"]
+    assert c["piece"] == "sejour_1" and c["piece_de_l_appareil"] == "sejour_2"
+    assert fiche["cameras"]["photo-03"]["camera"] == {"x": 6.0, "y": 1.0} and "photo-09" not in fiche["cameras"]
+    assert pv.vue_depuis_les_appareils_verifies(fiche, None, logement) == []

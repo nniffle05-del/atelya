@@ -136,6 +136,9 @@ def fiche_ou_photos(chemin: Path, logement: dict, a_cote: Path, journal=print, o
     if appareils:  # (8/12/2026) réglés à l'écran (coins posés sur la photo, place confirmée) : gardés tels quels
         pv.imposer_appareils(f, appareils, {n: (im.shape[1], im.shape[0]) for n, im in photos.items()}, logement)
         journal(f"  appareils gardés tels que réglés à la vérification : {len(appareils)} ({', '.join(sorted(appareils))})")
+    montrees = pv.garder_les_pieces_montrees(f, pieces, confirmees, logement)
+    if montrees:
+        journal("  pièce confirmée gardée pour la photo (l'appareil se tient dans la pièce d'à côté) : " + ", ".join(sorted(montrees)))
     a_cote.parent.mkdir(parents=True, exist_ok=True)
     a_cote.write_text(json.dumps(f, ensure_ascii=False, indent=1), encoding="utf-8")
     journal(f"  {len(f['cameras'])} photos sûres (utilisées), {len(f['a_pointer'])} à montrer à la vérification (« d'où est prise cette photo ? ») : {a_cote}")
@@ -204,6 +207,9 @@ def main() -> int:
     if appareils:  # (9/12/2026) réglés à l'écran de vérification : gardés tels quels, ici aussi (la chaîne passe par ce chemin)
         pv.imposer_appareils(f, appareils, {n: (im.shape[1], im.shape[0]) for n, im in photos.items()}, logement)
         print(f"appareils gardés tels que réglés à la vérification : {len(appareils)} ({', '.join(sorted(appareils))})", flush=True)
+    montrees = pv.garder_les_pieces_montrees(f, pieces, confirmees, logement)
+    if montrees:
+        print("pièce confirmée gardée pour la photo (l'appareil se tient dans la pièce d'à côté) : " + ", ".join(sorted(montrees)), flush=True)
     args.sortie.parent.mkdir(parents=True, exist_ok=True)
     args.sortie.write_text(json.dumps(f, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"{len(f['cameras'])} photos sûres, {len(f['a_verifier'])} à vérifier, {len(f['incertaines'])} incertaines, {len(f['non_calees'])} non calées, "

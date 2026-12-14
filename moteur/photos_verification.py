@@ -157,6 +157,38 @@ def imposer_appareils(fiche: dict, appareils: dict | None, tailles: dict, logeme
     return fiche
 
 
+def garder_les_pieces_montrees(fiche: dict, pieces: dict | None, confirmees, logement: dict) -> list[str]:
+    """(14/12/2026) La pièce d'une photo, dans la fiche, est celle qu'elle MONTRE : c'est d'après elle que le sol lu, les murs
+    lus et les marches lues sont rangés. Quand la pièce dite pour la photo a été CONFIRMÉE à l'écran et que l'appareil,
+    pointé ou réglé à l'écran, se tient dans une AUTRE pièce (photo prise de la pièce d'à côté, par un grand passage), la
+    pièce confirmée reste celle de la photo ; l'appareil ne bouge pas, et la pièce où il se tient est gardée à côté
+    (« piece_de_l_appareil »). app-006 photo 02 : prise de la salle à manger, elle montre le séjour surélevé ; rangée
+    « salle à manger », ses deux marches lues surélevaient la mauvaise pièce (essai n74). Rend les photos touchées."""
+    ids = {p["id"] for p in logement.get("pieces", [])}
+    touchees = []
+    for nom, d in (fiche.get("cameras") or {}).items():
+        dite = (pieces or {}).get(nom)
+        if nom in set(confirmees or ()) and dite in ids and d.get("piece") in ids and d["piece"] != dite:
+            d["piece_de_l_appareil"], d["piece"] = d["piece"], dite
+            touchees.append(nom)
+    return touchees
+
+
+def vue_depuis_les_appareils_verifies(fiche: dict, verifies: dict | None, logement: dict) -> list[str]:
+    """(14/12/2026) Pour REGARDER une maquette (images rendues, note) : les appareils qu'un humain a réglés à l'écran de
+    vérification (`verifies` : le fichier « pieces-des-photos.json » que l'écran a rendu, avec ses « appareils ») remplacent
+    ceux de la fiche, EN PLACE, pour les photos que la fiche connaît ; la pièce confirmée d'une photo reste celle qu'elle
+    montre (garder_les_pieces_montrees). La fiche calée qui a servi à CONSTRUIRE la maquette n'est pas concernée : donner
+    ici une copie. Rend les photos regardées depuis un appareil vérifié."""
+    appareils = (verifies or {}).get("appareils") or {}
+    tailles = {nom: (d["largeur"], d["hauteur"]) for bloc in ("cameras", "a_verifier", "incertaines")
+               for nom, d in (fiche.get(bloc) or {}).items() if d.get("largeur") and d.get("hauteur")}
+    retenus = {nom: a for nom, a in appareils.items() if nom in tailles}
+    imposer_appareils(fiche, retenus, tailles, logement)
+    garder_les_pieces_montrees(fiche, (verifies or {}).get("pieces"), (verifies or {}).get("confirmees"), logement)
+    return sorted(retenus)
+
+
 def ranger_les_reponses(pieces: dict | None, reponses: dict | None) -> dict:
     """Le fichier « pieces-des-photos.json » (ou None) complété par ce que l'écran a rendu (`resultat["photos"]`) : les
     endroits pointés s'ajoutent à « endroits » (un nouvel endroit remplace l'ancien) ; une pièce choisie remplace celle du
