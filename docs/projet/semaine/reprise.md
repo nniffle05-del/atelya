@@ -23,31 +23,34 @@
   meurent si la session se ferme. Ne pas chercher à contourner ; le dire à NT si cela gêne.
 - Journal pour NT : `docs/projet/semaine/journal.md`, court, sans jargon. Un point par semaine à NT.
 
-## État au 14/12/2026, 13 h 40 (FAIT FOI ; tout ce qui suit dans ce carnet est ancien)
+## État au 14/12/2026, 15 h 05 (FAIT FOI ; tout ce qui suit dans ce carnet est ancien)
 
 - L'état complet : CLAUDE.md § 5 ; le travail : `docs/projet/CHANTIERS.md` ; le détail : fin de `docs/projet/semaine/journal.md`.
-- **Essai SOURCE et note à battre : n80 = 76,1** (= n79 + la fenêtre dépolie d'app-004 relue : deux battants et son garde-corps ; n79 = n78 + la limite basse du réglage des sols à 0,12, choix de NT le 14/12 au matin) (juge 0.8.4 = le même juge, mais la maquette est RENDUE ET NOTÉE depuis les
-  appareils que NT a réglés à l'écran, rangés dans `..\atelya\appareils-verifies\<logement>\pieces-des-photos.json` ; ne pas
-  comparer aux notes d'avant le 14/12). n78 = n76 (75,9) + carrelages dessinés au grain de la base de matières, tirage des
-  carreaux mêlé, cuisine d'app-006 relue (chantier 92). La chaîne CONSTRUIT toujours avec les appareils d'Atelya (chantier 94).
+- **Essai SOURCE et note à battre : n83 = 76,6 (JUGE 0.8.5)** = la maquette de n80 (fenêtre dépolie d'app-004 relue ; n79 =
+  limite basse du réglage des sols à 0,12, choix de NT) regardée depuis la POSE FINE des appareils de NT : chaque appareil
+  réglé à l'écran, affiné par Atelya sans quitter sa place (40 cm, 15°), gardé s'il colle sans qu'aucune famille de repères
+  ne recule ; calculé une fois puis FIGÉ dans `..\atelya\appareils-verifies\<logement>\appareils-du-juge.json` (31 sur 50 ;
+  ne le refaire que si NT règle de nouveau des appareils, et alors renoter la référence). Ne plus comparer aux notes du 0.8.4
+  (n80 = 76,1). La chaîne CONSTRUIT toujours avec les appareils d'Atelya (chantier 94).
 - Code : `semaine-autonome` = branche `fenetres` du worktree `..\atelya-code-carrelage` (les essais se lancent de là, par
-  l'outil Bash en tâche de fond : `bash pc/semaine/nuit_depuis.sh <essai> n80 <étape> > ..\atelya\b2\semaine\<essai>.log.essai 2>&1`).
-- **Page pour le regard de NT** : `D:\Modélisation immobilière\atelya\b2\semaine\n80\regard\index.html` (52 vues).
+  l'outil Bash en tâche de fond : `bash pc/semaine/nuit_depuis.sh <essai> n83 <étape> > ..\atelya\b2\semaine\<essai>.log.essai 2>&1`).
+- **Page pour le regard de NT** : `D:\Modélisation immobilière\atelya\b2\semaine\n83\regard\index.html` (52 vues).
 - **Les cinq points de NT du 13/12** : 1 (dressing taupe) FAIT ; 2 (appareil d'app-006 photo 02) FAIT pour ce qu'il regarde ;
   3 (carrelage de la cuisine d'app-006) FAIT par la lecture et le grain ; 4 (mur voisin du placard d'app-002) FAIT ; 5 (le
   juge ne voit pas les placards) : ne pas y toucher.
-- **Attend NT** : (a) son regard sur la page n80 ; (b) la base de matières pour
+- **Attend NT** : (a) son regard sur la page n83 ; (b) la base de matières pour
   les murs (chantier 93) : liste, taille, licence à lui préparer, téléchargement = accord écrit.
-- **Prochains chantiers, dans l'ordre** : 59 et 94 ESSAYÉS le 14/12 (n81, n82 : non gardés ; question à NT sur le juge,
-  voir journal 13 h 40) ; puis app-006 photo 02 (lire les lignes d'une porte-fenêtre qui sort de la photo), puis le haut de CHANTIERS.md (ouvertures absentes ou mal placées, murs).
+- **Prochains chantiers, dans l'ordre** : app-006 photo 02 (lire les lignes d'une porte-fenêtre qui sort de la photo), puis
+  le haut de CHANTIERS.md (ouvertures absentes ou mal placées, murs) ; à l'écran, prévenir NT quand son appareil ne colle pas
+  (reste du chantier 59).
 - **À dire à NT de moi-même** (CLAUDE.md § 000 point 5) : quand je juge la maquette Blender FINIE. 14/12 vers 10 h 30, NT refuse même
   un film d'essai : « on finit d'abord cette étape bien Blender » ; ne plus proposer de tournage avant.
-- Limites connues : le juge ne voit ni placards ni portes de placard (chantier 86) ; app-004 photo 02 : depuis l'appareil
-  de NT, un conduit de cheminée bouche la vue ; app-001 photo 09 = montage de deux photos.
+- Limites connues : le juge ne voit ni placards ni portes de placard (chantier 86) ; le juge bouge de ±4 points sur une
+  photo pour un appareil déplacé de quelques centimètres (app-006 photos 01 et 03, n83) ; app-001 photo 09 = montage de deux photos.
 - Ne pas réessayer : la borne HAUTE du réglage des sols seule (n66) ; le
   traducteur « bouts libres » (chantier 80).
 - À redire à NT : les mises à jour de Windows ne sont plus suspendues depuis le 12/12.
-- Sur le disque : n65, n66, n68, n69, n71, n72, n75, n77 peuvent être retirés ; garder n61, n70, n73, n76, n78, n79, n80 ; n81 et n82 retirables (n71, n72, n77 retirés le 14/12).
+- Sur le disque : n65, n66, n68, n69, n71, n72, n75, n77 peuvent être retirés ; garder n61, n70, n73, n76, n78, n79, n80, n83 ; n81, n82, n78j, n79j (contrôle du juge 0.8.5) retirables (n71, n72, n77 retirés le 14/12).
 
 ## État au 06/12/2026 21:30
 

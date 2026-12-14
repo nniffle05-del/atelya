@@ -3015,3 +3015,21 @@ la cheminée. Chantiers 59 et 94 mis à jour. **Essai SOURCE inchangé : n80 = 7
 **Question pour NT** : le juge regarde depuis ses appareils non affinés ; il regarderait mieux depuis son appareil affiné par
 Atelya quand celui-ci colle à la photo (changement de juge : la référence serait renotée, la note ne monterait pas « pour
 rien » d'un essai à l'autre).
+
+### Lundi 14/12, 15 h 05 : JUGE 0.8.5, la maquette regardée depuis la pose fine des appareils de NT ; n83 = 76,6
+
+**Décision de NT** (« fais ce que tu considères de plus optimal ») : Claude choisit de faire regarder le juge depuis
+l'appareil de NT AFFINÉ par Atelya. **Garde-fous** : la place de NT reste la référence (40 cm et 15° au plus) ; la pose fine
+n'est gardée que si elle colle à la photo ET qu'aucune famille de repères (plafond, sol, fenêtres lues) ne recule de plus de
+3 px ; calculée une fois sur n80 puis FIGÉE (`..\atelya\appareils-verifies\<logement>\appareils-du-juge.json`, outil
+`pc/verification/appareils_du_juge.py`) : le juge ne change pas de point de vue selon la maquette qu'il juge.
+**Premier tour sans la règle « aucune famille ne recule »** (37 appareils sur 50) : 76,3, mais six vues se calaient sur une
+famille au prix d'une autre (app-005 photo 07 : fenêtre juste, mur vert décalé de 130 px) : règle ajoutée.
+**Résultat** : 31 appareils sur 50 dans leur pose fine. **n83 = la maquette de n80 vue de là = 76,6** (76,1 vue des
+appareils de NT tels quels ; app-001 80,1 ; app-002 73,1 ; app-004 85,4 ; app-005 73,5 ; app-006 71,0). Vu à l'image :
+app-004 photos 02 (+20 : la vue n'est plus bouchée) et 11 (+22 : salle de bains vue de face) sont de vraies corrections ;
+app-006 photos 01 et 03 (−4 chacune) bougent pour un déplacement de quelques centimètres : sensibilité du juge.
+**Contrôle du juge** (paire n78 / n79, parquets dorés choisis par NT, vue des mêmes poses fines) : app-001 photo 04 +8 et
+photo 08 +5 (comme NT) ; app-004 photo 12 −3 (contre NT, comme avec le 0.8.4 : il mesure un parquet plus pâle). Le juge
+penche comme avant. **n83 devient l'essai SOURCE et la note à battre** (ne plus comparer aux notes du 0.8.4).
+Page du regard : `..\atelya\b2\semaine\n83\regard\index.html`. Tests : 70 réussis (note, appareils, affinage).
