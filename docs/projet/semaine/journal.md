@@ -2922,7 +2922,7 @@ retirés ; n73v (premier essai de la même mesure) à retirer.
 passer à Unreal (CLAUDE.md § 000, point 5). Avis donné : pas encore ; d'abord finir appareils, sols pâles et matière des
 carrelages, puis son regard sur la page ; un film d'essai sur un logement vide (app-004) pourra suivre.
 
-### Lundi 14/12, 5 h 20 : la matière des carrelages (chantier 92, accord de NT), essais n77 et n78 ; le point 3 de NT
+### Lundi 14/12, 5 h 10 : la matière des carrelages (chantier 92, accord de NT), essais n77 et n78 ; le point 3 de NT
 
 **Fait** : un carrelage dessiné d'après la photo garde son DESSIN (pose, taille, couleurs) et prend le GRAIN d'une vraie
 matière de la base du PC quand la lecture de la photo nomme cette matière : terre cuite, marbre, pierre, granito
@@ -2947,3 +2947,19 @@ sous sa marge). **GARDÉ** : la famille des sols monte, rien ne recule, et à l'
 **En cours** : n79 = la limite basse du réglage des sols desserrée (chantier 95), qui concerne aussi deux parquets trop
 pâles d'app-001 et un d'app-004.
 **Tests** : 35 réussis (carrelages, grain, lecture, sols dits) ; série complète à relancer après n79.
+
+### Lundi 14/12, 6 h 35 : la limite basse du réglage des sols (chantier 95), essai n79 : NON gardé, à trancher par NT
+
+**Essayé** : la couleur d'un sol réglée à l'image ne pouvait pas descendre sous un tiers de sa couleur de départ ; limite
+desserrée (0,33 → 0,12), tous les logements depuis « sols ». Le réglage atteint alors sa cible partout (point de Hongrie
+d'app-001 : bleu 66 pour 64 visés, au lieu de 90 ; celui de la chambre d'app-004 : 124 / 81 pour 124 / 80).
+**Note** : 76,1 contre 76,1 pour n78 ; **sol −0,4 : recul d'une famille** (app-001 +0,5 avec sol +2,1 ; app-004 −0,4 avec
+sol −4,1). **NON GARDÉ, retiré du code** (règle : pas de recul d'une famille).
+**Ce que l'œil voit, et qui contredit en partie le juge** : dans app-001 le parquet en point de Hongrie du séjour passe du
+ROSE au DORÉ de la photo (photo 04 +8, photo 08 +4) : nettement mieux. Dans la chambre d'app-004, le juge mesure sur les
+photos un parquet plus pâle et moins orangé (151, 127, 91) que la couleur que j'ai lue (165, 124, 80, la même que le
+séjour) : en atteignant ma couleur, le réglage s'éloigne de ce que le juge voit. Soit ma lecture de cette chambre est trop
+orangée, soit le juge est trompé par les reflets : je ne tranche pas en retouchant une lecture pour plaire au juge.
+**Pour NT** : deux planches « photo | avant | après » gardées, `..\atelya\b2\semaine\n79\pour-nt-app-001-photo-04.jpg`
+et `pour-nt-app-004-photo-12.jpg`. S'il préfère « après » sur les deux, la limite se desserre en une ligne.
+**Essai SOURCE inchangé : n78 = 76,1.** Page du regard refaite : `..\atelya\b2\semaine\n78\regard\index.html`.

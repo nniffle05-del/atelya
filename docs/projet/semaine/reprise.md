@@ -23,28 +23,32 @@
   meurent si la session se ferme. Ne pas chercher à contourner ; le dire à NT si cela gêne.
 - Journal pour NT : `docs/projet/semaine/journal.md`, court, sans jargon. Un point par semaine à NT.
 
-## État au 14/12/2026, 4 h 00 (FAIT FOI ; tout ce qui suit dans ce carnet est ancien)
+## État au 14/12/2026, 6 h 35 (FAIT FOI ; tout ce qui suit dans ce carnet est ancien)
 
 - L'état complet : CLAUDE.md § 5 ; le travail : `docs/projet/CHANTIERS.md` ; le détail : fin de `docs/projet/semaine/journal.md`.
-- **Essai SOURCE et note à battre : n76 = 75,9** (juge 0.8.4 = le même juge, mais la maquette est RENDUE ET NOTÉE depuis les
+- **Essai SOURCE et note à battre : n78 = 76,1** (juge 0.8.4 = le même juge, mais la maquette est RENDUE ET NOTÉE depuis les
   appareils que NT a réglés à l'écran, rangés dans `..\atelya\appareils-verifies\<logement>\pieces-des-photos.json` ; ne pas
-  comparer à n70 = 76,0 ni à n73 = 76,1, notés depuis les appareils d'Atelya). n76 = la maquette de n73 = n70 + dressing taupe
-  d'app-001 réglé à l'image (`moteur/couleur_des_placards.py`) + mur voisin d'un placard blanc (chantiers 89 et 91).
-  La chaîne CONSTRUIT toujours avec les appareils d'Atelya (chantier 94 : construire avec ceux de NT n'a pas fait monter la note).
+  comparer aux notes d'avant le 14/12). n78 = n76 (75,9) + carrelages dessinés au grain de la base de matières, tirage des
+  carreaux mêlé, cuisine d'app-006 relue (chantier 92). La chaîne CONSTRUIT toujours avec les appareils d'Atelya (chantier 94).
 - Code : `semaine-autonome` = branche `fenetres` du worktree `..\atelya-code-carrelage` (les essais se lancent de là, par
-  l'outil Bash en tâche de fond : `bash pc/semaine/nuit_depuis.sh <essai> n76 <étape> > ..\atelya\b2\semaine\<essai>.log.essai 2>&1`).
-- **Page pour le regard de NT** : `D:\Modélisation immobilière\atelya\b2\semaine\n76\regard\index.html` (52 vues).
-- **En cours (accords de NT du 13-14/12)** : chantier 92, la MATIÈRE des carrelages dessinés prise dans la base de matières
-  du PC (`moteur/grain_des_carreaux.py`, à porter dans `moteur/motif_photo.py`) ; puis chantier 95, la limite basse du réglage
-  des sols (carrelage de la cuisine d'app-006 trop clair). La base de matières pour les murs (chantier 93) : plus tard,
-  téléchargement = accord écrit.
+  l'outil Bash en tâche de fond : `bash pc/semaine/nuit_depuis.sh <essai> n78 <étape> > ..\atelya\b2\semaine\<essai>.log.essai 2>&1`).
+- **Page pour le regard de NT** : `D:\Modélisation immobilière\atelya\b2\semaine\n78\regard\index.html` (52 vues).
+- **Les cinq points de NT du 13/12** : 1 (dressing taupe) FAIT ; 2 (appareil d'app-006 photo 02) FAIT pour ce qu'il regarde ;
+  3 (carrelage de la cuisine d'app-006) FAIT par la lecture et le grain ; 4 (mur voisin du placard d'app-002) FAIT ; 5 (le
+  juge ne voit pas les placards) : ne pas y toucher.
+- **Attend NT** : (a) son regard sur la page n78 ; (b) chantier 95, deux planches dans `..\atelya\b2\semaine\n79\pour-nt-*.jpg`
+  (parquets plus dorés : mieux à l'œil dans app-001, moins bien pour le juge dans app-004) ; (c) la base de matières pour
+  les murs (chantier 93) : liste, taille, licence à lui préparer, téléchargement = accord écrit.
+- **Prochains chantiers, dans l'ordre** : 94 (voir un objet dans la pièce voisine, photo montée : avant de construire avec
+  les appareils de NT), puis le haut de CHANTIERS.md (ouvertures absentes ou mal placées, murs).
 - **À dire à NT de moi-même** (CLAUDE.md § 000 point 5) : quand je juge la maquette Blender bonne pour Unreal. Avis du 14/12 :
-  pas encore (appareils, sols pâles, matière des carrelages, puis son regard) ; film d'essai possible ensuite sur app-004 vide.
-- Limites connues : le juge ne voit ni placards ni portes de placard (chantier 86 : ne pas y toucher pour monter la note) ;
-  app-004 photo 02 : depuis l'appareil de NT, un conduit de cheminée bouche la vue ; app-001 photo 09 = montage de deux photos.
-- Ne pas réessayer : la borne HAUTE du réglage des sols seule (n66, chantier 42) ; le traducteur « bouts libres » (chantier 80).
+  pas encore, mais proche ; après son regard sur n78, un film d'essai sur app-004 vide serait utile.
+- Limites connues : le juge ne voit ni placards ni portes de placard (chantier 86) ; app-004 photo 02 : depuis l'appareil
+  de NT, un conduit de cheminée bouche la vue ; app-001 photo 09 = montage de deux photos.
+- Ne pas réessayer : la borne HAUTE du réglage des sols seule (n66) ; la borne BASSE sans le regard de NT (n79) ; le
+  traducteur « bouts libres » (chantier 80).
 - À redire à NT : les mises à jour de Windows ne sont plus suspendues depuis le 12/12.
-- Sur le disque : n65, n66, n68, n69, n71, n72 peuvent être retirés (essais d'étape) ; garder n61, n70, n73, n75, n76.
+- Sur le disque : n65, n66, n68, n69, n71, n72, n75, n77 peuvent être retirés ; garder n61, n70, n73, n76, n78, n79.
 
 ## État au 06/12/2026 21:30
 
