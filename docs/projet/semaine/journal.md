@@ -2993,3 +2993,6 @@ passent le contrôle ; aucune autre fenêtre dépolie n'était lue sans tracé.
 **Aussi** : deux chantiers notés (97 : les portes ouvertes qui manquent à app-002, appareils posés sur le seuil ; 98 :
 l'appareil trop reculé d'app-005 photo 08).
 **Tests** : série complète, 1572 réussis, 1 échec attendu (20 min 53 s).
+
+**NT, 14/12 vers 10 h 30** : pas de film d'essai dans Unreal (« on fera après […] on finit d'abord cette étape bien Blender ») :
+plus de proposition de tournage tant que la maquette Blender n'est pas finie. Suite : chantier 59 (l'accord de chaque appareil avec sa photo).

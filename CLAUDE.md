@@ -56,6 +56,8 @@ répond. Ce qui suit est sa décision ; NT peut tout annuler d'un mot.
    **14/12/2026 (NT) : Claude DIT de lui-même à NT quand il juge l'étape « maquette Blender » bonne pour passer à Unreal**
    (« il faudrait que tu me dises […] quand tu penses que la maquette Blender est bien et qu'on peut passer sur du Unreal ») :
    son avis, ses raisons, ce qui manque encore ; NT décide, et aucun tournage ne part sans son « vas-y ».
+   Le même jour, NT a refusé un court film d'essai (« on finit d'abord cette étape bien Blender ») : ne plus proposer de
+   tournage, même un essai, avant que la maquette soit finie.
 6. **EXAMEN** sur un logement jamais vu (app-007, puis 008, puis 009, fermés jusque-là) seulement quand la note d'ensemble
    existe et que la chaîne est unique ; sa note est la seule vraie note. Ne rien régler dessus.
 7. **AVEC NT** : il décide du QUOI (cible, dépenses, accords) ; Claude du COMMENT. Une idée de méthode de NT est un ESSAI

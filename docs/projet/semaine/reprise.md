@@ -36,13 +36,12 @@
 - **Les cinq points de NT du 13/12** : 1 (dressing taupe) FAIT ; 2 (appareil d'app-006 photo 02) FAIT pour ce qu'il regarde ;
   3 (carrelage de la cuisine d'app-006) FAIT par la lecture et le grain ; 4 (mur voisin du placard d'app-002) FAIT ; 5 (le
   juge ne voit pas les placards) : ne pas y toucher.
-- **Attend NT** : (a) son regard sur la page n80 ; (b) le film d'essai sur app-004 vide : à lui proposer par une question
-  claire (son « vas-y » du 14/12 au matin a été lu pour les parquets, pas pour le film) ; (c) la base de matières pour
+- **Attend NT** : (a) son regard sur la page n80 ; (b) la base de matières pour
   les murs (chantier 93) : liste, taille, licence à lui préparer, téléchargement = accord écrit.
-- **Prochains chantiers, dans l'ordre** : 94 (voir un objet dans la pièce voisine, photo montée : avant de construire avec
-  les appareils de NT), puis le haut de CHANTIERS.md (ouvertures absentes ou mal placées, murs).
-- **À dire à NT de moi-même** (CLAUDE.md § 000 point 5) : quand je juge la maquette Blender bonne pour Unreal. Avis du 14/12 :
-  pas encore, mais proche ; après son regard sur n78, un film d'essai sur app-004 vide serait utile.
+- **Prochains chantiers, dans l'ordre** : 59 (mesurer si chaque appareil colle à sa photo : bords des murs et ouvertures),
+  94 (voir un objet dans la pièce voisine, photo montée : avant de construire avec les appareils de NT), puis le haut de CHANTIERS.md (ouvertures absentes ou mal placées, murs).
+- **À dire à NT de moi-même** (CLAUDE.md § 000 point 5) : quand je juge la maquette Blender FINIE. 14/12 vers 10 h 30, NT refuse même
+  un film d'essai : « on finit d'abord cette étape bien Blender » ; ne plus proposer de tournage avant.
 - Limites connues : le juge ne voit ni placards ni portes de placard (chantier 86) ; app-004 photo 02 : depuis l'appareil
   de NT, un conduit de cheminée bouche la vue ; app-001 photo 09 = montage de deux photos.
 - Ne pas réessayer : la borne HAUTE du réglage des sols seule (n66) ; le
