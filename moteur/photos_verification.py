@@ -204,6 +204,29 @@ def appareils_du_juge(verifies: dict | None, juge: dict | None) -> dict | None:
     return {**verifies, "appareils": {**regles, **fins}}
 
 
+def construire_depuis_les_appareils_verifies(fiche: dict, verifies: dict | None, juge: dict | None, logement: dict) -> list[str]:
+    """(15/12/2026, chantier 94) Pour CONSTRUIRE la maquette : chaque photo prend l'appareil d'où le JUGE la regarde
+    (appareils_du_juge : l'appareil réglé à l'écran, ou sa pose fine quand elle colle à la photo), à la place de celui du
+    calage. Un objet, une fenêtre, un sol lus sur la photo sont ainsi posés depuis le même appareil que celui d'où on les juge.
+    La PIÈCE de chaque photo reste celle que le calage lui a donnée (la pièce qu'elle MONTRE : c'est là que son sol, ses murs,
+    ses marches sont rangés), même quand l'appareil se tient dans la pièce d'à côté (app-004 photo 11 : prise de l'entrée,
+    elle montre la salle d'eau), sauf quand la pièce a été CONFIRMÉE à l'écran (garder_les_pieces_montrees). Une photo sans
+    appareil réglé ni place pointée (app-001 photo 09, un montage de deux photos « passé » à l'écran) garde son sort du calage
+    (« incertaine » : elle ne sert pas). `fiche` est modifiée sur place. Rend les photos qui ont pris l'appareil vérifié."""
+    avant = {n: d.get("piece") for bloc in ("cameras", "a_verifier", "incertaines") for n, d in (fiche.get(bloc) or {}).items()}
+    regardees = vue_depuis_les_appareils_verifies(fiche, appareils_du_juge(verifies, juge), logement)
+    ids = {p["id"] for p in logement.get("pieces", [])}
+    confirmees, dites = set((verifies or {}).get("confirmees") or ()), (verifies or {}).get("pieces") or {}
+    for nom in regardees:
+        d = fiche["cameras"][nom]
+        if nom in confirmees and dites.get(nom) in ids:
+            continue  # la pièce confirmée à l'écran fait foi
+        if avant.get(nom) in ids and d.get("piece") != avant[nom]:
+            d.setdefault("piece_de_l_appareil", d.get("piece"))
+            d["piece"] = avant[nom]
+    return regardees
+
+
 def ranger_les_reponses(pieces: dict | None, reponses: dict | None) -> dict:
     """Le fichier « pieces-des-photos.json » (ou None) complété par ce que l'écran a rendu (`resultat["photos"]`) : les
     endroits pointés s'ajoutent à « endroits » (un nouvel endroit remplace l'ancien) ; une pièce choisie remplace celle du

@@ -103,6 +103,25 @@ def lancer(etape: str, commande: list, journaux: Path, env: dict | None = None, 
     return duree
 
 
+def appareils_verifies(fiche: Path, ecrite: Path, dossier: Path, depart: Path, bilan: dict) -> Path:
+    """(15/12/2026, chantier 94) La fiche des photos placées, où chaque photo réglée à l'écran de vérification prend
+    l'appareil d'où le juge la regarde (moteur.photos_verification.construire_depuis_les_appareils_verifies) : `dossier` =
+    pieces-des-photos.json (avec ses « appareils ») et appareils-du-juge.json (leur pose fine). Écrite dans `ecrite`."""
+    from moteur import photos_verification as pv
+
+    verifies = json.loads((dossier / "pieces-des-photos.json").read_text(encoding="utf-8"))
+    juge_f = dossier / "appareils-du-juge.json"
+    juge = json.loads(juge_f.read_text(encoding="utf-8")) if juge_f.is_file() else None
+    f = json.loads(fiche.read_text(encoding="utf-8"))
+    prises = pv.construire_depuis_les_appareils_verifies(f, verifies, juge, json.loads(depart.read_text(encoding="utf-8")))
+    ecrite.write_text(json.dumps(f, ensure_ascii=False, indent=1), encoding="utf-8")
+    fines = sum(1 for n in prises if n in ((juge or {}).get("appareils") or {}))
+    dire(f"\n=== appareils de la vérification : {len(prises)} photo(s) construites depuis l'appareil réglé à l'écran, "
+         f"dont {fines} dans sa pose fine ({dossier})")
+    bilan["appareils_verifies"] = {"dossier": str(dossier), "photos": prises}
+    return ecrite
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="De l'écran de vérification terminé jusqu'au film, sans commande entre les étapes")
     ap.add_argument("lecture", type=Path, help="le dossier de lecture (logement-verifie.json, questions-photos\\…)")
@@ -114,6 +133,10 @@ def main() -> int:
     ap.add_argument("--sans-vue", action="store_true", help="ne pas tirer la vue par les fenêtres des photos")
     ap.add_argument("--sans-verification", action="store_true",
                     help="pas d'écran : le logement tel qu'il a été lu (verification.json) et les photos rangées par Atelya seul")
+    ap.add_argument("--verifies", type=Path,
+                    help="avec --sans-verification : le dossier de ce que l'écran de vérification a rendu pour ce logement "
+                         "(pieces-des-photos.json et ses appareils réglés ; appareils-du-juge.json, leur pose fine) : la maquette "
+                         "est construite depuis ces appareils-là, ceux d'où le juge la regarde (chantier 94)")
     ap.add_argument("--logement", type=Path, help="banc : partir de CE logement (au lieu de celui du dossier de lecture)")
     ap.add_argument("--fiche", type=Path, help="banc : la fiche des photos placées à utiliser (ex. caméras relevées à la main)")
     ap.add_argument("--lecture-photos", type=Path,
@@ -189,6 +212,10 @@ def main() -> int:
         fiche = sortie / "cameras-photos-seul.json"
         if "enveloppe" in faire or not fiche.is_file():  # pas d'écran : Atelya range les photos seul, sur le logement lu
             note("photos", lancer("photos", [py, "outils/habillage/caler_photos_seul.py", depart, a.photos, fiche], journaux))
+        if a.verifies is not None and (a.verifies / "pieces-des-photos.json").is_file():
+            # (15/12/2026, chantier 94) ce que l'écran de vérification a rendu : chaque photo prend l'appareil réglé (sa pose
+            # fine quand elle existe), celui d'où le juge regarde ; refait à chaque passage, sur la fiche du calage
+            fiche = appareils_verifies(fiche, sortie / "cameras-photos-verifiees.json", a.verifies, depart, bilan)
     if a.lecture_photos is not None and a.logement is None and not a.sortes_du_detecteur:
         # LES LECTURES (30/11/2026) : chaque photo placée et chaque fenêtre qu'elle montre ont-elles été lues ? La chaîne le
         # vérifie elle-même, prépare ce qui manque et s'arrête en le disant (à l'état des lieux du 29/11, quatre photos
@@ -300,6 +327,8 @@ def main() -> int:
             fiche = fiche_affinee
     elif a.lecture_photos and not a.sortes_du_detecteur and (sortie / "cameras-photos-affinees.json").is_file():
         fiche = sortie / "cameras-photos-affinees.json"  # chaîne reprise après l'étape des baies : les appareils déjà repris
+        if a.sans_verification and a.verifies is not None and (a.verifies / "pieces-des-photos.json").is_file():
+            fiche = appareils_verifies(fiche, fiche, a.verifies, depart, bilan)  # (elle a pu être faite sans eux)
     lecture_seule = a.lecture_photos and not a.sortes_du_detecteur
     if "baies" in faire and lecture_seule and (a.lecture_photos / "lecture.json").is_file():
         # LE SENS DES PORTES d'après les photos (moteur/sens_des_portes.py, 7/12/2026) : le plan lu ne dit pas de quel côté

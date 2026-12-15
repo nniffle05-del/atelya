@@ -49,7 +49,9 @@ VITRAGES = {
          "traverses": [[350, 356, 352.5, 358.5], [444.5, 450.5, 443.5, 449]], "garde_corps": [448, 446]},
     ],
     # photo-08 : à l'endroit où le plan met cette fenêtre, la photo montre un mur (et la marque de l'agence)
-    "photo-08": [{"baie": "O5", "vue": "non"}],
+    # O4 (lu le 15/12/2026, appareil réglé par NT) : la fenêtre de la cuisine, vue de loin par le passe-plat, petite et derrière
+    # la marque de l'agence (comme sur la photo 02) : rien à en tirer
+    "photo-08": [{"baie": "O5", "vue": "non"}, {"baie": "O4", "vue": "non"}],
     "photo-09": [
         {"baie": "O7", "coins": [[788, 274], [845, 270], [845, 533.5], [788, 527]],
          "traverses": [[357, 363, 356, 362], [443, 450, 444.5, 451.5]], "garde_corps": [449, 450], "genre_garde_corps": "fer_forge",

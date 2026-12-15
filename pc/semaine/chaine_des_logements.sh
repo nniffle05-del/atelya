@@ -33,8 +33,12 @@ for cas in $CAS; do
   esac
   debut=$(date +%s)
   echo "=== $cas : la chaîne d'Atelya jusqu'à « $JUSQUA » ($(date +%H:%M))"
+  # (15/12/2026, chantier 94, essai n87 gardé) quand l'écran de vérification a rendu les appareils d'un logement
+  # (..\atelya\appareils-verifies\<logement>), la maquette est construite depuis eux (ceux d'où le juge regarde)
+  verifies=""
+  [ -f "../atelya/appareils-verifies/$cas/pieces-des-photos.json" ] && verifies="../atelya/appareils-verifies/$cas"
   $PY outils/atelya/de_l_ecran_au_film.py "$lecture" "$photos" --sans-verification --sortie "$S/$cas" --jusqu-a "$JUSQUA" \
-      ${DEPUIS:+--depuis "$DEPUIS"} > "$S/$cas-chaine.log" 2>&1  # DEPUIS=<étape> : reprise (pc/semaine/nuit_depuis.sh)
+      ${DEPUIS:+--depuis "$DEPUIS"} ${verifies:+--verifies "$verifies"} > "$S/$cas-chaine.log" 2>&1  # DEPUIS=<étape> : reprise (pc/semaine/nuit_depuis.sh)
   code=$?
   grep -E "^=== .* fait en|CHAÎNE TERMINÉE|photos sûres|contrôle :|LECTURES ATTENDUES|à lire|PLANTÉ" "$S/$cas-chaine.log"
   if [ $code -eq 4 ]; then attendent="$attendent $cas"; echo "$cas : des lectures attendent (rien n'est planté)"; continue; fi
