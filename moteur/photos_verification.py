@@ -193,9 +193,12 @@ def appareils_du_juge(verifies: dict | None, juge: dict | None) -> dict | None:
     """(14/12/2026, juge 0.8.5) Les appareils d'où le JUGE regarde : ceux réglés à l'écran (`verifies`), remplacés, photo par
     photo, par leur pose fine quand elle existe (`juge` : le fichier « appareils-du-juge.json » de
     pc/verification/appareils_du_juge.py : l'appareil réglé, affiné par Atelya sans quitter sa place, quand il colle à la
-    photo). Seules les photos réglées à l'écran sont touchées. Rend une copie de `verifies` (ou `verifies` sans pose fine)."""
+    photo). Seules les photos réglées à l'écran sont touchées. Rend une copie de `verifies` (ou `verifies` sans pose fine).
+    (15/12/2026, juge 0.8.6) … et celles dont la place a seulement été POINTÉE à l'écran (« endroits », sans appareil réglé) :
+    le juge les regarde depuis cette place (l'appareil d'Atelya remis là, affiné sans la quitter quand il colle)."""
     regles = (verifies or {}).get("appareils") or {}
-    fins = {n: a for n, a in ((juge or {}).get("appareils") or {}).items() if n in regles}
+    pointees = (verifies or {}).get("endroits") or {}
+    fins = {n: a for n, a in ((juge or {}).get("appareils") or {}).items() if n in regles or n in pointees}
     if not fins:
         return verifies
     return {**verifies, "appareils": {**regles, **fins}}
