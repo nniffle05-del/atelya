@@ -109,7 +109,7 @@ def rendre(essai: Path, logements: list[str], echantillons: int, base: bool = Fa
 
             verifies = json.loads(verifies_f.read_text(encoding="utf-8"))
             juge = json.loads(juge_f.read_text(encoding="utf-8")) if juge_f.is_file() else None
-            fins = ((juge or {}).get("appareils") or {}).keys() & (verifies.get("appareils") or {}).keys()
+            fins = ((juge or {}).get("appareils") or {}).keys() & ((verifies.get("appareils") or {}).keys() | (verifies.get("endroits") or {}).keys())
             vues = photos_verification.vue_depuis_les_appareils_verifies(releve, photos_verification.appareils_du_juge(verifies, juge), logement)
             print(f"{L} : {len(vues)} photo(s) regardée(s) depuis l'appareil réglé à l'écran de vérification, dont {len(fins)} "
                   f"dans sa pose fine (appareils-du-juge.json)", flush=True)

@@ -1,6 +1,7 @@
 r"""LES APPAREILS D'OÙ LE JUGE REGARDE (14/12/2026, juge 0.8.5 ; chantier 59).
 
     python pc/verification/appareils_du_juge.py <essai> [logements]        (depuis la racine du dépôt)
+    python pc/verification/appareils_du_juge.py <essai> --endroits [logements]   (seulement les places pointées, ajoutées)
 
 Pourquoi : depuis le juge 0.8.4, la maquette est rendue et notée depuis les appareils que NT a réglés à l'écran de
 vérification (..\atelya\appareils-verifies\<logement>\pieces-des-photos.json). Réglés à l'œil, ils tombent souvent à 10-35 px
@@ -12,6 +13,14 @@ sol, mêmes caches, même zoom du lot et mêmes fenêtres lues qu'à la chaîne)
 moteur.affiner_appareils.hors_du_point), et n'est gardé que s'il colle à la photo (moteur.affiner_appareils.accepte) ET
 qu'aucune famille de repères (plafond, sol, fenêtres lues) n'en recule (RECUL_PX) ; sinon l'appareil réglé reste tel quel. Le résultat est écrit dans ..\atelya\appareils-verifies\<logement>\appareils-du-juge.json,
 au format des « appareils » de l'écran ; outils/atelya/note_d_ensemble.py le lit (moteur.photos_verification.appareils_du_juge).
+
+LES PLACES SEULEMENT POINTÉES (15/12/2026, juge 0.8.6). Pour deux photos d'app-002 (08, la cuisine ; 13, la salle de bains),
+NT a pointé à l'écran la place du photographe et son regard (« endroits ») sans régler l'appareil entier : le juge les
+regardait depuis l'appareil d'Atelya, à 0,6 et 1 m de là, au fond de la pièce (photo 13 : le battant de la porte, au bord de
+l'image, ne pouvait pas y être). L'appareil d'Atelya est donc REMIS À LA PLACE POINTÉE (x, y, cap de NT ; hauteur, inclinaison
+et zoom d'Atelya), affiné de la même façon sans quitter cette place, et la pose fine gardée aux mêmes conditions ; sinon la
+place pointée telle quelle. --endroits : ne calcule que ces photos-là et les AJOUTE au fichier figé (les autres poses ne sont
+pas refaites).
 
 CALCULÉ UNE FOIS, PUIS FIGÉ : le juge ne doit pas changer de point de vue selon la maquette qu'il juge. Les lignes viennent de
 la PHOTO ; les murs et les fenêtres, du logement de l'essai donné (la maquette de référence). Ne le refaire que si NT règle de
@@ -57,7 +66,7 @@ def pose_fine(camera: dict, comment: str, largeur: int, ecart: dict | None) -> d
     return a
 
 
-def un_logement(essai: Path, L: str, reseau, owl) -> dict | None:
+def un_logement(essai: Path, L: str, reseau, owl, endroits_seuls: bool = False) -> dict | None:
     import cv2
 
     from moteur import affiner_appareils as aa
@@ -76,7 +85,8 @@ def un_logement(essai: Path, L: str, reseau, owl) -> dict | None:
     fiche = json.loads((d / "cameras-photos-affinees.json").read_text(encoding="utf-8"))
     verifies = json.loads(verifies_f.read_text(encoding="utf-8"))
     regles = copy.deepcopy(fiche)
-    retenus = pv.vue_depuis_les_appareils_verifies(regles, verifies, logement)
+    retenus = [] if endroits_seuls else pv.vue_depuis_les_appareils_verifies(regles, verifies, logement)
+    pointes = {n: v for n, v in (verifies.get("endroits") or {}).items() if n not in (verifies.get("appareils") or {})}
     lecture = json.loads((d / "vitrages.json").read_text(encoding="utf-8")) if (d / "vitrages.json").is_file() else {}
     lus = {n: aa.reperes_lus(logement, f) for n, f in (lecture.get("photos") or {}).items()}
     dossier, modele = RACINE / str(fiche.get("photos") or ""), fiche.get("fichier", "{nom}.png")
@@ -96,6 +106,15 @@ def un_logement(essai: Path, L: str, reseau, owl) -> dict | None:
         # la pièce où se tient l'appareil (pas celle qu'il montre) ; la place et le sens réglés tiennent l'affinage
         cameras[n] = {"camera": dict(c), "piece": r.get("piece_de_l_appareil") or r.get("piece"),
                       "pointe": [float(c["x"]), float(c["y"]), float(c["cap"])]}
+    places = {}  # (juge 0.8.6) les places seulement pointées : l'appareil d'Atelya remis à la place et au regard pointés
+    for n, (x, y, cap) in sorted(pointes.items()):
+        r = next((fiche.get(b, {}).get(n) for b in ("cameras", "a_verifier", "incertaines") if n in (fiche.get(b) or {})), None)
+        if r is None or n not in photos:
+            continue
+        c = {**r["camera"], "x": float(x), "y": float(y), "cap": float(cap)}
+        places[n] = pose_fine(c, "place pointée", photos[n].shape[1], None)
+        dedans = [p["id"] for p in logement.get("pieces", []) if len(p.get("contour", [])) >= 3 and pv._dans((x, y), p["contour"])]
+        cameras[n] = {"camera": dict(c), "piece": dedans[0] if dedans else r.get("piece"), "pointe": [float(x), float(y), float(cap)]}
     mesures = {n: cp.mesurer(reseau, photos[n]) for n in cameras}
     bilan = aa.affiner_les_appareils(logement, photos, cameras, mesures, owl=owl, zoom_du_lot=zoom, lus=lus,
                                      journal=lambda *t: print(*t, flush=True))
@@ -105,9 +124,11 @@ def un_logement(essai: Path, L: str, reseau, owl) -> dict | None:
         if comment == "depart" or not sans_recul(ecart):
             laisses[n] = {"pourquoi": "ne colle pas à la photo" if comment == "depart" else "une famille de repères recule",
                           "ecart": ecart}
+            if n in places:  # une place seulement pointée : le juge regarde de là, telle quelle
+                fins[n] = {**places[n], "ecart": ecart}
             continue
         fins[n] = pose_fine(cameras[n]["camera"], comment, photos[n].shape[1], ecart)
-    return {"juge": "0.8.5", "calcule_sur": essai.name, "le": time.strftime("%d/%m/%Y %H:%M"),
+    return {"juge": "0.8.6" if pointes else "0.8.5", "calcule_sur": essai.name, "le": time.strftime("%d/%m/%Y %H:%M"),
             "pourquoi": "appareils réglés à l'écran, affinés par Atelya sans quitter leur place (40 cm, 15°), gardés s'ils "
                         "collent à la photo sans qu'aucune famille de repères ne recule ; les autres restent tels que réglés. "
                         "Figé : ne pas refaire sans renoter la référence.",
@@ -122,7 +143,8 @@ def main() -> int:
     if not essai.is_dir():
         print(f"PLANTÉ : essai introuvable : {essai}", flush=True)
         return 2
-    logements = sys.argv[2:] or list(LOGEMENTS)
+    endroits_seuls = "--endroits" in sys.argv[2:]
+    logements = [x for x in sys.argv[2:] if x != "--endroits"] or list(LOGEMENTS)
     import torch
 
     from moteur import moge
@@ -133,10 +155,20 @@ def main() -> int:
     owl = charger_pds(appareil, avec_dino=False).owl
     for L in logements:
         print(f"{L} :", flush=True)
-        r = un_logement(essai, L, reseau, owl)
+        r = un_logement(essai, L, reseau, owl, endroits_seuls)
         if r is None:
             continue
         sortie = VERIFIES / L / "appareils-du-juge.json"
+        if endroits_seuls:  # ajoutées au fichier figé, sans refaire les autres poses
+            if not r["appareils"] and not r["laisses_tels_que_regles"]:
+                print(f"{L} : aucune place seulement pointée", flush=True)
+                continue
+            ancien = json.loads(sortie.read_text(encoding="utf-8")) if sortie.is_file() else {"appareils": {}, "laisses_tels_que_regles": {}}
+            ancien["appareils"] = {**ancien.get("appareils", {}), **r["appareils"]}
+            ancien["laisses_tels_que_regles"] = {**ancien.get("laisses_tels_que_regles", {}), **r["laisses_tels_que_regles"]}
+            ancien["places_pointees"] = {"calcule_sur": r["calcule_sur"], "le": r["le"], "juge": "0.8.6",
+                                         "photos": sorted(r["appareils"])}
+            r = ancien
         sortie.write_text(json.dumps(r, ensure_ascii=False, indent=1), encoding="utf-8")
         print(f"{L} : {len(r['appareils'])} appareil(s) dans leur pose fine, {len(r['laisses_tels_que_regles'])} laissé(s) tel(s) "
               f"que réglé(s) → {sortie}", flush=True)
