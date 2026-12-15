@@ -168,7 +168,89 @@ def plan_du_logement(logement: dict) -> dict:
             "pieces": [np.array(p["contour"], float) for p in logement["pieces"]], "ids": [p["id"] for p in logement["pieces"]]}
     plan["voisine"] = voisines(plan)
     plan["ouverte"] = (plan["voisine"] >= 0) & ~faces_pleines(logement, plan) if COTES_OUVERTS else np.zeros(len(plan["A"]), bool)
+    if COTES_OUVERTS:
+        cotes_en_partie_ouverts(logement, plan)
     return plan
+
+
+COTE_LIBRE_MIN_M = 0.4  # (15/12/2026) un morceau de limite sans mur plus court ne compte pas comme un passage
+COTE_LIBRE_TRAVERS_M = (0.1, 0.2, 0.3)  # … et la pièce d'à côté se cherche à 10, 20 et 30 cm de lui
+
+
+def cotes_en_partie_ouverts(logement: dict, plan: dict) -> int:
+    """(15/12/2026, chantier 94) LES CÔTÉS EN PARTIE OUVERTS. Une face du plan est un côté ENTIER d'un contour de pièce ; elle
+    n'était ouverte que si le contour de sa voisine la longeait à moins de 6 cm (voisines) et que son MILIEU ne tenait à
+    aucun mur (faces_pleines). Deux défauts, vus sur app-006 (la salle à manger ouverte sur le séjour surélevé, et sur le
+    dégagement) : les contours des deux pièces y sont écartés de 9 cm, et le côté porte un mur sur une partie (la porte du
+    couloir), aucun sur 1,8 m. Le regard de la photo 02, prise de la salle à manger, butait sur ce « mur » : le voilage du
+    séjour, ramené devant lui, ne trouvait plus sa fenêtre (« aucune fenêtre du plan à moins de 1,2 m »).
+    Ici, chaque face pleine pas encore ouverte est parcourue tous les 5 cm : un morceau d'au moins COTE_LIBRE_MIN_M
+    qu'aucun mur ne porte, avec une autre pièce de l'autre côté à moins de 30 cm, devient une face OUVERTE à part (sa
+    voisine : cette pièce) ; le reste de la face ne change pas. Les faces déjà ouvertes, et les logements sans tel morceau
+    (app-001, 002, 004 et 005 au 15/12), ne changent pas. `plan` est modifié sur place ; rend le nombre de faces ouvertes."""
+    murs = [(np.array(m["debut"], float), np.array(m["fin"], float), float(m.get("epaisseur", 0.2))) for m in logement.get("murs", [])]
+
+    def sur_un_mur(q: np.ndarray) -> bool:  # même règle que faces_pleines, sans sa marge de 15 cm au-delà des bouts du mur
+        for d, f, ep in murs:
+            e = f - d
+            L = float(np.linalg.norm(e))
+            if L < 1e-6:
+                continue
+            t = e / L
+            if -0.03 <= float((q - d) @ t) <= L + 0.03 and abs(float((q - d) @ np.array([-t[1], t[0]]))) <= ep / 2 + 0.12:
+                return True
+        return False
+
+    cles = ("A", "B", "sorte", "bas", "haut", "face_piece", "voisine", "ouverte")
+    neuf = {k: [] for k in cles}
+    ouvertes = 0
+    for i in range(len(plan["A"])):
+        a, b = np.asarray(plan["A"][i], float), np.asarray(plan["B"][i], float)
+        L = float(np.linalg.norm(b - a))
+        morceaux = []
+        if plan["sorte"][i] == 0 and not plan["ouverte"][i] and L >= COTE_LIBRE_MIN_M:
+            t = (b - a) / L
+            n = np.array([-t[1], t[0]])
+            propre, suite = int(plan["face_piece"][i]), None
+            for s in np.arange(0.025, L, 0.05):
+                q = a + s * t
+                autre = -1
+                if not sur_un_mur(q):
+                    autres = [int(piece_de(plan, (q + signe * d * n)[None])[0]) for d in COTE_LIBRE_TRAVERS_M for signe in (1, -1)]
+                    autre = next((j for j in autres if j >= 0 and j != propre), -1)
+                if autre >= 0 and suite is not None and suite[2] == autre:
+                    suite[1] = s
+                elif autre >= 0:
+                    suite = [s, s, autre]
+                    morceaux.append(suite)
+                else:
+                    suite = None
+            morceaux = [(max(s0 - 0.025, 0.0), min(s1 + 0.025, L), j) for s0, s1, j in morceaux if s1 - s0 + 0.05 >= COTE_LIBRE_MIN_M]
+        if not morceaux:
+            for k in cles:
+                neuf[k].append(plan[k][i])
+            continue
+        bornes, cur = [], 0.0
+        for s0, s1, j in morceaux:
+            if s0 - cur > 0.02:
+                bornes.append((cur, s0, None))
+            bornes.append((s0, s1, j))
+            cur = s1
+        if L - cur > 0.02:
+            bornes.append((cur, L, None))
+        t = (b - a) / L
+        for s0, s1, j in bornes:
+            neuf["A"].append(a + s0 * t)
+            neuf["B"].append(a + s1 * t)
+            for k in ("sorte", "bas", "haut", "face_piece"):
+                neuf[k].append(plan[k][i])
+            neuf["voisine"].append(plan["voisine"][i] if j is None else j)
+            neuf["ouverte"].append(j is not None)
+            ouvertes += j is not None
+    if ouvertes:
+        for k in cles:
+            plan[k] = np.array(neuf[k], dtype=plan[k].dtype)
+    return ouvertes
 
 
 def voisines(plan: dict, ecart: float = 0.06) -> np.ndarray:

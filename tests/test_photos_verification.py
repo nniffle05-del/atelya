@@ -176,6 +176,27 @@ def test_le_juge_regarde_depuis_la_pose_fine_des_appareils_regles():
     assert pv.appareils_du_juge(verifies, None) is verifies and pv.appareils_du_juge(None, {"appareils": {"photo-02": fin}}) is None
 
 
+def test_la_maquette_se_construit_depuis_les_appareils_du_juge_en_gardant_la_piece_montree():
+    """(15/12/2026, chantier 94) Chaque photo réglée à l'écran prend l'appareil du juge (pose fine s'il y en a une) ; sa pièce
+    reste celle du calage (la pièce qu'elle montre) quand l'appareil se tient à côté, sauf pièce confirmée à l'écran ; une
+    photo « incertaine » sans appareil réglé reste incertaine."""
+    logement = {"pieces": [{"id": "entree_1", "contour": [[0, 0], [4, 0], [4, 4], [0, 4]]},
+                           {"id": "salle_d_eau_1", "contour": [[4, 0], [8, 0], [8, 4], [4, 4]]}]}
+    a = {"x": 3.5, "y": 2.0, "z": 1.4, "cap": 0.0, "tangage": 0.0, "f": 500.0, "u0": 500.0, "v0": 330.0, "largeur": 1000}
+    fin = {**a, "x": 3.6, "f": 620.0, "largeur": 1206, "comment": "lignes"}
+    cam = lambda x: {"camera": {"x": x, "y": 2.0, "z": 1.4, "cap": 0.0, "tangage": 0.0, "f": 600.0, "u0": 603.0, "v0": 400.0},
+                     "largeur": 1206, "hauteur": 802, "piece": "salle_d_eau_1"}
+    fiche = {"cameras": {"photo-11": cam(4.5), "photo-12": cam(4.6)}, "incertaines": {"photo-09": cam(5.0)}}
+    verifies = {"pieces": {"photo-12": "entree_1"}, "confirmees": ["photo-12"], "appareils": {"photo-11": a, "photo-12": a}}
+    prises = pv.construire_depuis_les_appareils_verifies(fiche, verifies, {"appareils": {"photo-11": fin}}, logement)
+    assert sorted(prises) == ["photo-11", "photo-12"]
+    p11, p12 = fiche["cameras"]["photo-11"], fiche["cameras"]["photo-12"]
+    assert p11["camera"]["x"] == 3.6 and p11["camera"]["f"] == 620.0  # la pose fine, comme le juge
+    assert p11["piece"] == "salle_d_eau_1" and p11["piece_de_l_appareil"] == "entree_1"  # elle montre la salle d'eau
+    assert p12["camera"]["x"] == 3.5 and p12["piece"] == "entree_1"  # pièce confirmée à l'écran : elle fait foi
+    assert "photo-09" in fiche["incertaines"] and "photo-09" not in fiche["cameras"]
+
+
 def test_une_pose_fine_qui_fait_reculer_une_famille_de_reperes_n_est_pas_gardee():
     """(14/12/2026) pc/verification/appareils_du_juge.py : un appareil calé sur les fenêtres lues au prix des lignes du sol
     (app-005 photo 07 : lus 23 → 10 px, sol 4 → 12 px) reste tel que réglé ; un petit recul (≤ 3 px) est toléré."""

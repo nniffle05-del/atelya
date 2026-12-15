@@ -78,6 +78,37 @@ def test_le_cote_ouvert_est_un_seuil_comme_une_porte():
     assert not cp._passages(_plan(False)).any()  # ce logement n'a pas de porte : sans l'interrupteur, aucun seuil
 
 
+def _salle_a_manger_sur_sejour_sureleve():
+    """(15/12/2026, app-006) Salle à manger 4 × 3 m ; au nord, un séjour surélevé dont le contour est écarté de 9 cm (la
+    marche) ; le long de leur limite, un mur sur 1,5 m seulement (la porte du couloir), aucun sur 2,5 m."""
+    murs = [((0, -0.1), (4, -0.1)), ((-0.1, 0), (-0.1, 6)), ((4.1, 0), (4.1, 6)), ((0, 3.045), (1.5, 3.045)), ((0, 6.1), (4, 6.1))]
+    return {"hauteur_sous_plafond": 2.5,
+            "pieces": [{"id": "sejour_2", "contour": [[0, 0], [4, 0], [4, 3], [0, 3]]},
+                       {"id": "sejour_1", "contour": [[0, 3.09], [4, 3.09], [4, 6], [0, 6]]}],
+            "murs": [{"id": f"m{i}", "debut": list(a), "fin": list(b), "epaisseur": 0.1} for i, (a, b) in enumerate(murs)],
+            "ouvertures": []}
+
+
+def test_un_cote_sans_mur_sur_une_partie_laisse_passer_le_regard_par_cette_partie():
+    lg = _salle_a_manger_sur_sejour_sureleve()
+    plan = cp.plan_du_logement(lg)
+    d, _, _ = cp.tirs(plan, np.array([[3.0, 1.0], [0.5, 1.0]]), np.array([90.0]))
+    assert abs(d[0, 0] - 5.0) < 1e-6  # par la partie sans mur : jusqu'au fond du séjour (avant : arrêté à 2 m, sur la limite)
+    assert abs(d[1, 0] - 2.0) < 1e-6  # le long du mur : arrêté sur la limite, comme avant
+    ouv = np.where(plan["ouverte"])[0]
+    assert {plan["ids"][plan["face_piece"][i]] for i in ouv} == {"sejour_1", "sejour_2"}
+    assert all(min(plan["A"][i][0], plan["B"][i][0]) > 1.5 for i in ouv)  # seulement la partie sans mur
+    g = cp.espaces_ouverts(lg, plan)
+    assert g["sejour_1"] == g["sejour_2"] == {"sejour_1", "sejour_2"}
+
+
+def test_un_logement_sans_cote_en_partie_ouvert_ne_change_pas():
+    lg = _cuisine_ouverte()
+    plan = _plan(True)
+    assert cp.cotes_en_partie_ouverts(lg, plan) == 0  # rien de plus à ouvrir : la cuisine ouverte reste telle quelle
+    assert len(plan["A"]) == len(_plan(False)["A"]) and int(plan["ouverte"].sum()) == 2
+
+
 def test_le_seuil_suppose_d_une_petite_piece_d_eau():
     """Une salle d'eau de quelques m² à une seule porte : la photo est supposée prise du seuil, tournée vers l'intérieur (30/11/2026)."""
     from moteur import caler_photos as cp
