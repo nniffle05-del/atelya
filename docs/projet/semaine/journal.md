@@ -3033,3 +3033,62 @@ app-006 photos 01 et 03 (−4 chacune) bougent pour un déplacement de quelques 
 photo 08 +5 (comme NT) ; app-004 photo 12 −3 (contre NT, comme avec le 0.8.4 : il mesure un parquet plus pâle). Le juge
 penche comme avant. **n83 devient l'essai SOURCE et la note à battre** (ne plus comparer aux notes du 0.8.4).
 Page du regard : `..\atelya\b2\semaine\n83\regard\index.html`. Tests : 70 réussis (note, appareils, affinage).
+
+### Mardi 15/12 : regard de NT sur six vues de n83
+
+Six vues lui sont montrées dans la conversation (app-001 photo 04, app-002 photo 03, app-004 photos 02 et 11, app-005
+photo 07 avec ses défauts dits, app-006 photo 02) : **« C'est très bien. »** Suite : chantier de la porte-fenêtre d'app-006
+photo 02, puis le haut de CHANTIERS.md.
+### Mardi 15/12, 18 h : JUGE 0.8.6 ; n84 = 76,6 (même maquette que n83)
+
+**Cherché où se perdent le plus de points** : app-002 photos 13 (38), 12 (43), 08 (57) : la porte de la pièce, ouverte à
+côté du photographe, lue sur la photo (poids 0,35 à 0,5), absente de la maquette. Deux causes : (1) le battant, ouvert à
+90° (plaqué contre le mur) ou dans le dos de l'appareil (porte du seuil), n'est pas là où la photo le montre : sur les
+photos 12 et 13, la porte de la salle de bains est ENTROUVERTE à 70-80° dans la pièce (vu depuis les places de NT :
+recouvrement 0,93 et 0,94) ; (2) même bien posé, le juge ne l'aurait pas compté : 4 à 7 de ses 91 points tombent dans
+l'image (gonds à côté du photographe) alors qu'il tient 15 à 25 % de l'image (règle DEVANT_MIN).
+**Juge 0.8.6** : un objet qui tient au moins 3 % de l'IMAGE compte même si la plus grande partie de lui est hors du cadre ;
+les deux photos dont NT n'a que POINTÉ la place (app-002, 08 et 13) sont regardées de là (appareil d'Atelya remis à la
+place et au regard pointés, affiné sans la quitter : photo 08 gardée affinée, à 27 cm ; photo 13 telle que pointée).
+**n84 = la maquette de n83 vue ainsi = 76,6** (aucun changement : la maquette n'a pas encore de battant entrouvert).
+Contrôle du juge (n78j / n79j, parquets dorés de NT) : app-001 +0,7, app-004 −0,4, comme avec le 0.8.5. **n84 devient la
+note à battre.** Commit c651537 sur `fenetres`.
+**Essai n85 lancé** : une porte vue entrouverte sur une photo est posée du côté et à l'angle vus (`sens.angle`,
+moteur/sens_des_portes.py : angles de 30 à 90°, battant projeté par sa partie visible) ; avec les appareils d'Atelya.
+**Résultat n85 : 76,6, comme n84 (NON GARDÉ, code retiré, diff dans le brouillon de la session)**. Portes posées
+entrouvertes : app-001 O20 à 50° (photo 11 : 85 → 87, le battant colle à 0,93), app-002 O3 à 70°, app-004 O1 à 50°,
+app-005 O2 à 80° (photo 05 : −0,7). Rien sur app-002 photos 12 et 13 : la chaîne regarde depuis SES appareils, mal placés
+pour ces photos, et ne voit pas la porte O20 de la salle de bains. Suite : construire depuis les appareils du juge
+(chantier 94), où cette porte se voit.
+
+### Mardi 15/12, 19 h 30 : les côtés en partie ouverts (app-006) ; essai n86
+
+**Trouvé** (pourquoi le voilage du séjour d'app-006 se perdait quand la chaîne part de l'appareil de NT, chantier 94 a) :
+la photo 02, prise de la salle à manger, regarde le séjour surélevé par un grand passage. Dans le plan, (1) les contours
+des deux pièces sont écartés de 9 cm (la marche), alors qu'Atelya ne voit deux pièces « ouvertes l'une sur l'autre » que
+si leurs contours se touchent (6 cm) ; (2) ce côté porte un mur sur une partie (la porte du couloir), et Atelya le jugeait
+EN ENTIER par son milieu, tombé près de ce mur. Le regard butait sur un « mur » à 3,4 m : le voilage, ramené devant lui,
+était à 2 m de sa fenêtre. Même cas entre la salle à manger et le dégagement. Aucun autre logement n'a ce cas (mesuré).
+**Corrigé** (`moteur/caler_photos.py`, `cotes_en_partie_ouverts`) : chaque côté plein est parcouru tous les 5 cm ; un
+morceau d'au moins 40 cm sans mur, avec une autre pièce à moins de 30 cm de l'autre côté, devient un passage à part. Vu de
+l'appareil de NT, le voilage tombe à 28 cm de sa fenêtre O12. Plan identique pour app-001, 002, 004 et 005.
+**Essai n86** = n84 + cette correction (app-006 refait depuis le début ; les quatre autres inchangés).
+**Résultat n86 : app-006 71,0 → 68,7 (ouvertures −9,3), NON GARDÉ SEUL** : avec les appareils d'Atelya, celui de la photo
+03 glisse et ses rideaux vont à la fenêtre O13 au lieu de O14. La correction ne vaut qu'avec les appareils de NT (n87).
+
+### Mardi 15/12, 21 h 15 : la maquette construite depuis les appareils de NT ; essai n87 GARDÉ (77,1)
+
+**Chantier 94, fait** : la chaîne CONSTRUIT la maquette depuis les appareils que NT a réglés à l'écran, dans leur pose fine
+quand elle existe (`photos_verification.construire_depuis_les_appareils_verifies`, `de_l_ecran_au_film.py --verifies`,
+par défaut dans `chaine_des_logements.sh` dès que `..\atelya\appareils-verifies\<logement>` existe) : 11 photos d'app-001
+(7 en pose fine), 15 d'app-002 (10), 13 d'app-004 (8), et les autres. La pièce MONTRÉE par la photo reste celle qu'elle
+avait (app-006 photo 02 : le séjour, appareil dans la salle à manger) ; une pièce confirmée par NT l'emporte.
+Avec les côtés en partie ouverts (n86) et la fenêtre de la cuisine d'app-004 relue (photo 08 : O4 vue de loin par le
+passe-plat, sans vue).
+**n87 = 77,1 contre 76,6 (+0,5), sans recul d'une famille** (ouvertures +0,5, sol +0,4, murs +0,6) : app-001 80,7 (+0,6,
+photo 10 +7) ; app-002 72,8 (−0,2, photo 09 −7) ; app-004 85,4 ; app-005 74,6 (+1,1, photo 08 +10) ; app-006 72,0 (+1,0).
+**n87 devient l'essai source et la note à battre.**
+Défauts vus : (1) app-002 photo 09, les carreaux crème de la cuisine sortent bleu pâle : depuis l'appareil de NT, le
+« blanc » de la photo est lu sur un mur crème à l'ombre et sur des carreaux crème (rapport des blancs bleu / rouge 1,32) ;
+(2) app-006 photo 02, le mur rose du séjour n'est plus réglé : l'appareil est dans la pièce voisine et le réglage ne
+regarde un mur que depuis sa pièce. Les deux corrigés dans l'essai n88.

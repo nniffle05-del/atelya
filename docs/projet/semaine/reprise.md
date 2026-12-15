@@ -23,34 +23,29 @@
   meurent si la session se ferme. Ne pas chercher à contourner ; le dire à NT si cela gêne.
 - Journal pour NT : `docs/projet/semaine/journal.md`, court, sans jargon. Un point par semaine à NT.
 
-## État au 14/12/2026, 15 h 05 (FAIT FOI ; tout ce qui suit dans ce carnet est ancien)
+## État au 15/12/2026, 21 h 30 (FAIT FOI ; tout ce qui suit dans ce carnet est ancien)
 
 - L'état complet : CLAUDE.md § 5 ; le travail : `docs/projet/CHANTIERS.md` ; le détail : fin de `docs/projet/semaine/journal.md`.
-- **Essai SOURCE et note à battre : n83 = 76,6 (JUGE 0.8.5)** = la maquette de n80 (fenêtre dépolie d'app-004 relue ; n79 =
-  limite basse du réglage des sols à 0,12, choix de NT) regardée depuis la POSE FINE des appareils de NT : chaque appareil
-  réglé à l'écran, affiné par Atelya sans quitter sa place (40 cm, 15°), gardé s'il colle sans qu'aucune famille de repères
-  ne recule ; calculé une fois puis FIGÉ dans `..\atelya\appareils-verifies\<logement>\appareils-du-juge.json` (31 sur 50 ;
-  ne le refaire que si NT règle de nouveau des appareils, et alors renoter la référence). Ne plus comparer aux notes du 0.8.4
-  (n80 = 76,1). La chaîne CONSTRUIT toujours avec les appareils d'Atelya (chantier 94).
-- Code : `semaine-autonome` = branche `fenetres` du worktree `..\atelya-code-carrelage` (les essais se lancent de là, par
-  l'outil Bash en tâche de fond : `bash pc/semaine/nuit_depuis.sh <essai> n83 <étape> > ..\atelya\b2\semaine\<essai>.log.essai 2>&1`).
-- **Page pour le regard de NT** : `D:\Modélisation immobilière\atelya\b2\semaine\n83\regard\index.html` (52 vues).
-- **Les cinq points de NT du 13/12** : 1 (dressing taupe) FAIT ; 2 (appareil d'app-006 photo 02) FAIT pour ce qu'il regarde ;
-  3 (carrelage de la cuisine d'app-006) FAIT par la lecture et le grain ; 4 (mur voisin du placard d'app-002) FAIT ; 5 (le
-  juge ne voit pas les placards) : ne pas y toucher.
-- **Attend NT** : (a) son regard sur la page n83 ; (b) la base de matières pour
-  les murs (chantier 93) : liste, taille, licence à lui préparer, téléchargement = accord écrit.
-- **Prochains chantiers, dans l'ordre** : app-006 photo 02 (lire les lignes d'une porte-fenêtre qui sort de la photo), puis
-  le haut de CHANTIERS.md (ouvertures absentes ou mal placées, murs) ; à l'écran, prévenir NT quand son appareil ne colle pas
-  (reste du chantier 59).
-- **À dire à NT de moi-même** (CLAUDE.md § 000 point 5) : quand je juge la maquette Blender FINIE. 14/12 vers 10 h 30, NT refuse même
-  un film d'essai : « on finit d'abord cette étape bien Blender » ; ne plus proposer de tournage avant.
-- Limites connues : le juge ne voit ni placards ni portes de placard (chantier 86) ; le juge bouge de ±4 points sur une
-  photo pour un appareil déplacé de quelques centimètres (app-006 photos 01 et 03, n83) ; app-001 photo 09 = montage de deux photos.
-- Ne pas réessayer : la borne HAUTE du réglage des sols seule (n66) ; le
-  traducteur « bouts libres » (chantier 80).
+- **Note à battre et essai SOURCE : n87 = 77,1 (JUGE 0.8.6)** = n84 + côtés en partie ouverts (`caler_photos.cotes_en_partie_ouverts`)
+  + la chaîne CONSTRUIT depuis les appareils de NT, dans leur pose fine (chantier 94 ; par défaut dans `chaine_des_logements.sh`
+  dès que `..\atelya\appareils-verifies\<logement>` existe) + fenêtre de la cuisine d'app-004 relue (photo 08).
+  (n84 = 76,6 ; n85 portes à l'angle vu = 76,6, non gardé, diff `essai-n85-angles-des-portes.diff` du brouillon de la session ;
+  n86 = côtés ouverts avec les appareils d'Atelya, app-006 −2,3, non gardé seul.)
+- **EN COURS : n88** = n87 + teinte du rapport des blancs prise au logement (carreaux bleutés d'app-002 photo 09) + un mur vu
+  depuis la pièce voisine réglé (app-006 photo 02) ; chantier 99 ; depuis « sols », contre n87.
+- **PUIS** : réessayer les portes à l'angle vu sur n87 (`git apply` du diff de n85 ; app-002 photos 12 et 13, chantier 97).
+- Code : `semaine-autonome` = branche `fenetres` du worktree `..\atelya-code-carrelage` (les essais se lancent de là).
+- **Page pour le regard de NT** : `D:\Modélisation immobilière\atelya\b2\semaine\n84\regard\index.html` (à refaire sur n87 :
+  `pc/semaine/page_de_la_base.py n87`).
+- **Attend NT** : la base de matières pour les murs (chantier 93) : liste, taille, licence à lui préparer.
+- **À dire à NT de moi-même** (CLAUDE.md § 000 point 5) : quand je juge la maquette Blender FINIE ; pas de tournage avant.
+- Limites connues : le juge ne voit ni placards ni portes de placard (chantier 86) ; il bouge de ±4 points pour un appareil
+  déplacé de quelques centimètres ; app-001 photo 09 = montage de deux photos (reste « incertaine », sans appareil).
+- Ne pas réessayer : la borne HAUTE du réglage des sols seule (n66) ; le traducteur « bouts libres » (chantier 80) ; les
+  portes à l'angle vu avec les appareils d'Atelya (n85).
 - À redire à NT : les mises à jour de Windows ne sont plus suspendues depuis le 12/12.
-- Sur le disque : n65, n66, n68, n69, n71, n72, n75, n77 peuvent être retirés ; garder n61, n70, n73, n76, n78, n79, n80, n83 ; n81, n82, n78j, n79j (contrôle du juge 0.8.5) retirables (n71, n72, n77 retirés le 14/12).
+- Sur le disque : retirables n65, n66, n68, n69, n75, n81, n82, n85, n86, n78j, n79j ; garder n61, n70, n73, n76, n78, n79,
+  n80, n83, n84, n87.
 
 ## État au 06/12/2026 21:30
 
