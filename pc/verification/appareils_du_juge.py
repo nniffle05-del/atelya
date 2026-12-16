@@ -2,6 +2,7 @@ r"""LES APPAREILS D'OÙ LE JUGE REGARDE (14/12/2026, juge 0.8.5 ; chantier 59).
 
     python pc/verification/appareils_du_juge.py <essai> [logements]        (depuis la racine du dépôt)
     python pc/verification/appareils_du_juge.py <essai> --endroits [logements]   (seulement les places pointées, ajoutées)
+    python pc/verification/appareils_du_juge.py <essai> app-002:photo-13 …      (seulement des photos reprises à l'écran)
 
 Pourquoi : depuis le juge 0.8.4, la maquette est rendue et notée depuis les appareils que NT a réglés à l'écran de
 vérification (..\atelya\appareils-verifies\<logement>\pieces-des-photos.json). Réglés à l'œil, ils tombent souvent à 10-35 px
@@ -25,6 +26,10 @@ pas refaites).
 CALCULÉ UNE FOIS, PUIS FIGÉ : le juge ne doit pas changer de point de vue selon la maquette qu'il juge. Les lignes viennent de
 la PHOTO ; les murs et les fenêtres, du logement de l'essai donné (la maquette de référence). Ne le refaire que si NT règle de
 nouveau des appareils à l'écran, ou si le plan change ; et alors renoter la référence (changer le juge = renoter).
+
+LES PHOTOS REPRISES (16/12/2026, juge 0.8.7) : quand NT reprend quelques appareils à l'écran
+(pc/verification/reprendre_des_appareils.py), seules ces photos sont recalculées (« logement:photo ») ; leur ancienne pose
+est remplacée, celles des autres photos restent telles quelles.
 """
 from __future__ import annotations
 
@@ -66,7 +71,7 @@ def pose_fine(camera: dict, comment: str, largeur: int, ecart: dict | None) -> d
     return a
 
 
-def un_logement(essai: Path, L: str, reseau, owl, endroits_seuls: bool = False) -> dict | None:
+def un_logement(essai: Path, L: str, reseau, owl, endroits_seuls: bool = False, seules: set | None = None) -> dict | None:
     import cv2
 
     from moteur import affiner_appareils as aa
@@ -87,6 +92,9 @@ def un_logement(essai: Path, L: str, reseau, owl, endroits_seuls: bool = False) 
     regles = copy.deepcopy(fiche)
     retenus = [] if endroits_seuls else pv.vue_depuis_les_appareils_verifies(regles, verifies, logement)
     pointes = {n: v for n, v in (verifies.get("endroits") or {}).items() if n not in (verifies.get("appareils") or {})}
+    if seules is not None:  # (16/12/2026) seulement les photos reprises à l'écran
+        retenus = [n for n in retenus if n in seules]
+        pointes = {n: v for n, v in pointes.items() if n in seules}
     lecture = json.loads((d / "vitrages.json").read_text(encoding="utf-8")) if (d / "vitrages.json").is_file() else {}
     lus = {n: aa.reperes_lus(logement, f) for n, f in (lecture.get("photos") or {}).items()}
     dossier, modele = RACINE / str(fiche.get("photos") or ""), fiche.get("fichier", "{nom}.png")
@@ -144,7 +152,12 @@ def main() -> int:
         print(f"PLANTÉ : essai introuvable : {essai}", flush=True)
         return 2
     endroits_seuls = "--endroits" in sys.argv[2:]
-    logements = [x for x in sys.argv[2:] if x != "--endroits"] or list(LOGEMENTS)
+    args = [x for x in sys.argv[2:] if x != "--endroits"]
+    reprises: dict[str, set] = {}  # « app-002:photo-13 » : seulement ces photos, remises dans le fichier figé
+    for x in args:
+        if ":" in x:
+            reprises.setdefault(x.split(":")[0], set()).add(x.split(":", 1)[1])
+    logements = list(reprises) or args or list(LOGEMENTS)
     import torch
 
     from moteur import moge
@@ -155,11 +168,22 @@ def main() -> int:
     owl = charger_pds(appareil, avec_dino=False).owl
     for L in logements:
         print(f"{L} :", flush=True)
-        r = un_logement(essai, L, reseau, owl, endroits_seuls)
+        r = un_logement(essai, L, reseau, owl, endroits_seuls, reprises.get(L))
         if r is None:
             continue
         sortie = VERIFIES / L / "appareils-du-juge.json"
-        if endroits_seuls:  # ajoutées au fichier figé, sans refaire les autres poses
+        if L in reprises:  # (16/12/2026, juge 0.8.7) les photos reprises à l'écran remplacent leur ancienne pose, les autres restent
+            ancien = json.loads(sortie.read_text(encoding="utf-8")) if sortie.is_file() else {"appareils": {}, "laisses_tels_que_regles": {}}
+            for bloc in ("appareils", "laisses_tels_que_regles"):
+                ancien[bloc] = {n: v for n, v in (ancien.get(bloc) or {}).items() if n not in reprises[L]}
+                ancien[bloc].update(r[bloc])
+            if "places_pointees" in ancien:  # une place pointée devenue un appareil réglé n'en est plus une
+                ancien["places_pointees"]["photos"] = [n for n in ancien["places_pointees"].get("photos", []) if n not in reprises[L]]
+            ancien.setdefault("reprises", []).append({"le": r["le"], "calcule_sur": r["calcule_sur"], "juge": "0.8.7",
+                                                     "photos": sorted(reprises[L])})
+            ancien["juge"] = "0.8.7"
+            r = ancien
+        elif endroits_seuls:  # ajoutées au fichier figé, sans refaire les autres poses
             if not r["appareils"] and not r["laisses_tels_que_regles"]:
                 print(f"{L} : aucune place seulement pointée", flush=True)
                 continue
