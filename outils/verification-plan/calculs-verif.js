@@ -2454,95 +2454,179 @@
     return { piece: piece.id, traits };
   }
 
-  /** LA PIÈCE EN SURFACES PLEINES SUR LA PHOTO (8/12/2026, demande de NT : « les traits 3D, c'est une bonne idée […] mais je
-   *  n'y comprends rien ») : le sol, le plafond, chaque mur, et les portes et fenêtres, vus depuis l'appareil, découpés là
-   *  où ils passent derrière lui, et rangés du plus loin au plus proche (on les peint dans cet ordre : le plus proche
-   *  cache le plus loin). Posée sur la photo et fondue avec elle, la pièce d'Atelya doit recouvrir celle de la photo.
-   *  Rend {piece, faces: [{sorte: "sol" | "plafond" | "mur" | "porte" | "fenetre" | "porte_fenetre", points: [[u, v]…],
-   *  clair (0 à 1 : les murs n'ont pas tous la même lumière, pour qu'on voie les angles)}]}, même appareil que squelettePhoto. */
-  function piecePhoto(lg, appareil, largeur, hauteur) {
-    const r = facesDeLaPiece(lg, appareil, largeur, hauteur);
-    return { piece: r.piece, faces: r.faces.map(({ sorte, points, clair, id }) => (id ? { sorte, points, clair, id } : { sorte, points, clair })) };
+  /** CE QUE L'APPAREIL VOIT DU LOGEMENT, POINT PAR POINT (16/12/2026, NT : « il y a certaines photos où moi-même j'arrive pas
+   *  à bien le placer, vu que l'espace rendu n'est pas très bien fait »). Jusque-là, seule la pièce de l'appareil était peinte
+   *  et chaque côté de son contour devenait un mur : un côté OUVERT (cuisine ouverte sur l'entrée d'app-004, salle à manger
+   *  ouverte sur le salon d'app-006) était peint comme un mur plein, et la pièce voisine que la photo montre n'existait pas.
+   *  Ici, chaque point de l'image suit son rayon dans TOUT le logement : les vrais murs (épaisseur comprise), leurs portes et
+   *  fenêtres (peintes comme telles, à leur place dans le mur), le sol et le plafond de chaque pièce (une pièce surélevée,
+   *  « niveau » en m, a son sol plus haut et sa contremarche). Le plus proche l'emporte.
+   *  rayonDansLeLogement : le premier élément touché par le rayon de l'image (u, v), ou null :
+   *  {sorte: "sol" | "plafond" | "mur" | "porte" | "fenetre" | "porte_fenetre", P: [x, y, z] (m), clair (0 à 1 : un mur sur deux
+   *  plus sombre, pour qu'on voie les angles), cle (le même nombre sur toute une face : les bords se dessinent là où il change),
+   *  id (porte ou fenêtre seulement)}. */
+  function sceneDuLogement(lg) {
+    const hsp = lg.hauteur_sous_plafond || 2.5;
+    const pieces = (lg.pieces || []).filter((p) => Array.isArray(p.contour) && p.contour.length >= 3).map((p) => {
+      const xs = p.contour.map((q) => q[0]), ys = p.contour.map((q) => q[1]);
+      return { id: p.id, contour: p.contour, niveau: Number(p.niveau) > 0 ? Number(p.niveau) : 0,
+        x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+    });
+    const parMur = new Map();
+    for (const o of lg.ouvertures || []) if (o.largeur > 0) (parMur.get(o.mur) || parMur.set(o.mur, []).get(o.mur)).push(o);
+    const murs = [];
+    for (const m of lg.murs || []) {
+      const { l, d, n } = axes(m);
+      if (!(l > 1e-6)) continue;
+      murs.push({ bx: m.debut[0], by: m.debut[1], dx: d[0], dy: d[1], nx: n[0], ny: n[1], l, e: (m.epaisseur || 0.1) / 2,
+        trous: (parMur.get(m.id) || []).map((o) => ({ t0: o.position, t1: o.position + o.largeur, z0: o.allege || 0,
+          z1: Math.min(hsp, (o.allege || 0) + (o.hauteur || 2.1)), sorte: o.type || "porte", id: o.id })) });
+    }
+    const niveaux = [...new Set([0, ...pieces.map((p) => p.niveau)])];
+    const contremarches = []; // les côtés d'une pièce surélevée, de 0 à son niveau
+    for (const p of pieces) {
+      if (!p.niveau) continue;
+      const K = p.contour;
+      for (let i = 0; i < K.length; i++) contremarches.push({ a: K[i], b: K[(i + 1) % K.length], haut: p.niveau });
+    }
+    return { hsp, pieces, murs, niveaux, contremarches };
   }
 
-  function facesDeLaPiece(lg, appareil, largeur, hauteur) {
-    const R = regardDeLAppareil(lg, appareil, largeur, hauteur);
-    if (!R) return { piece: null, faces: [], R: null };
-    const { a, piece, hsp, repere, image } = R;
-    const PRES = PRES_APPAREIL;
-    const couper = (poly) => { // ce qui est devant l'appareil (Sutherland-Hodgman, un seul plan)
-      const sortie = [];
-      poly.forEach((P, i) => {
-        const Q = poly[(i + 1) % poly.length], pDedans = P[2] >= PRES, qDedans = Q[2] >= PRES;
-        if (pDedans) sortie.push(P);
-        if (pDedans !== qDedans) { const t = (PRES - P[2]) / (Q[2] - P[2]); sortie.push(P.map((v, k) => v + (Q[k] - v) * t)); }
-      });
-      return sortie;
-    };
-    const faces = [];
-    const face = (points3, sorte, rang, loin, clair = 1, id = null) => {
-      const vus = couper(points3.map(repere));
-      if (vus.length >= 3) faces.push({ sorte, points: vus.map(image), clair: arrondi(clair, 3), rang, loin, p3: points3, id });
-    };
-    const K = piece.contour, n = K.length;
-    face(K.map((p) => [p[0], p[1], 0]), "sol", 0, Infinity);
-    face(K.map((p) => [p[0], p[1], hsp]), "plafond", 0, Infinity);
-    const loinDe = (p, q) => { // distance de l'appareil au point le plus proche du côté [p, q]
-      const u = [q[0] - p[0], q[1] - p[1]], l2 = u[0] * u[0] + u[1] * u[1] || 1;
-      const t = Math.max(0, Math.min(1, ((a.x - p[0]) * u[0] + (a.y - p[1]) * u[1]) / l2));
-      return Math.hypot(p[0] + u[0] * t - a.x, p[1] + u[1] * t - a.y);
-    };
-    const cotes = [];
-    for (let i = 0; i < n; i++) {
-      const p = K[i], q = K[(i + 1) % n];
-      const l = Math.hypot(q[0] - p[0], q[1] - p[1]);
-      if (l < 1e-6) continue;
-      const loin = (loinDe(p, q) + Math.hypot((p[0] + q[0]) / 2 - a.x, (p[1] + q[1]) / 2 - a.y)) / 2;
-      const nx = (q[1] - p[1]) / l, ny = -(q[0] - p[0]) / l; // la lumière vient d'en haut à gauche du plan : un mur sur deux plus sombre
-      cotes.push({ p, q, loin });
-      face([[p[0], p[1], 0], [q[0], q[1], 0], [q[0], q[1], hsp], [p[0], p[1], hsp]], "mur", 1, loin, 0.72 + 0.28 * Math.abs(0.6 * nx + 0.8 * ny));
+  const MARGE_DU_SOL = 0.3; // m : un sol vu juste au pied d'un mur, hors du contour lu de sa pièce, reste un sol
+  const clairDe = (nx, ny) => 0.72 + 0.28 * Math.abs(0.6 * nx + 0.8 * ny); // la lumière vient d'en haut à gauche du plan
+
+  /** La pièce dont le sol (ou le plafond) est au point (x, y) : celle qui le contient, sinon la plus proche à moins de
+   *  MARGE_DU_SOL (au pied d'un mur, entre le contour lu et le mur) ; -1 sinon. */
+  function pieceSous(S, x, y) {
+    const P = S.pieces;
+    for (let j = 0; j < P.length; j++) {
+      const q = P[j];
+      if (x >= q.x0 && x <= q.x1 && y >= q.y0 && y <= q.y1 && dansPolygone([x, y], q.contour)) return j;
     }
-    for (const { ov, g, h, milieu } of ouverturesVues(lg, a, piece)) {
-      const mur = cotes.slice().sort((x, y) => distanceAuSegment(milieu, x.p, x.q) - distanceAuSegment(milieu, y.p, y.q))[0];
-      const bas = ov.allege || 0, dessus = Math.min(hsp, bas + (ov.hauteur || 2.1));
-      face([[g[0], g[1], bas], [h[0], h[1], bas], [h[0], h[1], dessus], [g[0], g[1], dessus]], ov.type || "porte", 1,
-        (mur ? mur.loin : Math.hypot(milieu[0] - a.x, milieu[1] - a.y)) - 1e-3, 1, ov.id); // juste devant son mur
+    let ou = -1, mieux = MARGE_DU_SOL;
+    for (let j = 0; j < P.length; j++) {
+      const q = P[j];
+      if (x < q.x0 - mieux || x > q.x1 + mieux || y < q.y0 - mieux || y > q.y1 + mieux) continue;
+      const d = distanceAuContour([x, y], q.contour);
+      if (d < mieux) { mieux = d; ou = j; }
     }
-    faces.sort((x, y) => x.rang - y.rang || y.loin - x.loin);
-    return { piece: piece.id, faces, R };
+    return ou;
+  }
+
+  function rayonDansLeLogement(S, ox, oy, oz, Dx, Dy, Dz) {
+    let s = Infinity, sorte = null, clair = 1, cle = 0, id = null;
+    // les murs : la boîte de chacun (sa longueur, son épaisseur, toute la hauteur) ; on entre par un côté ou par un bout
+    const M = S.murs;
+    for (let i = 0; i < M.length; i++) {
+      const w = M[i];
+      const rx = ox - w.bx, ry = oy - w.by;
+      const t0 = rx * w.dx + ry * w.dy, dt = Dx * w.dx + Dy * w.dy;
+      const n0 = rx * w.nx + ry * w.ny, dn = Dx * w.nx + Dy * w.ny;
+      let entree, sortie, par;
+      if (Math.abs(dt) < 1e-12) { if (t0 < 0 || t0 > w.l) continue; entree = -Infinity; sortie = Infinity; par = -1; }
+      else { const a = -t0 / dt, b = (w.l - t0) / dt; entree = Math.min(a, b); sortie = Math.max(a, b); par = 0; }
+      if (Math.abs(dn) < 1e-12) { if (n0 < -w.e || n0 > w.e) continue; }
+      else {
+        const a = (-w.e - n0) / dn, b = (w.e - n0) / dn, lo = Math.min(a, b), hi = Math.max(a, b);
+        if (lo > entree) { entree = lo; par = 1; }
+        if (hi < sortie) sortie = hi;
+      }
+      if (!(entree < sortie) || entree < PRES_APPAREIL || entree >= s || par < 0) continue; // manqué, derrière, ou dans le mur
+      const z = oz + Dz * entree;
+      if (z < 0 || z > S.hsp) continue;
+      s = entree; id = null;
+      let trou = -1;
+      if (par === 1) {
+        const t = t0 + dt * entree;
+        trou = w.trous.findIndex((o) => t >= o.t0 && t <= o.t1 && z >= o.z0 && z <= o.z1);
+      }
+      if (trou >= 0) { const o = w.trous[trou]; sorte = o.sorte; clair = 1; cle = 100000 + i * 64 + trou; id = o.id; }
+      else {
+        const cote = par === 1 ? (n0 >= 0 ? 1 : -1) : (t0 >= w.l / 2 ? 1 : -1); // la face vue : celle tournée vers l'appareil
+        sorte = "mur";
+        clair = par === 1 ? clairDe(w.nx * cote, w.ny * cote) : clairDe(w.dx * cote, w.dy * cote);
+        cle = 1 + i * 4 + par * 2 + (cote > 0 ? 1 : 0);
+      }
+    }
+    // les contremarches d'une pièce surélevée
+    const C2 = S.contremarches;
+    for (let i = 0; i < C2.length; i++) {
+      const c = C2[i], ex = c.b[0] - c.a[0], ey = c.b[1] - c.a[1];
+      const den = Dx * ey - Dy * ex;
+      if (Math.abs(den) < 1e-12) continue;
+      const ax = c.a[0] - ox, ay = c.a[1] - oy;
+      const k = (ax * ey - ay * ex) / den, t = (ax * Dy - ay * Dx) / den;
+      if (k < PRES_APPAREIL || k >= s || t < 0 || t > 1) continue;
+      const z = oz + Dz * k;
+      if (z < 0 || z > c.haut) continue;
+      const l = Math.hypot(ex, ey) || 1;
+      s = k; sorte = "mur"; clair = clairDe(-ey / l, ex / l); cle = 50000 + i; id = null;
+    }
+    // les sols (à chaque niveau, celui de la pièce qui est à ce niveau) et les plafonds
+    if (Math.abs(Dz) > 1e-12) {
+      const hauteurs = Dz < 0 ? S.niveaux : [S.hsp];
+      for (const h of hauteurs) {
+        const k = (h - oz) / Dz;
+        if (k < PRES_APPAREIL || k >= s) continue;
+        const x = ox + Dx * k, y = oy + Dy * k, j = pieceSous(S, x, y);
+        if (j < 0 || (Dz < 0 && S.pieces[j].niveau !== h)) continue;
+        s = k; sorte = Dz < 0 ? "sol" : "plafond"; clair = 1; cle = (Dz < 0 ? 200000 : 300000) + j; id = null;
+      }
+    }
+    return sorte ? { sorte, P: [ox + Dx * s, oy + Dy * s, oz + Dz * s], clair, cle, id } : null;
+  }
+
+  /** Les axes de l'appareil : regard, droite et haut de l'image (même projection que regardDeLAppareil). */
+  function axesDeLAppareil(a) {
+    const r = Math.PI / 180, c = Math.cos(a.cap * r), s = Math.sin(a.cap * r), ct = Math.cos(a.tangage * r), st = Math.sin(a.tangage * r);
+    const vue = [c * ct, s * ct, st], droite = [s, -c, 0];
+    return { vue, droite, haut: [droite[1] * vue[2], -droite[0] * vue[2], droite[0] * vue[1] - droite[1] * vue[0]] };
+  }
+
+  function appareilComplet(appareil, largeur, hauteur) {
+    const a = { ...appareilParDefaut(largeur, hauteur) };
+    for (const [k, v] of Object.entries(appareil || {})) if (v !== null && v !== undefined) a[k] = v;
+    return Number.isFinite(a.x) && Number.isFinite(a.y) && Number.isFinite(a.cap) ? a : null;
+  }
+
+  /** LA PHOTO PEINTE PAR ATELYA : l'image (largeur × hauteur) vue depuis l'appareil, un point tous les `pas` pixels. Rend
+   *  {l, h, pas, sortes: [sorte ou null par point, ligne après ligne], clair, cles, ids} (tableaux de l × h), ou null. */
+  function vuePhoto(lg, appareil, largeur, hauteur, pas = Math.max(2, Math.round(largeur / 500))) {
+    const a = appareilComplet(appareil, largeur, hauteur);
+    if (!a || !(lg && Array.isArray(lg.murs))) return null;
+    const S = sceneDuLogement(lg);
+    const { vue, droite, haut } = axesDeLAppareil(a);
+    const l = Math.ceil(largeur / pas), h = Math.ceil(hauteur / pas);
+    const sortes = new Array(l * h).fill(null), clair = new Float32Array(l * h), cles = new Int32Array(l * h), ids = new Array(l * h).fill(null);
+    for (let j = 0; j < h; j++) {
+      const y = -((j + 0.5) * pas - a.v0) / a.f;
+      for (let i = 0; i < l; i++) {
+        const x = ((i + 0.5) * pas - a.u0) / a.f;
+        const t = rayonDansLeLogement(S, a.x, a.y, a.z, droite[0] * x + haut[0] * y + vue[0], droite[1] * x + haut[1] * y + vue[1],
+          haut[2] * y + vue[2]);
+        if (!t) continue;
+        const k = j * l + i;
+        sortes[k] = t.sorte; clair[k] = t.clair; cles[k] = t.cle; ids[k] = t.id;
+      }
+    }
+    return { l, h, pas, sortes, clair, cles, ids };
   }
 
   /** CE QUE LA PERSONNE TOUCHE SUR LA PHOTO (8/12/2026, demande de NT : corriger le plan d'après les photos, « des portes qui
-   *  ont été enlevées […] je peux le voir qu'à l'étape des photos »). (u, v) en pixels de l'image ; on cherche, du plus
-   *  proche au plus loin, la surface peinte sous le doigt. Rend {sorte: "ouverture", id, type} pour une porte ou une
-   *  fenêtre peinte ; {sorte: "mur", point: [x, y] (m, sur la face du mur), z} pour un mur ; {sorte: "sol" | "plafond",
-   *  point} ; ou null. */
+   *  ont été enlevées […] je peux le voir qu'à l'étape des photos »). (u, v) en pixels de l'image ; le premier élément du
+   *  logement sur ce rayon (voir rayonDansLeLogement). Rend {sorte: "ouverture", id, type} pour une porte ou une fenêtre ;
+   *  {sorte: "mur", point: [x, y] (m, sur la face du mur), z} pour un mur ; {sorte: "sol" | "plafond", point} ; ou null. */
   function pointDeLaPhoto(lg, appareil, largeur, hauteur, u, v) {
-    const { faces, R } = facesDeLaPiece(lg, appareil, largeur, hauteur);
-    if (!R) return null;
-    const { a, droite, haut, vue } = R;
-    const dc = [(u - a.u0) / a.f, -(v - a.v0) / a.f, 1];
-    const dir = [0, 1, 2].map((k) => droite[k] * dc[0] + haut[k] * dc[1] + vue[k] * dc[2]);
-    const o = [a.x, a.y, a.z];
-    const toucher = (f) => { // le rayon de l'appareil coupe le plan de la face
-      const [P, Q, S] = f.p3;
-      const e1 = [Q[0] - P[0], Q[1] - P[1], Q[2] - P[2]], e2 = [S[0] - P[0], S[1] - P[1], S[2] - P[2]];
-      const n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
-      const den = n[0] * dir[0] + n[1] * dir[1] + n[2] * dir[2];
-      if (Math.abs(den) < 1e-9) return null;
-      const s = (n[0] * (P[0] - o[0]) + n[1] * (P[1] - o[1]) + n[2] * (P[2] - o[2])) / den;
-      return s > 0 ? o.map((x, k) => x + dir[k] * s) : null;
-    };
-    for (let i = faces.length - 1; i >= 0; i--) { // du plus proche au plus loin : le premier sous le doigt
-      const f = faces[i];
-      if (!dansPolygone([u, v], f.points)) continue;
-      if (f.id) return { sorte: "ouverture", id: f.id, type: f.sorte };
-      const X = toucher(f);
-      if (!X) continue;
-      const point = [arrondi(X[0], 3), arrondi(X[1], 3)];
-      return f.sorte === "mur" ? { sorte: "mur", point, z: arrondi(X[2], 3) } : { sorte: f.sorte, point };
-    }
-    return null;
+    const a = appareilComplet(appareil, largeur, hauteur);
+    if (!a || !(lg && Array.isArray(lg.murs))) return null;
+    const { vue, droite, haut } = axesDeLAppareil(a);
+    const x = (u - a.u0) / a.f, y = -(v - a.v0) / a.f;
+    const t = rayonDansLeLogement(sceneDuLogement(lg), a.x, a.y, a.z, droite[0] * x + haut[0] * y + vue[0],
+      droite[1] * x + haut[1] * y + vue[1], haut[2] * y + vue[2]);
+    if (!t) return null;
+    if (t.id) return { sorte: "ouverture", id: t.id, type: t.sorte };
+    const point = [arrondi(t.P[0], 3), arrondi(t.P[1], 3)];
+    return t.sorte === "mur" ? { sorte: "mur", point, z: arrondi(t.P[2], 3) } : { sorte: t.sorte, point };
   }
 
   /** LA MAQUETTE 3D DU LOGEMENT, vue d'en haut et de biais (8/12/2026) : chaque pièce (son sol), chaque mur monté à sa
@@ -2847,7 +2931,7 @@
     endroitPointe,
     appareilParDefaut,
     squelettePhoto,
-    piecePhoto,
+    vuePhoto,
     projeter,
     coinsPeints,
     angleDeVue,
