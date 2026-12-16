@@ -84,6 +84,24 @@ def test_le_blanc_du_logement_ne_compte_que_les_vues_qui_ont_assez_de_mur_blanc(
     assert np.allclose(cm.rapports_des_blancs({"photo-04": mesures["photo-04"]})[1], 0.7)  # rien d'autre : ce peu-là
 
 
+def test_le_rapport_d_une_vue_prend_la_teinte_du_logement_et_garde_sa_clarte():
+    # app-002, photo-09 (15/12/2026) : le « blanc » de la photo lu sur un mur crème à l'ombre et sur des carreaux crème ; le
+    # rapport de la vue tirait vers le bleu (bleu / rouge 1,32) et les carreaux crème de la cuisine sortaient bleu pâle
+    blanc = np.array([0.5, 0.5, 0.5])
+    mesures = {"photo-01": {"blanc_rendu": blanc, "blanc_photo": blanc, "points": 200},
+               "photo-02": {"blanc_rendu": blanc * 1.2, "blanc_photo": blanc, "points": 150},
+               "photo-09": {"blanc_rendu": blanc, "blanc_photo": np.array([0.6, 0.5, 0.3]), "points": 42}}
+    rapports, _ = cm.rapports_des_blancs(mesures)
+    brut = blanc / np.array([0.6, 0.5, 0.3])
+    assert np.allclose(rapports["photo-09"], rapports["photo-09"][1])  # la teinte du logement (ici aucune) …
+    assert np.isclose(rapports["photo-09"] @ cm.CLARTE, brut @ cm.CLARTE)  # … et la clarté de sa vue
+    # des photos toutes de la même dominante (un logement photographié chaud) : la dominante reste corrigée
+    chaud = {n: {**m, "blanc_photo": m["blanc_photo"] * np.array([1.1, 1.0, 0.8])} for n, m in mesures.items() if n != "photo-09"}
+    r, du_logement = cm.rapports_des_blancs(chaud)
+    assert np.allclose(r["photo-01"] / r["photo-01"][1], [1 / 1.1, 1.0, 1 / 0.8])
+    assert np.allclose(du_logement / du_logement[1], [1 / 1.1, 1.0, 1 / 0.8])
+
+
 def test_la_peinture_est_corrigee_vers_la_cible_et_reste_une_peinture():
     depart = cm.peinture([ROUGE])
     vu, vise = lineaire(np.array([226, 164, 151])), lineaire(np.array([203, 96, 77]))
