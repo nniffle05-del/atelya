@@ -1259,7 +1259,9 @@ def sols_des_espaces_ouverts(logement: dict) -> dict:
         for p in pieces:
             if reconnu(p) or not libre(p) or not p["id"].rsplit("_", 1)[0] in PIECES_SECHES:
                 continue
-            sources = [par_id[v] for v in sorted(voisins[p["id"]]) if reconnu(par_id[v])]
+            # (16/12/2026) … et seulement d'une voisine SÈCHE : le carrelage d'une cuisine ouverte s'arrête à la cuisine (app-004
+            # photo 06 : l'entrée, ouverte sur la cuisine, en prenait le carrelage ; la photo y montre le parquet du logement)
+            sources = [par_id[v] for v in sorted(voisins[p["id"]]) if reconnu(par_id[v]) and v.rsplit("_", 1)[0] in PIECES_SECHES]
             if not sources:
                 continue
             origine = max(sources, key=lambda q: float(q["sol"].get("confiance", 0.0)))
