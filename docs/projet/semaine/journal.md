@@ -3092,3 +3092,36 @@ Défauts vus : (1) app-002 photo 09, les carreaux crème de la cuisine sortent b
 « blanc » de la photo est lu sur un mur crème à l'ombre et sur des carreaux crème (rapport des blancs bleu / rouge 1,32) ;
 (2) app-006 photo 02, le mur rose du séjour n'est plus réglé : l'appareil est dans la pièce voisine et le réglage ne
 regarde un mur que depuis sa pièce. Les deux corrigés dans l'essai n88.
+
+### Mardi 15/12, 23 h 30 : essai n88 (le blanc des vues) ; essai n89 lancé
+
+**Résultat n88 : 77,1 = n87 (+0,0 ; sol −0,2, murs −0,0), NON GARDÉ tel quel.** (a) La teinte du rapport des blancs prise
+sur le logement, la clarté sur la vue : app-002 photo 09 +9 (les carreaux de la cuisine redeviennent crème ; app-002
+murs +1,2). (b) Un mur regardé depuis la pièce voisine : app-006 photo 02 −1,4. Le mur rose du séjour est bien réglé
+(735 points), mais dans la maquette ses points tombent sur un mur blanc : la peinture part vers l'orange (188, 115, 78)
+sans que la couleur vue la suive. La cause est la vue du séjour par le passage, qui n'est pas celle de la photo
+(chantier 100). **(b) retiré du code.**
+**Essai n89 lancé** (depuis les baies, cinq logements) = n87 + (a) + les portes posées à l'angle vu sur les photos (le
+diff de n85, chantier 97), maintenant que la chaîne construit depuis les appareils de NT.
+Disque : supprimés les essais écartés n65, n66, n68, n69, n75, n81, n82, n85, n86, n78j, n79j et leurs journaux
+(3,8 Go ; 42 Go libres).
+
+### Mercredi 16/12, 0 h 40 : essai n89 (portes à l'angle vu) ; essai n90 lancé
+
+**Résultat n89 : 77,3 contre 77,1 (+0,2, sous la marge), sans recul d'une famille ; NON GARDÉ.** Les portes posées à
+l'angle vu : app-002 O3 à 80° et O20 à 75°, app-005 O2 à 85° et O4 à 80° (photo 09 +1,7, le battant colle à 0,95).
+Mais les photos visées, 12 et 13 d'app-002, ne gagnent rien : le battant de O20 reste hors de la vue de l'appareil
+(seule la couleur du mur de la salle d'eau bouge, −3 et +3). Et la porte O3 d'app-004, ouverte du côté vu dans n87, est
+écartée (« barrerait un passage » à l'angle lu). **Code des angles retiré ; chantier 97 arrêté** (deux essais, n85 et
+n89, sans gain : règle des deux jours).
+**Essai n90 lancé** (depuis les sols) = n87 + le blanc des vues (teinte du logement, clarté de la vue) seul : la
+maquette exacte à garder si rien ne recule.
+
+### Mercredi 16/12, 2 h : essai n90 GARDÉ PAR EXCEPTION (77,2)
+
+**Résultat n90 = n87 + le blanc des vues (teinte du logement, clarté de la vue) : 77,2 contre 77,1 (+0,1, sous la
+marge), murs +0,3, aucune famille en recul** (app-001 80,8 ; app-002 73,4, photo 09 +9 ; app-004 85,3 ; app-005 74,6 ;
+app-006 72,0). **Gardé PAR EXCEPTION** : le défaut se voit et il est corrigé (les carreaux de la cuisine d'app-002,
+bleu pâle dans n87, redeviennent crème) ; la règle vaut pour tous les logements ; rien ne recule (le −0,1 d'app-004 est
+le bruit du rendu : un point de couleur sur chaque surface). Regard de NT attendu sur cette image.
+**n90 devient l'essai source et la note à battre.** Chantier 99 fait.

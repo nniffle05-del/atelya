@@ -23,29 +23,31 @@
   meurent si la session se ferme. Ne pas chercher à contourner ; le dire à NT si cela gêne.
 - Journal pour NT : `docs/projet/semaine/journal.md`, court, sans jargon. Un point par semaine à NT.
 
-## État au 15/12/2026, 21 h 30 (FAIT FOI ; tout ce qui suit dans ce carnet est ancien)
+## État au 16/12/2026, 2 h (FAIT FOI ; tout ce qui suit dans ce carnet est ancien)
 
 - L'état complet : CLAUDE.md § 5 ; le travail : `docs/projet/CHANTIERS.md` ; le détail : fin de `docs/projet/semaine/journal.md`.
-- **Note à battre et essai SOURCE : n87 = 77,1 (JUGE 0.8.6)** = n84 + côtés en partie ouverts (`caler_photos.cotes_en_partie_ouverts`)
-  + la chaîne CONSTRUIT depuis les appareils de NT, dans leur pose fine (chantier 94 ; par défaut dans `chaine_des_logements.sh`
-  dès que `..\atelya\appareils-verifies\<logement>` existe) + fenêtre de la cuisine d'app-004 relue (photo 08).
-  (n84 = 76,6 ; n85 portes à l'angle vu = 76,6, non gardé, diff `essai-n85-angles-des-portes.diff` du brouillon de la session ;
-  n86 = côtés ouverts avec les appareils d'Atelya, app-006 −2,3, non gardé seul.)
-- **EN COURS : n88** = n87 + teinte du rapport des blancs prise au logement (carreaux bleutés d'app-002 photo 09) + un mur vu
-  depuis la pièce voisine réglé (app-006 photo 02) ; chantier 99 ; depuis « sols », contre n87.
-- **PUIS** : réessayer les portes à l'angle vu sur n87 (`git apply` du diff de n85 ; app-002 photos 12 et 13, chantier 97).
+- **Note à battre et essai SOURCE : n90 = 77,2 (JUGE 0.8.6)** = n87 + le blanc des vues (teinte prise au logement, clarté à
+  la vue : `couleur_des_murs.rapports_des_blancs`), gardé PAR EXCEPTION (+0,1, aucun recul ; carreaux de la cuisine d'app-002
+  de nouveau crème). n87 = 77,1 = la chaîne construite depuis les appareils de NT (chantier 94) + côtés en partie ouverts.
+  (n88 = avec un mur regardé depuis la pièce voisine : 77,1, retiré ; n89 = avec les portes à l'angle vu : 77,3, retiré,
+  chantier 97 arrêté.)
+- **PUIS** : chantier 100 (app-006 photo 02 : pourquoi le séjour surélevé ne se voit pas par le passage comme sur la photo) ;
+  chantier 65 (faïence à la bonne étendue : douche d'app-005 photo 08 ; papier peint rose d'app-006).
+- Les vues dont l'appareil réglé ne regarde pas comme la photo coûtent le plus (app-002 photos 12 et 13 : appareil sur le
+  seuil, le battant ouvert hors de la vue ; app-005 photo 08 ; app-004 photo 06) : seul NT peut les reprendre à l'écran
+  (puis renoter la référence) : question pour son point.
 - Code : `semaine-autonome` = branche `fenetres` du worktree `..\atelya-code-carrelage` (les essais se lancent de là).
-- **Page pour le regard de NT** : `D:\Modélisation immobilière\atelya\b2\semaine\n84\regard\index.html` (à refaire sur n87 :
-  `pc/semaine/page_de_la_base.py n87`).
+- **Page pour le regard de NT** : `D:\Modélisation immobilière\atelya\b2\semaine\n90\regard\index.html`
+  (`pc/semaine/page_de_la_base.py <essai>`).
 - **Attend NT** : la base de matières pour les murs (chantier 93) : liste, taille, licence à lui préparer.
 - **À dire à NT de moi-même** (CLAUDE.md § 000 point 5) : quand je juge la maquette Blender FINIE ; pas de tournage avant.
 - Limites connues : le juge ne voit ni placards ni portes de placard (chantier 86) ; il bouge de ±4 points pour un appareil
-  déplacé de quelques centimètres ; app-001 photo 09 = montage de deux photos (reste « incertaine », sans appareil).
+  déplacé de quelques centimètres ; sur les photos meublées, le sol de la photo est caché par les meubles (canapé, lit,
+  tapis) et compte quand même ; app-001 photo 09 = montage de deux photos (reste « incertaine », sans appareil).
 - Ne pas réessayer : la borne HAUTE du réglage des sols seule (n66) ; le traducteur « bouts libres » (chantier 80) ; les
-  portes à l'angle vu avec les appareils d'Atelya (n85).
+  portes à l'angle vu (n85, n89) ; un mur regardé depuis la pièce voisine tant que la vue du passage est fausse (n88).
 - À redire à NT : les mises à jour de Windows ne sont plus suspendues depuis le 12/12.
-- Sur le disque : retirables n65, n66, n68, n69, n75, n81, n82, n85, n86, n78j, n79j ; garder n61, n70, n73, n76, n78, n79,
-  n80, n83, n84, n87.
+- Sur le disque (16/12) : retirables n88, n89 ; garder n61, n70, n73, n76, n78, n79, n80, n83, n84, n87, n90.
 
 ## État au 06/12/2026 21:30
 
