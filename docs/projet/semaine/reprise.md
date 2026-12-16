@@ -25,6 +25,7 @@
 
 ## État au 16/12/2026, 18 h 35 (FAIT FOI ; ce qui suit ce bloc est plus ancien)
 
+- **NT reprend dans Claude Desktop pour DISCUTER et décider ensemble : lire d'abord `docs/projet/REPRISE-CLAUDE-DESKTOP.md`.**
 - **JUGE 0.8.7, note à battre : n90r = 77,4** (maquette n90 vue depuis les appareils repris par NT). n91 = la chaîne
   refaite depuis eux = 77,2 (app-005 photo 08 −9, murs) : non gardé ; ATTENTION, la chaîne construit désormais comme n91
   (appareils vérifiés changés) : en tenir compte au prochain essai.

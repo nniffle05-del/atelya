@@ -1,5 +1,9 @@
 # CLAUDE.md : Atelya (à lire en entier avant toute action)
 
+> **16/12/2026 : NT REPREND LE PROJET DANS CLAUDE DESKTOP (onglet Code), POUR DISCUTER ET DÉCIDER ENSEMBLE.** Avant toute
+> chose, lire `docs/projet/REPRISE-CLAUDE-DESKTOP.md` : ce que NT attend (un chef de projet qui discute des angles
+> d'attaque avant d'agir), où en est le projet, les décisions à prendre avec lui. Ne rien lancer avant d'en avoir parlé.
+
 Ce fichier est lu automatiquement par Claude Code à chaque démarrage. **Rangé le 4/12/2026** : il ne contient plus que les
 RÈGLES et L'ÉTAT ACTUEL. L'histoire (chaque étape, chaque chiffre) est en archive, à lire À LA DEMANDE :
 `docs/projet/historique/` (ancienne section 5, mot pour mot) et `docs/projet/memoire/` (un fichier par sujet, tableau au § 10).
@@ -70,6 +74,11 @@ répond. Ce qui suit est sa décision ; NT peut tout annuler d'un mot.
    semaine (`docs/projet/memoire/semaine-autonome-2026-12.md`).
 9. **MÉMOIRE** : ce fichier reste court (règles + état). Ne plus y ajouter de récit : l'état actuel va au § 5 (remplacé, pas
    allongé), le détail dans le fichier du sujet (§ 10), le travail dans CHANTIERS.md.
+10. **CHEF DE PROJET QUI DISCUTE (NT, 16/12/2026, en passant à Claude Desktop)** : « j'aimerais vraiment plus discuter avec
+   lui pour prendre des décisions et vraiment avoir cette direction chef de projet dans lequel on discute de tous les angles
+   d'attaque ». Avant tout chantier ou changement de direction : 2 à 4 angles d'attaque (gain, coût, risque), une
+   recommandation, puis la décision de NT ; le « comment » technique reste à Claude. Prime sur le point 7 et sur la
+   délégation du 4/12 pour la DIRECTION. Détail : `docs/projet/REPRISE-CLAUDE-DESKTOP.md`.
 
 ## 00. EN VIGUEUR DEPUIS LE 3/12/2026 ET PRIME SUR LE § 0 ET LES RÈGLES 23 ET 25 : LA MAQUETTE BLENDER D'ABORD, PLUS DE FILM
 
@@ -499,6 +508,7 @@ sert un jour, CLUF Unreal : zones grises) ; l'API de Claude attend son accord (�
 | **LA NOUVELLE CHAÎNE (décision de NT, 6/12/2026)** : structure par Atelya, vrais meubles à la main, outils humains intuitifs | `nouvelle-chaine-2026-12-06.md` |
 | **Unreal Engine 5.9 (sorti le 10/12/2026)** : ce qu'il apporterait, nouveau CLUF pas encore lu ; rien d'installé | `unreal-5-9-2026-12-11.md` |
 | **MISSION PRIORITAIRE (NT, 9/12/2026 au soir) : la meilleure base architecturale 3D** (tout le bâti sauf les meubles mobiles ; audit intégral puis refonte profonde) | `mission-base-architecturale-2026-12-09.md` |
+| **Reprise dans Claude Desktop, chef de projet qui discute (16/12/2026)** | `../REPRISE-CLAUDE-DESKTOP.md` |
 | Façon de parler à NT, note /100 | `preference-explications-simples.md`, `preference-note-realiste.md` |
 
 Règle inchangée : tout ce que tu apprends d'important (décision de NT, règle, chiffre, piège, état d'une étape) s'écrit dans le fichier de `docs/projet/memoire/` qui couvre le sujet (ou un nouveau, ajouté à ce tableau et à `MEMORY.md`), dans le même tour, puis se pousse sur GitHub avec le reste.
