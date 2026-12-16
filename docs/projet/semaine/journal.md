@@ -3125,3 +3125,20 @@ app-006 72,0). **Gardé PAR EXCEPTION** : le défaut se voit et il est corrigé 
 bleu pâle dans n87, redeviennent crème) ; la règle vaut pour tous les logements ; rien ne recule (le −0,1 d'app-004 est
 le bruit du rendu : un point de couleur sur chaque surface). Regard de NT attendu sur cette image.
 **n90 devient l'essai source et la note à battre.** Chantier 99 fait.
+
+### Mercredi 16/12, 4 h : où partent les points de la base (n90), sans nouvel essai
+
+NT : « Je suis satisfait. Continuons. » (le regard sur les carreaux crème de n90 est donné).
+- **Chantier 100, cause trouvée : l'appareil de la photo 02 d'app-006.** Le plan est juste (passage de 2 m entre le mur de
+  l'escalier et le placard). L'appareil réglé est à 2,4 m de la marche ; la photo est prise « au pied de la marche » et
+  montre le mur ouest du séjour, invisible de là.
+- **Les 52 vues regardées une à une** : sept appareils regardent ailleurs que la photo (app-001 photo 12 ; app-002
+  photos 12 et 13 ; app-004 photos 06 et 12 ; app-005 photo 08 ; app-006 photo 02) ; les autres collent. Le rideau de la
+  chambre d'app-004 (photo 12) et la fenêtre de la salle d'eau d'app-001 (photo 12) sont bien dans la maquette, mais
+  hors du cadre de ces appareils. Question posée à NT : les reprendre à l'écran (chantier 59).
+- **Murs** : 3,7 des 5,8 points perdus viennent de la CLARTÉ (un quart des murs rendus plus clairs de 25 %, 14 % plus
+  sombres), pas de la teinte ; ce n'est pas un contraste d'ensemble (chantier 101).
+- **Sols** : les plus grosses pertes sont sur des photos meublées, où le canapé, le lit ou le tapis cachent le parquet
+  (app-002 photos 06 et 10, app-005 photo 01, app-004 photo 07) : le juge les compte quand même (limite connue).
+- Une mesure automatique de l'accord des traits (photo contre maquette) a été essayée puis écartée : elle se laisse tromper
+  par les photos chargées (papier peint, meubles).
