@@ -574,7 +574,8 @@
   /** Sous la photo : ce que représente chaque couleur de la pièce peinte (seulement celles qu'on voit). */
   function afficherLegende(q) {
     const a = appareilMontre(q);
-    const sortes = new Set(a ? C.piecePhoto(etat.v.logement, a, q.largeur, q.hauteur).faces.map((f) => f.sorte) : []);
+    const vue = a ? C.vuePhoto(etat.v.logement, a, q.largeur, q.hauteur, Math.max(6, Math.round(q.largeur / 150))) : null;
+    const sortes = new Set(vue ? vue.sortes.filter(Boolean) : []);
     const leg = $("photo-legende");
     leg.innerHTML = "";
     for (const s of ["sol", "mur", "fenetre", "porte_fenetre", "porte"]) {
@@ -585,28 +586,32 @@
     }
   }
 
-  /** Peint la pièce sur un calque de la taille de la photo : pleine, le plus proche cachant le plus loin ; la porte ou la
-   *  fenêtre survolée (ou choisie) ressort, bordée de blanc. */
-  function peindre(cv, q, faces, survol = null) {
+  /** Peint ce que l'appareil voit du logement (C.vuePhoto, 16/12/2026 : tout le logement, plus seulement la pièce fermée sur
+   *  elle-même) sur un calque de la taille de la photo : chaque point de la couleur de ce qu'il touche, un trait blanc là où
+   *  l'on passe d'une face à une autre (les angles, le pied des murs, le cadre des portes et fenêtres) ; la porte ou la
+   *  fenêtre survolée (ou choisie) ressort, plus claire. */
+  function peindre(cv, q, vue, survol = null) {
     if (cv.width !== q.largeur || cv.height !== q.hauteur) { cv.width = q.largeur; cv.height = q.hauteur; }
     const cx = cv.getContext("2d");
     cx.clearRect(0, 0, cv.width, cv.height);
-    const l = Math.max(1.2, q.largeur / 500);
-    cx.lineJoin = "round";
-    for (const f of faces) {
-      const [r, g, b] = COULEURS_PHOTO[f.sorte] || COULEURS_PHOTO.mur;
-      const k = f.sorte === "mur" ? f.clair : 1;
-      const vise = f.id && (f.id === survol || f.id === etat.choisi);
-      const m = (c) => Math.round(vise ? c + (255 - c) * 0.35 : c * k);
-      cx.beginPath();
-      f.points.forEach((p, i) => (i ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1])));
-      cx.closePath();
-      cx.fillStyle = `rgb(${m(r)}, ${m(g)}, ${m(b)})`;
-      cx.fill();
-      cx.lineWidth = vise ? 4 * l : l;
-      cx.strokeStyle = vise ? "#fff" : "rgba(255, 255, 255, .9)";
-      cx.stroke();
+    if (!vue) return;
+    const { l, h, sortes, clair, cles, ids } = vue;
+    const img = cx.createImageData(l, h), px = img.data;
+    for (let k = 0; k < l * h; k++) {
+      const s = sortes[k];
+      if (!s) continue;
+      const i = k % l, o = 4 * k;
+      const bord = (i + 1 < l && sortes[k + 1] && cles[k + 1] !== cles[k]) || (k + l < l * h && sortes[k + l] && cles[k + l] !== cles[k]);
+      const vise = ids[k] && (ids[k] === survol || ids[k] === etat.choisi);
+      const [r, g, b] = COULEURS_PHOTO[s] || COULEURS_PHOTO.mur;
+      const m = (c) => (bord ? 255 : Math.round(vise ? c + (255 - c) * 0.35 : c * clair[k]));
+      px[o] = m(r); px[o + 1] = m(g); px[o + 2] = m(b); px[o + 3] = 255;
     }
+    const petit = etat.calquePetit || (etat.calquePetit = document.createElement("canvas"));
+    petit.width = l; petit.height = h;
+    petit.getContext("2d").putImageData(img, 0, 0);
+    cx.imageSmoothingEnabled = false;
+    cx.drawImage(petit, 0, 0, l * vue.pas, h * vue.pas);
   }
 
   /** La pièce peinte sur la photo en grand, redessinée à chaque mouvement de l'appareil et à chaque correction du plan.
@@ -616,7 +621,7 @@
     if (!q) return;
     const a = !choixDePiece(q) ? appareilMontre(q) : null;
     const cv = $("scene-calque");
-    peindre(cv, q, a ? C.piecePhoto(etat.v.logement, a, q.largeur, q.hauteur).faces : [], etat.survolPhoto);
+    peindre(cv, q, a ? C.vuePhoto(etat.v.logement, a, q.largeur, q.hauteur) : null, etat.survolPhoto);
     cv.style.opacity = String((etat.survolPhoto ? Math.max(etat.fondu, 75) : etat.fondu) / 100);
     dessinerPoignees(q, a);
   }
@@ -920,7 +925,7 @@
       const st = etatPhoto(q);
       const cv = el("canvas");
       const a = choixDePiece(q) ? null : appareilMontre(q);
-      if (a) peindre(cv, q, C.piecePhoto(etat.v.logement, a, q.largeur, q.hauteur).faces);
+      if (a) peindre(cv, q, C.vuePhoto(etat.v.logement, a, q.largeur, q.hauteur, Math.max(4, Math.round(q.largeur / 200))));
       const etiquette = st.texte ? "✓ " + st.texte : choixDePiece(q) ? "Quelle pièce ?" : "À regarder";
       grille.append(el("div", { class: "carte-photo", title: `Photo ${i + 1}`, onclick: () => { $("ensemble").hidden = true; ph.rang = i; ph.autre = false; message(""); rafraichir(); } },
         el("img", { src: q.image, alt: `Photo ${i + 1}` }), cv, el("span", { class: st.classe === "repondu" ? "ok" : "question", texte: `${i + 1} · ${etiquette}` })));

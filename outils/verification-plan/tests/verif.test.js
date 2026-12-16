@@ -991,7 +991,7 @@ test("photos du client : la pièce choisie d'un bouton quand Atelya hésite (8/1
   assert.deepEqual([e.endroits, e.pieces], [{ "photo-10": [1, 2, 3] }, {}]); // un endroit pointé l'emporte sur la pièce
 });
 
-test("photos du client : la pièce en surfaces pleines, du plus loin au plus proche (8/12/2026)", () => {
+test("photos du client : ce que l'appareil voit de tout le logement, point par point (16/12/2026)", () => {
   const lg = {
     hauteur_sous_plafond: 2.5,
     pieces: [{ id: "sejour_1", contour: [[0, 0], [4, 0], [4, 3], [0, 3]] }],
@@ -999,17 +999,39 @@ test("photos du client : la pièce en surfaces pleines, du plus loin au plus pro
     ouvertures: [{ id: "F1", mur: "M2", type: "fenetre", position: 1, largeur: 1, allege: 1, hauteur: 1.2 }],
   };
   const appareil = { x: 1, y: 1.5, z: 1.3, cap: 0, tangage: 0, f: 500, u0: 500, v0: 300 }; // regarde le mur est
-  const p = C.piecePhoto(lg, appareil, 1000, 600);
-  assert.equal(p.piece, "sejour_1");
-  assert.deepEqual(p.faces.map((f) => f.sorte), ["sol", "plafond", "mur", "fenetre", "mur", "mur"]); // le mur ouest est derrière : coupé ; la fenêtre juste après son mur
-  const est = p.faces[2];                                         // le mur du fond (est), à 3 m : le plus loin, peint en premier
-  assert.ok(est.points.some((q) => Math.abs(q[0] - 750) < 0.2 && Math.abs(q[1] - 516.7) < 0.2));
-  const f = p.faces[3];                                           // la fenêtre, juste devant son mur : de 1 m à 2,20 m du sol
-  assert.ok(f.points.some((q) => Math.abs(q[1] - (300 + 500 * 0.3 / 3)) < 0.3) && f.points.some((q) => Math.abs(q[1] - (300 - 500 * 0.9 / 3)) < 0.3));
-  assert.ok(p.faces.every((x) => x.points.length >= 3 && x.points.flat().every(Number.isFinite) && x.clair > 0 && x.clair <= 1));
-  const sol = p.faces[0];                                         // le sol est coupé juste devant l'appareil : ses points restent sous l'horizon
-  assert.ok(sol.points.every((q) => q[1] > 300));
-  assert.deepEqual(C.piecePhoto(lg, { x: 1, y: 1.5 }, 1000, 600), { piece: null, faces: [] });
+  const v = C.vuePhoto(lg, appareil, 1000, 600, 10);
+  assert.deepEqual([v.l, v.h, v.pas], [100, 60, 10]);
+  const ici = (u, w) => v.sortes[Math.floor(w / 10) * v.l + Math.floor(u / 10)];
+  assert.equal(ici(500, 300), "fenetre");                          // droit devant : la fenêtre, à sa place dans le mur
+  assert.equal(ici(300, 300), "mur");                              // à côté : le mur
+  assert.equal(ici(500, 560), "sol");
+  assert.equal(ici(500, 20), "plafond");
+  assert.ok(v.ids[Math.floor(300 / 10) * v.l + 50] === "F1" && v.ids[Math.floor(300 / 10) * v.l + 30] === null);
+  assert.ok([...v.clair].every((c) => c >= 0 && c <= 1));
+  assert.equal(C.vuePhoto(lg, { x: 1, y: 1.5 }, 1000, 600), null); // sans regard : rien
+});
+
+test("photos du client : un côté OUVERT n'est pas peint comme un mur, la pièce voisine se voit (16/12/2026)", () => {
+  // NT, 16/12/2026 : « l'espace rendu n'est pas très bien fait ». Le séjour s'ouvre sur la cuisine sans cloison (x = 4) ;
+  // le mur du fond de la cuisine (face en x = 7) a une porte ; la cuisine est surélevée d'une marche de 16 cm.
+  const lg = {
+    hauteur_sous_plafond: 2.5,
+    pieces: [{ id: "sejour_1", contour: [[0, 0], [4, 0], [4, 3], [0, 3]] }, { id: "cuisine_1", contour: [[4, 0], [7, 0], [7, 3], [4, 3]], niveau: 0.16 }],
+    murs: [{ id: "M9", debut: [7.1, 0], fin: [7.1, 3], epaisseur: 0.2 }],
+    ouvertures: [{ id: "P9", mur: "M9", type: "porte", position: 2, largeur: 0.8, allege: 0, hauteur: 2.04 }],
+  };
+  const appareil = { x: 1, y: 1.5, z: 1.3, cap: 0, tangage: 0, f: 500, u0: 500, v0: 300 };
+  const mur = C.pointDeLaPhoto(lg, appareil, 1000, 600, 500, 300); // droit devant : le mur du fond de la cuisine, à 6 m
+  assert.equal(mur.sorte, "mur");
+  assert.ok(Math.abs(mur.point[0] - 7) < 1e-3, JSON.stringify(mur));
+  assert.deepEqual(C.pointDeLaPhoto(lg, appareil, 1000, 600, 430, 350), { sorte: "ouverture", id: "P9", type: "porte" }); // sa porte
+  const solHaut = C.pointDeLaPhoto(lg, appareil, 1000, 600, 500, 400); // le sol de la cuisine, à 16 cm : 5,7 m devant
+  assert.equal(solHaut.sorte, "sol");
+  assert.ok(Math.abs(solHaut.point[0] - (1 + 500 * (1.3 - 0.16) / 100)) < 1e-3, JSON.stringify(solHaut));
+  const marche = C.pointDeLaPhoto(lg, appareil, 1000, 600, 500, 505); // la contremarche, en x = 4 (de 0 à 16 cm)
+  assert.equal(marche.sorte, "mur");
+  assert.ok(Math.abs(marche.point[0] - 4) < 1e-3 && marche.z > 0 && marche.z < 0.16, JSON.stringify(marche));
+  assert.equal(C.pointDeLaPhoto(lg, appareil, 1000, 600, 500, 560).sorte, "sol"); // le sol du séjour, au pied de la marche
 });
 
 test("photos du client : ce qu'on touche sur la photo (une fenêtre, un mur, le sol) (8/12/2026)", () => {
