@@ -3142,3 +3142,9 @@ NT : « Je suis satisfait. Continuons. » (le regard sur les carreaux crème de 
   (app-002 photos 06 et 10, app-005 photo 01, app-004 photo 07) : le juge les compte quand même (limite connue).
 - Une mesure automatique de l'accord des traits (photo contre maquette) a été essayée puis écartée : elle se laisse tromper
   par les photos chargées (papier peint, meubles).
+
+**Mercredi 16/12, 5 h.** NT : « Oui » pour reprendre les sept appareils. Outil `pc/verification/reprendre_des_appareils.py` :
+une séance par logement avec les seules photos à reprendre (plan de la maquette, sans doutes ; photos montrées depuis
+l'appareil de NT), un seul fichier à double-cliquer (`..\atelya\reprise-appareils\2026-12-16\Reprendre les appareils.bat`),
+puis `ramener` remet les appareils rendus dans les appareils vérifiés (l'ancien fichier gardé, daté). Essayé sans navigateur
+sur app-006 : photo montrée depuis l'appareil de NT, appareil corrigé rendu, fin écrite ; seule cette photo change.
