@@ -148,14 +148,30 @@ def peinture(pans: list[dict]) -> np.ndarray:
     return lineaire(np.asarray(pans[0]["couleur"], float))
 
 
+CLARTE = np.array([0.2126, 0.7152, 0.0722])  # la part de chaque couleur dans la clarté (lumière linéaire)
+
+
 def rapports_des_blancs(mesures: dict[str, dict]) -> tuple[dict[str, np.ndarray], np.ndarray]:
     """Pour chaque vue mesurée (moteur/blanc_vise.rapports_d_une_vue, par nom de photo) : le blanc des murs de l'image divisé
-    par celui de la photo, par couleur (lumière linéaire), tenu dans RAPPORT ; et le rapport médian du logement (1 sans vue),
-    pris sur les vues qui ont assez de mur blanc pour compter (VUE_SURE points ; à défaut, sur toutes)."""
-    rapports = {nom: np.clip(np.asarray(m["blanc_rendu"], float) / np.maximum(np.asarray(m["blanc_photo"], float), 1e-4), *RAPPORT)
-                for nom, m in mesures.items()}
-    sures = [rapports[nom] for nom, m in mesures.items() if m.get("points", VUE_SURE) >= VUE_SURE] or list(rapports.values())
-    return rapports, (np.median(np.array(sures), axis=0) if sures else np.ones(3))
+    par celui de la photo (lumière linéaire), tenu dans RAPPORT ; et le rapport du logement (1 sans vue), pris sur les vues
+    qui ont assez de mur blanc pour compter (VUE_SURE points ; à défaut, sur toutes).
+    LA TEINTE DU LOGEMENT, LA CLARTÉ DE LA VUE (15/12/2026) : chaque rapport garde la clarté de sa vue (l'exposition change
+    d'une photo à l'autre) mais prend la teinte médiane des vues du logement. Pourquoi : les quelques dizaines de points de
+    « mur blanc » d'une vue tombent parfois sur une surface qui n'est pas blanche. Vu dans l'essai n87, app-002 photo 09 :
+    depuis l'appareil réglé par NT, ils tombent sur un mur crème à l'ombre et sur des carreaux crème ; le rapport de la vue
+    tirait vers le bleu (bleu / rouge 1,32, quand les autres vues du logement sont entre 0,89 et 1,07) et les carreaux crème
+    de la cuisine sortaient bleu pâle (223, 231, 250). Une dominante de tout le logement (photos toutes chaudes) reste
+    corrigée."""
+    if not mesures:
+        return {}, np.ones(3)
+    bruts = {nom: np.asarray(m["blanc_rendu"], float) / np.maximum(np.asarray(m["blanc_photo"], float), 1e-4)
+             for nom, m in mesures.items()}
+    sures = [nom for nom, m in mesures.items() if m.get("points", VUE_SURE) >= VUE_SURE] or list(bruts)
+    clarte = {nom: max(float(r @ CLARTE), 1e-6) for nom, r in bruts.items()}
+    teinte = np.median(np.array([bruts[nom] / clarte[nom] for nom in sures]), axis=0)
+    teinte = teinte / max(float(teinte @ CLARTE), 1e-6)
+    rapports = {nom: np.clip(clarte[nom] * teinte, *RAPPORT) for nom in bruts}
+    return rapports, np.clip(float(np.median([clarte[nom] for nom in sures])) * teinte, *RAPPORT)
 
 
 def cible(pans: list[dict], rapports: dict[str, np.ndarray], rapport_du_logement) -> np.ndarray:
