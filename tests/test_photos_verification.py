@@ -213,3 +213,27 @@ def test_une_pose_fine_qui_fait_reculer_une_famille_de_reperes_n_est_pas_gardee(
     assert outil.sans_recul(None)
     a = outil.pose_fine({"x": 1, "y": 2, "z": 1.2, "cap": 10, "tangage": 0, "f": 500, "u0": 603, "v0": 400}, "lignes", 1206, None)
     assert a["largeur"] == 1206 and a["comment"] == "lignes" and "ecart" not in a
+
+
+def test_reprendre_quelques_appareils_ne_touche_que_ces_photos():
+    """(16/12/2026) pc/verification/reprendre_des_appareils.py : l'écran ne reçoit que la part des photos à reprendre, et
+    l'appareil rendu ne remplace que le leur ; les autres photos gardent l'appareil réglé par NT."""
+    import importlib.util
+    from pathlib import Path
+
+    chemin = Path(__file__).resolve().parents[1] / "pc" / "verification" / "reprendre_des_appareils.py"
+    spec = importlib.util.spec_from_file_location("reprendre_des_appareils", chemin)
+    outil = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(outil)
+    app = lambda cap: {"x": 1.0, "y": 2.0, "z": 1.2, "cap": cap, "tangage": 0.0, "f": 500.0, "u0": 500.0, "v0": 330.0, "largeur": 1000.0}
+    verifies = {"pieces": {"photo-01": "salon_1", "photo-02": "cuisine_1"}, "confirmees": ["photo-01", "photo-02"],
+                "appareils": {"photo-01": app(10.0), "photo-02": app(20.0)},
+                "endroits": {"photo-01": [1.0, 2.0, 10.0], "photo-02": [1.0, 2.0, 20.0]}}
+    part = outil.part_des_appareils(verifies, ["photo-02"])
+    assert part["appareils"] == {"photo-02": app(20.0)} and part["pieces"] == {"photo-02": "cuisine_1"}
+    assert part["confirmees"] == ["photo-02"] and list(part["endroits"]) == ["photo-02"]
+    rendu = {**part, "appareils": {"photo-02": app(35.0)}, "endroits": {"photo-02": [1.0, 2.0, 35.0]}}
+    nouveau = outil.remettre(verifies, rendu, ["photo-02"])
+    assert nouveau["appareils"] == {"photo-01": app(10.0), "photo-02": app(35.0)}
+    assert nouveau["endroits"]["photo-01"] == [1.0, 2.0, 10.0] and nouveau["confirmees"] == ["photo-01", "photo-02"]
+    assert verifies["appareils"]["photo-02"]["cap"] == 20.0  # l'ancien fichier n'est pas modifié en place
