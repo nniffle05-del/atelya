@@ -3148,3 +3148,23 @@ une séance par logement avec les seules photos à reprendre (plan de la maquett
 l'appareil de NT), un seul fichier à double-cliquer (`..\atelya\reprise-appareils\2026-12-16\Reprendre les appareils.bat`),
 puis `ramener` remet les appareils rendus dans les appareils vérifiés (l'ancien fichier gardé, daté). Essayé sans navigateur
 sur app-006 : photo montrée depuis l'appareil de NT, appareil corrigé rendu, fin écrite ; seule cette photo change.
+
+### Mercredi 16/12, 18 h 35 : les appareils repris par NT ; l'écran peint tout le logement ; juge 0.8.7
+
+NT, après sa séance : « même moi, il y a certaines photos où j'arrive pas à bien le placer, vu que l'espace rendu est pas
+très bien fait ». **Cause trouvée : l'écran peignait la seule pièce de l'appareil, fermée sur elle-même** (un côté ouvert
+peint comme un mur ; pièce voisine, marche et passage absents). **Réparé** : l'écran peint tout le logement vu de
+l'appareil (vrais murs, côtés ouverts, pièces voisines, sols surélevés et leur marche, portes et fenêtres).
+- Ramenés : app-001 photo 12, app-002 photos 12 et 13, app-005 photo 08 (Atelya ne trouve pas mieux : gardés tels que
+  NT les a réglés). app-004 photos 06 et 12 inchangées ; app-006 photo 02 pas faite (une séance neuve est prête avec
+  elle et app-004 photo 06 : `..\atelya\reprise-appareils\2026-12-16b\Reprendre les appareils.bat`).
+- **Juge 0.8.7, référence renotée : n90r = 77,4** (la maquette de n90 vue depuis ces appareils ; app-005 photo 08 +6).
+- **n91 = la maquette refaite depuis ces appareils : 77,2, NON GARDÉ** (murs −0,5) : app-005 photo 08 −9 ; vu de la
+  nouvelle place, le point « faïence blanche » de la lecture tombe sur un petit côté du contour en escalier de la salle
+  d'eau, et le mur carrelé de la douche devient bleu (chantier 98 / 65).
+- Photos 12 et 13 d'app-002 toujours à 42 et 41 : la porte ouverte de la salle de bains (battant au bord droit de la
+  photo) manque dans la maquette, et le juge la compte lourdement.
+- Écrit, pas encore essayé : l'entrée d'app-004 ne prend plus le carrelage de la cuisine ouverte (chantier 102, branche
+  `fenetres`, 1da8a3c, pas fusionné).
+NT veut discuter : arrêt ici.
+

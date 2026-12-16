@@ -23,7 +23,16 @@
   meurent si la session se ferme. Ne pas chercher à contourner ; le dire à NT si cela gêne.
 - Journal pour NT : `docs/projet/semaine/journal.md`, court, sans jargon. Un point par semaine à NT.
 
-## État au 16/12/2026, 2 h (FAIT FOI ; tout ce qui suit dans ce carnet est ancien)
+## État au 16/12/2026, 18 h 35 (FAIT FOI ; ce qui suit ce bloc est plus ancien)
+
+- **JUGE 0.8.7, note à battre : n90r = 77,4** (maquette n90 vue depuis les appareils repris par NT). n91 = la chaîne
+  refaite depuis eux = 77,2 (app-005 photo 08 −9, murs) : non gardé ; ATTENTION, la chaîne construit désormais comme n91
+  (appareils vérifiés changés) : en tenir compte au prochain essai.
+- **NT a demandé de s'arrêter pour discuter** : ne rien lancer avant.
+- Écrit mais pas fusionné ni mesuré : sol de l'entrée d'app-004 (chantier 102, 1da8a3c sur `fenetres`).
+- Séance prête pour NT (app-006 photo 02, app-004 photo 06) : `..\atelya\reprise-appareils\2026-12-16b\`.
+
+## État au 16/12/2026, 2 h (ancien)
 
 - L'état complet : CLAUDE.md § 5 ; le travail : `docs/projet/CHANTIERS.md` ; le détail : fin de `docs/projet/semaine/journal.md`.
 - **Note à battre et essai SOURCE : n90 = 77,2 (JUGE 0.8.6)** = n87 + le blanc des vues (teinte prise au logement, clarté à
