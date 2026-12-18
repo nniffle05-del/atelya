@@ -1,5 +1,9 @@
 # CLAUDE.md : Atelya (à lire en entier avant toute action)
 
+> **16/12/2026 : NT REPREND LE PROJET DANS CLAUDE DESKTOP (onglet Code), POUR DISCUTER ET DÉCIDER ENSEMBLE.** Avant toute
+> chose, lire `docs/projet/REPRISE-CLAUDE-DESKTOP.md` : ce que NT attend (un chef de projet qui discute des angles
+> d'attaque avant d'agir), où en est le projet, les décisions à prendre avec lui. Ne rien lancer avant d'en avoir parlé.
+
 Ce fichier est lu automatiquement par Claude Code à chaque démarrage. **Rangé le 4/12/2026** : il ne contient plus que les
 RÈGLES et L'ÉTAT ACTUEL. L'histoire (chaque étape, chaque chiffre) est en archive, à lire À LA DEMANDE :
 `docs/projet/historique/` (ancienne section 5, mot pour mot) et `docs/projet/memoire/` (un fichier par sujet, tableau au § 10).
@@ -41,8 +45,23 @@ répond. Ce qui suit est sa décision ; NT peut tout annuler d'un mot.
    VIDE (la maquette sans meubles à côté de chaque photo : `note_d_ensemble.py base <essai>`) et PAR NT ; les meubles et
    l'atelier ne commencent qu'ensuite. Pas de vérification humaine séparée de la base : elle se corrige dans l'atelier.
    **Quand NT dit « discutons », on discute : proposer, attendre son « vas-y », puis agir.**
+   **10/12/2026 (NT) : PLUS AUCUN MEUBLE PAR DÉFAUT** (« fais juste les bases, et celles-ci doivent être bien faites ») : la
+   chaîne ne pose que le bâti (cuisine, sanitaires, cheminées, radiateurs), la note ne juge que la base (juge 0.7.0).
+   **10/12/2026 AU SOIR (NT) : « arrête de meubler, aussi dans la salle de bain, les cuisines ; la base, qui est sol, mur,
+   plafond, fenêtre, porte »**, puis « je rajouterais à cela les cheminées, que tu peux laisser » : plus de cuisine, de
+   sanitaires ni de radiateur ; seuls murets, rosaces et cheminées (`moteur/bati.est_de_la_base`), rideaux gardés avec les
+   fenêtres ; juge 0.8.1 = cheminées, ouvertures, sol, murs.
+   **12/12/2026 (NT, après son regard sur la base : « dans l'ensemble, c'est très bien et je suis très content ») :**
+   les PLACARDS BÂTIS et les PORTES DE PLACARD entrent dans la base, « mais à condition que ça soit bien maîtrisé » ;
+   une construction EXCEPTIONNELLE (le volume bleu d'app-001) ne s'apprend pas à Atelya : « ça sera à nous de le faire
+   après, nous-mêmes » (détail et ses cinq défauts : `docs/projet/memoire/nouvelle-chaine-2026-12-06.md`).
 5. **BLENDER SEUL ATELIER** (§ 00). Le film Unreal reviendra quand NT le dira ; depuis le 6/12, Claude le lui proposera
    quand un premier logement aura été fini À LA MAIN dans l'atelier des meubles et jugé bon par NT.
+   **14/12/2026 (NT) : Claude DIT de lui-même à NT quand il juge l'étape « maquette Blender » bonne pour passer à Unreal**
+   (« il faudrait que tu me dises […] quand tu penses que la maquette Blender est bien et qu'on peut passer sur du Unreal ») :
+   son avis, ses raisons, ce qui manque encore ; NT décide, et aucun tournage ne part sans son « vas-y ».
+   Le même jour, NT a refusé un court film d'essai (« on finit d'abord cette étape bien Blender ») : ne plus proposer de
+   tournage, même un essai, avant que la maquette soit finie.
 6. **EXAMEN** sur un logement jamais vu (app-007, puis 008, puis 009, fermés jusque-là) seulement quand la note d'ensemble
    existe et que la chaîne est unique ; sa note est la seule vraie note. Ne rien régler dessus.
 7. **AVEC NT** : il décide du QUOI (cible, dépenses, accords) ; Claude du COMMENT. Une idée de méthode de NT est un ESSAI
@@ -55,6 +74,11 @@ répond. Ce qui suit est sa décision ; NT peut tout annuler d'un mot.
    semaine (`docs/projet/memoire/semaine-autonome-2026-12.md`).
 9. **MÉMOIRE** : ce fichier reste court (règles + état). Ne plus y ajouter de récit : l'état actuel va au § 5 (remplacé, pas
    allongé), le détail dans le fichier du sujet (§ 10), le travail dans CHANTIERS.md.
+10. **CHEF DE PROJET QUI DISCUTE (NT, 16/12/2026, en passant à Claude Desktop)** : « j'aimerais vraiment plus discuter avec
+   lui pour prendre des décisions et vraiment avoir cette direction chef de projet dans lequel on discute de tous les angles
+   d'attaque ». Avant tout chantier ou changement de direction : 2 à 4 angles d'attaque (gain, coût, risque), une
+   recommandation, puis la décision de NT ; le « comment » technique reste à Claude. Prime sur le point 7 et sur la
+   délégation du 4/12 pour la DIRECTION. Détail : `docs/projet/REPRISE-CLAUDE-DESKTOP.md`.
 
 ## 00. EN VIGUEUR DEPUIS LE 3/12/2026 ET PRIME SUR LE § 0 ET LES RÈGLES 23 ET 25 : LA MAQUETTE BLENDER D'ABORD, PLUS DE FILM
 
@@ -247,6 +271,10 @@ images fixes de Blender, sans regarder une seule fois le résultat dans Unreal.)
   (f) pas de location d'Unreal lui-même (§6.e) ; contrat avec Epic Games Commerce GmbH, droit de New York, renonciation aux actions
   de groupe (opt-out possible 30 jours après acceptation). ZONES GRISES à faire confirmer (Epic ou juriste) : chaque visite = un
   produit distinct ? visite payée par l'agence puis montrée gratuitement aux acheteurs = revenu « direct » (§4.a.ii) ?
+- **CLUF UNREAL DU 10/12/2026 (sorti avec UE 5.9) : PAS ENCORE LU** (pages d'Epic fermées aux robots : NT doit fournir le PDF).
+  D'après la presse seulement : seuil de revenu de la société porté à 10 M$ pour se passer de postes, films et images sans poste ;
+  rien de dit sur la redevance de 5 % de la visite. Ne vaut qu'à partir de la 5.9 ; notre 5.8.4 reste sous le CLUF lu le 10/11.
+  À lire en entier avant de s'y fier ; détail et ce que 5.9 apporterait : `docs/projet/memoire/unreal-5-9-2026-12-11.md`.
 - **OUTILS DE DÉVELOPPEMENT pour Unreal (accord écrit NT « Oui je suis d'accord », 11/11/2026), jamais dans le produit** :
   Node.js 26.13.0 LTS PORTABLE (MIT ; zip nodejs.org, SHA256 vérifié ; `D:\Atelya-Unreal\outils\node`, 112 Mo, sans droits
   administrateur ni changement de Windows) ; MCP `@runreal/unreal-mcp` 0.1.4 (MIT, fichier LICENSE lu ; 97 modules npm, tous
@@ -350,6 +378,8 @@ images fixes de Blender, sans regarder une seule fois le résultat dans Unreal.)
 un atelier Blender à construire, film ensuite. Le juge 0.5.1 ci-dessous note encore la ressemblance des meubles : il est à
 remplacer par une note de la STRUCTURE et des PLACES (chantier 40).
 
+**NOTE DE LA BASE DE RÉFÉRENCE (juge 0.8.2, 11/12/2026 à 16 h 41, essai n61 = n58 + murs peints, papier peint et faïences unies réglés à l'image (`moteur/couleur_des_murs.py`), exposition et vue par les fenêtres réparées, garde-corps recopiés remplis à l'endroit, meilleur tour du réglage des sols, dessin des parquets réglé (`moteur/relief_des_sols.py`) ; base = sol, murs, plafond, fenêtres, portes, cheminées ; depuis le 12/12 aussi placards bâtis, portes de placard et marches) : 76,4/100** (app-001 78,9 ; app-002 73,4 ; app-004 86,8 ; app-005 76,2 ; app-006 66,5 ; n58, référence d'avant, renotée par le juge 0.8.2 : 75,3 (elle valait 74,5 avec le 0.8.1, qui comptait absents des rideaux présents) ; points perdus de n61 : ouvertures 8,2 (absents 4,4, mal placés 3,2 : surtout des APPAREILS mal placés, chantier 11), murs 8,0, sol 7,2, cheminées 0,2). **Essai SOURCE pour la suite : n63 (76,1)** = n61 + carrelages et papier peint réglés à l'image (n62 : 76,6, sous la marge) + crédence et peinture du même mur + coin en biais fermé (trou du séjour d'app-001) ; gardé PAR EXCEPTION dite au journal du 11/12 à 19 h 40 : son seul recul est le mur du lavabo d'app-005, photo 08, que le juge regarde au mauvais endroit (appareil mal placé) alors qu'à l'image il devient bleu comme sur la photo ; regard de NT attendu. Le 12/12 à 0 h 20 : n67 (75,9) = n64 (76,0) + le carrelage d'une cuisine ouverte poussé jusqu'au mur. **Depuis le 12/12 à 19 h 46 : essai SOURCE = n70 (76,0, juge 0.8.3)** = n67 + les cinq défauts du regard de NT (carreaux des murs lus en centimètres ; sens du parquet dit par un trait à la lecture ; tomettes ; pièce surélevée et sa marche, `moteur/niveaux.py`) + placards bâtis et portes de placard dans la base (gardés seulement s'ils passent leur contrôle) + teinte des murs réglés gardée + largeur des lames contre la lecture + parquets rendus à leur pleine finesse ; 76,0 contre 75,9, sol +0,3, murs +0,3, aucune famille en recul (app-001 79,9 ; app-002 73,5 ; app-004 87,0 ; app-005 73,3 ; app-006 66,5 ; journal du 12/12 à 19 h 46) ; le juge 0.8.3 ne diffère du 0.8.2 que pour une pièce surélevée (n61 et n67 renotés : 76,4 et 75,9, bilans identiques) ; comparer les essais suivants à n70. **Le 14/12 à 3 h 40 : n76 = 75,9 (juge 0.8.4)** = n70 + dressing taupe d'app-001 réglé à l'image (`moteur/couleur_des_placards.py`) + mur voisin d'un placard blanc (n73 = 76,1 contre 76,0 avec le juge 0.8.3) ; le juge 0.8.4 est le même juge, mais la maquette est RENDUE ET NOTÉE depuis les appareils que NT a réglés à l'écran quand ils existent (`..\atelya\appareils-verifies\<logement>\pieces-des-photos.json`) : la même maquette vaut 75,9 vue de là (app-001 79,0 ; app-002 73,0 ; app-004 83,3 ; app-005 72,7 ; app-006 71,3 ; points perdus : murs 8,6, sol 7,7, ouvertures 7,4, cheminées 0,4) ; ne plus comparer aux notes d'avant ; la chaîne CONSTRUIT toujours avec les appareils d'Atelya (chantier 94 ; journal du 14/12 à 3 h 40). **Depuis le 14/12 à 5 h 10 : essai SOURCE et note à battre = n78 = 76,1 (juge 0.8.4)** = n76 + carrelages dessinés au grain de la base de matières quand la lecture nomme la matière (`moteur/grain_des_carreaux.py`), tirage des carreaux mêlé, cuisine d'app-006 relue (app-001 79,0 ; app-002 73,0 ; app-004 83,4 ; app-005 72,7 ; app-006 72,5 ; points perdus : murs 8,6, sol 7,4, ouvertures 7,4, cheminées 0,4) . **Depuis le 14/12 à 9 h 25 : essai SOURCE = n79 = 76,1** = n78 + la limite basse du réglage des sols à 0,12 (choix de NT devant les planches : parquets dorés ; sol −0,4 selon le juge, exception voulue par NT ; chantiers 95 et 96). n80 = 76,1 (juge 0.8.4) = n79 + la fenêtre dépolie d'app-004 relue (deux battants, garde-corps). **Depuis le 14/12 à 15 h : JUGE 0.8.5, essai SOURCE et note à battre = n83 = 76,6** = la maquette de n80 regardée depuis la POSE FINE des appareils de NT (affinés par Atelya sans quitter leur place, 40 cm et 15°, gardés s'ils collent sans qu'aucune famille de repères ne recule ; calculés une fois puis figés : `..\atelya\appareils-verifies\<logement>\appareils-du-juge.json`, `pc/verification/appareils_du_juge.py`, 31 sur 50 ; ne plus comparer aux notes du 0.8.4). **Depuis le 15/12 à 21 h 15 : JUGE 0.8.6 (un objet qui tient 3 % de l'image compte même en partie hors du cadre), essai n87 = 77,1** = la chaîne CONSTRUIT depuis les appareils de NT dans leur pose fine (chantier 94, par défaut) + côtés de pièce en partie ouverts (app-006) (n84, même juge : 76,6). **Depuis le 16/12 à 2 h : essai SOURCE et note à battre = n90 = 77,2** = n87 + le blanc des vues (teinte prise au logement, clarté à la vue : `couleur_des_murs.rapports_des_blancs` ; carreaux de la cuisine d'app-002 de nouveau crème), gardé PAR EXCEPTION (+0,1, aucun recul) ; app-001 80,8 ; app-002 73,4 ; app-004 85,3 ; app-005 74,6 ; app-006 72,0 ; points perdus : murs 8,0, sol 7,3, ouvertures 7,3, cheminées 0,2. **Depuis le 16/12 à 18 h 35 : JUGE 0.8.7** (appareils repris par NT à l'écran, qui peint désormais tout le logement vu de l'appareil) : **note à battre = n90r = 77,4** (la maquette de n90 vue de là) ; n91 (maquette refaite depuis ces appareils) = 77,2, non gardé (journal du 16/12, 18 h 35). **Pour le regard de NT sur la base** : `..\atelya\b2\semaine\n90\regard\index.html` (les 52 vues, photo du client | maquette ; refaite par `pc/semaine/page_de_la_base.py <essai>`). Les notes ci-après (juges 0.5 et 0.6) comptaient les meubles : ne plus les comparer.
+
 **Notes honnêtes** : plans fabriqués ~93/100 ; vrais plans ~53/100 (lecteur entraîné ; au lancement c'est Claude qui lit) ;
 **produit entier, par la chaîne seule (30/11/2026, à l'œil) : app-001 ~38, app-002 ~50, app-004 ~58**. **JUGE 0.6.0 DEPUIS LE 9/12/2026 au soir (demande de NT : un meuble ne compte plus que par sa présence, sa place et sa taille) : n30 = 75,5/100** (app-001 79,6 ; app-002 75,4 ; app-004 81,2 ; app-005 74,7 ; app-006 66,4 ; notes du 0.5.1 gardées dans `note-juge-0.5.1`). Ancienne référence : **NOTE D'ENSEMBLE DE RÉFÉRENCE (juge 0.5.1, essai n15 du 7/12/2026, chaîne seule, réglages par défaut) : 64,9/100** (app-001 66,5 ; app-002 66,6 ; app-004 73,0 ; app-005 65,0 ;
 app-006 53,4 ; points perdus 35,1 : forme 12,2, absents 8,4, mal placé 4,7, couleur 3,5, sols et murs 5,3 ; **familles de la STRUCTURE, sur 100 : ouvertures 55 à 82, sol 46 à 66, murs 63 à 85** : pas encore « parfaite » ; juge 0.5.1 depuis le 7/12 au soir = le 0.5.0 où une fenêtre a pour rectangle son CADRE lu : la même maquette valait 64,7 avec le 0.5.0, notes d'avant gardées dans `note-avant-cadres` ; essai SOURCE pour la suite : n30 (64,9) = n29 + couleur du parquet d'app-001 mesurée sur les photos ; n29 (64,8) = n25 + placards bâtis dans la base (8/12 : jusqu'au plafond, tout leur mur, fixes ; pas de meuble en double devant un placard du plan ; note stable, gardé par exception dite au journal, regard de NT attendu) ; n25 = n15 + sens des portes (battants vus ouverts, et battants que les photos contredisent retournés) + portes intérieures qui ne passent plus pour des portes d'entrée + planchers de l'immeuble sans chevauchement, 64,9 aussi ; essais n16 à n20 du 7/12 sur la clarté : NON gardés, CHANTIERS 55) ; où partent les points : CHANTIERS.md. `bash pc/semaine/nuit.sh <essai> <essai d'avant>` refait tout et note ; `bash pc/semaine/nuit_depuis.sh <essai> <source> <étape>` refait depuis une étape. (jour16 n'est PAS la référence : il avait deux essais allumés.)
@@ -366,7 +396,7 @@ carrelage), sols (parquet et carrelage d'après la photo), équipements, cuisine
 ressemblance + meubles dessinés, repeints d'après la photo), zéro collision → maquette Blender (vue par les fenêtres comprise) →
 [Unreal : SUSPENDU, § 00]. Tous les logements : `bash pc/semaine/chaine_des_logements.sh <essai> meubles` (26 min pour cinq) ;
 planches photo | avant | jour : `bash pc/semaine/maquettes_du_jour.sh <avant> <jour>` (~1 h 35 en tout). Essai de référence :
-`..\atelya\b2\semaine\n15\` (note, tableau des points perdus et planches annotées dans `note\` ; images dans `<logement>\vues-blender\rendus\` ; base vide dans `<logement>\base-vide\`).
+`..\atelya\b2\semaine\n61\` (note, tableau des points perdus et planches annotées dans `note\` ; images dans `<logement>\vues-blender\rendus\` ; la base vide se refait par `note_d_ensemble.py base <essai>` : un essai relancé depuis une étape ne la recopie plus, celles de n59 à n63, copies de n58, ont été retirées le 11/12).
 
 **En service, à savoir** : lecteur de plans entraîné e5 / e7b en secours (inchangé depuis le 8/11) ; lecture des photos PAR
 DÉFAUT dans la chaîne depuis le 30/11 ; photo recollée et cuisine neuve EN SERVICE depuis le 4/12 (interrupteurs retirés) ;
@@ -374,7 +404,7 @@ meubles fabriqués TRELLIS.2 : gelés (la ressemblance des meubles est passée �
 
 **Ce qui est faux aujourd'hui, dans l'ordre de la nouvelle chaîne** : STRUCTURE : fenêtres, portes et rideaux lus mais absents
 ou décalés (4,5 points), sols (2,1 : parquets pâles, sol à petits hexagones d'app-004, sens des lames à contrôler), murs (3,1 :
-cloisons et placards bâtis absents du plan, boiserie, papier peint, brique, pierre et miroir lus mais pas encore posés) ;
+cloisons absentes du plan (les placards bâtis sont posés depuis le 12/12), boiserie, papier peint, brique, pierre et miroir lus mais pas encore posés) ;
 MEUBLES DE BASE : 8,7 points d'objets absents, 4,8 de mal placés, vues bouchées (app-002 photos 02 et 08, app-004 photo 06) ;
 OUTILS HUMAINS : l'atelier des meubles n'existe pas encore. Détail et ordre : CHANTIERS.md.
 
@@ -476,7 +506,9 @@ sert un jour, CLUF Unreal : zones grises) ; l'API de Claude attend son accord (�
 | **L'histoire d'Atelya du 3/11 au 3/12/2026 (ancienne section 5, mot pour mot)**, les restes qui en sont extraits | `../historique/etat-d-atelya-2026-11-03--2026-12-03.md`, `../historique/restes-extraits-2026-12-04.md`, `../historique/reprise-semaine-2026-11-30--12-03.md` |
 | **Analyse du projet et plan d'action (4/12/2026)**, la méthode du § 000 | `plan-d-action-2026-12-04.md`, `../CHANTIERS.md` |
 | **LA NOUVELLE CHAÎNE (décision de NT, 6/12/2026)** : structure par Atelya, vrais meubles à la main, outils humains intuitifs | `nouvelle-chaine-2026-12-06.md` |
+| **Unreal Engine 5.9 (sorti le 10/12/2026)** : ce qu'il apporterait, nouveau CLUF pas encore lu ; rien d'installé | `unreal-5-9-2026-12-11.md` |
 | **MISSION PRIORITAIRE (NT, 9/12/2026 au soir) : la meilleure base architecturale 3D** (tout le bâti sauf les meubles mobiles ; audit intégral puis refonte profonde) | `mission-base-architecturale-2026-12-09.md` |
+| **Reprise dans Claude Desktop, chef de projet qui discute (16/12/2026)** | `../REPRISE-CLAUDE-DESKTOP.md` |
 | Façon de parler à NT, note /100 | `preference-explications-simples.md`, `preference-note-realiste.md` |
 
 Règle inchangée : tout ce que tu apprends d'important (décision de NT, règle, chiffre, piège, état d'une étape) s'écrit dans le fichier de `docs/projet/memoire/` qui couvre le sujet (ou un nouveau, ajouté à ce tableau et à `MEMORY.md`), dans le même tour, puis se pousse sur GitHub avec le reste.

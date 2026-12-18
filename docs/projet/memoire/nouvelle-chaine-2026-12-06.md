@@ -128,3 +128,59 @@ Claude l'avait rangée avec les meubles (ordre du 6/12) et avait promis de ne pa
 meubles ? Mon avis : maintenant, limité à deux jours. » Réponse écrite de NT : « C'est une base je pense ».
 (Interprétation de Claude : c'est son accord pour le travailler maintenant, dans la base ; la limite de deux jours et la
 règle d'arrêt viennent de Claude, § 000 point 3.) Chantier 11 de `docs/projet/CHANTIERS.md`.
+
+
+## Ajout du 10/12/2026 vers 11 h 25 : PLUS DE MEUBLES PAR DÉFAUT, LA BASE SEULE (décision de NT)
+
+Message écrit de NT, pendant le travail sur les limites entre deux sols : « Tu sais quoi, ne t'embête plus à mettre des
+meubles par défaut, fais juste les bases, et celles-ci doivent être bien faites. »
+Ce qui change (choix de méthode de Claude, § 000 point 7) :
+- **La chaîne ne pose plus de meubles mobiles** (canapés, lits, tables, chaises, rangements, luminaires, tableaux, tapis…).
+  Elle garde ce qui est BÂTI, c'est-à-dire fixé au logement (`moteur/bati.py` : cuisine et ses appareils, évier, plaque,
+  four, hotte, réfrigérateur ; lavabo, baignoire, douche, WC ; cheminée, radiateur, rosace, muret, caisson, niche).
+  Le choix des modèles du catalogue par ressemblance n'est plus lancé (code gelé, comme TRELLIS.2).
+- **La note ne juge plus que la base** (juge 0.7.0) : cuisine et salle d'eau (bâti), cheminées et radiateurs, ouvertures
+  (fenêtres, portes, rideaux), sol, murs. Les meubles, les objets accrochés et le décor de la photo ne comptent plus ; ils
+  servent seulement à ne pas juger le sol et les murs là où la photo les cache.
+- Les « meubles de base » du 6/12 sont abandonnés ; l'atelier des meubles (pose à la main) reste l'étape suivante, quand NT
+  dira que la base est bonne.
+
+## 10/12/2026 au soir : la base, rien d'autre (NT)
+
+« Je t'ai dit, arrête de meubler. C'est-à-dire, aussi dans la salle de bain, les cuisines, là on s'entraîne vraiment sur la
+base, qui est sol, mur, plafond, fenêtre, porte. »
+
+Fait le même soir : la chaîne ne pose plus ni cuisine, ni sanitaires, ni cheminée, ni radiateur, ni placard, ni le volume bleu
+d'app-001 ; parmi ce qui est rangé avec les meubles, seuls les murets (un mur) et les rosaces (le plafond) restent
+(`moteur/bati.est_de_la_base`) ; les rideaux sont rangés avec leur fenêtre et restent. Juge 0.8.0 : ouvertures (fenêtres,
+portes, rideaux), sol, murs ; ce que la photo montre d'autre ne sert qu'à retirer du jugement le sol et les murs qu'il cache.
+La référence n51 renotée : 72,4/100 (juge 0.8.0).
+
+## 12/12/2026 : le regard de NT sur la base (essai n67), et deux décisions
+
+Message de NT après avoir regardé la page des 52 vues (photo du client | maquette sans meubles) : « Dans l'ensemble, c'est
+très bien et je suis très content. Il y a juste quelques petits points que j'aimerais te mettre en évidence. »
+
+**Ses cinq défauts** (chacun est un défaut du MOTEUR, pas d'un logement) :
+1. app-002, salle de bain : les carreaux des murs sont « trop petits » ;
+2. app-001, salle de bain : les carreaux des murs sont « trop gros et ne ressemblent pas à la photo originale » ;
+3. app-006 : « une sorte d'élévation entre le fond de la pièce et le séjour […] un petit escalier. Celui-ci n'y est pas » ;
+4. app-006 : « le sens du parquet n'est pas bon » ;
+5. app-006, cuisine : le carrelage du sol, dont il approuve l'intention, « n'est quand même pas ressemblant à celui de la
+   photo originelle ».
+
+**Décision 1, les placards** : « Je suis d'accord pour le faire, c'est-à-dire mettre les placards bâtis et les portes de
+placard dans la base, mais à condition que ça soit bien maîtrisé. » (Les règles que Claude s'est données pour « maîtrisé » :
+seulement un placard vu sur une photo ; jamais devant une fenêtre ou une porte ; zéro collision ; rien en cas de doute ;
+chacun montré à NT. Ce sont les règles de Claude, pas les mots de NT.)
+
+**Décision 2, les constructions exceptionnelles** (le volume bleu du séjour d'app-001) : « Ce n'est pas commun d'avoir une
+cloison aussi bizarre au milieu de l'appartement. Pour ces cas-là, je ne considère pas utile, et je trouve que ça va plus
+t'embrouiller qu'autre chose, d'essayer de t'apprendre ou d'apprendre à Atelya à maîtriser ce genre de sujet. Je pense que ça
+sera à nous de le faire après, nous-mêmes. » Donc : ne plus y passer de temps ; ce sera fait à la main, dans l'atelier.
+
+**Les causes trouvées le jour même** (détail au journal du 12/12) : (1) et (2) la TAILLE des carreaux d'un mur n'était jamais
+lue, seulement devinée d'après des mots (« grands carreaux » = 60 × 30 cm, sinon 20 × 20) ; (4) la mesure du sens des lames
+prenait des bords d'ombres et de taches de soleil pour des joints, et la lecture de la photo n'avait pas le droit de la
+contredire ; (5) carreaux lus trop petits, brillants (ils reflétaient la fenêtre), tous presque du même ton, joints trop fins ;
+(3) le plan ne dessine pas la marche : seule la photo 02 la montre.

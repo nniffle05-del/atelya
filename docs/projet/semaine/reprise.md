@@ -23,6 +23,42 @@
   meurent si la session se ferme. Ne pas chercher à contourner ; le dire à NT si cela gêne.
 - Journal pour NT : `docs/projet/semaine/journal.md`, court, sans jargon. Un point par semaine à NT.
 
+## État au 16/12/2026, 18 h 35 (FAIT FOI ; ce qui suit ce bloc est plus ancien)
+
+- **NT reprend dans Claude Desktop pour DISCUTER et décider ensemble : lire d'abord `docs/projet/REPRISE-CLAUDE-DESKTOP.md`.**
+- **JUGE 0.8.7, note à battre : n90r = 77,4** (maquette n90 vue depuis les appareils repris par NT). n91 = la chaîne
+  refaite depuis eux = 77,2 (app-005 photo 08 −9, murs) : non gardé ; ATTENTION, la chaîne construit désormais comme n91
+  (appareils vérifiés changés) : en tenir compte au prochain essai.
+- **NT a demandé de s'arrêter pour discuter** : ne rien lancer avant.
+- Écrit mais pas fusionné ni mesuré : sol de l'entrée d'app-004 (chantier 102, 1da8a3c sur `fenetres`).
+- Séance prête pour NT (app-006 photo 02, app-004 photo 06) : `..\atelya\reprise-appareils\2026-12-16b\`.
+
+## État au 16/12/2026, 2 h (ancien)
+
+- L'état complet : CLAUDE.md § 5 ; le travail : `docs/projet/CHANTIERS.md` ; le détail : fin de `docs/projet/semaine/journal.md`.
+- **Note à battre et essai SOURCE : n90 = 77,2 (JUGE 0.8.6)** = n87 + le blanc des vues (teinte prise au logement, clarté à
+  la vue : `couleur_des_murs.rapports_des_blancs`), gardé PAR EXCEPTION (+0,1, aucun recul ; carreaux de la cuisine d'app-002
+  de nouveau crème). n87 = 77,1 = la chaîne construite depuis les appareils de NT (chantier 94) + côtés en partie ouverts.
+  (n88 = avec un mur regardé depuis la pièce voisine : 77,1, retiré ; n89 = avec les portes à l'angle vu : 77,3, retiré,
+  chantier 97 arrêté.)
+- **PUIS** : chantier 100 (app-006 photo 02 : pourquoi le séjour surélevé ne se voit pas par le passage comme sur la photo) ;
+  chantier 65 (faïence à la bonne étendue : douche d'app-005 photo 08 ; papier peint rose d'app-006).
+- Les vues dont l'appareil réglé ne regarde pas comme la photo coûtent le plus (app-002 photos 12 et 13 : appareil sur le
+  seuil, le battant ouvert hors de la vue ; app-005 photo 08 ; app-004 photo 06) : seul NT peut les reprendre à l'écran
+  (puis renoter la référence) : question pour son point.
+- Code : `semaine-autonome` = branche `fenetres` du worktree `..\atelya-code-carrelage` (les essais se lancent de là).
+- **Page pour le regard de NT** : `D:\Modélisation immobilière\atelya\b2\semaine\n90\regard\index.html`
+  (`pc/semaine/page_de_la_base.py <essai>`).
+- **Attend NT** : la base de matières pour les murs (chantier 93) : liste, taille, licence à lui préparer.
+- **À dire à NT de moi-même** (CLAUDE.md § 000 point 5) : quand je juge la maquette Blender FINIE ; pas de tournage avant.
+- Limites connues : le juge ne voit ni placards ni portes de placard (chantier 86) ; il bouge de ±4 points pour un appareil
+  déplacé de quelques centimètres ; sur les photos meublées, le sol de la photo est caché par les meubles (canapé, lit,
+  tapis) et compte quand même ; app-001 photo 09 = montage de deux photos (reste « incertaine », sans appareil).
+- Ne pas réessayer : la borne HAUTE du réglage des sols seule (n66) ; le traducteur « bouts libres » (chantier 80) ; les
+  portes à l'angle vu (n85, n89) ; un mur regardé depuis la pièce voisine tant que la vue du passage est fausse (n88).
+- À redire à NT : les mises à jour de Windows ne sont plus suspendues depuis le 12/12.
+- Sur le disque (16/12) : retirables n88, n89 ; garder n61, n70, n73, n76, n78, n79, n80, n83, n84, n87, n90.
+
 ## État au 06/12/2026 21:30
 
 - **NT a ARRÊTÉ Claude parti seul, puis l'ordre a été décidé AVEC lui** : LA BASE D'ABORD (murs, sols, fenêtres et leurs

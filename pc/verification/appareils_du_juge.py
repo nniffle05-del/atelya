@@ -166,22 +166,24 @@ def main() -> int:
     appareil = "cuda" if torch.cuda.is_available() else "cpu"
     reseau = moge.charger(appareil)
     owl = charger_pds(appareil, avec_dino=False).owl
+    from moteur.note_d_ensemble import VERSION as JUGE
+
     for L in logements:
         print(f"{L} :", flush=True)
         r = un_logement(essai, L, reseau, owl, endroits_seuls, reprises.get(L))
         if r is None:
             continue
         sortie = VERIFIES / L / "appareils-du-juge.json"
-        if L in reprises:  # (16/12/2026, juge 0.8.7) les photos reprises à l'écran remplacent leur ancienne pose, les autres restent
+        if L in reprises:  # (16/12/2026, juge 0.8.7 ; la version du juge en cours depuis le 18/12) les photos reprises à l'écran remplacent leur ancienne pose, les autres restent
             ancien = json.loads(sortie.read_text(encoding="utf-8")) if sortie.is_file() else {"appareils": {}, "laisses_tels_que_regles": {}}
             for bloc in ("appareils", "laisses_tels_que_regles"):
                 ancien[bloc] = {n: v for n, v in (ancien.get(bloc) or {}).items() if n not in reprises[L]}
                 ancien[bloc].update(r[bloc])
             if "places_pointees" in ancien:  # une place pointée devenue un appareil réglé n'en est plus une
                 ancien["places_pointees"]["photos"] = [n for n in ancien["places_pointees"].get("photos", []) if n not in reprises[L]]
-            ancien.setdefault("reprises", []).append({"le": r["le"], "calcule_sur": r["calcule_sur"], "juge": "0.8.7",
+            ancien.setdefault("reprises", []).append({"le": r["le"], "calcule_sur": r["calcule_sur"], "juge": JUGE,
                                                      "photos": sorted(reprises[L])})
-            ancien["juge"] = "0.8.7"
+            ancien["juge"] = JUGE
             r = ancien
         elif endroits_seuls:  # ajoutées au fichier figé, sans refaire les autres poses
             if not r["appareils"] and not r["laisses_tels_que_regles"]:

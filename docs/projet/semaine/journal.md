@@ -2348,3 +2348,823 @@ moyenne des cinq 75,5 → 75,0. Le recul reste sur les deux logements dont des P
 **9/12, 20 h 23 : plus aucune pièce lue perdue en silence** (accord de NT, « Vsy »). Causes : app-006, Séjour et Dgt fondus dans la salle à manger dès l'ouverture de l'écran (rien ne les fermait dans la lecture) ; app-001, placard de 0,3 m² pris pour un vide ; app-004, non retrouvée. En service : limites posées à l'ouverture sur les côtés ouverts d'une pièce lue, petit placard gardé, question « n'est plus une pièce à part » (remettre / voulu), journal des gestes dans le résultat. Tests de l'écran : 91 (Node) et 92 (Chrome), tous verts ; essayé dans Chrome sur le plan d'app-006 tel que NT l'a laissé (Séjour puis Dgt remis). NT repasse app-004 et app-006.
 
 **9/12, 21 h 16 : essai n36** (app-004 et app-006 repassés par NT avec la question des pièces disparues ; juge 0.6.0) : toutes les pièces sont là (app-004 : 5 ; app-006 : 10). Notes : app-004 78,3 (Atelya seul n30 81,2 ; n35 79,5) ; app-006 62,1 (n30 66,4 ; n35 62,7). Causes : app-004 photo 06, l'appareil réglé à la main regarde les placards (zoom trop fort), l'évier est retiré (44 contre 67) → chantier 59 ; app-006 photo 02, appareil de NT JUSTE (dans la salle à manger, vers le séjour) mais les meubles du séjour vu par l'ouverture ne sont pas posés → chantier 58. NT est reparti de la lecture sur app-004 (le mur retracé est perdu) → chantier 60. Journal des gestes : les gestes sur les photos se perdaient (resultat-verification.json pas réécrit) → gardés dans journal-des-gestes.json à chaque « Terminer ». Fenêtre O7 de la photo 04 d'app-004 lue (« non »). Note : ..\atelya\b2\semaine\n36\note\.
+
+**9/12, 23 h 33 : mission base, lot 1, essai n37** (depuis « meubles » de n30, Atelya seul) : une seule règle bâti / mobile
+(`moteur/bati.py`), le bâti cède en dernier à la réparation des collisions, rangées de cuisine qui ne se chevauchent plus. Note
+75,5 → 75,5 (+0,1). app-004 : l'évier reste, la colonne n'est plus posée dedans. Mais deux reculs, une seule cause : la règle
+« bâti » appliquée aussi à l'étape qui range les meubles l'a rendu IMMOBILE ; app-001 photo 05 (−5) : tabourets poussés de
+travers autour d'un îlot figé ; app-004 photo 06 (−4) : un meuble de cuisine mal repéré dans l'entrée n'est plus retiré.
+Leçon : « bâti » dit la SORTE d'objet, pas que sa PLACE est sûre. Retiré de cette étape ; essai n38 avec, en plus, une seule
+version des murs pour toute la maquette (les menuiseries, plinthes et rideaux suivaient les murs lus, les trous les murs
+réunis), seuils dans le sol de chaque pièce (46 seuils gris sur les cinq logements → 0) et plinthes qui ne sautent plus un mur
+fin (+2,5 à +7 m de plinthes par logement, à vérifier sur les images).
+
+**10/12, 0 h 11 : essai n38, GARDÉ** (lot 1 de la mission base, depuis « meubles » de n30) : note 75,5 → 75,5 (+0,0), aucune
+famille en recul (sol +0,2). Gardé par exception, comme les placards bâtis du 8/12 : le juge ne voit presque pas ces défauts,
+mais ils sont MESURÉS corrigés sur les cinq logements : cadres de portes et fenêtres décalés de leur trou jusqu'à 5 cm avant
+(app-001 : O1, O2, O5, O8, O9, O10 ; app-002 : jusqu'à 3 cm ; app-005 : 3 cm) → posés exactement dans le trou (app-004 O3 :
+montants 0,277-1,072 m pour un trou 0,278-1,072 m) ; 46 seuils gris → 0 ; plinthes +0,9 à +6,8 m par logement, aucune devant
+une porte ou une porte-fenêtre (contrôle sur les cinq). Les tabourets d'app-001 et l'entrée d'app-004 sont revenus à l'état
+de n30. Fusionné dans `semaine-autonome`.
+
+**10/12, 0 h 21 : essai n39** (app-004 refait depuis « meubles » de n36, avec les appareils réglés par NT) : l'évier reste, plus
+aucune collision (n36 : une), mais la colonne dite par la photo 05 n'a plus de place (le meuble bas de l'évier, mur mieux dit,
+occupe le coin) : 78,3 → 77,2, photo 06 −9 (l'appareil faux du chantier 59 la regardait). → chantier 67.
+
+**10/12, 1 h 50 : lot 2 (sols), le point de Hongrie du séjour d'app-001.** Vérifié à l'image (rendu d'essai de la photo 04
+posé à 0° puis à 90°) : la photo est à 90° (rangs vers le fond, parallèles aux fenêtres), la maquette à 0°. Cause : le sens
+n'est pas mesuré « sûr » sur ce sol, la pièce est presque carrée (1,26 < 1,3), le sens général du logement (0°) est posé. Le
+séjour a vraiment deux sols : point de Hongrie au sud (photos 01, 03, 04 : 90°) et lames droites côté cuisine (zones, 0°, juste).
+Sans les masques des meubles, la mesure tranche 90° ; AVEC eux (rectangles d'OWLv2), il ne reste que 4,8 m de joints contre
+3,0 : le rectangle d'une table basse couvre tout le parquet visible entre ses pieds (photo 03 : 12,9 m → 2,2 m). Gardés :
+vote photo par photo quand le mélange hésite (sans effet ici : n40 = 75,5, rien d'autre ne bouge) et une ligne au journal des
+sols qui dit le sens retenu ou pourquoi il n'est pas sûr. Essayé et retiré : garder la partie visible de chaque trait coupé par
+un meuble (2,2 → 2,7 m : trop peu). Suite : le sens dit par la lecture des photos quand la mesure n'est pas sûre (lot 2).
+
+**10/12, 2 h 17 : CORRECTION, le point de Hongrie d'app-001 n'était PAS tourné.** Le sens « général du logement » posé faute de
+mesure sûre vaut 90° ici (`orientation_sols`, murs les plus longs), le bon : l'image de n40 est identique au rendu d'essai à 90°
+et différente de celui à 0° (planche `cmp-sens`). Le constat de l'audit (« tourné d'un quart de tour, vérifié ») était faux, et
+je l'avais repris en le vérifiant mal sur une vue de biais. Gardé quand même (essai n41, app-001 seul : 79,6 = 79,6, rien ne
+recule) : le SENS DIT PAR LA LECTURE des photos (« fond » / « travers », nouveau champ `sol_sens` de la lecture, ramené sur le
+plan par le cap de l'appareil ; un regard à plus de 30° des murs ne vote pas) quand la mesure des joints n'est pas sûre ; le
+séjour d'app-001 a maintenant son sens dit (photos 03 et 04 lues), et, le sens étant connu, son parquet est MESURÉ sur 4 photos
+(lames 12 × 65 cm au lieu des 9 × 50 supposés). Les quatre autres logements n'ont pas de sens lu : rien ne change pour eux.
+Vu au passage : sur les photos 01 et 03 d'app-001, le volume bleu (caisson) bouche la vue (photo 03 : toute l'image) → chantier 68.
+
+**10/12, 10 h 39 : essai n42, GARDÉ** (lot 2, app-006 depuis « sols » de n40) : les LAMES DITES PAR LA LECTURE des photos
+(nouveau champ `sol_lames` : largeur, nuances « unies » / « marquees ») remplacent ce qui n'était que SUPPOSÉ dans un parquet sur
+mesure, jamais une mesure (`parquet_sur_mesure.avec_la_lecture`). app-006 : parquet « mesuré » sur deux photos mais sans aucune
+valeur sortie (lames supposées de 9 cm presque unies) ; lu : lames de 6 cm, du clair au brun → nuance 0,14 (au-delà du plafond
+de 0,08 des nuances MESURÉES, gonflées par les reflets). Note 66,5 → 66,7, famille sol +2,9, rien ne recule. Couleur d'app-002
+vérifiée sur cinq photos : la couleur lue est juste (seule la photo 01 est réchauffée par le soleil) ; pas de changement.
+Reste sur app-006 : lames plus courtes que les 60 cm supposés, teinte un peu rose.
+
+**10/12, 11 h 25 : DÉCISION DE NT, PLUS AUCUN MEUBLE PAR DÉFAUT** (« ne t'embête plus à mettre des meubles par défaut, fais
+juste les bases, et celles-ci doivent être bien faites »). Fait (branche `base-seule`, à fusionner quand l'essai n43 sera fini) :
+la chaîne ne garde, après la pose, que le BÂTI (`moteur/bati.py` : cuisine et ses appareils, sanitaires, cheminées, radiateurs,
+murets, rosaces) ; le choix des modèles du catalogue par ressemblance n'est plus lancé ; JUGE 0.7.0 = la note de la BASE (bâti,
+ouvertures avec rideaux, sol, murs ; un meuble lu sur la photo ne compte plus, il cache seulement le fond). Changer de juge =
+refaire la référence : essai n44 depuis « meubles », sans meubles mobiles, noté 0.7.0. Détail : `memoire/nouvelle-chaine-2026-12-06.md`.
+En cours (lancé à 11 h 23) : essai n43, LIMITES DROITES ENTRE DEUX SOLS (une zone qui remplit son rectangle dans le sens des
+murs devient ce rectangle ; deux rectangles voisins se partagent la limite là où les cases vues la mettent) : app-001, le
+carrelage de la cuisine passe d'un contour coupé en biais devant l'îlot à un rectangle de 9,45 à 13,45 m sur 8,9 à 11,0 m.
+
+**10/12, 12 h 35 : essai n43, GARDÉ** (limites droites entre deux sols, depuis « sols » de n40, juge 0.6.0) : app-001 sol 67,8 →
+68,7, rien ne recule (murs −0,1, sous le seuil de 0,3) ; les quatre autres logements inchangés (leurs zones de sol ne
+remplissent pas assez leur rectangle, ou ils n'en ont pas). Photo 06 d'app-001 : le carrelage passe maintenant sous les
+tabourets, comme sur la photo ; il reste un peu court vers l'appareil. Le parquet droit de l'entrée garde un contour en biais
+(il ne remplit pas son rectangle) : à reprendre avec le reste de la limite Hongrie / lames.
+Lancé à 12 h 37 : essai n44 depuis « meubles » de n43, LA BASE SEULE notée par le juge 0.7.0 = la nouvelle référence.
+
+**10/12, 12 h 57 : essai n44 = LA NOUVELLE RÉFÉRENCE, note de la base 70,2/100** (juge 0.7.0, base seule : 14, 19, 15, 14 et 6
+éléments bâtis gardés ; 66, 45, 19, 23 et 36 meubles mobiles non posés). app-001 78,9 ; app-002 71,9 ; app-004 76,2 ; app-005
+68,2 ; app-006 55,6. Points perdus : murs 8,2, ouvertures 8,1, sol 5,6, cuisine 4,4, bâti 2,3, salle d'eau 1,2. Regardé, les
+pires images : app-006 photo 02 (24/100 : la maquette montre un mur et un voilage là où la photo montre la grande ouverture vers
+le salon surélevé, la cheminée et la porte-fenêtre ouverte), app-001 photos 01 et 02 (le volume bleu bouche la vue : chantier
+68), app-006 photo 03 (bibliothèque bâtie du fond absente), app-005 photos 08 et 09.
+
+**10/12, 14 h 15 : essai n45, GARDÉ** (NT : « sur la photo avec le gros volume bleu le parquet n'est toujours pas dans le bon
+sens »). Mesuré (traits du sol sur les photos 01, 03, 04 et sur la maquette, depuis les mêmes appareils) : la LIGNE DES RANGS
+était juste (90°), mais les lames étaient coupées à 45° SUPPOSÉS quand les photos les montrent à ~52° des rangs, et les joints
+supposés de 0,8 mm étaient invisibles (les longs joints entre les rangs, nets sur la photo, donnent à l'œil le sens du
+parquet). Fait, pour tous les logements : l'angle des chevrons MESURÉ sur les photos (`sens_des_lames.angle_des_chevrons`,
+app-001 : 51,2° sur 75 m de bords → 50°) ; ce qui n'est pas mesuré sur le point de Hongrie (nuances, chaleur, joints) EMPRUNTÉ
+au parquet droit mesuré du même logement (app-001 : joints 1,8 mm) ; l'angle n'est plus perdu quand la lecture corrige les
+lames. Note de la base 70,2 = 70,2 ; app-001 sol 69,6 → 70,7, app-004 sol +0,2, rien ne recule (murs app-001 −0,1).
+Sur la planche : les longs joints se voient et filent vers le fond comme sur la photo.
+
+**10/12, 15 h 57 : essai n49 = LA NOUVELLE RÉFÉRENCE, 70,4/100** (juge 0.7.1 ; depuis « meubles » de n45). Chantier 68, le
+volume bleu du séjour d'app-001 qui bouchait la vue : tout élément BÂTI lu sur au moins deux photos a maintenant sa place et sa
+taille au sol AJUSTÉES à ses rectangles lus sur ces photos (`moteur/ajuster_aux_photos.py`), en comptant comme faute chaque
+point du volume visible sur une photo qui ne le montre pas (même un bout qui dépasse d'un mur) ; la place trouvée est ensuite
+gardée (n47 : le rangement le repoussait de 53 cm dans la vue de l'entrée). Le volume bleu : 2,34 × 1,28 m → 2,33 × 0,64 m,
+déplacé de 85 cm ; photo 03 57 → 73 (elle n'est plus bouchée), photo 01 64 → 67, plus de bande bleue sur la photo de l'entrée.
+Juge 0.7.1 (même jour) : seuls les objets de la PHOTO cachent le fond, plus ceux de la maquette (un volume de la maquette posé
+devant un mur retirait ce mur du jugement : la faute se cachait elle-même) ; n44 et n45 y valent 70,2. **Gardé par exception
+dite** : murs −0,1 en moyenne (app-001 82,9 → 82,5), venu des photos 05 et 06 de la cuisine, qui ne voient pas le volume (la
+lumière renvoyée change quand il bouge : ± 2 points sur un mur, déjà vu) et du pan de mur que le volume cachait sur la photo 03,
+maintenant jugé. Ouvertures +0,3, sol +0,6.
+
+**10/12, 16 h 39 : essai n50, NON GARDÉ, code retiré** (chantier 69, app-006 photo 02, la pire vue de la base). Cause trouvée :
+le plan lu laisse 10 cm de vide sans mur entre le séjour et la salle à manger, que le calage prenait pour un mur ; la photo est
+prise depuis la salle à manger. Essayé pour tous les logements : bords de pièce coupés là où les vrais murs s'arrêtent, côté
+ouvert reconnu jusqu'à 25 cm, photographe permis jusqu'à 3 m au-delà d'un côté ouvert (calage refait depuis le début pour
+app-004 et app-006, seuls touchés). Le calage a remis l'appareil de la photo 02 au même endroit, et le hasard du calage refait a
+déplacé d'autres appareils (app-004 photo 06 −26) : 66,8 → 64,6 sur ces deux logements.
+
+**10/12, 18 h 31 : essai n51 = LA NOUVELLE RÉFÉRENCE, 71,5/100** (depuis « sols » de n49). Chantier 55 repris : sur la base
+seule, les murs sortaient 15 à 35 points plus gris que les photos (171 à 177 sur 255 contre 185 à 211). La réparation du 7/12
+(mesure de l'exposition lue par carrés, plafond 9, image sans mur blanc, murs visés à 0,80 sous la pellicule nue), écartée ce
+jour-là parce que les images MEUBLÉES compensaient par accident des sols trop sombres, est remise : elle n'a plus d'image meublée
+contre elle. Murs +2,3, sol +1,2, ouvertures +0,1, rien ne recule ; app-004 +3,0, app-006 +2,1, app-002 +0,6, app-001 +0,2,
+app-005 −0,3 (ses murs : photos 172, maquette 189). Regardé : murs blancs comme sur les photos, rien de brûlé ; un mur de couleur
+(rouge de la salle d'eau d'app-001) sort trop clair, presque corail.
+
+**10/12, 20 h 44 : essai n53 = LA NOUVELLE RÉFÉRENCE, 71,9/100 (juge 0.8.1)**. Décision de NT au soir : « arrête de meubler,
+aussi dans la salle de bain, les cuisines ; la base, qui est sol, mur, plafond, fenêtre, porte », puis « je rajouterais à cela
+les cheminées, que tu peux laisser ». La chaîne ne pose plus ni cuisine, ni sanitaires, ni radiateur, ni placard, ni le volume
+bleu d'app-001 ; seuls murets, rosaces et cheminées (`moteur/bati.est_de_la_base`) ; rideaux gardés avec les fenêtres. Juge
+0.8.0 (n51 : 72,4 ; n52, sans cheminées : 72,2) puis 0.8.1 avec les cheminées (n51 : 71,9 ; n53 : 71,9). Gardé parce que c'est
+la décision de NT, pas parce que la note monte : sol −0,4 (app-005 −1,5, app-004 −0,9 ; app-001 +1,0). Points perdus : murs
+10,4, ouvertures 8,9, sol 7,2, cheminées 1,6 (la cheminée vitrée d'app-006 absente : chantier 70).
+
+**11/12, 0 h 38 : essai n56 = LA NOUVELLE RÉFÉRENCE, 73,2/100 (juge 0.8.1)** (depuis « sols » de n53). Le blanc des murs visé
+par la maquette est maintenant celui des photos du logement (`moteur/blanc_vise.py`) : à l'étape qui règle déjà les sols à
+l'image, les murs blancs sont lus aux mêmes points sur la photo et sur la maquette vide ; la clarté et la teinte visées sont
+corrigées après les 2 premiers tours, puis fixées (4 tours) ; une correction n'est faite que si 75 % des vues la demandent dans
+le même sens. Résultat : murs +3,1, sol +0,2, ouvertures +0,1, rien ne recule ; app-006 +2,5, app-004 +2,2, app-005 +1,5,
+app-002 +1,0, app-001 −0,3 (sol −1,2 : ses photos ne sont d'accord ni sur la clarté ni sur la teinte, son blanc ne change
+presque pas). Blanc retenu : app-002, app-005 et app-006 crème (rouge +5 à +12 %, bleu −8 à −10 %), app-004 plus clair (0,90),
+app-006 aussi (0,92). Regardé (app-006 photo 04, app-002 photo 09) : murs plus chauds, plus proches des photos. Essais d'avant
+le même soir : n54 73,3 (sol −0,4 : les sols gardés avaient été mesurés sous un autre blanc que le final) ; n55 73,1 (sol −1,2 :
+le réglage des sols rebondissait quand le blanc changeait, et la clarté d'app-001 suivait des photos qui se contredisent, de
+0,76 à 1,32) ; les deux causes corrigées dans n56.
+
+**11/12, 1 h 39 : essai n57, NON GARDÉ, code retiré** (fenêtres et portes, 8,9 points perdus). Revue des pertes de n56 : presque
+toutes viennent d'APPAREILS mal placés (app-006 photos 02, 03, 04 ; app-002 photos 08, 12, 13 ; app-004 photo 03), pas de
+fenêtres mal posées. L'essai du 7/12 (branche `appareils-fenetres` : les fenêtres lues seules règlent l'appareil quand lignes et
+fenêtres ne s'accordent pas) avait été écarté surtout parce que des meubles venaient devant l'appareil ; refait sur la base
+seule (app-004 et app-006 depuis « baies ») : 71,8 → 71,0, ouvertures −2,4, sol −1,0 (app-006 photo 03 : appareil déplacé de
+0,97 m, −4). Même verdict qu'au 7/12 : ne plus le refaire. Vu aussi, à noter sans y toucher : app-002 photo 04, la baie du
+séjour lue en DEUX morceaux, le second compté absent (défaut du juge) ; app-005 photo 06, un lampadaire lu « porte ».
+Lancé ensuite : n58 = le blanc des murs donné en entier (le crème visé d'app-006 sortait presque gris) et la clarté corrigée
+d'autant que l'image la suit vraiment (elle n'en rendait que la moitié).
+
+**11/12, 2 h 51 : essai n58 = LA NOUVELLE RÉFÉRENCE, 73,6/100 (juge 0.8.1)** (depuis « sols » de n56). La teinte des murs
+visée est donnée en entier par la balance des blancs (avant : à 70 %), bornée à 15 % du blanc neutre (avant 10 %), et chaque
+correction est agrandie d'autant que l'image la suit vraiment, mesuré d'un tour à l'autre (la clarté n'en rendait que 40 %).
+Murs +0,9, ouvertures 0,0, sol −0,1 (dans la tolérance : « sans recul d'une famille ») ; app-006 +0,8, app-004 +0,5, app-005
++0,5, app-002 +0,1, app-001 0,0. Regardé (app-006 photo 04, app-005 photo 02, app-004 photo 09) : à peine plus chaud, rien de
+faux. RESTE : la maquette suit mal le crème des photos (app-006 photo 04 : photo (233, 225, 211), maquette (202, 195, 192)) : la
+pellicule de Blender ramène les clairs vers le blanc. ET À NE PAS OUBLIER : ce blanc visé est un réglage de l'APPAREIL (comme
+l'exposition) ; quand le film reviendra, il faudra le porter dans le réglage de la caméra d'Unreal (chantier 72).
+
+**11/12, 12 h 05 : les SOLS regardés, rien de général à corriger ; la cheminée de la maison relue ; référence renotée 74,5.**
+Sols (7,2 points perdus dans n58), mesuré sur les 47 mesures de sol du juge : la couleur en perd les trois quarts, mais dans les
+DEUX sens d'une photo à l'autre du même logement (maquette plus claire de 23 ici, plus sombre de 28 là). Changer d'un bloc la
+couleur des sols de chaque logement ne rendrait au mieux que 0,26 point (calculé : le meilleur décalage possible par logement) :
+la couleur DITE par la lecture est déjà au mieux de ce qu'une couleur par sol peut donner. Le reste vient de la lumière de
+chaque photo (sol blanchi par le reflet des fenêtres : app-004 photo 07, app-005 photo 01), d'objets que le juge prend pour du
+sol (coussin et plaid d'app-002 photo 06, miroir et pouf de la photo 10) et d'appareils mal placés (app-004 photo 06, app-005
+photo 09 : chantier 11). Vrais défauts vus, petits : parquet des chambres d'app-002 un peu clair et orangé ; entrée d'app-004 plus
+brune sur la photo. Le « motif » (2,2 points) compare un sol vide à un sol meublé et ensoleillé : pas à poursuivre en forçant la
+nuance des lames (déjà essayé le 7/12 : effet de damier).
+Cheminée d'app-006 (chantier 70, cheminées 0/100) : regardée en grand sur les photos 02 et 03, c'est un appareil ÉLECTRIQUE posé
+sur un cube miroir, DEVANT la porte du placard, branché sur une prise : un objet mobile, pas du bâti (la chaîne refusait avec
+raison de la bâtir : elle boucherait une porte). Lecture corrigée (« autre »), consigne de lecture précisée pour tous les
+logements (une « cheminee » est bâtie : manteau ou foyer dans le mur, conduit). **Référence n58 RENOTÉE : 73,6 → 74,5** (app-006
+59,6 → 64,1 ; les quatre autres inchangés ; ancienne note gardée dans `n58/note-avant-cheminee-mobile`). CE N'EST PAS un progrès
+de la maquette (elle est la même) : c'est une erreur de lecture retirée du compte. Vu aussi, laissé : app-004 photo 07, la
+cheminée est au bord de l'image, la maquette l'a mais le juge ne la compte pas (0,2 point).
+
+**11/12, 14 h 10 : murs peints réglés à l'image (essai n59) : murs +1,1 mais un recul du sol, cause trouvée ; deux réparations
+et le juge 0.8.2.**
+n59 = chaque mur peint visé d'après ce que SA photo montre, ramené au blanc des murs de la même vue (`moteur/couleur_des_murs.py`,
+peinture corrigée à chaque tour du réglage à l'image) ; le papier peint posé en couleur unie. Résultat (juge 0.8.1) : 74,5 → 74,7 ;
+murs +1,1 (app-001 photo 12 +11 : le mur rouge sortait rose (226, 164, 151), il sort (205, 92, 75) pour (168, 74, 59) sur la
+photo ; app-005 photos 08 +5 et 09 +7 : bleu canard et gris-vert), ouvertures 0,0, MAIS sol −0,8 : recul, donc pas gardé tel quel.
+CAUSE DU RECUL (app-006 photo 02, sol −4 sur ce logement) : l'image règle sa clarté sur les murs BLANCS qu'elle voit ; la peau
+d'un mur peint était retirée de cette mesure. Le mur du séjour devenu rose saumon, il ne restait du blanc que sur 4 % de l'image
+(26 % avant) et la clarté s'est réglée sur la fenêtre à contre-jour : exposition 3,2 au lieu de 4,5, sol sorti (140, 117, 96)
+pour (194, 158, 127) sur la photo. RÉPARÉ (`moteur/blender/rendre.py`, commit 41a60c0) : pour la photo d'essai de l'exposition,
+un mur peint ou carrelé compte comme un mur blanc (un appareil se règle sur la lumière de la pièce, pas sur la couleur de ses
+murs). Vérifié en image : la même vue ressort à 4,6, claire comme dans n58, avec le mur saumon.
+VUE PAR LES FENÊTRES VOILÉE DE BLANC, RÉPARÉE (vue en regardant la chambre 2 d'app-002, photo 15 : les immeubles d'en face,
+nets sur la photo, sortaient presque blancs et rayés d'arcs). Cause : la toile peinte pour une fenêtre et la toile commune de
+sa façade étaient posées EXACTEMENT à la même distance ; Unreal les départage par leur priorité, Blender non : l'image prenait
+l'une ou l'autre au hasard des arrondis. Les cinq logements étaient touchés (toutes les fenêtres qui ont leur toile). Réparé
+(`moteur/vue_dehors.etager`, commit f5e29b5 : chaque toile de fenêtre avancée de 3 cm × son rang) ; vérifié en image sur
+app-002 photo 15 : on voit les immeubles, les arbres et le garde-corps comme sur la photo. Le juge ne note pas la vue : pas de
+point à en attendre, mais c'est ce que NT voit par chaque fenêtre.
+JUGE 0.8.2 (commit 96a626c) : le juge situait le cadre d'une fenêtre et ses rideaux sur l'AXE du mur ; la maquette pose le cadre
+5 cm derrière la face intérieure et les rideaux devant elle (ramassés quand la fenêtre est ouverte). Pour un mur épais vu de
+biais, des rideaux présents étaient comptés absents (app-004 photo 03, app-005 photos 06 et 07). **Référence n58 RENOTÉE :
+74,5 → 75,3** (app-001 77,1 ; app-002 73,6 ; app-004 86,9 ; app-005 74,8 ; app-006 64,3 ; anciennes notes dans
+`n58/note-juge-0.8.1`). CE N'EST PAS un progrès de la maquette : c'est une erreur du juge retirée. (Essayé aussi, écarté : ne
+juger que la partie visible d'une fenêtre : −0,02.)
+Vu en passant, noté aux chantiers : menuiseries toutes blanches (la baie coulissante de la chambre 2 d'app-002 est en aluminium
+gris sur la photo : chantier 64) ; les murs blancs des photos d'un même logement vont de 0,6 à 1,3 fois ceux de la maquette selon
+la photo (contre-jour, exposition de chaque photo) : rien à régler d'un bloc par logement.
+**n60 lancé à 14 h 09** (depuis « murs » de n59) : n59 + ces deux réparations + les FAÏENCES UNIES réglées à l'image comme une
+peinture (commit 87a77a4 : la faïence beige de la salle d'eau d'app-001, (169, 160, 150) sur la photo, sortait presque blanche).
+
+**11/12, 16 h 15 : n60 noté 76,1 (murs +2,4 mais sol −0,7 : pas gardé tel quel) ; causes trouvées et corrigées, n61 en cours ;
+et le « blanc des murs » des photos était lu sur les meubles.**
+n60 (n59 + exposition réparée + toiles de la vue étagées + faïences unies réglées à l'image), juge 0.8.2 : 75,3 → **76,1**
+(app-001 78,1 ; app-002 73,2 ; app-004 86,8 ; app-005 75,9 ; app-006 66,5). Murs +2,4 (app-001 photo 12 +17 ; app-005 photos 08
++9 et 09 +8 ; app-006 photo 02 +8), ouvertures 0,0, **sol −0,7** (app-001 −2,1 ; app-005 −1,5 ; app-004 −0,5) ; app-002 photo 13 −8.
+CAUSES, et ce qui est corrigé (branche `fenetres`, commits 89c299a et 371f4b2 ; **n61 lancé à 15 h 28** depuis « sols » de n60) :
+1. Sol d'app-001 : entre les tours mesurés, le réglage gardait celui dont le PLUS GRAND écart d'une couleur était le plus
+   petit ; le bleu du parquet est en butée (82 vu pour 64 visé à tous les tours) : égalité, et le premier tour mesuré gagnait
+   (teinte 5 % trop rouge) alors que le suivant tombait juste sur le rouge et le vert. Le même défaut existait dans n58 et n59
+   pour une pièce. Corrigé : le choix se fait sur les trois couleurs.
+2. Garde-corps d'app-005 blanc et PLEIN : le fer recopié de la photo était rempli à l'envers (les vides à la place des
+   barreaux) dès que deux boucles du dessin se touchent par un point (171 boucles, 42 points doublés : accord avec le vrai
+   dessin sur 1 564 points de grille sur 9 400). `tessellate_polygon` remplacé par `delaunay_2d_cdt` (sorte de sortie 2 :
+   trous reconnus par la règle pair-impair ; mesuré dans Blender 5.2, la notice décrit mal ces numéros). Vérifié sur les cinq
+   garde-corps recopiés et par une image de face ; test Blender ajouté.
+3. Frise inventée EN BAS du même garde-corps : l'axe du miroir haut-bas était cherché jusqu'à 0,72 de la hauteur vue ; app-005
+   le trouvait à 0,61 (sur le seul milieu) et recopiait la frise du haut sous la photo. Borne ramenée à 0,55 (app-004, vrai
+   miroir à 0,52, inchangé). Ne se verra qu'en refaisant l'étape « baies » (essai suivant).
+4. Le DESSIN des parquets (contraste entre les lames) réglé à l'image comme leur couleur (`moteur/relief_des_sols.py`) : sur
+   app-001, nuance 0,08 → 0,12 (sa borne), relief 3,5 % → 4,3 % pour 5,2 % sur les photos.
+Sol d'app-005 −1,5 : le relief du rendu a un peu baissé (la vue réparée renvoie moins de reflets au sol) ; couleurs inchangées.
+MESURÉ, RIEN CHANGÉ : portes « absentes » d'app-002 (photos 13, 12, 08) = le battant ouvert de la pièce au bord de la photo,
+l'appareil supposé au seuil est 0,4 à 0,9 m trop avant (chantier 11, repris par l'écran) ; la zone « sol » du juge prend des
+coussins et des meubles blancs non encadrés par la lecture (app-002 photos 06 et 10 : sol mesuré gris (192, 183, 180) pour un
+parquet juste) : l'épurer par la couleur dite fait bouger la famille de +0,3 à +7 selon la tolérance, donc NON RETENU ;
+couleurs des 34 rideaux : pas de biais (note moyenne 0,75).
+**TROUVÉ EN ATTENDANT n61 (préparé à part, branche `blanc-hors-objets` : commits 394aeb2, a27c555, a37a159 ; essai suivant)** :
+- LE BLANC DES MURS D'UNE PHOTO ÉTAIT LU AUSSI DERRIÈRE LES MEUBLES (`moteur/blanc_vise.rapports_d_une_vue` : mêmes points sur
+  la photo et sur l'image, mais la maquette de réglage est vide et la photo ne l'est pas). Mesuré sur n60 : séjour d'app-001,
+  blanc de la photo 169 à 181 sur 255 lu partout, 194 à 205 hors des rectangles des objets lus (rapport image / photo 1,1 à
+  1,58 → 0,9 à 1,07) ; cuisine d'app-002 (photo 09) : blanc lu couleur de bois (213, 193, 162) → le carrelage crème visé
+  BLEUTÉ (205, 217, 238), hors objets (210, 208, 206) ; app-006 photo 03 pareil. C'est aussi ce « bruit » qui avait fait
+  reculer les murs d'app-001 dans n55, et le « 0,6 à 1,3 selon la photo » noté à 14 h 10 en venait en partie. Corrigé : les
+  points qui tombent dans le rectangle (élargi de 4 %, comme le juge) d'un objet lu ne sont plus lus ; une vue où il reste 12 à
+  29 points ne compte plus pour le blanc du logement mais dit encore le blanc de SA photo à ses murs peints.
+- FAÏENCES SORTIES GRISES (app-002 photo 13 −8) : une peinture demandée plus claire que possible butait couleur par couleur
+  et finissait à (237, 237, 237) dès le deuxième tour ; elle s'arrête maintenant à la plus claire en gardant ses proportions.
+  (Un carreau rend plus sombre que sa peinture : 237 → 187 à l'image ; la cible claire d'une salle d'eau reste hors d'atteinte.)
+- LE MEILLEUR TOUR CHOISI « À L'ŒIL » (distance CIELAB, clarté comptée à demi, la mesure de la note) au lieu du rang des
+  trois écarts du point 1 : même choix sur le parquet d'app-001, et un beige un peu sombre y bat un gris plus clair.
+- CHIFFRÉ, PAS FAIT : donner à chaque image de la maquette le blanc de SA photo (au lieu d'un blanc par logement) vaudrait au
+  mieux murs 83,4 → 86,1 et rien pour les sols ; cela change les conditions de la note : chantier 74, à décider.
+
+**11/12, 16 h 45 : essai n61 = LA NOUVELLE RÉFÉRENCE, 76,4/100 (juge 0.8.2)** (depuis « sols » de n60 ; code fusionné, commit be6ad08).
+n58 75,3 → n61 76,4 : sol +0,5, murs +2,4, ouvertures 0,0, cheminées 0,0, aucune famille en recul (n60 → n61 : sol +1,2). Par
+logement : app-001 78,9 (+1,8) ; app-002 73,4 (−0,2 : photo 13 −8, la faïence grise, corrigée dans n62) ; app-004 86,8 (−0,1) ;
+app-005 76,2 (+1,4) ; app-006 66,5 (+2,2). Le parquet d'app-001 a retrouvé la couleur de n58 (photo 01 : écart 12,5 → 7,5).
+Regardé en image : garde-corps d'app-005 fins et sombres (la frise du bas y est encore : le dessin n'est relu qu'à l'étape
+« baies ») ; parquets d'app-001, 004 et 005 sans damier, des lames un peu plus marquées. Points perdus : 23,7 = ouvertures 8,2
+(absents 4,4 ; mal placés 3,2 ; couleur des rideaux 0,7), murs 8,0, sol 7,2, cheminées 0,2.
+**n62 lancé à 16 h 42 depuis « baies » de n61** = n61 + blanc des photos lu hors des meubles + peinture en butée qui garde sa
+teinte + meilleur tour choisi à l'œil + dessin du garde-corps relu (frise). Gardé si la note monte sans recul d'une famille ;
+à vérifier aussi : refaire « baies » et « appareils » redonne les mêmes appareils qu'avant.
+
+**11/12, 17 h 20 : pendant n62, revue des fenêtres et portes « absentes » de n61, et UN TROU trouvé dans un mur.**
+Ouvertures : 116 jugées, 13 absentes (3,0 de poids sur 25), 16 présentes mais décalées. Regardées une à une (photo | base vide) :
+presque toutes viennent de la PLACE DE L'APPAREIL (app-002 portes des photos 13, 12, 08 ; app-006 photo 02 ; app-001 photos 01
+et 10 ; app-005 photos 06 et 08 : chantier 11, à l'écran) ou du plan (porte de placard d'app-001 lue comme un mur mince).
+Un seul cas tient au juge : la baie à deux vantaux d'app-002 photo 04 lue en deux rectangles (chantier 71). Rien que le moteur
+puisse corriger seul de ce côté.
+**Le trou (chantier 75)** : sur la photo 07 d'app-001, la maquette avait une fente claire du sol au plafond dans l'angle du
+séjour. C'est un vrai trou de 17 cm dans le mur extérieur : un mur de 8 cm rejoint un mur de 30 cm en biais, leurs bouts lus à
+7 cm l'un de l'autre ; la règle de l'angle « croisé » (faite pour l'équerre) coupait le mur mince sur la face de l'autre
+prolongée au-delà de son bout. La chaîne écrivait « 1 fente restante » à chaque essai. Corrigé dans `moteur/geometrie.py`
+(coin en biais coupé d'onglet même si ses bouts ne se touchent pas, sauf si un troisième mur arrive au coin ; sol calé sur le
+mur tel qu'il est construit), avec un test à trois variantes. Deux versions plus larges essayées et retirées : onglet dès 1°
+d'écart à l'équerre (changeait 21 plans, des murs se recouvraient sur fr-003 et fr-017) et règle de l'angle croisé élargie
+(un trou de plus sur fr-005). Version gardée, comparée avant / après sur 43 logements : app-001 fente 1,12 m → 0 et ses deux
+pans coupés fermés proprement, fr-012 mieux, aucun recul, 36 inchangés. Branche `coins-en-biais` (e4fd0fe), poussée ; elle
+sera jugée dans n63 avec le partage crédence / peinture (chantier 76, bc9b86b).
+Suite complète des tests sur le code de n62 : 1 486 réussis, 1 échec attendu.
+
+**11/12, 19 h 40 : n62 et n63 notés (76,6 puis 76,1) ; le recul de n63 vient d'UN mur sur UNE photo dont l'appareil est mal
+placé : code gardé par exception ; revue des 56 vues, trois défauts du moteur corrigés ; essai n64 lancé.**
+**n62** (n61 + carrelages et papier peint réglés à l'image) : 76,6 contre 76,4 (murs +0,4, sol −0,2 : sous la marge de 0,3, donc
+pas déclaré progrès par la note). À l'image, les carrelages sont nettement plus justes (app-002 photo 13 : bleuté → beige ;
+app-001 photo 12 : rosé → gris-beige).
+**n63** (n62 + crédence et peinture du même mur, chantier 76, + coin en biais fermé, chantier 75) : 76,1. Contre n62, UN seul
+chiffre change dans tout le bilan : le mur du lavabo de la salle d'eau d'app-005, photo 08, noté 0,96 → 0,13 (−0,5 sur la note
+d'ensemble à lui seul). À l'image, ce mur passe de blanc à bleu canard au-dessus et au-dessous de la faïence, comme sur la
+photo. Le juge, lui, regarde pour ce mur 60 % de l'image, douche carrelée de blanc et fenêtre comprises, parce que l'appareil
+de cette photo est mal placé (chantier 11, connu depuis le 4/12) : il lit « clair » sur la photo. Le mur blanc de n62 était donc
+bien noté pour une mauvaise raison. **Décision : code gardé PAR EXCEPTION** (comme n29), fusionné (9e337be) ; la note de
+référence reste celle de n61 (76,4) ; **n63 devient l'essai SOURCE**, les essais suivants se comparent à lui. Le regard de NT sur
+l'image (photo | n62 | n63) est attendu ; un mot de lui annule. Le trou du séjour d'app-001 est fermé à l'image (photo 07) ;
+la note ne le voit pas (app-001 +0,1). Je ne touche pas au juge (chantier 81).
+**Un piège de méthode réparé** : un essai relancé depuis une étape recopiait la « base vide » de l'essai source ; celle de n58
+est restée cinq essais de suite et je l'ai regardée une fois comme celle du jour. Le script ne la recopie plus (986855f) ;
+les 25 copies (n59 à n63, cinq logements, 1,4 Go, identiques octet pour octet à celles de n58 qui restent) sont retirées.
+**Revue des 56 vues de n62, photo à côté de la maquette.** Trois défauts du moteur, corrigés et testés, à juger dans n64 :
+(1) **panneau lumineux du plafond hors de sa pièce** dans les pièces en L (posé au milieu de la boîte de la pièce) : c'était
+la bande claire en haut d'un mur de la chambre 2 d'app-001 ; 7 panneaux sur 43 étaient dehors, 0 maintenant (7e39cba,
+chantier 79) ; (2) **fenêtres qu'aucune photo ne mesure** : haut resté à 2,20 m même sous 3 m de plafond ; sur les 20 baies
+mesurées des quatre appartements, ce défaut se trompe de 30 cm en moyenne, la médiane des autres baies mesurées de 5 cm :
+règle posée (1fc974c, chantier 78) ; (3) **moulures et plinthes coupées de chaque côté des conduits de cheminée** (app-004,
+app-005) : le contour lu de la pièce est creusé 12 à 25 cm trop large autour d'un conduit collé au mur (le traducteur du plan
+prolonge d'une demi-épaisseur un bout qu'il croit continué par le mur voisin) ; le sol va maintenant jusqu'au bout CONSTRUIT
+du mur (221608a, chantier 80) : coupures de moulure app-004 5 → 1 (celle qui reste est le passage ouvert vers l'entrée),
+app-005 8 → 0 ; 43 logements comparés avant / après : 37 inchangés, aucune fente, aucun trou, aucun mur superposé de plus.
+Le reste de ce que la revue montre : appareils mal placés (app-005 photos 07 et 09, app-006 photo 02 : chantier 11, à
+l'écran) ; porte d'entrée d'app-002 en bois foncé sur la photo, blanche dans la maquette (chantier 64) ; placards bâtis et
+volume bleu d'app-001 absents depuis la règle du 10/12 au soir (question posée à NT pour le volume, chantier 68).
+Idées regardées contre les photos et ÉCARTÉES avant de coder : le bas d'une fenêtre copié sur sa jumelle (app-005 : O7 0,78 m,
+sa jumelle O8 0,35 m) ; le dessin d'un garde-corps partagé dans le logement (celui de la chambre est un autre dessin) ;
+l'exposition réglée photo par photo (chantier 74 : ce serait « refaire la photo », § 0).
+Tests sur l'état final : 1 506 réussis, 4 sautés (Blender), 1 échec attendu. **n64** lancé à 19 h 38 depuis « baies » de n63.
+
+**11/12, 21 h 05 : n64 noté (76,0 contre 76,1 pour n63 : note STABLE, aucune famille en recul) ; les trois corrections se
+voient à l'image ; gardées et fusionnées (1a2674c).**
+**n64** = n63 + haut des fenêtres non mesurées (chantier 78) + panneau lumineux dans sa pièce (79) + sol jusqu'au bout
+construit des murs, donc moulures et plinthes continues autour des conduits (80) + base vide plus recopiée. Parti à 19 h 38
+depuis « baies » de n63, fini à 20 h 56.
+**La note** : 76,0 contre 76,1 (cheminées 0 ; ouvertures +0,1 ; sol −0,2 ; murs −0,1) : « la note ne monte pas, sans recul
+d'une famille ». Contre la référence n61 : 76,4 → 76,0 ; tout l'écart est le mur du lavabo d'app-005, photo 08 (−25 points sur
+cette photo, chantier 81) ; les autres : app-001 +1,1 ; app-002 +0,2 ; app-004 +0,2 ; app-006 −0,6.
+**Ce que la note voit** : app-001 photo 11, +6 points (la bande claire en haut du mur a disparu : ce mur passe de 0,73 à 0,90,
+le sol de 0,71 à 0,78) ; la fenêtre O11 d'app-006 mieux placée (0,32 → 0,42) ; O7 d'app-005 sans effet (0,04 → 0,00, appareil
+mal placé). Le reste : 1 à 3 niveaux de couleur sur des sols et des murs (un peu plus de jour par des fenêtres plus hautes,
+panneau déplacé), d'où sol −0,2 et, pour app-006, murs −1,4 sur la seule photo 02 (deux murs : 0,64 → 0,61 et 0,85 → 0,81 ;
+l'appareil de cette photo est mal placé).
+**Ce que l'image montre** (52 vues comparées point par point : 4 changent sur plus de 20 % de l'image, app-001 photos 10 et 11,
+app-002 photos 12 et 13, toutes par le panneau déplacé ; 13 sur 2 à 7 % ; 35 ne changent pas) : moulures continues et fente
+sombre disparue autour des conduits (app-004 photos 01 et 03 ; app-005 photos 04, 05 et 07) ; bande claire disparue (app-001
+photo 11) ; hauts des baies d'app-006 montés de 20 cm, plus proches de la photo 01. Rien de cassé ailleurs.
+**Décision** : GARDÉ. La note est stable (−0,1, sous la marge de 0,3), aucune famille ne recule, et trois défauts visibles sont
+corrigés ; le juge ne regarde ni les moulures ni les plinthes, il ne peut donc pas voir le chantier 80. **n64 devient l'essai
+SOURCE** ; la note de référence reste celle de n61 (76,4). Constat : pour ce genre de défaut, c'est le juge qui est devenu la
+limite (moulures et plinthes hors de sa vue, appareils mal placés qui le trompent) ; je n'y touche pas (chantier 81).
+Vu en passant (chantier 82) : un essai relancé depuis « murs » recopie à chaque fois le texte de la source des fenêtres
+mesurées (app-005 O10 à O12 : la même phrase quatre fois dans n63) ; les valeurs ne changent pas.
+
+**11/12, 21 h 20 : les pertes de n64 classées (la base seule) ; les portes d'app-002 comprises ; le traducteur corrigé à la
+source, MESURÉ puis ÉCARTÉ.**
+**Où partent les 24 points** (16,2 de poids perdu sur les cinq logements, classé mur par mur et ouverture par ouverture) : en
+tête, des pertes que ni le moteur ni la maquette ne peuvent rendre : les portes des photos 12 et 13 d'app-002 (0,88), les murs
+de la photo 08 d'app-005 (0,67, appareil mal placé, chantier 81), la porte de la photo 08 d'app-002 (0,35, appareil douteux),
+le mur vert de la photo 07 d'app-005 (0,43, appareil décalé), des sols blanchis par le reflet ou cachés par un tapis (app-002
+photo 06, app-004 photo 07). Aucun défaut du bâti parmi les quinze premières.
+**Les portes des photos 12 et 13 d'app-002** (salle de bains) : le plan d'origine et les photos disent la même chose, la porte
+s'ouvre vers l'intérieur, gonds côté chambre, battant le long du mur de droite, et la photo est prise DANS le plan de la porte.
+La maquette a déjà cette porte dans ce sens (règle par défaut) ; l'appareil est posé 45 et 94 cm plus loin (seuil supposé
+cherché à 1 m près). Mais même placé juste, le battant resterait « absent » pour le juge : un objet au premier plan dont le
+rectangle déborde très largement de l'image n'est pas compté (même cause : la cheminée au bord de la photo 07 d'app-004).
+Rien à gagner pour la maquette ; je ne touche ni à la place des appareils (chantier 11, arrêté) ni au juge.
+**Le traducteur à la source (reste du chantier 80)** : essayé, un mur collé LE LONG d'un autre garde ses bouts libres (plus de
+prolongement d'une demi-épaisseur). Mesuré sur 38 plans (34 vrais plans, app-004, app-005, app-006) : 35 inchangés ; app-005,
+le séjour s'ÉLOIGNE de la surface écrite sur le plan (27,41 → 27,56 m² pour 27,32 écrits ; somme des écarts des six pièces
+1,01 → 1,18 m²) ; app-004 pareil à 0,01 m² près ; fr-021, une chambre s'éloigne de sa vérité (9,36 → 9,63 m² pour 8,67).
+La maquette, elle, ne change pas (le sol y va déjà jusqu'au mur construit, 221608a). **ÉCARTÉ, code retiré** : le seul gain
+aurait été un contour plus serré autour des conduits à l'écran, et les surfaces disent plutôt le contraire.
+Regardé aussi, sans suite : couleur des portes (une seule porte non blanche lue sur 25, l'entrée d'app-002) ; grandes
+« portes » d'app-002 (ce sont des façades de placard, pas des passages) ; zones de sol (seul le séjour d'app-001 en a : le
+carrelage de la cuisine s'arrête à 37 cm du mur, là où étaient les meubles ; noté au chantier 62).
+
+**11/12, 23 h 10 : les parquets laissés libres d'aller jusqu'à la couleur lue (essai n66) : MESURÉ puis ÉCARTÉ.**
+**Le constat de départ** : dans n64, le réglage de la couleur à l'image s'arrêtait à sa borne pour quatre sols (il ne descend
+pas sous le tiers de la couleur mesurée sur les pixels des photos, qui est trop pâle à cause des reflets) : le point de Hongrie
+du séjour d'app-001 (bleu vu 82 pour 64 visé) et les lames de sa chambre 1, le point de Hongrie de la chambre d'app-004 (vu
+[166, 140, 105] pour [165, 124, 80] visé : sable pâle), le carrelage de la cuisine d'app-006.
+**L'essai** : compter la borne depuis la plus foncée et la plus claire des deux couleurs connues du sol (pixels des photos,
+lecture). n66 = les cinq logements refaits depuis « sols » : les trois parquets arrivent à la couleur lue (écart à l'œil 0 à
+1,5 au lieu de 9 à 10) ; le carrelage d'app-006 ne bouge pas (son image ne suit pas sa teinte) ; les autres sols non plus.
+**La note** : 76,0 → 75,9 ; sol −0,6, les autres familles à 0. app-004 87,0 → 86,6 (sol −3,2 : les trois vues de la chambre,
+photos 09, 10 et 12 : 0,60 → 0,48 ; 0,79 → 0,68 ; 0,72 → 0,48) ; app-001 80,0 → 79,9 (photo 04 : 0,51 → 0,71 ; photo 08
++0,05 ; photos 01 à 03 : −0,05 à −0,12) ; app-002, app-005 et app-006 inchangés.
+**Ce que l'image montre** : app-001, le parquet passe d'un brun rosé à un brun doré, plus près de la teinte des photos mais
+un peu plus sombre qu'elles ; app-004, le parquet de la chambre devient plus foncé et plus orangé que sur les photos, qui le
+montrent PLUS CLAIR que celui du séjour : n64 gardait cette différence, n66 l'efface.
+**Pourquoi** : (1) la lecture donne UNE seule couleur à tous les parquets d'un logement ([165, 124, 80] pour les lames du
+séjour comme pour le point de Hongrie de la chambre d'app-004) ; (2) le réglage mesure tout le sol de la pièce vide, jusqu'au
+pied des fenêtres où le jour le blanchit, alors que la photo ne montre que le sol près de l'appareil : réglé « juste » en
+moyenne, le sol est plus foncé là où on le regarde (le juge y lit [158, 115, 69] et [148, 106, 61] pour [165, 124, 80] visé).
+La borne d'avant sert donc de compromis entre deux mesures imparfaites.
+**Décision** : ÉCARTÉ, code retiré (la borne d'avant reste). Cela confirme le constat du 11/12 à 12 h 05 (chantier 42 : la
+couleur des sols est à son plafond tant que ces deux mesures restent ce qu'elles sont). Pistes notées au chantier 42 : une
+couleur lue PAR parquet (par pièce) ; mesurer le sol de la maquette là où la photo le montre.
+**Vu en passant** : les trois plus grosses pertes de sol de n64 sont des photos où le sol « de la photo » est mesuré sur des
+meubles du premier plan (app-002 photos 06 et 10, app-004 photo 07 : chantier 81) ; le carrelage de la cuisine d'app-006 est
+délavé au fond de la pièce par le reflet de la fenêtre (un seul cas : noté, pas de règle).
+
+**12/12, 0 h 25 : le carrelage d'une cuisine ouverte va jusqu'au mur (essais n65 et n67) : GARDÉ ; deux lectures vérifiées ;
+une page pour regarder la base.**
+**Le défaut** (vu le 11/12 dans la base vide) : dans le séjour d'app-001, le carrelage de la cuisine ouverte s'arrêtait à
+37 cm d'un mur et à 20 cm de l'autre, là où étaient les meubles de cuisine (les photos ne voient le sol que devant eux) ; une
+bande de parquet restait le long des murs.
+**La règle** (générale) : un côté d'une zone de sol rectangulaire à moins de 75 cm d'un mur parallèle de sa pièce, qui lui fait
+face sur la moitié de sa longueur au moins, est poussé jusqu'à ce mur. Le relevé des sols d'app-001 fait à la main dit la même
+chose : le carrelage va jusqu'aux murs.
+**La note** (n67 = les cinq logements refaits depuis « sols » de n64) : 76,0 → 75,9 ; sol −0,2, aucune famille en recul. Seul
+app-001 change (80,0 → 79,7 ; n65, le même essai sur app-001 seul, donne la même note : la mesure est répétable) ; les quatre
+autres logements sont identiques à n64 (aucun n'a de zone de sol).
+**D'où vient le −0,3 d'app-001** : pas du carrelage. La bande le long du mur n'étant plus comptée comme du parquet, la couleur
+du parquet principal est mesurée sur 4 photos au lieu de 5 ; son point de départ change et, comme sa couleur est arrêtée à la
+borne du réglage (entrée de 23 h 10), son bleu finit à 90 au lieu de 82 (visé 64). À l'image la différence ne se voit pas
+(photo 04, n64 et n65 côte à côte).
+**Ce que l'image montre** : photos 05 et 06 d'app-001, le carrelage rejoint les deux murs, comme sur les photos ; plus de bande
+de parquet.
+**Décision** : GARDÉ, par la même exception que n64 (note stable, sous la marge de 0,3 ; aucune famille en recul ; un défaut
+visible corrigé), fusionné (30c7c40). **n67 devient l'essai SOURCE** (75,9) ; la note de référence reste celle de n61 (76,4).
+**Deux « erreurs de lecture » notées le 11/12, vérifiées en grand** (chantier 71) : (1) app-005 photo 06, « un lampadaire lu
+porte » : c'est moi qui me trompais, la lecture était juste : derrière le lampadaire il y a une porte de placard étroite, à
+fleur du mur. (2) app-002 photo 04 : la maquette a bien la baie entière ; ce sont ses deux vantaux lus dans deux rectangles.
+Rien n'est retouché, ni la lecture ni le juge.
+**Question pour NT (chantier 65)** : les photos montrent 2 portes de placard que le plan n'a pas (app-005 photo 06 ; app-001
+photo 07, entre les deux fenêtres de l'entrée) et 3 placards bâtis du sol au plafond (app-001 photo 08 ; app-002 photos 02 et
+11). Depuis le 10/12 au soir la base ne les construit plus. Mon avis : un placard bâti fait partie des murs, donc de la base ;
+je ne pose rien avant sa réponse.
+**Vérifié aussi** : la limite en biais entre les lames de l'entrée et le point de Hongrie du séjour d'app-001, qui m'avait paru
+fausse à l'image, est VRAIE (relevé fait à la main : elle suit le volume bleu) : rien à corriger. Le chantier 82 (texte de
+source recopié à chaque reprise) était déjà réparé : deux tests ajoutés pour le garantir.
+**Une page pour regarder la base** : `D:\Modélisation immobilière\atelya\b2\semaine\n67\regard\index.html` (double-clic) :
+les 52 vues des cinq logements, la photo du client à gauche, la maquette sans meubles à droite, vue du même endroit
+(`pc/semaine/page_de_la_base.py <essai>` la refait pour un autre essai ; rien ne sort du PC).
+**Tests** : 1515 passés, 1 échec attendu (20 min 50 s), sur le code fusionné.
+**Sur le disque** : n65 (app-001 seul) et n66 (essai écarté) restent dans `..\atelya\b2\semaine\` (0,5 Go à eux deux) ; la
+page d'essai faite sur n64 a été retirée.
+
+**12/12, 19 h 46 : le regard de NT sur la base (« dans l'ensemble, c'est très bien et je suis très content ») ; ses cinq
+défauts corrigés ; placards bâtis, portes de placard et marche dans la base (essais n68, n69, n70) : GARDÉ, n70 = 76,0
+devient l'essai source.**
+**Ce que NT a dit** (mots exacts dans `docs/projet/memoire/nouvelle-chaine-2026-12-06.md`) : cinq défauts : (1) salle de
+bains d'app-002, carreaux des murs trop petits ; (2) salle d'eau d'app-001, carreaux trop gros, « ne ressemblent pas à la
+photo » ; (3) app-006, le petit escalier entre la salle à manger et le séjour surélevé manque ; (4) app-006, le sens du
+parquet n'est pas bon ; (5) cuisine d'app-006, le carrelage ne ressemble pas à celui de la photo. Deux décisions : placards
+bâtis et portes de placard DANS la base, « mais à condition que ça soit bien maîtrisé » ; le volume bleu d'app-001 est une
+construction exceptionnelle, qui ne s'apprend pas à Atelya (« ça sera à nous de le faire après, nous-mêmes »).
+**Les causes, et ce qui a été écrit (règles générales, aucune retouche d'un logement)** :
+- *Carreaux des murs (1 et 2)* : leur taille était devinée d'après des mots de la lecture (« petits », « grands »). Elle est
+  maintenant LUE sur la photo, en centimètres, avec les joints, le fini et les tons mêlés (5f3822c).
+- *Sens du parquet (4)* : la mesure suivait les bords des taches de soleil, plus nets que les joints des lames. La lecture
+  pose maintenant un trait sur une lame (il vaut aussi de biais) ; les bords de taches de soleil sont écartés de la mesure ;
+  la lecture passe avant une mesure qui n'est pas forte (5f3822c).
+- *Carrelage de cuisine (5)* : carreaux dits avec leurs joints clairs, leur fini mat et leurs tons très mêlés (tomettes).
+- *La marche (3)* : une pièce peut être PLUS HAUTE que sa voisine (`moteur/niveaux.py`) : la lecture dit le nombre de marches
+  vues, le sol de la pièce monte de 16 cm par marche (le plafond ne bouge pas), ses plinthes, ses portes et ses
+  portes-fenêtres partent de son sol, et une marche est posée sur toute la largeur du passage (8d29b9c). app-006 : séjour à
+  32 cm, une marche de 1,97 m × 18 cm.
+- *Placards bâtis* : du sol au plafond, fixes, dessinés d'après les mots de la lecture (lisses, moulurés, à deux rangs,
+  boutons) ; gardés dans la base seulement s'ils passent un contrôle (dans une pièce, dos contre un mur, devant aucune
+  porte ni fenêtre, zéro collision) ; sinon ils ne sont pas posés et la chaîne le dit (af0fe75).
+- *Portes de placard à fleur de mur* (que le plan ne dessine pas) : la lecture dit « porte de placard » ; le mur est choisi
+  par le REGARD de la photo (la ligne qui part de l'appareil et traverse le milieu de la porte), pas par la profondeur ; si
+  ce regard tombe sur une porte du plan, c'est elle, rien n'est posé ; sinon une porte mince est posée sur ce mur seul, à
+  50 cm au plus de l'endroit mesuré, large de 35 cm à 1 m, haute de 1,90 à 2,60 m (10092ff, a80b0cf).
+**Essai n68** (carreaux, sens du parquet, tomettes ; depuis « murs » de n67) : **75,7 contre 75,9**, sol −0,6, murs −0,1.
+À l'image les défauts visés étaient corrigés, mais le recul avait deux vraies causes, cherchées zone par zone :
+- *Un mur devenu turquoise* (app-001 photo 12, mur de côté de la salle d'eau, 0,77 → 0,66) : le réglage des couleurs à l'image
+  avait peint ce mur de carreaux beige-gris en turquoise (172, 237, 236) pour compenser le reflet du mur rouge brique voisin.
+  Règle écrite (f663056) : le réglage peut éclaircir, foncer, aviver ou éteindre une peinture, jamais lui donner une autre
+  teinte que celle de la photo, ni plus de deux fois sa vivacité. Dans n69 ce mur est clair et neutre (233, 237, 234).
+- *Deux parquets pour un même sol* (app-006 photo 02, sol 0,72 → 0,61) : une fois le sens du parquet corrigé, la mesure de la
+  largeur des lames a pris quatre lames étroites pour une (23,5 cm mesurés, 6 cm lus ; les photos montrent bien des lames
+  étroites et courtes). La salle à manger recevait de larges planches, le séjour (non mesuré) gardait les lames étroites :
+  deux parquets, dont un dont la couleur ne se réglait plus (écart 32 %). Règle écrite (918a674) : une largeur mesurée près
+  de deux fois plus large ou plus étroite que celle lue sur la photo est écartée, avec ce qui a été mesuré d'après elle ; la
+  lecture dit alors le parquet. Dans n69 et n70 : un seul parquet à lames de 6 cm, couleur réglée à 4 % près.
+**Essai n69** (n68 + les deux règles + placards, portes de placard, marche ; depuis « sols ») : **75,8**. Zéro collision.
+La base garde : app-001 le dressing de la chambre (4,94 m, toute hauteur) et la porte de placard de l'entrée (79 cm ×
+2,23 m, entre les deux fenêtres) ; app-002 le placard de la chambre (1,81 m, deux rangs de portes moulurées) ; app-005 la
+porte de placard du séjour (40 cm × 2,42 m) ; app-006 la marche. Trois défauts trouvés en regardant n69 :
+- *Les sols d'app-001 avaient perdu un quart de leur netteté* (toutes ses vues, sol −0,5). Cause, ancienne : dès qu'un
+  logement avait UN objet (une cheminée, un placard), la maquette divisait par deux la finesse de toutes ses images, sols
+  compris (une précaution faite pour les meubles du commerce, lourds). app-001, seul logement sans objet jusque-là, avait
+  les seuls parquets nets. Corrigé (8912ff9) : la limite ne se pose que si un meuble du commerce est dans la scène ; les
+  parquets des cinq logements sont maintenant rendus à leur pleine finesse.
+- *Le séjour surélevé vu de trop bas* (app-006 photo 02) : l'appareil de la photo restait à sa hauteur d'avant, 32 cm trop
+  bas par rapport au sol monté. Règle (c2c0546) : un appareil se tient sur le sol de SA pièce ; dans les vues il monte avec
+  lui ; le juge, le réglage des sols et le relief des parquets cherchent le sol à sa vraie hauteur. Le juge passe à 0.8.3
+  pour cela seulement : n61 et n67 renotés avec lui donnent exactement les mêmes notes (76,4 et 75,9 ; bilans identiques),
+  il ne change rien pour un logement sans pièce surélevée. Les notes du 0.8.2 sont gardées (`note-juge-0.8.2`).
+- *Quatre petits carrés noirs aux angles de chaque porte moulurée* (placard d'app-002) : les pièces du cadre se
+  recouvraient dans les angles. Corrigé (8d21611), vérifié dans Blender (32 recouvrements, puis 0) et à l'image.
+**Essai n70** (n69 + ces trois corrections ; les cinq logements depuis « sols ») : 76,0 contre 75,9 pour n67, aucune
+famille en recul. **Un quatrième défaut, trouvé en regardant n70 avant de le montrer** : *le dressing taupe d'app-001
+sortait presque blanc* (photo 08 : 201, 202, 202 à l'image pour 190, 176, 167 sur la photo, plus clair que le mur blanc d'en
+face). Vérifié dans la maquette : ses portes avaient bien leur couleur taupe (168, 153, 138), mais elles étaient satinées et,
+vues de biais, renvoyaient la lumière de la fenêtre du bout de la pièce. Règle (27428d8) : un placard bâti est peint MAT,
+comme son mur, sauf si la lecture le dit laqué ou brillant. Images d'app-001 et d'app-002 refaites dans n70 (seule la vue
+08 d'app-001 change parmi ses onze vues), les cinq logements renotés : dressing à l'image 179, 174, 169, plus foncé que le mur blanc (186) ; sa zone de mur passe de 0,71 à 0,86.
+**n70, note finale : 76,0 contre 75,9 pour n67** ; familles : sol +0,3, murs +0,3, ouvertures 0,0, cheminées 0,0 ; aucune en
+recul. Par logement : app-001 79,9 (+0,2 ; murs +0,9), app-002 73,5 (−0,1), app-004 87,0 (0,0 ; sol +0,7), app-005 73,3
+(−0,1), app-006 66,5 (+0,6 ; sol +1,1, murs +0,7). Points perdus 23,9 : ouvertures 8,3 (absents 4,4, mal placés 3,2,
+couleur 0,7), murs 8,2, sol 7,3, cheminées 0,2.
+**Ce que l'image montre** (regardé vue par vue, photo | n67 | n70) : app-002 photo 12, grands carreaux ; app-001 photo 12,
+petits carreaux, mur de côté clair ; app-006 photos 01 et 03, lames étroites dans le sens de la photo ; photo 01, séjour du
+fond surélevé avec sa marche ; app-006 photo 04, tomettes aux tons mêlés et joints clairs ; app-001
+photo 08, dressing sur tout le mur, du sol au plafond ; app-001 photo 07 et app-005 photo 06, porte de placard à sa place ;
+app-002 photo 11, placard à deux rangs, sans carrés noirs.
+**Décision** : GARDÉ. La note est stable (+0,1, sous la marge de 0,3), aucune famille ne recule, et les cinq défauts
+nommés par NT sont corrigés à l'image ; placards et portes de placard sont dans la base par sa décision. **n70 devient
+l'essai SOURCE (76,0, juge 0.8.3)** ; la note de référence reste celle de n61 (76,4).
+**Ce qui reste faux ou limité, à dire à NT** : (a) la marche d'app-006 ne se voit que depuis la photo 01 : sur la photo 02,
+celle où NT a vu le petit escalier, l'appareil est toujours placé à tort DANS le séjour et la maquette montre sa baie
+(chantier 69, à régler à l'écran) ; (b) app-002 photo
+11 perd 4 points : le mur à côté du nouveau placard est rendu un peu plus sombre que sur la photo ; (c) le juge ne voit ni
+les placards bâtis ni les portes de placard (une « porte » lue qui est une porte de placard reste comptée absente) : la
+note ne les récompense pas, je n'ai pas touché au juge pour cela (chantier 86) ; (d) le dressing d'app-001 reste plus
+gris et plus clair que le taupe de la photo : la couleur d'un placard bâti n'est pas encore réglée à l'image comme celle
+d'un mur (chantier 89) ; (e) le carrelage de la cuisine d'app-006 reste plus clair que visé (réglage au bout de sa
+course : visé 152, 116, 100 ; vu 170, 144, 136).
+**Pour regarder** : `D:\Modélisation immobilière\atelya\b2\semaine\n70\regard\index.html` (les 52 vues, photo | maquette).
+**Tests** : 1543 réussis, 4 sautés (Blender), 1 échec attendu (21 min 14 s), sur le code fusionné (0cb153e). Un test du petit serveur de l'écran de vérification
+échouait une fois sur douze quand le PC est chargé (« connexion abandonnée » au lieu du refus attendu, sans lien avec le
+travail du jour) : le serveur fermait la connexion sans avoir lu l'envoi qu'il refusait ; corrigé (47bf1e5), 0 échec
+sur 40 lancements.
+**Sur le disque** : n68 et n69 (0,4 Go chacun) restent à côté de n70 ; D a 46 Go libres.
+
+### Lundi 14/12, 0 h 50 : le dressing taupe et le mur voisin d'un placard (points 1 et 4 de NT), essais n71 à n73
+
+**Demande de NT (reprise du 13/12)** : dans l'ordre, (1) le dressing d'app-001 sort plus gris et plus clair que le taupe de
+la photo ; (2) appareil de la photo 02 d'app-006 ; (3) carrelage de la cuisine d'app-006 ; (4) app-002 photo 11, mur à
+côté du nouveau placard trop sombre ; (5) ne pas toucher au juge. Ses remarques sur la page n70 : laissées vides.
+**Point 1, cause** : la couleur d'un placard bâti venait du seul MOT de la lecture (« taupe » = 168, 153, 138), jamais
+comparée à l'image. **Fait (63733f6)** : après la pose des placards, la base est rendue en petit depuis les photos de la
+pièce ; la façade est lue aux mêmes points sur la photo et sur l'image, à côté des murs blancs, et sa peinture corrigée
+tour après tour comme celle d'un mur peint (`moteur/couleur_des_placards.py`, `outils/atelya/regler_placards.py`) ; un
+placard blanc n'est pas réglé (il suit le blanc des murs). La lecture nomme en « autre » ce qui n'a pas la couleur de la
+façade (la niche blanche du dressing, relue le 13/12) ; la photo n'est plus recollée sur un placard bâti.
+Dressing d'app-001 : peinture 168, 153, 138 → 116, 95, 78 ; à l'image 184, 178, 174 → 160, 147, 139 pour 164, 148, 136
+visés (écart 53 % → 5 %, en trois tours). **n71 : 76,0 contre 76,0 pour n70**, aucune famille en recul ; seule la photo
+08 d'app-001 change (85,4 → 84,0 : le juge mesure la zone du mur sur la partie la plus éclairée de la façade, en couleurs
+brutes, alors que le réglage vise la couleur par rapport aux murs blancs, plus sombres dans la maquette que sur la photo).
+**Point 4, cause** : pendant la petite photo d'essai qui règle la clarté d'une vue, le placard blanc d'app-002 était
+découpé de l'image ; la vue s'exposait plus bas (3,98 → 3,60) et le mur voisin sortait 191 au lieu de 200 (photo : 208).
+**Fait (6e4a46b, 484c93d)** : un placard bâti ou une porte de placard BLANC compte comme un mur blanc dans la photo
+d'essai. Premier essai (n72 : tout placard compté) : app-002 photo 11 +4, mais app-001 photo 08 −7 (le dressing taupe,
+compté blanc, assombrissait toute sa vue : murs 171 au lieu de 186) → 75,9, non gardé tel quel ; règle resserrée aux
+placards blancs.
+**n73 (points 1 et 4 ensemble) : 76,1 contre 76,0 pour n70** (+0,04) ; familles : murs +0,0, sol −0,1 (sous la marge),
+ouvertures 0,0, cheminées 0,0 ; app-001 79,8 (−0,1), app-002 73,7 (+0,2 ; photo 11 +4), app-004 87,0, app-005 73,3,
+app-006 66,5. **Regardé à l'image** (photo | n70 | n73) : le dressing est taupe, plus foncé que le mur blanc, proche de la
+photo ; le mur à côté du placard d'app-002 est plus clair.
+**Décision** : GARDÉ, fusionné (3436c23). La note est stable (sous la marge de 0,3), aucune famille ne recule, les deux
+défauts nommés par NT sont corrigés à l'image. **n73 devient l'essai SOURCE (76,1, juge 0.8.3).**
+**Tests** : 1555 réussis, 1 échec attendu (29 min), avant la règle resserrée ; les 9 tests des placards repassés après.
+**Vu en passant** : les mises à jour de Windows, suspendues jusqu'au 12/12, ne le sont plus (rien changé : à redire à NT).
+
+### Lundi 14/12, 3 h 40 : la place des appareils (point 2 de NT), essais n74 à n76 ; juge 0.8.4
+
+**Trouvé** : NT a déjà placé à l'écran, les 8 et 9/12, l'appareil de chaque photo des cinq logements (dont la photo 02
+d'app-006, dans la salle à manger, tournée vers le séjour) ; la chaîne de la semaine ne s'en servait pas (« Atelya seul »).
+Sur 50 photos, 10 diffèrent de plus de 0,5 m ou 15° (app-006 photo 02 : 3,8 m).
+**Essai n74 / n75 : la chaîne ENTIÈRE avec ses appareils** (plan de la lecture). Note brute 75,7 contre 76,1 pour n73.
+Deux choses mêlées, séparées ensuite :
+- (a) D'OÙ L'ON REGARDE. Depuis un appareil mieux placé, le juge voit des défauts qu'il ne voyait pas (app-005 photo 09 :
+  le vrai parquet foncé de l'entrée, clair dans la maquette ; app-004 photo 02 : le conduit de cheminée posé devant
+  l'appareil ; app-004 photo 11 : des murs qui n'étaient pas jugés du tout). La MÊME maquette (n73) regardée depuis les
+  appareils de NT vaut 75,9 au lieu de 76,1 (essai n76).
+- (b) CE QUE CELA CHANGE À LA MAQUETTE. Construite avec ses appareils (n75) et regardée de la même place : 75,7 contre
+  75,9, ouvertures −1,9 ; app-004 +0,8 (cheminées +12), app-005 +1,3, mais app-006 −1,4 (trois rideaux et voilages
+  perdus : un objet vu DANS LA PIÈCE VOISINE par le grand passage n'est pas retrouvé, « aucune fenêtre à moins de 1,2 m »)
+  et app-001 −1,5 (la photo 09, montage de deux photos, rangée par NT dans la salle d'eau sans appareil : posée « au
+  seuil », elle peint un mur en noir).
+**Défaut corrigé en passant (1840a74)** : la pièce d'une photo, dans la fiche, est celle qu'elle MONTRE (sol, murs et
+marches lus y sont rangés) ; quand l'appareil réglé à l'écran se tient dans la pièce d'à côté, Atelya prenait cette pièce-là
+(les deux marches lues de la photo 02 surélevaient la salle à manger au lieu du séjour : app-006 −7 dans n74). La pièce
+CONFIRMÉE à l'écran reste maintenant celle de la photo.
+**Décision** :
+- (a) GARDÉ : la maquette est rendue et notée DEPUIS LES APPAREILS RÉGLÉS À L'ÉCRAN quand ils existent
+  (`..\atelya\appareils-verifies\<logement>\pieces-des-photos.json`, copie de ce que l'écran a rendu). Le juge lui-même ne
+  change pas, la place d'où il regarde oui : **juge 0.8.4**, et la note BAISSE (plus honnête) : **n76 = la maquette de n73
+  vue de là = 75,9** (app-001 79,0 ; app-002 73,0 ; app-004 83,3 ; app-005 72,7 ; app-006 71,3 ; points perdus 24,1 :
+  murs 8,6, sol 7,7, ouvertures 7,4, cheminées 0,4). **n76 devient l'essai SOURCE et la note à battre.**
+  À l'image, app-006 photo 02 montre enfin le séjour surélevé, sa marche, la porte et la porte-fenêtre (avant : une
+  baie à voilage vue de face) : le point 2 de NT est réglé pour ce qu'il regarde.
+- (b) NON GARDÉ pour l'instant : la chaîne construit toujours avec les appareils d'Atelya (chantier 94 : voir dans la
+  pièce voisine, photo montée ; à remesurer ensuite contre n76).
+**Tests** : 21 réussis (vérification des photos, note). **Disque** : n74 (identique à n75 sauf app-006) et essai-placard
+retirés ; n73v (premier essai de la même mesure) à retirer.
+**Dit par NT cette nuit** : (1) base de matières : d'accord pour marier le dessin du carrelage à la matière de notre base
+(chantier 92), le reste plus tard (93) ; (2) Claude doit lui DIRE de lui-même quand il juge la maquette Blender bonne pour
+passer à Unreal (CLAUDE.md § 000, point 5). Avis donné : pas encore ; d'abord finir appareils, sols pâles et matière des
+carrelages, puis son regard sur la page ; un film d'essai sur un logement vide (app-004) pourra suivre.
+
+### Lundi 14/12, 5 h 10 : la matière des carrelages (chantier 92, accord de NT), essais n77 et n78 ; le point 3 de NT
+
+**Fait** : un carrelage dessiné d'après la photo garde son DESSIN (pose, taille, couleurs) et prend le GRAIN d'une vraie
+matière de la base du PC quand la lecture de la photo nomme cette matière : terre cuite, marbre, pierre, granito
+(`moteur/grain_des_carreaux.py` ; chaque carreau reçoit un morceau de la matière, à sa taille réelle, pris hors des joints ;
+seule la clarté varie, la couleur reste celle de la photo). Un grès, une faïence, un carreau de ciment ne se nomment pas :
+ils restent comme avant. Aucun téléchargement.
+**Deux défauts du dessin corrigés en passant, pour tous les carrelages** : les carreaux d'une même rangée tiraient presque
+tous le même ton ; l'image se répétait tous les 60 cm (maintenant 1,5 m au moins).
+**Regardé sur les photos des cinq logements** : seule la cuisine d'app-006 (tomettes) a une matière à nommer ; les autres sols
+carrelés sont des grès unis.
+**n77 (tous les logements, depuis « sols »)** : 75,9 contre 75,9 pour n76 ; sol +0,5, aucune famille en recul ; à l'image
+agrandie, le grain se voit sur les tomettes.
+**Le point 3 de NT (carrelage de la cuisine d'app-006), mesuré sur la photo et sur la maquette agrandies** : il n'était PAS
+trop clair. Par rapport aux murs blancs, sa couleur est juste (c'est toute l'image de la maquette qui est un peu plus sombre
+que la photo : murs à 203 pour 240). Ce qui clochait : des tons trop tranchés d'un carreau à l'autre (un damier, depuis que
+le tirage est bien mêlé) et aucun reflet, alors que la photo montre la fenêtre qui se reflète sur des tomettes cirées. Ma
+lecture du 12/12 disait « mat » et « nuances fortes » : relue (tons voisins, fini satiné).
+**n78 = n77 + cette lecture** : app-006 72,5 contre 71,4 (sol +3,9, photo 04 +4). **Ensemble : 76,1 contre 75,9 pour n76**
+(sol +1,2 ; ouvertures −0,1, sous la marge ; aucun recul d'après le verdict, qui dit pourtant « ne monte pas » : +0,3 est
+sous sa marge). **GARDÉ** : la famille des sols monte, rien ne recule, et à l'image la cuisine se rapproche de la photo
+(reflet de la fenêtre, tons voisins, grain). **n78 devient l'essai SOURCE.**
+**En cours** : n79 = la limite basse du réglage des sols desserrée (chantier 95), qui concerne aussi deux parquets trop
+pâles d'app-001 et un d'app-004.
+**Tests** : 35 réussis (carrelages, grain, lecture, sols dits) ; série complète relancée à 6 h 26 : 1571 réussis, 1 échec attendu.
+
+### Lundi 14/12, 6 h 25 : la limite basse du réglage des sols (chantier 95), essai n79 : NON gardé, à trancher par NT
+
+**Essayé** : la couleur d'un sol réglée à l'image ne pouvait pas descendre sous un tiers de sa couleur de départ ; limite
+desserrée (0,33 → 0,12), tous les logements depuis « sols ». Le réglage atteint alors sa cible partout (point de Hongrie
+d'app-001 : bleu 66 pour 64 visés, au lieu de 90 ; celui de la chambre d'app-004 : 124 / 81 pour 124 / 80).
+**Note** : 76,1 contre 76,1 pour n78 ; **sol −0,4 : recul d'une famille** (app-001 +0,5 avec sol +2,1 ; app-004 −0,4 avec
+sol −4,1). **NON GARDÉ, retiré du code** (règle : pas de recul d'une famille).
+**Ce que l'œil voit, et qui contredit en partie le juge** : dans app-001 le parquet en point de Hongrie du séjour passe du
+ROSE au DORÉ de la photo (photo 04 +8, photo 08 +4) : nettement mieux. Dans la chambre d'app-004, le juge mesure sur les
+photos un parquet plus pâle et moins orangé (151, 127, 91) que la couleur que j'ai lue (165, 124, 80, la même que le
+séjour) : en atteignant ma couleur, le réglage s'éloigne de ce que le juge voit. Soit ma lecture de cette chambre est trop
+orangée, soit le juge est trompé par les reflets : je ne tranche pas en retouchant une lecture pour plaire au juge.
+**Pour NT** : deux planches « photo | avant | après » gardées, `..\atelya\b2\semaine\n79\pour-nt-app-001-photo-04.jpg`
+et `pour-nt-app-004-photo-12.jpg`. S'il préfère « après » sur les deux, la limite se desserre en une ligne.
+**Essai SOURCE inchangé : n78 = 76,1.** Page du regard refaite : `..\atelya\b2\semaine\n78\regard\index.html`.
+
+### Lundi 14/12, 9 h 25 : NT choisit les parquets dorés (chantier 95) ; n79 essai SOURCE
+
+**NT, 14/12 au matin** : « Oui vas-y », lu comme une réponse à « si tu préfères après sur les deux, je remets le
+changement ». La limite basse du réglage des sols passe à 0,12 PAR DÉFAUT. Rien n'est recalculé : l'essai n79 a été fait
+avec exactement ce réglage. **n79 = 76,1 devient l'essai SOURCE** (sol −0,4 contre n78 : exception voulue par NT, dite
+ici). Page du regard : `..\atelya\b2\semaine\n79\regard\index.html`.
+**Pour le contrôle du juge** (CLAUDE.md § 000, point 1 : le juge doit pencher du même côté que NT) : sur cette paire, il
+penche du même côté pour app-001 (+0,5) et de l'autre pour app-004 (−0,4 : sol de la chambre). Revu sur les photos : la
+couleur lue pour la chambre d'app-004 est celle du séjour, et le juge mesure un sol plus pâle surtout là où le jour se
+reflète ; pas d'erreur nette de lecture, donc pas de retouche. Noté au chantier 96.
+
+### Lundi 14/12, 10 h 00 : la fenêtre dépolie d'app-004 relue (essai n80), GARDÉ
+
+**Trouvé en cherchant les points perdus des ouvertures** : la fenêtre de la salle d'eau d'app-004 (O5, photo 11) était
+rendue en UN panneau blanc. À la lecture des fenêtres, je n'avais pas tracé ses vitres parce que le verre est dépoli ; sans
+tracé, la maquette ne connaît pas son dessin. Relue (`verites/app-004/lecture_des_vitrages.py`) : deux battants, un montant
+au milieu, le garde-corps en fer forgé que l'on devine derrière le verre.
+**n80 = n79 + cette lecture**, app-004 refait depuis « baies » (les quatre autres recopiés de n79) : **76,1 contre 76,1**,
+familles : sol −0,2 (sous la marge de 0,3), le reste à 0,0 ; verdict « ne monte pas, sans recul d'une famille ». Le juge
+note la fenêtre comme avant : il ne regarde pas encore le dessin des fenêtres. Le −0,2 vient du réglage des sols refait :
+sa première image d'essai diffère d'un niveau sur 255, et les teintes des parquets et des rideaux bougent de 1 ou 2 niveaux.
+**GARDÉ** (même exception que n64, n70, n73 : note stable, aucune famille en recul au-delà de la marge, un défaut visible
+réparé : à l'image, deux battants et le garde-corps comme sur la photo). **n80 devient l'essai SOURCE.**
+**Pour tous les logements à venir** : la consigne de lecture des fenêtres dit maintenant qu'un vitrage dépoli se trace
+comme les autres, et le contrôle refuse un vitrage dépoli sans tracé (`moteur/vitrages.py`, un test). Les cinq logements
+passent le contrôle ; aucune autre fenêtre dépolie n'était lue sans tracé.
+**Aussi** : deux chantiers notés (97 : les portes ouvertes qui manquent à app-002, appareils posés sur le seuil ; 98 :
+l'appareil trop reculé d'app-005 photo 08).
+**Tests** : série complète, 1572 réussis, 1 échec attendu (20 min 53 s).
+
+**NT, 14/12 vers 10 h 30** : pas de film d'essai dans Unreal (« on fera après […] on finit d'abord cette étape bien Blender ») :
+plus de proposition de tournage tant que la maquette Blender n'est pas finie. Suite : chantier 59 (l'accord de chaque appareil avec sa photo).
+
+### Lundi 14/12, 13 h 40 : chantiers 59 et 94, les appareils réglés par NT (essais n81, n82) : NON gardé
+
+**Mesuré** (sans rien changer) : pour chaque photo, l'écart en pixels entre ses lignes (pied et haut des murs trouvés sur la
+photo, lignes lues des fenêtres) et ce que verrait l'appareil. Les appareils de NT, TELS QUELS, sont souvent à 10-35 px
+(app-004 photo 11 : 37 px ; photo 05 : 32 px) ; affinés par Atelya à partir de là, ils retombent le plus souvent à quelques
+centimètres de ceux d'Atelya (photo 11 : 4 px). L'écart de NOTE entre les deux appareils ne dit pas lequel est faux
+(app-005 photo 09 : celui de NT est juste et vaut moins).
+**Essayé** : affiner aussi l'appareil réglé par NT et garder le mieux collé. n81 (12 photos sur 50 changent) : 76,0 contre
+76,1, ouvertures −0,6, sol −0,8 (app-002 photo 09 −6 : carrelage de la cuisine mesuré de là, gris bleu ; aucun des deux
+appareils n'y collait). n82 (6 photos, seulement s'il colle sous 12 px) : 75,8, ouvertures −0,7, sol −0,6. **NON GARDÉ, code
+retiré.** La perte qui reste est app-006 photo 02 (−4) : l'appareil passe dans la salle à manger et colle aux lignes
+(37 → 10 px) mais glisse le long des murs (les fenêtres du plan tombent ~200 px trop à gauche) ; le voilage du séjour n'est
+plus retrouvé. Une règle « un rideau habille la fenêtre qu'il couvre sur la photo » écrite puis retirée (rien à y gagner
+ailleurs). Le +12 d'app-004 photo 02 de n81 était du hasard : depuis l'appareil de NT, la vue y est bouchée par le conduit de
+la cheminée. Chantiers 59 et 94 mis à jour. **Essai SOURCE inchangé : n80 = 76,1.** n81 et n82 peuvent être retirés du disque.
+**Question pour NT** : le juge regarde depuis ses appareils non affinés ; il regarderait mieux depuis son appareil affiné par
+Atelya quand celui-ci colle à la photo (changement de juge : la référence serait renotée, la note ne monterait pas « pour
+rien » d'un essai à l'autre).
+
+### Lundi 14/12, 15 h 05 : JUGE 0.8.5, la maquette regardée depuis la pose fine des appareils de NT ; n83 = 76,6
+
+**Décision de NT** (« fais ce que tu considères de plus optimal ») : Claude choisit de faire regarder le juge depuis
+l'appareil de NT AFFINÉ par Atelya. **Garde-fous** : la place de NT reste la référence (40 cm et 15° au plus) ; la pose fine
+n'est gardée que si elle colle à la photo ET qu'aucune famille de repères (plafond, sol, fenêtres lues) ne recule de plus de
+3 px ; calculée une fois sur n80 puis FIGÉE (`..\atelya\appareils-verifies\<logement>\appareils-du-juge.json`, outil
+`pc/verification/appareils_du_juge.py`) : le juge ne change pas de point de vue selon la maquette qu'il juge.
+**Premier tour sans la règle « aucune famille ne recule »** (37 appareils sur 50) : 76,3, mais six vues se calaient sur une
+famille au prix d'une autre (app-005 photo 07 : fenêtre juste, mur vert décalé de 130 px) : règle ajoutée.
+**Résultat** : 31 appareils sur 50 dans leur pose fine. **n83 = la maquette de n80 vue de là = 76,6** (76,1 vue des
+appareils de NT tels quels ; app-001 80,1 ; app-002 73,1 ; app-004 85,4 ; app-005 73,5 ; app-006 71,0). Vu à l'image :
+app-004 photos 02 (+20 : la vue n'est plus bouchée) et 11 (+22 : salle de bains vue de face) sont de vraies corrections ;
+app-006 photos 01 et 03 (−4 chacune) bougent pour un déplacement de quelques centimètres : sensibilité du juge.
+**Contrôle du juge** (paire n78 / n79, parquets dorés choisis par NT, vue des mêmes poses fines) : app-001 photo 04 +8 et
+photo 08 +5 (comme NT) ; app-004 photo 12 −3 (contre NT, comme avec le 0.8.4 : il mesure un parquet plus pâle). Le juge
+penche comme avant. **n83 devient l'essai SOURCE et la note à battre** (ne plus comparer aux notes du 0.8.4).
+Page du regard : `..\atelya\b2\semaine\n83\regard\index.html`. Tests : 70 réussis (note, appareils, affinage).
+
+### Mardi 15/12 : regard de NT sur six vues de n83
+
+Six vues lui sont montrées dans la conversation (app-001 photo 04, app-002 photo 03, app-004 photos 02 et 11, app-005
+photo 07 avec ses défauts dits, app-006 photo 02) : **« C'est très bien. »** Suite : chantier de la porte-fenêtre d'app-006
+photo 02, puis le haut de CHANTIERS.md.
+### Mardi 15/12, 18 h : JUGE 0.8.6 ; n84 = 76,6 (même maquette que n83)
+
+**Cherché où se perdent le plus de points** : app-002 photos 13 (38), 12 (43), 08 (57) : la porte de la pièce, ouverte à
+côté du photographe, lue sur la photo (poids 0,35 à 0,5), absente de la maquette. Deux causes : (1) le battant, ouvert à
+90° (plaqué contre le mur) ou dans le dos de l'appareil (porte du seuil), n'est pas là où la photo le montre : sur les
+photos 12 et 13, la porte de la salle de bains est ENTROUVERTE à 70-80° dans la pièce (vu depuis les places de NT :
+recouvrement 0,93 et 0,94) ; (2) même bien posé, le juge ne l'aurait pas compté : 4 à 7 de ses 91 points tombent dans
+l'image (gonds à côté du photographe) alors qu'il tient 15 à 25 % de l'image (règle DEVANT_MIN).
+**Juge 0.8.6** : un objet qui tient au moins 3 % de l'IMAGE compte même si la plus grande partie de lui est hors du cadre ;
+les deux photos dont NT n'a que POINTÉ la place (app-002, 08 et 13) sont regardées de là (appareil d'Atelya remis à la
+place et au regard pointés, affiné sans la quitter : photo 08 gardée affinée, à 27 cm ; photo 13 telle que pointée).
+**n84 = la maquette de n83 vue ainsi = 76,6** (aucun changement : la maquette n'a pas encore de battant entrouvert).
+Contrôle du juge (n78j / n79j, parquets dorés de NT) : app-001 +0,7, app-004 −0,4, comme avec le 0.8.5. **n84 devient la
+note à battre.** Commit c651537 sur `fenetres`.
+**Essai n85 lancé** : une porte vue entrouverte sur une photo est posée du côté et à l'angle vus (`sens.angle`,
+moteur/sens_des_portes.py : angles de 30 à 90°, battant projeté par sa partie visible) ; avec les appareils d'Atelya.
+**Résultat n85 : 76,6, comme n84 (NON GARDÉ, code retiré, diff dans le brouillon de la session)**. Portes posées
+entrouvertes : app-001 O20 à 50° (photo 11 : 85 → 87, le battant colle à 0,93), app-002 O3 à 70°, app-004 O1 à 50°,
+app-005 O2 à 80° (photo 05 : −0,7). Rien sur app-002 photos 12 et 13 : la chaîne regarde depuis SES appareils, mal placés
+pour ces photos, et ne voit pas la porte O20 de la salle de bains. Suite : construire depuis les appareils du juge
+(chantier 94), où cette porte se voit.
+
+### Mardi 15/12, 19 h 30 : les côtés en partie ouverts (app-006) ; essai n86
+
+**Trouvé** (pourquoi le voilage du séjour d'app-006 se perdait quand la chaîne part de l'appareil de NT, chantier 94 a) :
+la photo 02, prise de la salle à manger, regarde le séjour surélevé par un grand passage. Dans le plan, (1) les contours
+des deux pièces sont écartés de 9 cm (la marche), alors qu'Atelya ne voit deux pièces « ouvertes l'une sur l'autre » que
+si leurs contours se touchent (6 cm) ; (2) ce côté porte un mur sur une partie (la porte du couloir), et Atelya le jugeait
+EN ENTIER par son milieu, tombé près de ce mur. Le regard butait sur un « mur » à 3,4 m : le voilage, ramené devant lui,
+était à 2 m de sa fenêtre. Même cas entre la salle à manger et le dégagement. Aucun autre logement n'a ce cas (mesuré).
+**Corrigé** (`moteur/caler_photos.py`, `cotes_en_partie_ouverts`) : chaque côté plein est parcouru tous les 5 cm ; un
+morceau d'au moins 40 cm sans mur, avec une autre pièce à moins de 30 cm de l'autre côté, devient un passage à part. Vu de
+l'appareil de NT, le voilage tombe à 28 cm de sa fenêtre O12. Plan identique pour app-001, 002, 004 et 005.
+**Essai n86** = n84 + cette correction (app-006 refait depuis le début ; les quatre autres inchangés).
+**Résultat n86 : app-006 71,0 → 68,7 (ouvertures −9,3), NON GARDÉ SEUL** : avec les appareils d'Atelya, celui de la photo
+03 glisse et ses rideaux vont à la fenêtre O13 au lieu de O14. La correction ne vaut qu'avec les appareils de NT (n87).
+
+### Mardi 15/12, 21 h 15 : la maquette construite depuis les appareils de NT ; essai n87 GARDÉ (77,1)
+
+**Chantier 94, fait** : la chaîne CONSTRUIT la maquette depuis les appareils que NT a réglés à l'écran, dans leur pose fine
+quand elle existe (`photos_verification.construire_depuis_les_appareils_verifies`, `de_l_ecran_au_film.py --verifies`,
+par défaut dans `chaine_des_logements.sh` dès que `..\atelya\appareils-verifies\<logement>` existe) : 11 photos d'app-001
+(7 en pose fine), 15 d'app-002 (10), 13 d'app-004 (8), et les autres. La pièce MONTRÉE par la photo reste celle qu'elle
+avait (app-006 photo 02 : le séjour, appareil dans la salle à manger) ; une pièce confirmée par NT l'emporte.
+Avec les côtés en partie ouverts (n86) et la fenêtre de la cuisine d'app-004 relue (photo 08 : O4 vue de loin par le
+passe-plat, sans vue).
+**n87 = 77,1 contre 76,6 (+0,5), sans recul d'une famille** (ouvertures +0,5, sol +0,4, murs +0,6) : app-001 80,7 (+0,6,
+photo 10 +7) ; app-002 72,8 (−0,2, photo 09 −7) ; app-004 85,4 ; app-005 74,6 (+1,1, photo 08 +10) ; app-006 72,0 (+1,0).
+**n87 devient l'essai source et la note à battre.**
+Défauts vus : (1) app-002 photo 09, les carreaux crème de la cuisine sortent bleu pâle : depuis l'appareil de NT, le
+« blanc » de la photo est lu sur un mur crème à l'ombre et sur des carreaux crème (rapport des blancs bleu / rouge 1,32) ;
+(2) app-006 photo 02, le mur rose du séjour n'est plus réglé : l'appareil est dans la pièce voisine et le réglage ne
+regarde un mur que depuis sa pièce. Les deux corrigés dans l'essai n88.
+
+### Mardi 15/12, 23 h 30 : essai n88 (le blanc des vues) ; essai n89 lancé
+
+**Résultat n88 : 77,1 = n87 (+0,0 ; sol −0,2, murs −0,0), NON GARDÉ tel quel.** (a) La teinte du rapport des blancs prise
+sur le logement, la clarté sur la vue : app-002 photo 09 +9 (les carreaux de la cuisine redeviennent crème ; app-002
+murs +1,2). (b) Un mur regardé depuis la pièce voisine : app-006 photo 02 −1,4. Le mur rose du séjour est bien réglé
+(735 points), mais dans la maquette ses points tombent sur un mur blanc : la peinture part vers l'orange (188, 115, 78)
+sans que la couleur vue la suive. La cause est la vue du séjour par le passage, qui n'est pas celle de la photo
+(chantier 100). **(b) retiré du code.**
+**Essai n89 lancé** (depuis les baies, cinq logements) = n87 + (a) + les portes posées à l'angle vu sur les photos (le
+diff de n85, chantier 97), maintenant que la chaîne construit depuis les appareils de NT.
+Disque : supprimés les essais écartés n65, n66, n68, n69, n75, n81, n82, n85, n86, n78j, n79j et leurs journaux
+(3,8 Go ; 42 Go libres).
+
+### Mercredi 16/12, 0 h 40 : essai n89 (portes à l'angle vu) ; essai n90 lancé
+
+**Résultat n89 : 77,3 contre 77,1 (+0,2, sous la marge), sans recul d'une famille ; NON GARDÉ.** Les portes posées à
+l'angle vu : app-002 O3 à 80° et O20 à 75°, app-005 O2 à 85° et O4 à 80° (photo 09 +1,7, le battant colle à 0,95).
+Mais les photos visées, 12 et 13 d'app-002, ne gagnent rien : le battant de O20 reste hors de la vue de l'appareil
+(seule la couleur du mur de la salle d'eau bouge, −3 et +3). Et la porte O3 d'app-004, ouverte du côté vu dans n87, est
+écartée (« barrerait un passage » à l'angle lu). **Code des angles retiré ; chantier 97 arrêté** (deux essais, n85 et
+n89, sans gain : règle des deux jours).
+**Essai n90 lancé** (depuis les sols) = n87 + le blanc des vues (teinte du logement, clarté de la vue) seul : la
+maquette exacte à garder si rien ne recule.
+
+### Mercredi 16/12, 2 h : essai n90 GARDÉ PAR EXCEPTION (77,2)
+
+**Résultat n90 = n87 + le blanc des vues (teinte du logement, clarté de la vue) : 77,2 contre 77,1 (+0,1, sous la
+marge), murs +0,3, aucune famille en recul** (app-001 80,8 ; app-002 73,4, photo 09 +9 ; app-004 85,3 ; app-005 74,6 ;
+app-006 72,0). **Gardé PAR EXCEPTION** : le défaut se voit et il est corrigé (les carreaux de la cuisine d'app-002,
+bleu pâle dans n87, redeviennent crème) ; la règle vaut pour tous les logements ; rien ne recule (le −0,1 d'app-004 est
+le bruit du rendu : un point de couleur sur chaque surface). Regard de NT attendu sur cette image.
+**n90 devient l'essai source et la note à battre.** Chantier 99 fait.
+
+### Mercredi 16/12, 4 h : où partent les points de la base (n90), sans nouvel essai
+
+NT : « Je suis satisfait. Continuons. » (le regard sur les carreaux crème de n90 est donné).
+- **Chantier 100, cause trouvée : l'appareil de la photo 02 d'app-006.** Le plan est juste (passage de 2 m entre le mur de
+  l'escalier et le placard). L'appareil réglé est à 2,4 m de la marche ; la photo est prise « au pied de la marche » et
+  montre le mur ouest du séjour, invisible de là.
+- **Les 52 vues regardées une à une** : sept appareils regardent ailleurs que la photo (app-001 photo 12 ; app-002
+  photos 12 et 13 ; app-004 photos 06 et 12 ; app-005 photo 08 ; app-006 photo 02) ; les autres collent. Le rideau de la
+  chambre d'app-004 (photo 12) et la fenêtre de la salle d'eau d'app-001 (photo 12) sont bien dans la maquette, mais
+  hors du cadre de ces appareils. Question posée à NT : les reprendre à l'écran (chantier 59).
+- **Murs** : 3,7 des 5,8 points perdus viennent de la CLARTÉ (un quart des murs rendus plus clairs de 25 %, 14 % plus
+  sombres), pas de la teinte ; ce n'est pas un contraste d'ensemble (chantier 101).
+- **Sols** : les plus grosses pertes sont sur des photos meublées, où le canapé, le lit ou le tapis cachent le parquet
+  (app-002 photos 06 et 10, app-005 photo 01, app-004 photo 07) : le juge les compte quand même (limite connue).
+- Une mesure automatique de l'accord des traits (photo contre maquette) a été essayée puis écartée : elle se laisse tromper
+  par les photos chargées (papier peint, meubles).
+
+**Mercredi 16/12, 5 h.** NT : « Oui » pour reprendre les sept appareils. Outil `pc/verification/reprendre_des_appareils.py` :
+une séance par logement avec les seules photos à reprendre (plan de la maquette, sans doutes ; photos montrées depuis
+l'appareil de NT), un seul fichier à double-cliquer (`..\atelya\reprise-appareils\2026-12-16\Reprendre les appareils.bat`),
+puis `ramener` remet les appareils rendus dans les appareils vérifiés (l'ancien fichier gardé, daté). Essayé sans navigateur
+sur app-006 : photo montrée depuis l'appareil de NT, appareil corrigé rendu, fin écrite ; seule cette photo change.
+
+### Mercredi 16/12, 18 h 35 : les appareils repris par NT ; l'écran peint tout le logement ; juge 0.8.7
+
+NT, après sa séance : « même moi, il y a certaines photos où j'arrive pas à bien le placer, vu que l'espace rendu est pas
+très bien fait ». **Cause trouvée : l'écran peignait la seule pièce de l'appareil, fermée sur elle-même** (un côté ouvert
+peint comme un mur ; pièce voisine, marche et passage absents). **Réparé** : l'écran peint tout le logement vu de
+l'appareil (vrais murs, côtés ouverts, pièces voisines, sols surélevés et leur marche, portes et fenêtres).
+- Ramenés : app-001 photo 12, app-002 photos 12 et 13, app-005 photo 08 (Atelya ne trouve pas mieux : gardés tels que
+  NT les a réglés). app-004 photos 06 et 12 inchangées ; app-006 photo 02 pas faite (une séance neuve est prête avec
+  elle et app-004 photo 06 : `..\atelya\reprise-appareils\2026-12-16b\Reprendre les appareils.bat`).
+- **Juge 0.8.7, référence renotée : n90r = 77,4** (la maquette de n90 vue depuis ces appareils ; app-005 photo 08 +6).
+- **n91 = la maquette refaite depuis ces appareils : 77,2, NON GARDÉ** (murs −0,5) : app-005 photo 08 −9 ; vu de la
+  nouvelle place, le point « faïence blanche » de la lecture tombe sur un petit côté du contour en escalier de la salle
+  d'eau, et le mur carrelé de la douche devient bleu (chantier 98 / 65).
+- Photos 12 et 13 d'app-002 toujours à 42 et 41 : la porte ouverte de la salle de bains (battant au bord droit de la
+  photo) manque dans la maquette, et le juge la compte lourdement.
+- Écrit, pas encore essayé : l'entrée d'app-004 ne prend plus le carrelage de la cuisine ouverte (chantier 102, branche
+  `fenetres`, 1da8a3c, pas fusionné).
+NT veut discuter : arrêt ici.
+
