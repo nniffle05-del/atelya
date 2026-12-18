@@ -3194,3 +3194,5 @@ NT de la façon de construire l'atelier (chantier 50), rien lancé.
 - Sol de l'entrée d'app-004 : selon cette règle, le parquet est la bonne matière ; le garder par exception attend le mot de NT
   (reste sur `fenetres`, 1da8a3c).
 - **18 h 31, choix de NT : l'atelier des meubles = un panneau dans Blender, par étapes.** Commencé sur `atelier-des-meubles`.
+- **18 h 33, NT : « oui » pour garder le parquet de l'entrée d'app-004** : `fenetres` fusionnée dans `semaine-autonome`,
+  **n93 = 77,2 devient la référence** ; la teinte du parquet de l'entrée reste à revoir.

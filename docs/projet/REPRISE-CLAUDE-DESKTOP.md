@@ -47,7 +47,7 @@ chef de projet dans lequel on discute de tous les angles d'attaque ».
 - **La base est FINIE POUR L'ATELIER.** A et B faites (juge 0.8.8, référence n92 = 77,2) ; C tranchée : l'atelier.
   D : toujours pas d'Unreal ; trois cas à corriger avant le film (chantier 105), une journée au plus.
 - **L'atelier des meubles : panneau dans Blender, par étapes (choix de NT), en cours** (branche `atelier-des-meubles`).
-- Attend le mot de NT : garder par exception le sol de l'entrée d'app-004 (chantier 102). E (clé API, `C:\atelya`,
+- Sol de l'entrée d'app-004 gardé par exception (« oui » de NT) : **référence n93 = 77,2**. E (clé API, `C:\atelya`,
   juridique) toujours en attente. Nouveau : chantier 104 (bouton « vraiment pas sûr »).
 
 ## 3. Où en est le projet (16/12/2026, 18 h 35)
