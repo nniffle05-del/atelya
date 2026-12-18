@@ -133,6 +133,16 @@ def main():
             e["filename_prefix"] = a.prefixe
         elif c == "PrimitiveInt" and n["_titre"] == "Texture Resolution":
             e["value"] = a.texture
+    # (18/12/2026) LoadImage rend le masque À L'ENVERS (1 − transparence) et ImageCropToMask ne le redresse que si le meuble
+    # remplit le milieu de l'image : un meuble mince (meuble TV, chevet) était fabriqué d'après le FOND. On le redresse ici.
+    if a.detourage == "alpha":
+        image = next(i for i, n in api.items() if n["class_type"] == "LoadImage")
+        api["redresser_masque"] = {"class_type": "InvertMask", "inputs": {"mask": [image, 1]}, "_titre": None}
+        for i, n in api.items():
+            if i != "redresser_masque":
+                for nom, v in list(n["inputs"].items()):
+                    if v == [image, 1]:
+                        n["inputs"][nom] = ["redresser_masque", 0]
     finales = [i for i, n in api.items() if n["class_type"] == "Save3DAdvanced"]
     garder_les_ancetres(api, finales)
     interdits = [n["class_type"] for n in api.values() if "Pixal" in n["class_type"] or "MoGe" in n["class_type"]

@@ -43,11 +43,32 @@ TAILLE_MIN = 9000  # en dessous (en points de photo), le meuble est trop petit p
 CACHE_MAX = 0.45  # si sa découpe couvre moins de 45 % de son rectangle… (CACHE_MIN_PART) il est probablement à moitié caché
 CACHE_MIN_PART = 0.30
 TEMP_ALERTE = 88  # °C : au-delà, on le note (la carte montait à 82-86 °C en novembre)
-UNIQUES = ("canape", "lit", "table", "suspension", "meuble_tv", "tapis", "bureau", "bibliotheque", "commode")
+NOMS = {"canape": "Canapé", "meuble_tv": "Meuble TV", "table_de_chevet": "Table de chevet", "table_basse": "Table basse",
+        "table_d_appoint": "Table d'appoint", "bibliotheque": "Bibliothèque"}
+_JOURNAL = {}  # le détail technique va dans fabriques/journal.log ; la fenêtre ne dit que l'utile, en français simple
 
 
 def journal(*a):
-    print(time.strftime("%H:%M:%S"), *a, flush=True)
+    ligne = " ".join([time.strftime("%H:%M:%S"), *map(str, a)])
+    if _JOURNAL.get("fichier"):
+        with open(_JOURNAL["fichier"], "a", encoding="utf-8") as f:
+            f.write(ligne + "\n")
+    if not _JOURNAL.get("discret"):
+        print(ligne, flush=True)
+
+
+def dire(texte=""):
+    if _JOURNAL.get("discret"):
+        print(texte, flush=True)
+    if texte.strip():
+        muet, _JOURNAL["discret"] = _JOURNAL.get("discret"), True
+        journal(texte.strip())
+        _JOURNAL["discret"] = muet
+
+
+def nom_simple(o) -> str:
+    s = o.get("categorie") or o.get("sorte") or "meuble"
+    return NOMS.get(s, s.replace("_", " ").capitalize())
 
 
 def blender_ouvert() -> bool:
@@ -80,30 +101,18 @@ def part_visible(o) -> float | None:
 
 
 def meilleure_vue(L: str, photo: str, numero, atelier: dict, objets: dict):
-    """La vue où le meuble est le plus entier. Pour un meuble seul de sa sorte dans la pièce (canapé, lit, table…), toutes les
-    photos de la pièce sont regardées ; pour une chaise ou une lampe, seulement celle que NT a cliquée (on ne sait pas laquelle
-    des quatre chaises c'est sur les autres photos). Rend (photo, objet, avertissements)."""
+    """La meilleure vue du meuble parmi TOUTES les photos où il a été retrouvé (« vues », memes_meubles.py : la meilleure
+    d'abord = ses points vraiment visibles, moins s'il est coupé). TRELLIS.2 part d'UNE image. Rend (photo, objet, avis)."""
     choisi = next(o for o in objets[photo] if str(o.get("numero")) == str(numero))
-    sorte = choisi.get("categorie") or choisi.get("sorte")
-    piece = atelier["photos"][photo].get("piece")
-    candidats = [(photo, choisi)]
-    if sorte in UNIQUES:
-        candidats = [(n, o) for n, liste in objets.items() if atelier["photos"].get(n, {}).get("piece") == piece
-                     for o in liste if (o.get("categorie") or o.get("sorte")) == sorte]
-
-    def note(c):
-        n, o = c
-        w, h = atelier["photos"][n]["camera"]["format"]
-        x0, y0, x1, y1 = o["boite"]
-        vis = part_visible(o)
-        return (entier(o, w, h), vis is None or vis >= CACHE_MIN_PART, (x1 - x0) * (y1 - y0))
-
-    n, o = max(candidats, key=note)
+    n, o = photo, choisi
+    if choisi.get("vues"):
+        n, k = choisi["vues"][0]
+        o = next(x for x in objets[n] if x.get("numero") == k)
     w, h = atelier["photos"][n]["camera"]["format"]
     x0, y0, x1, y1 = o["boite"]
     avis = []
     if not entier(o, w, h):
-        avis.append("coupé par le bord de toutes les photos : il risque d'être fabriqué coupé")
+        avis.append("coupé par le bord de sa meilleure photo : il risque d'être fabriqué coupé")
     if (x1 - x0) * (y1 - y0) < TAILLE_MIN:
         avis.append("vu trop petit sur les photos : le résultat risque d'être flou")
     vis = part_visible(o)
@@ -192,7 +201,12 @@ def lancer_comfyui() -> subprocess.Popen | None:
     raise SystemExit("PLANTÉ : ComfyUI ne répond pas après 4 minutes")
 
 
-def fabriquer_un(L, photo, numero, atelier, objets) -> dict:
+def duree_habituelle(faits: dict) -> int:
+    d = [f["secondes"] for f in faits.values() if f.get("secondes", 0) > 120]
+    return round(sum(d) / len(d)) if d else 780
+
+
+def fabriquer_un(L, photo, numero, atelier, objets, rang=1, combien=1, duree=780) -> dict:
     n, o, avis = meilleure_vue(L, photo, numero, atelier, objets)
     cle = f"{n}-{o.get('numero')}"
     ici = ATELIER / L / "fabriques"
@@ -206,6 +220,11 @@ def fabriquer_un(L, photo, numero, atelier, objets) -> dict:
         journal(f"  ATTENTION {cle} : {a}")
     journal(f"fabrication de {o.get('categorie')} ({cle}, demandé : {photo} n°{numero}), détourage {detourage}…")
     debut, temp_max, mem_max = time.time(), 0, 0
+    nom = nom_simple(o)
+    dire(f"\n[{rang} sur {combien}] {nom}, d'après la {n.replace('-', ' ')} : commencé à {time.strftime('%H h %M')}")
+    for a in avis:
+        dire(f"     Attention : {a}")
+    minute = 0
     p = subprocess.Popen([sys.executable, str(RACINE / "pc" / "essais-meubles-photo" / "comfyui_trellis2.py"), nom_entree, prefixe,
                           "--detourage", detourage], cwd=RACINE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                          errors="replace")
@@ -215,7 +234,15 @@ def fabriquer_un(L, photo, numero, atelier, objets) -> dict:
         temp_max, mem_max = max(temp_max, t), max(mem_max, m)
         if t >= TEMP_ALERTE:
             journal(f"  carte chaude : {t} °C")
-        time.sleep(20)
+        if (time.time() - debut) // 60 > minute:
+            minute = int((time.time() - debut) // 60)
+            reste = max(0, duree - (time.time() - debut)) / 60 + (combien - rang) * duree / 60
+            dire(f"     {nom} : en cours depuis {minute} min, " + (f"encore environ {max(1, round(reste))} min en tout" if reste > 0.5
+                                                                   else "bientôt fini (un peu plus long que d'habitude)"))
+        for _ in range(20):
+            if p.poll() is not None:
+                break
+            time.sleep(1)
     sortie_texte = (p.stdout.read() or "").strip().splitlines()
     secondes = round(time.time() - debut)
     for l in sortie_texte[-4:]:
@@ -226,13 +253,16 @@ def fabriquer_un(L, photo, numero, atelier, objets) -> dict:
     sorties = sorted((COMFY / "ComfyUI" / "output" / "atelya").glob(f"{L}-{cle}*.glb"), key=lambda f: f.stat().st_mtime)
     if p.returncode != 0 or not sorties or sorties[-1].stat().st_mtime < debut:
         fiche["rate"] = "\n".join(sortie_texte[-3:])[:600]
+        fiche["raison"] = "le calcul s'est arrêté en route"
         journal(f"  RATÉ {cle} en {secondes} s")
         return fiche
     glb = ici / f"{cle}.glb"
     shutil.copy(sorties[-1], glb)
     dims = dimensions_du_glb(glb)
-    if dims and min(dims) < 0.04 * max(dims):  # essai du 18/12 : la table de chevet est sortie en « affiche » plate
+    plat = 0.02 if o.get("categorie") in ("miroir", "television", "tapis") else 0.12
+    if dims and min(dims) < plat * max(dims):  # essai du 18/12 : la table de chevet est sortie en « affiche » plate
         fiche["rate"] = f"résultat plat ({dims}) : TRELLIS.2 n'a pas compris la forme"
+        fiche["raison"] = "sorti tout plat, la photo ne suffit pas"
         journal(f"  RATÉ {cle} : résultat plat {dims}")
         return fiche
     fiche["glb"] = str(glb)
@@ -246,6 +276,17 @@ def fabriquer_un(L, photo, numero, atelier, objets) -> dict:
 
 def main() -> int:
     L = sys.argv[1]
+    raccourci = "--depuis-le-raccourci" in sys.argv
+    attente = ATELIER / L / "a-fabriquer.json"
+    marque = ATELIER / L / "rouvrir-apres.txt"
+    rouvrir = marque.is_file()
+    marque.unlink(missing_ok=True)
+    if raccourci and not (attente.is_file() and json.loads(attente.read_text(encoding="utf-8"))):
+        return 0
+    if raccourci:
+        (ATELIER / L / "fabriques").mkdir(parents=True, exist_ok=True)
+        _JOURNAL.update(discret=True, fichier=ATELIER / L / "fabriques" / "journal.log")
+        dire("\n  Des meubles sont à fabriquer : un instant, je regarde les photos…")
     atelier = json.loads((ATELIER / L / "atelier.json").read_text(encoding="utf-8"))
     import poser_photos_lues as ppl
 
@@ -266,10 +307,6 @@ def main() -> int:
     if not demandes:
         journal("rien à fabriquer")
         return 0
-    raccourci = "--depuis-le-raccourci" in sys.argv
-    if raccourci:
-        print(f"\n{len(demandes)} meuble(s) à fabriquer d'après les photos : environ {13 * len(demandes)} minutes.\n"
-              "Laissez cette fenêtre ouverte. Ne rouvrez pas l'atelier avant la fin.\n", flush=True)
     if "--voir" in sys.argv:
         for photo, numero in demandes:
             n, o, avis = meilleure_vue(L, photo, numero, atelier, objets)
@@ -278,18 +315,35 @@ def main() -> int:
             det = image_detouree(L, n, o, ATELIER / L / "fabriques" / f"{cle}.png")
             journal(f"{photo}|{numero} → vue {cle}, détourage {det}, avertissements : {avis or 'aucun'}")
         return 0
-    while blender_ouvert():
-        journal("Blender est ouvert : j'attends qu'il soit fermé (je ne le ferme jamais)")
-        time.sleep(60)
-    comfy = lancer_comfyui()
     fab_f = ATELIER / L / "fabriques.json"
     faits = json.loads(fab_f.read_text(encoding="utf-8")) if fab_f.is_file() else {}
+    duree, lot = duree_habituelle(faits), time.strftime("%Y-%m-%d %H:%M:%S")
+    dire("\n=====================================================================")
+    dire("  ATELYA FABRIQUE VOS MEUBLES D'APRÈS LES PHOTOS")
+    dire("=====================================================================")
+    for i, (photo, numero) in enumerate(demandes, 1):
+        o = next((o for o in objets.get(photo, []) if str(o.get("numero")) == str(numero)), {})
+        dire(f"  {i}. {nom_simple(o)} ({photo.replace('-', ' ')})")
+    dire(f"\n  Durée : environ {round(len(demandes) * duree / 60) + 2} minutes en tout.")
+    dire("  LAISSEZ CETTE FENÊTRE OUVERTE, et n'ouvrez pas l'atelier avant la fin.")
+    dire("  (Si vous la fermez, rien n'est perdu : les meubles restent en attente.)")
+    prevenu = False
+    while blender_ouvert():
+        if not prevenu:
+            dire("\n  Blender est encore ouvert : j'attends que vous le fermiez.")
+            prevenu = True
+        time.sleep(5)
+    dire("\n  Préparation de l'outil (1 à 2 minutes)…")
+    comfy = lancer_comfyui()
     try:
-        for photo, numero in demandes:
+        for i, (photo, numero) in enumerate(demandes, 1):
             if blender_ouvert():
-                journal("Blender vient d'être rouvert : je m'arrête là (le reste sera fait à la prochaine fermeture)")
+                dire("\n  L'atelier vient d'être rouvert : je m'arrête là, le reste sera fait à la prochaine fermeture.")
                 break
-            f = fabriquer_un(L, photo, numero, atelier, objets)
+            f = fabriquer_un(L, photo, numero, atelier, objets, i, len(demandes), duree)
+            f["lot"] = lot
+            dire(f"     {'FABRIQUÉ' if f.get('glb') else 'RATÉ'} en {round(f['secondes'] / 60)} min"
+                 + ("" if f.get("glb") else f" : {f.get('raison')}"))
             faits[f"{photo}|{numero}"] = f
             fab_f.write_text(json.dumps(faits, ensure_ascii=False, indent=1), encoding="utf-8")
             if a_faire_f.is_file():
@@ -299,11 +353,14 @@ def main() -> int:
         if comfy is not None:
             comfy.terminate()
             journal("ComfyUI arrêté")
+    faits_ici = [f for f in faits.values() if f.get("lot") == lot]
+    bons = sum(1 for f in faits_ici if f.get("glb"))
+    dire(f"\n  FINI : {bons} meuble(s) fabriqué(s) sur {len(demandes)}, à regarder de près. Ils seront posés à leur place à l'ouverture de l'atelier.")
     if raccourci:
-        faits_ici = [f for k, f in faits.items() if any(k == f"{p}|{n}" for p, n in demandes)]
-        bons = sum(1 for f in faits_ici if f.get("glb"))
-        input(f"\nFini : {bons} meuble(s) fabriqué(s) sur {len(demandes)}. Ils seront posés à leur place à la prochaine "
-              "ouverture de l'atelier.\nAppuyez sur Entrée pour fermer cette fenêtre.")
+        if rouvrir:
+            dire("  L'atelier se rouvre tout seul…")
+            return 10  # (le raccourci .bat relance l'atelier sur ce code)
+        input("\n  Appuyez sur Entrée pour fermer cette fenêtre.")
     return 0
 
 

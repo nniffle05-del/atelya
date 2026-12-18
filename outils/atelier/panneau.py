@@ -477,10 +477,27 @@ def noter(quoi, objet=None):
     f.write_text(json.dumps(gestes, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
+_PAS_REPRIS = []  # les meubles enregistrés dont le modèle manque aujourd'hui : gardés tels quels, jamais effacés
+
+
+_ENREGISTRE = {}
+
+
+def enregistrer_tout_seul():
+    """Chaque seconde, si un meuble a été posé, bougé, enlevé ou remis (NT a fermé sans enregistrer le 18/12 au soir et a
+    perdu son canapé)."""
+    if ESSAI is not None or CAPTURE is not None or not ATELIER.get("poses"):
+        return
+    maintenant = json.dumps([etat(o) for o in meubles()], ensure_ascii=False)
+    if _ENREGISTRE.get("etat") not in (None, maintenant):
+        enregistrer()
+    _ENREGISTRE["etat"] = maintenant
+
+
 def enregistrer(fichier=None):
     f = Path(fichier or ATELIER["poses"])
     f.write_text(json.dumps({"logement": ATELIER.get("logement"), "enregistre": time.strftime("%Y-%m-%d %H:%M:%S"),
-                             "meubles": [etat(o) for o in meubles()]}, ensure_ascii=False, indent=1), encoding="utf-8")
+                             "meubles": [etat(o) for o in meubles()] + _PAS_REPRIS}, ensure_ascii=False, indent=1), encoding="utf-8")
     return f
 
 
@@ -492,7 +509,8 @@ def reprendre():
     n = 0
     for m in json.loads(f.read_text(encoding="utf-8")).get("meubles", []):
         sorte, fiche = fiche_du_modele(m["modele"])
-        if fiche is None:
+        if fiche is None or not Path(fiche["fichier"]).is_file():
+            _PAS_REPRIS.append(m)
             continue
         poser(sorte, fiche, piece_par_id(m["piece"]), m["x"], m["y"], m["rotation_deg"], geste=False)
         n += 1
@@ -545,6 +563,8 @@ def camera_photo(nom):
 # Demande de NT après son premier essai : cliquer un meuble sur la photo du client et voir les trois modèles du catalogue qui
 # lui ressemblent le plus (préparés à l'avance par outils/atelier/suggestions.py : rien ne se calcule au clic).
 _OBJETS = {}
+NOMS_SIMPLES = {"canape": "canapé", "meuble_tv": "meuble TV", "table_de_chevet": "table de chevet", "table_basse": "table basse",
+                "table_d_appoint": "table d'appoint", "bibliotheque": "bibliothèque", "television": "télévision"}
 CONTRE_LE_MUR = ("canape", "lit", "rangement", "meuble_tv", "commode", "bibliotheque", "table_de_chevet", "banc", "bureau")
 PRES_DU_MUR = 0.6  # un meuble posé à moins de 60 cm d'un mur y est collé (dos au mur)
 NOMS_DE_LA_BASE = {"porte": "la porte", "porte_fenetre": "la porte-fenêtre", "fenetre": "la fenêtre", "rideaux": "les rideaux",
@@ -566,6 +586,32 @@ def objet_choisi():
         return None, None
     nom, numero = cle.split("|", 1)
     return nom, next((o for o in objets_des_photos().get(nom, []) if str(o.get("numero")) == numero), None)
+
+
+def vues_de(nom, objet):
+    """Toutes les vues du même meuble : [(photo, objet)], la meilleure d'abord (outils/atelier/memes_meubles.py)."""
+    sortie = []
+    for n, k in objet.get("vues") or [[nom, objet.get("numero")]]:
+        o = next((o for o in objets_des_photos().get(n, []) if o.get("numero") == k), None)
+        if o is not None:
+            sortie.append((n, o))
+    return sortie or [(nom, objet)]
+
+
+def cles_de(nom, objet):
+    return [f"{n}|{o.get('numero')}" for n, o in vues_de(nom, objet)]
+
+
+def fabrique_de(nom, objet):
+    """Ce que la fabrication a donné pour ce meuble, quelle que soit la photo d'où il a été demandé (réussi d'abord)."""
+    faits = [fabriques()[c] for c in cles_de(nom, objet) if c in fabriques()]
+    return next((f for f in faits if f.get("glb")), faits[-1] if faits else None)
+
+
+def nom_du_meuble(cle):
+    nom, _, numero = cle.partition("|")
+    o = next((o for o in objets_des_photos().get(nom, []) if str(o.get("numero")) == numero), {})
+    return f"{NOMS_SIMPLES.get(o.get('categorie'), (o.get('categorie') or 'meuble').replace('_', ' '))} ({nom.replace('-', ' ')})"
 
 
 def rayon_de_la_photo(nom, u, v):
@@ -668,6 +714,8 @@ def poser_d_apres_la_photo(nom, objet, fiche):
                 avant = Vector((math.sin(theta), -math.cos(theta), 0.0))
                 if avant.dot(Vector((origine.x - x, origine.y - y, 0.0))) < 0:
                     note -= 0.03
+                if theta == face and sorte in CONTRE_LE_MUR and sens:
+                    note -= 0.10  # un canapé suit son mur : face à l'appareil seulement si cela colle nettement mieux
                 if meilleur is None or note > meilleur[0]:
                     meilleur = (note, x, y, theta)
                 if piece_photo is not None and ici["id"] == piece_photo["id"] and (chez_elle is None or note > chez_elle[0]):
@@ -1006,20 +1054,14 @@ class ATELYA_OT_poser_suggestion(bpy.types.Operator):
         return {"FINISHED"}
 
 
-UNIQUES = ("canape", "lit", "table", "suspension", "meuble_tv", "tapis", "bureau", "bibliotheque", "commode")
-
-
 def avis_de_fabrication(nom, objet):
-    """Ce qui risque de rater la fabrication (même règle qu'outils/atelier/fabriquer.py : la photo où il est le plus entier)."""
-    sorte = objet.get("categorie")
-    piece = ATELIER["photos"][nom].get("piece")
-    vues = [o for n, l in objets_des_photos().items() if ATELIER["photos"].get(n, {}).get("piece") == piece
-            for o in l if o.get("categorie") == sorte] if sorte in UNIQUES else [objet]
+    """Ce qui risque de rater la fabrication, sur la meilleure vue du meuble (celle qu'outils/atelier/fabriquer.py prendra)."""
+    vues = [o for _n, o in vues_de(nom, objet)[:1]]
     avis = []
     if all(o.get("part_visible") is None for o in vues):  # essai du 18/12 : sans contour lu, la suspension est sortie fausse
         avis.append("Contour du meuble non lu : la fabrication a peu de chances de réussir")
     if not any(o.get("entier") for o in vues):
-        avis.append("Coupé par le bord sur les photos : risque d'être raté")
+        avis.append("Coupé par le bord de la photo : risque d'être raté")
     if max(((o["boite"][2] - o["boite"][0]) * (o["boite"][3] - o["boite"][1]) for o in vues), default=0) < 9000:
         avis.append("Vu trop petit sur les photos : risque d'être flou")
     if all((o.get("part_visible") is not None and o["part_visible"] < 0.30) for o in vues):
@@ -1039,8 +1081,9 @@ class ATELYA_OT_fabriquer(bpy.types.Operator):
             return {"CANCELLED"}
         cle = f"{nom}|{objet.get('numero')}"
         liste = a_fabriquer()
-        if cle in liste:
-            liste.remove(cle)
+        deja = [c for c in cles_de(nom, objet) if c in liste]
+        if deja:
+            liste = [c for c in liste if c not in deja]
             noter(f"fabrication annulée : {cle}")
         else:
             liste.append(cle)
@@ -1049,6 +1092,44 @@ class ATELYA_OT_fabriquer(bpy.types.Operator):
             a_fabriquer_fichier().write_text(json.dumps(liste, ensure_ascii=False), encoding="utf-8")
         for a in context.screen.areas:
             a.tag_redraw()
+        return {"FINISHED"}
+
+
+class ATELYA_OT_fabriquer_maintenant(bpy.types.Operator):
+    bl_idname = "atelya.fabriquer_maintenant"
+    bl_label = "Fabriquer maintenant"
+    bl_description = ("Enregistre, ferme l'atelier, fabrique les meubles en attente dans la fenêtre noire (elle dit où elle en est), "
+                      "puis rouvre l'atelier toute seule")
+
+    def invoke(self, context, event):
+        n = len(a_fabriquer())
+        return context.window_manager.invoke_confirm(
+            self, event, title="Fabriquer maintenant ?", confirm_text="Fabriquer",
+            message=f"L'atelier enregistre et se ferme. {n} meuble(s), environ {13 * n + 2} minutes. Il se rouvrira tout seul.")
+
+    def execute(self, context):
+        enregistrer()
+        noter("fabriquer maintenant")
+        a_fabriquer_fichier().with_name("rouvrir-apres.txt").write_text("oui", encoding="utf-8")
+        bpy.ops.wm.quit_blender()
+        return {"FINISHED"}
+
+
+class ATELYA_OT_poser_fabrique(bpy.types.Operator):
+    bl_idname = "atelya.poser_fabrique"
+    bl_label = "Poser le meuble fabriqué"
+    bl_description = "Pose le meuble fabriqué d'après la photo, à la place vue sur la photo"
+
+    def execute(self, context):
+        nom, objet = objet_choisi()
+        fab = fabrique_de(nom, objet) if objet is not None else None
+        if not fab or not fab.get("glb"):
+            return {"CANCELLED"}
+        fiche = fiche_fabriquee(fab)
+        _coll, taille = modele(fiche)
+        fiche["taille"] = [float(taille.x), float(taille.z), float(taille.y)]
+        racine, _vue = poser_d_apres_la_photo(nom, objet, fiche)
+        noter(f"meuble fabriqué posé ({fab['cle']})", racine)
         return {"FINISHED"}
 
 
@@ -1194,6 +1275,7 @@ class ATELYA_PT_panneau(bpy.types.Panel):
         ligne.operator("atelya.enregistrer", icon="FILE_TICK")
         ligne.operator("atelya.fini", icon="CHECKMARK")
         l.label(text=f"{len(meubles())} meuble(s) posé(s)")
+        self.fabrication(l)
         depuis_la_photo = bool(wm.get("atelya_photo_vue"))
         if depuis_la_photo:
             self.photo(context, l)
@@ -1201,6 +1283,30 @@ class ATELYA_PT_panneau(bpy.types.Panel):
         else:
             self.pieces_et_meubles(context, l)
             self.photo(context, l)
+
+    def fabrication(self, l):
+        """Où en est la fabrication : ce qui attend, ce que la dernière a donné."""
+        attente, faits = a_fabriquer(), fabriques()
+        lot = max((f.get("lot") or "" for f in faits.values()), default="")
+        derniers = [(c, f) for c, f in faits.items() if lot and f.get("lot") == lot]
+        if not attente and not derniers:
+            return
+        b = l.box()
+        b.label(text="Fabrication d'après la photo", icon="MODIFIER")
+        for c, f in derniers:
+            if f.get("glb"):
+                b.label(text=f"Fabriqué : {nom_du_meuble(c)}", icon="CHECKMARK")
+            else:
+                b.label(text=f"Raté : {nom_du_meuble(c)}", icon="CANCEL")
+                b.label(text=f"   {f.get('raison') or 'la forme est fausse'}")
+        for c in attente:
+            b.label(text=f"En attente : {nom_du_meuble(c)}", icon="TIME")
+        if attente:
+            b.label(text="Rien ne tourne encore : le calcul part")
+            b.label(text=f"à la fermeture, environ {13 * len(attente) + 2} minutes.")
+            ligne = b.row()
+            ligne.scale_y = 1.3
+            ligne.operator("atelya.fabriquer_maintenant", icon="PLAY")
 
     def pieces_et_meubles(self, context, l):
         wm = context.window_manager
@@ -1253,22 +1359,35 @@ class ATELYA_PT_panneau(bpy.types.Panel):
         if objet is not None:
             ligne = b.row()
             ligne.label(text=f"Sur la photo : {objet.get('dit') or objet.get('categorie')}")
-            if objet.get("apercu"):
-                b.template_icon(icon_value=apercu(objet["apercu"]), scale=5.5)
-            grille = b.grid_flow(columns=3, even_columns=True, align=True)
+            vues = vues_de(nom, objet)
+            if len(vues) > 1:
+                b.label(text=f"Retrouvé sur {len(vues)} photos :", icon="CAMERA_DATA")
+            grille = b.grid_flow(row_major=True, columns=min(3, len(vues)), even_columns=True, align=True)
+            for n, o in vues:
+                if o.get("apercu"):
+                    col = grille.column(align=True)
+                    col.template_icon(icon_value=apercu(o["apercu"]), scale=5.5 if len(vues) == 1 else 4.0)
+                    if len(vues) > 1:
+                        col.label(text=n.replace("photo-", "photo "))
+            b.label(text="Les 3 plus proches, toutes vues ensemble :" if len(vues) > 1 else "Les 3 plus proches :")
+            grille = b.grid_flow(row_major=True, columns=3, even_columns=True, align=True)
             for k, s in enumerate(objet.get("suggestions") or []):
+                if k == 3:
+                    b.label(text="D'après cette photo seule :")
+                    grille = b.grid_flow(row_major=True, columns=3, even_columns=True, align=True)
                 col = grille.column(align=True)
                 col.template_icon(icon_value=apercu(s["vignette"]), scale=5.5)
                 t = s.get("taille") or [0, 0, 0]
                 col.label(text=f"{t[0] * 100:.0f}×{t[2] * 100:.0f}")
                 col.operator("atelya.poser_suggestion", text=f"Poser n°{k + 1}").rang = k
-            cle = f"{nom}|{objet.get('numero')}"
-            if cle in a_fabriquer():
-                b.operator("atelya.fabriquer", text="Sera fabriqué à la fermeture (annuler)", icon="CHECKBOX_HLT")
-            elif (fabriques().get(cle) or {}).get("glb"):
-                b.label(text="Déjà fabriqué d'après la photo", icon="CHECKMARK")
+            fab = fabrique_de(nom, objet)
+            if any(c in a_fabriquer() for c in cles_de(nom, objet)):
+                b.operator("atelya.fabriquer", text="En attente de fabrication (annuler)", icon="CHECKBOX_HLT")
+                b.label(text="Voir « Fabrication » en haut du panneau", icon="INFO")
+            elif fab and fab.get("glb"):
+                b.operator("atelya.poser_fabrique", icon="CHECKMARK")
             else:
-                if cle in fabriques():
+                if fab:
                     b.label(text="La fabrication précédente a raté", icon="CANCEL")
                 b.operator("atelya.fabriquer", text="Le fabriquer d'après la photo", icon="CHECKBOX_DEHLT")
             for avis in avis_de_fabrication(nom, objet):
@@ -1285,12 +1404,11 @@ class ATELYA_PT_panneau(bpy.types.Panel):
                     ligne = b.row(align=True)
                     ligne.label(text=m["nom"][:34], icon="MESH_CUBE")
                     ligne.operator("atelya.poser_de_la_reserve", text="Poser").ident = i
-            if a_fabriquer():
-                b.label(text=f"{len(a_fabriquer())} à fabriquer quand vous fermerez (~13 min chacun)")
 
 
 CLASSES = (ATELYA_OT_piece, ATELYA_OT_poser, ATELYA_OT_deplacer, ATELYA_OT_tourner_souris, ATELYA_OT_tourner, ATELYA_OT_coller,
            ATELYA_OT_enlever, ATELYA_OT_photo, ATELYA_OT_photo_a_cote, ATELYA_OT_cliquer, ATELYA_OT_poser_suggestion, ATELYA_OT_fabriquer,
+           ATELYA_OT_fabriquer_maintenant, ATELYA_OT_poser_fabrique,
            ATELYA_OT_recherche_poussee, ATELYA_OT_importer, ATELYA_OT_poser_de_la_reserve,
            ATELYA_OT_enregistrer, ATELYA_OT_fini, ATELYA_PT_panneau)
 
@@ -1309,6 +1427,7 @@ def surveiller():
                 o["_bouge"] = ""
             else:
                 o["_bouge"] = str(maintenant)
+    enregistrer_tout_seul()
     return 1.0
 
 
@@ -1359,15 +1478,16 @@ def capturer():
         cat = ATELIER["catalogue"]
         with bpy.context.temp_override(window=w, area=a):
             bpy.ops.atelya.piece()
-        poser("canape", cat["canape"]["modeles"][0], p)
-        coller_au_mur(actif())
+        if "--objet" not in ARGS:
+            poser("canape", cat["canape"]["modeles"][0], p)
+            coller_au_mur(actif())
         wm["_capture_faite"] = 1
         return 3.0
     if wm.get("_capture_faite") == 1 and "photo-07" in ATELIER.get("photos", {}):
-        wm.atelya_photo = "photo-07"
+        wm.atelya_photo = ARGS[ARGS.index("--objet") + 1].split("|")[0] if "--objet" in ARGS else "photo-07"
         with bpy.context.temp_override(window=w, area=a):
             bpy.ops.atelya.photo()
-        wm["atelya_objet"] = "photo-07|2"  # (comme si NT avait cliqué le canapé de la photo : celui fabriqué le 18/12)
+        wm["atelya_objet"] = (ARGS[ARGS.index("--objet") + 1] if "--objet" in ARGS else "photo-07|2")  # (comme si NT avait cliqué le canapé de la photo : celui fabriqué le 18/12)
         wm["_capture_faite"] = 2
         return 3.0
     with bpy.context.temp_override(window=w):
@@ -1527,6 +1647,7 @@ if __name__ == "__main__":
         bpy.context.view_layer.objects.active = None
         print(f"atelier : {len(pieces())} pièce(s), {n} meuble(s) repris, {f} meuble(s) fabriqué(s) posé(s)")
         bpy.app.timers.register(amenager_l_ecran, first_interval=0.5)
+        enregistrer_tout_seul()  # (l'état de départ)
         bpy.app.timers.register(surveiller, first_interval=2.0, persistent=True)
         if CAPTURE is not None:  # (essai de Claude) l'écran tel que NT le verra, puis fermeture
             bpy.app.timers.register(capturer, first_interval=8.0)

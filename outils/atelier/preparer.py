@@ -102,6 +102,7 @@ def main() -> int:
                "poses": str(ici / "meubles-poses.json"), "gestes": str(ici / "gestes.json"),
                "objets": str(ici / "objets-des-photos.json")}
     # les trois suggestions de chaque meuble des photos, préparées ici pour que le clic réponde tout de suite
+    (ici / "atelier.json").write_text(json.dumps(atelier, ensure_ascii=False, indent=1), encoding="utf-8")  # (les vues s'en servent)
     r = subprocess.run([sys.executable, str(RACINE / "outils" / "atelier" / "suggestions.py"), essai, L], cwd=RACINE,
                        capture_output=True, text=True, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8"})
     print((r.stdout or "").strip()[-300:] or (r.stderr or "").strip()[-600:])
@@ -110,11 +111,13 @@ def main() -> int:
     bat = ATELIER / f"Atelier des meubles - {L}.bat"
     # (18/12/2026) le raccourci ATTEND que l'atelier soit fermé, puis fabrique les meubles marqués « à fabriquer d'après la
     # photo » (outils/atelier/fabriquer.py : Blender fermé, 11 à 15 minutes par meuble) ; rien à fabriquer : il se ferme
-    lignes = ["@echo off", "chcp 65001 >nul", "set PYTHONIOENCODING=utf-8", "title Atelya - atelier des meubles",
+    lignes = ["@echo off", "chcp 65001 >nul", "set PYTHONIOENCODING=utf-8", "title Atelya - atelier des meubles", ":ouvrir",
               "echo Ouverture de l'atelier des meubles (une minute)...",
               f'start "" /wait "%~dp0..\\blender-5.2.2\\blender.exe" "%~dp0{L}\\3d\\maquette.blend" --python '
               f'"%~dp0..\\..\\atelya-code\\outils\\atelier\\panneau.py" -- "%~dp0{L}\\atelier.json"',
-              f'"%~dp0..\\.venv\\Scripts\\python.exe" "%~dp0..\\..\\atelya-code\\outils\\atelier\\fabriquer.py" {L} --depuis-le-raccourci']
+              f'"%~dp0..\\.venv\\Scripts\\python.exe" "%~dp0..\\..\\atelya-code\\outils\\atelier\\fabriquer.py" {L} --depuis-le-raccourci',
+              "if %errorlevel%==10 goto ouvrir",  # « Fabriquer maintenant » : l'atelier se rouvre tout seul à la fin
+              "if errorlevel 1 pause"]  # un plantage reste lisible au lieu de fermer la fenêtre
     bat.write_text("\r\n".join(lignes) + "\r\n", encoding="ascii", newline="")
     print(f"{L} : {len(pieces)} pièce(s), {len(photos)} photo(s), {len(cat)} sorte(s) de meubles, "
           f"{sum(len(c['modeles']) for c in cat.values())} modèle(s) → {ici}")

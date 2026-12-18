@@ -3244,3 +3244,19 @@ réouverture (une collection vide gardée dans la maquette bloquait la reprise) 
 que le vrai pouvait être posé DERRIÈRE le mur (canapé n°2 de la photo 07, et l'import d'essai de 19 h 54, dit « à sa place » à
 tort) : la pièce de la photo passe d'abord. Reste : le canapé fabriqué est tourné vers l'appareil au lieu de suivre son mur (224°), un coin
 et un pied manquent. Les 4 lignes de 19 h 54 sur « canape.skp » et « canape-bleu-3dw » dans `gestes.json` sont l'essai de Claude, pas NT.
+
+**18/12, 23 h 10 : suivi de la fabrication et toutes les vues d'un meuble (deux demandes de NT à 22 h 27, « dans l'ensemble satisfait »).**
+(1) SUIVI : cadre « Fabrication » dans le panneau (en attente / fabriqué / raté et pourquoi), bouton « Fabriquer maintenant »
+(enregistre, ferme, fabrique, rouvre : code 10 de `fabriquer.py`, boucle du raccourci), fenêtre noire en français simple (détail
+technique dans `fabriques/journal.log`). Chaîne essayée avec un faux Blender, bouton essayé à part ; pas encore d'un seul tenant.
+(2) TOUTES LES VUES : `outils/atelier/memes_meubles.py` retrouve le même meuble sur les photos (app-004, vérifié à l'œil : canapé 6,
+lampe en rotin 7, table 5, lit 5 ; les chevets et petites lampes ne sont pas regroupés). Suggestions calculées sur toutes les vues, plus celles de la photo
+cliquée. Gain net quand la photo cliquée est mauvaise ; pas de gain, parfois un peu moins bien, face à la meilleure photo seule.
+(3) DÉFAUT TROUVÉ : `LoadImage` de ComfyUI rend le masque à l'envers ; un meuble mince était fabriqué d'après le FOND. Corrigé dans
+`comfyui_trellis2.py` (InvertMask). Meuble TV (photo 03) : plat avant (épaisseur 0,06), vrai banc après (0,32), 363 s ; un pied
+cassé, bord abîmé, étagère du bas absente. Table de chevet (photo 13) : TOUJOURS plate après correction (448 s), cause inconnue
+(l'hypothèse du masque, donnée à NT à 22 h 46, était fausse pour elle).
+(4) PLUSIEURS PHOTOS DANS TRELLIS.2 : non annoncé par Microsoft (le premier TRELLIS l'a, « sans entraînement spécial »). Voie à
+essayer sans rien installer : `ConditioningCombine` de ComfyUI (moyenne des prévisions), lu dans le code, PAS essayé. Attend NT.
+(5) Enregistrement automatique à chaque changement. `meubles-poses.json` : le canapé de NT (B07QDL4228, dernier geste 22 h 23 min 55 s,
+perdu à la fermeture) remis par Claude ; le canapé fabriqué venu d'un essai de Claude retiré (reposable par bouton).

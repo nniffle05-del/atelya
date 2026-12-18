@@ -16,14 +16,17 @@ ATELIER DES MEUBLES - MODE D'EMPLOI (premiere version, 18/12/2026)
    Trois modeles du catalogue qui lui ressemblent apparaissent ; « Poser n°1, 2 ou 3 » le pose a l'endroit vu sur la photo,
    dans le bon sens. Il reste a l'ajuster (point 4). Si le clic ne tombe sur aucun meuble, l'atelier le dit : choisissez
    alors la sorte a la main (point 3).
-   FABRIQUER D'APRES LA PHOTO : sous les trois modeles, « Le fabriquer d'apres la photo » le met de cote. Rien ne se passe
-   tout de suite : quand vous fermez l'atelier, une fenetre noire reste ouverte et fabrique les meubles mis de cote (11 a 15
-   minutes chacun, ne rouvrez pas l'atelier pendant ce temps). A la reouverture, ils sont poses a leur place. Si l'atelier
-   affiche un avertissement (coupe par le bord, contour non lu, cache), la fabrication risque de rater : preferez un modele.
+   TOUTES LES PHOTOS : l'atelier retrouve le meme meuble sur les autres photos et montre toutes ses vues cote a cote. Les
+   trois modeles tiennent compte de toutes ces vues ; ceux que la photo cliquee proposait en plus sont juste en dessous.
+   FABRIQUER D'APRES LA PHOTO : « Le fabriquer d'apres la photo » met le meuble en attente (cadre « Fabrication » en haut du
+   panneau). Rien ne tourne encore. Cliquez « Fabriquer maintenant » : l'atelier enregistre et se ferme, une fenetre noire
+   fabrique (7 a 15 minutes par meuble) en disant ou elle en est, puis l'atelier se rouvre tout seul avec le meuble pose.
+   Si vous fermez simplement l'atelier, la fabrication part aussi, mais il ne se rouvre pas seul. Ne fermez pas la fenetre
+   noire (sinon les meubles restent en attente). Un avertissement (coupe, cache, contour non lu) : preferez un modele.
    RECHERCHE POUSSEE (3D Warehouse) : « 3D Warehouse » ouvre le site dans votre navigateur et copie des mots de recherche
    (collez-les avec Ctrl+V dans sa recherche). Choisissez le meuble et telechargez-le VOUS-MEME avec votre compte, de
    preference au format glTF / .glb (pas .skp). Puis « Importer » : choisissez le fichier telecharge (vous pouvez coller
    l'adresse de sa page et le nom de son auteur) ; il est pose a sa place et garde dans « Mes meubles » pour les logements
    suivants (liste du point 3, tout en haut).
-7. « Enregistrer » garde vos meubles ; « J'ai fini » enregistre et ferme. A la fermeture, si Blender demande
+7. Vos meubles s'enregistrent tout seuls a chaque changement. « Enregistrer » le fait aussi ; « J'ai fini » enregistre et ferme. A la fermeture, si Blender demande
    d'enregistrer le fichier, repondez « Don't Save » (ne pas enregistrer) : vos meubles sont deja gardes et reviennent a la reouverture.

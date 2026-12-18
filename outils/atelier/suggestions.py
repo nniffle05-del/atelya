@@ -23,6 +23,7 @@ import numpy as np
 RACINE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(RACINE))
 sys.path.insert(0, str(RACINE / "outils" / "lecture_photos"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
@@ -41,7 +42,15 @@ MINCES_OU_LUMINEUX = ("chaise", "tabouret_haut", "chaise_de_bureau", "table", "t
 POIDS_COULEUR = 0.006  # un écart de couleur de 30 (CIELAB) coûte 0,18 de ressemblance (les notes vont de 0,3 à 0,8)
 
 
-def suggerer(categorie: str, vue: np.ndarray, couleur, liste: list[dict], catalogue: dict, fichiers: dict) -> list[dict]:
+def poids_de_la_vue(o: dict) -> float:
+    """Ce que vaut une vue du meuble : ses points vraiment visibles, moins s'il est coupé par le bord de la photo."""
+    x0, y0, x1, y1 = o["boite"]
+    visible = o.get("part_visible")
+    return (x1 - x0) * (y1 - y0) * (visible if visible is not None else 0.4) * (1.0 if o.get("entier") else 0.45)
+
+
+def suggerer(categorie: str, vues: list[tuple], liste: list[dict], catalogue: dict, fichiers: dict) -> list[dict]:
+    """vues : [(empreinte, couleur, poids)], toutes les vues du même meuble ; chacune compte selon ce qu'on y voit."""
     from moteur import meubles_ressemblants as mr
     from moteur.meubles import candidats
 
@@ -50,11 +59,16 @@ def suggerer(categorie: str, vue: np.ndarray, couleur, liste: list[dict], catalo
     if not c:
         return []
     v = catalogue["vecteurs"][[rang[e["id"]] for e in c]]  # (n, 2, D) : trois quarts et face
-    notes = (v @ vue.astype(np.float32)).max(1)
+    poids = np.array([max(p, 1.0) for _v, _c, p in vues]) ** 1.0
+    poids = poids / poids.sum()
+    notes = sum(k * (v @ vue.astype(np.float32)).max(1) for k, (vue, _c, _p) in zip(poids, vues))
     connues = catalogue.get("couleurs") or {}
-    if couleur is not None and categorie not in MINCES_OU_LUMINEUX:
-        notes = notes - POIDS_COULEUR * np.array([mr.ecart_de_couleur(connues[e["id"]], couleur) if e["id"] in connues else 30.0
-                                                  for e in c])
+    colorees = [(k, coul) for k, (_v, coul, _p) in zip(poids, vues) if coul is not None]
+    if colorees and categorie not in MINCES_OU_LUMINEUX:
+        total = sum(k for k, _c in colorees)
+        for k, coul in colorees:
+            notes = notes - POIDS_COULEUR * k / total * np.array(
+                [mr.ecart_de_couleur(connues[e["id"]], coul) if e["id"] in connues else 30.0 for e in c])
     ordre = np.argsort(-notes)[:COMBIEN]
     return [{"id": c[k]["id"], "nom": (c[k].get("name") or "")[:80], "fichier": str(fichiers[c[k]["id"]]),
              "vignette": str(BIBLIO / "vignettes" / f"{c[k]['id']}-a.jpg"), "taille": c[k]["size_metres"],
@@ -83,7 +97,7 @@ def main() -> int:
     oeil = charger("vitb14")
     ici = ATELIER / L
     (ici / "photos-objets").mkdir(parents=True, exist_ok=True)
-    sortie, n_meubles = {}, 0
+    sortie, n_meubles, vu = {}, 0, {}
     # le filigrane de l'agence effacé d'abord (comme dans la chaîne : moteur/filigrane.py), sinon le logo entre dans l'aperçu
     from moteur import filigrane
     noms_annonce = sorted(f.stem for f in dossier_photos.iterdir() if f.is_file() and f.name == modele_nom.format(nom=f.stem))
@@ -112,13 +126,30 @@ def main() -> int:
                 vue = mr.empreinte_d_un_rectangle(oeil, rgb, o["boite"], masque)
                 couleur = _couleur(rgb, o["boite"], masque)
                 fiche_o["categorie"] = cat
-                fiche_o["suggestions"] = suggerer(cat, vue, couleur, liste, catalogue, fichiers)
+                vu[(nom, o.get("numero"))] = (fiche_o, vue, couleur)
+                fiche_o["suggestions"] = suggerer(cat, [(vue, couleur, 1.0)], liste, catalogue, fichiers)
                 apercu = ici / "photos-objets" / f"{nom}-{o.get('numero')}.jpg"
                 ecrire_image(apercu, rgb[y0:y1, x0:x1, ::-1])
                 fiche_o["apercu"] = str(apercu)
                 n_meubles += 1
             rangee.append(fiche_o)
         sortie[nom] = rangee
+    # le même meuble sur toutes les photos (demande de NT, 22 h 27) : ses vues, la meilleure d'abord, et trois suggestions
+    # calculées d'après toutes ces vues ensemble
+    from memes_meubles import regrouper
+
+    atelier = json.loads((ici / "atelier.json").read_text(encoding="utf-8"))
+    for groupe in regrouper(sortie, atelier):
+        groupe = sorted(groupe, key=lambda k: -poids_de_la_vue(vu[k][0]))
+        if len(groupe) > 1:
+            ensemble = suggerer(vu[groupe[0]][0]["categorie"], [(vu[k][1], vu[k][2], poids_de_la_vue(vu[k][0])) for k in groupe],
+                                liste, catalogue, fichiers)
+        for k in groupe:
+            vu[k][0]["vues"] = [list(x) for x in groupe]
+            if len(groupe) > 1:
+                # les trois d'après toutes les vues, puis celles que cette photo seule proposait en plus (une très bonne vue a
+                # parfois raison contre les autres : le canapé bleu canard de la photo 07)
+                vu[k][0]["suggestions"] = ensemble + [s for s in vu[k][0]["suggestions"] if s["id"] not in {e["id"] for e in ensemble}]
     (ici / "objets-des-photos.json").write_text(json.dumps(sortie, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"{L} : {sum(len(v) for v in sortie.values())} objet(s) lus sur {len(sortie)} photo(s), {n_meubles} meuble(s) avec "
           f"leurs {COMBIEN} suggestions → {ici / 'objets-des-photos.json'}")
