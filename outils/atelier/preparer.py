@@ -108,9 +108,13 @@ def main() -> int:
     (ici / "atelier.json").write_text(json.dumps(atelier, ensure_ascii=False, indent=1), encoding="utf-8")
     # le raccourci : chemins RELATIFS au raccourci (les accents du dossier ne passent pas partout)
     bat = ATELIER / f"Atelier des meubles - {L}.bat"
-    lignes = ["@echo off", "title Atelya - atelier des meubles", "echo Ouverture de l'atelier des meubles (une minute)...",
-              f'start "" "%~dp0..\\blender-5.2.2\\blender.exe" "%~dp0{L}\\3d\\maquette.blend" --python '
-              f'"%~dp0..\\..\\atelya-code\\outils\\atelier\\panneau.py" -- "%~dp0{L}\\atelier.json"']
+    # (18/12/2026) le raccourci ATTEND que l'atelier soit fermé, puis fabrique les meubles marqués « à fabriquer d'après la
+    # photo » (outils/atelier/fabriquer.py : Blender fermé, 11 à 15 minutes par meuble) ; rien à fabriquer : il se ferme
+    lignes = ["@echo off", "chcp 65001 >nul", "set PYTHONIOENCODING=utf-8", "title Atelya - atelier des meubles",
+              "echo Ouverture de l'atelier des meubles (une minute)...",
+              f'start "" /wait "%~dp0..\\blender-5.2.2\\blender.exe" "%~dp0{L}\\3d\\maquette.blend" --python '
+              f'"%~dp0..\\..\\atelya-code\\outils\\atelier\\panneau.py" -- "%~dp0{L}\\atelier.json"',
+              f'"%~dp0..\\.venv\\Scripts\\python.exe" "%~dp0..\\..\\atelya-code\\outils\\atelier\\fabriquer.py" {L} --depuis-le-raccourci']
     bat.write_text("\r\n".join(lignes) + "\r\n", encoding="ascii", newline="")
     print(f"{L} : {len(pieces)} pièce(s), {len(photos)} photo(s), {len(cat)} sorte(s) de meubles, "
           f"{sum(len(c['modeles']) for c in cat.values())} modèle(s) → {ici}")

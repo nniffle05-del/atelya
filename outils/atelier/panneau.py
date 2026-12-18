@@ -119,6 +119,21 @@ def meubles():
     return [o for o in bpy.data.objects if o.get("atelya_meuble") and o.name in bpy.context.scene.objects]
 
 
+FORMATS = {".glb": "gltf", ".gltf": "gltf", ".fbx": "fbx", ".obj": "obj"}  # ce que Blender 5.2 lit sans rien installer
+
+
+def importer_un_fichier(chemin):
+    ext = Path(chemin).suffix.lower()
+    if FORMATS.get(ext) == "gltf":
+        bpy.ops.import_scene.gltf(filepath=str(chemin))
+    elif ext == ".fbx":
+        bpy.ops.import_scene.fbx(filepath=str(chemin))
+    elif ext == ".obj":
+        bpy.ops.wm.obj_import(filepath=str(chemin))
+    else:
+        raise ValueError(f"format {ext} pas lu par Blender sans installation")
+
+
 def modele(fiche):
     """Importe un modèle ABO une seule fois, recentré, dans sa collection gardée hors de la scène."""
     if fiche["id"] in _MODELES:
@@ -129,7 +144,7 @@ def modele(fiche):
     vl = bpy.context.view_layer
     vl.active_layer_collection = vl.layer_collection.children[coll.name]
     avant = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=fiche["fichier"])
+    importer_un_fichier(fiche["fichier"])
     nouveaux = [o for o in bpy.data.objects if o not in avant]
     for o in nouveaux:
         if coll not in o.users_collection:
@@ -146,6 +161,13 @@ def modele(fiche):
             if o.parent is None:
                 o.location = o.location - centre
         taille = mx - mn
+        if fiche.get("largeur_voulue") and taille.x > 1e-3:  # un meuble fabriqué (sans unité) : mis à la largeur du catalogue
+            e = float(fiche["largeur_voulue"]) / taille.x
+            for o in nouveaux:
+                if o.parent is None:
+                    o.location = o.location * e
+                    o.scale = o.scale * e
+            taille = taille * e
     else:
         taille = Vector((0.5, 0.5, 0.5))
     vl.active_layer_collection = vl.layer_collection
@@ -160,7 +182,121 @@ def fiche_du_modele(ident):
         for m in c["modeles"]:
             if m["id"] == ident:
                 return sorte, m
+    for liste in objets_des_photos().values():  # un modèle venu des suggestions (hors des 40 montrés)
+        for o in liste:
+            for s in o.get("suggestions") or []:
+                if s["id"] == ident:
+                    return o.get("categorie"), s
+    m = reserve().get(ident)
+    if m is not None:
+        return m.get("categorie") or "mes_meubles", fiche_de_la_reserve(m)
+    for f in fabriques().values():
+        if f.get("glb") and fiche_fabriquee(f)["id"] == ident:
+            return f.get("categorie"), fiche_fabriquee(f)
     return None, None
+
+
+# ------------------------------------------- « MES MEUBLES » : la réserve privée des meubles téléchargés à la main (18/12/2026)
+# Décision de NT : la recherche poussée se fait À LA MAIN sur 3D Warehouse (le programme n'y va jamais : § 2.6 c de ses
+# conditions), puis le meuble reste dans la base de l'atelier pour les logements suivants. Réserve PRIVÉE sur le PC, à part du
+# catalogue ABO, jamais sur GitHub ni partagée hors des maquettes livrées ; chaque modèle garde sa trace (nom, auteur, page,
+# date, logements où il a servi) et ses mentions telles quelles. Avis d'un juriste conseillé avant la vente (CHANTIERS).
+RESERVE = Path(__file__).resolve().parents[2].parent / "atelya" / "bibliotheque" / "mes-meubles"
+MOTS_ANGLAIS = {"canape": "sofa", "fauteuil": "armchair", "chaise": "chair", "tabouret_haut": "bar stool", "table_basse": "coffee table",
+                "table_d_appoint": "side table", "table": "dining table", "bureau": "desk", "chaise_de_bureau": "office chair",
+                "lit": "bed", "table_de_chevet": "nightstand", "commode": "dresser", "rangement": "cabinet",
+                "bibliotheque": "bookcase", "meuble_tv": "tv stand", "banc": "bench", "tapis": "rug", "lampadaire": "floor lamp",
+                "lampe": "table lamp", "suspension": "pendant light", "miroir": "mirror", "plante": "plant", "television": "tv"}
+COULEURS_ANGLAISES = {"bleu": "blue", "blanc": "white", "noir": "black", "gris": "grey", "beige": "beige", "vert": "green",
+                      "rouge": "red", "jaune": "yellow", "rose": "pink", "marron": "brown", "brun": "brown", "orange": "orange",
+                      "bois": "wood", "rotin": "rattan", "osier": "wicker", "velours": "velvet", "cuir": "leather",
+                      "tissu": "fabric", "métal": "metal", "metal": "metal", "verre": "glass", "marbre": "marble", "chêne": "oak",
+                      "lin": "linen", "laiton": "brass", "doré": "gold", "ronde": "round", "rond": "round"}
+
+
+def reserve():
+    f = RESERVE / "mes-meubles.json"
+    return json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
+
+
+def ecrire_la_reserve(r):
+    RESERVE.mkdir(parents=True, exist_ok=True)
+    (RESERVE / "LISEZMOI.txt").write_text(
+        "Reserve PRIVEE de l'atelier des meubles : meubles telecharges A LA MAIN par NT (3D Warehouse...).\n"
+        "Ne jamais l'envoyer sur GitHub, ni la partager ou la redistribuer hors des maquettes livrees.\n"
+        "Chaque modele garde sa trace dans mes-meubles.json (nom, auteur, page, date, logements ou il a servi).\n"
+        "Retirer un modele : supprimer sa ligne et son fichier ; ses logements sont listes dans sa trace.\n", encoding="utf-8")
+    (RESERVE / "mes-meubles.json").write_text(json.dumps(r, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def fiche_de_la_reserve(m):
+    return {"id": m["id"], "nom": m["nom"], "fichier": str(RESERVE / m["fichier"]), "taille": m.get("taille"),
+            "largeur_voulue": m.get("largeur_voulue")}
+
+
+def servi_dans_ce_logement(ident):
+    r = reserve()
+    if ident in r and ATELIER.get("logement") and CAPTURE is None and ESSAI is None:
+        logements = r[ident].setdefault("logements", [])
+        if ATELIER["logement"] not in logements:
+            logements.append(ATELIER["logement"])
+            ecrire_la_reserve(r)
+
+
+def mots_de_recherche(objet):
+    sorte = MOTS_ANGLAIS.get(objet.get("categorie") or "", (objet.get("categorie") or "").replace("_", " "))
+    dit, mots = (objet.get("dit") or "").lower(), []
+    for fr, en in COULEURS_ANGLAISES.items():
+        if fr in dit and en not in mots:
+            mots.append((dit.index(fr), en))
+    return " ".join([en for _i, en in sorted(mots)][:3] + [sorte])  # dans l'ordre de la lecture, la sorte toujours
+
+
+def fabriques():
+    f = Path(ATELIER["poses"]).with_name("fabriques.json") if ATELIER.get("poses") else None
+    return json.loads(f.read_text(encoding="utf-8")) if f is not None and f.is_file() else {}
+
+
+def fiche_fabriquee(f):
+    t = f.get("taille_du_catalogue") or [0.8, 0.8, 0.8]
+    return {"id": "fabrique-" + f["cle"], "nom": f"fabriqué d'après la {f['photo'].replace('photo-', 'photo ')}",
+            "fichier": f["glb"], "largeur_voulue": float(t[0]), "taille": t}
+
+
+def a_fabriquer_fichier():
+    return Path(ATELIER["poses"]).with_name("a-fabriquer.json")
+
+
+def a_fabriquer():
+    f = a_fabriquer_fichier()
+    return json.loads(f.read_text(encoding="utf-8")) if f.is_file() else []
+
+
+def poser_les_fabriques():
+    """À l'ouverture : chaque meuble fabriqué depuis la dernière séance est posé à la place vue sur la photo (une seule fois ;
+    ensuite il revient avec les autres meubles enregistrés)."""
+    f = Path(ATELIER["poses"]).with_name("fabriques.json")
+    if ESSAI is not None or not f.is_file():
+        return 0
+    tout, n = json.loads(f.read_text(encoding="utf-8")), 0
+    for demande, fab in tout.items():
+        if not fab.get("glb") or fab.get("pose"):
+            continue
+        nom, numero = demande.split("|")
+        objet = next((o for o in objets_des_photos().get(nom, []) if str(o.get("numero")) == numero), None)
+        if objet is None:
+            continue
+        fiche = fiche_fabriquee(fab)
+        _coll, taille = modele(fiche)
+        fiche["taille"] = [float(taille.x), float(taille.z), float(taille.y)]
+        racine, _vue = poser_d_apres_la_photo(nom, objet, fiche)
+        noter(f"meuble fabriqué posé ({fab['cle']})", racine)
+        fab["pose"] = True
+        n += 1
+    if n and CAPTURE is None:  # (l'essai de Claude n'écrit rien dans les fichiers de NT)
+        f.write_text(json.dumps(tout, ensure_ascii=False, indent=1), encoding="utf-8")
+        enregistrer()
+    return n
 
 
 def poser(sorte, fiche, piece, x=None, y=None, rotation_deg=0.0, geste=True):
@@ -559,6 +695,8 @@ def items_pieces(self, context):
 
 def items_sortes(self, context):
     _ITEMS["sortes"] = [(k, c["libelle"], "") for k, c in (ATELIER.get("catalogue") or {}).items()]
+    if reserve():
+        _ITEMS["sortes"].insert(0, ("mes_meubles", f"Mes meubles ({len(reserve())})", "Les meubles que vous avez téléchargés"))
     return _ITEMS["sortes"]
 
 
@@ -569,6 +707,12 @@ def items_modeles(self, context):
         _APERCUS = bpy.utils.previews.new()
     sorte = context.window_manager.atelya_sorte
     sortie = []
+    if sorte == "mes_meubles":
+        for i, (ident, m) in enumerate(sorted(reserve().items(), key=lambda kv: kv[1].get("date", ""), reverse=True)):
+            t = m.get("taille") or [0, 0, 0]
+            sortie.append((ident, f"{m['nom'][:24]} ({t[0] * 100:.0f} × {t[2] * 100:.0f} cm)", m.get("page") or m["nom"], "MESH_CUBE", i))
+        _ITEMS["modeles"] = sortie
+        return sortie
     for i, m in enumerate((ATELIER.get("catalogue") or {}).get(sorte, {}).get("modeles", [])):
         if m["id"] not in _APERCUS:
             _APERCUS.load(m["id"], m["vignette"], "IMAGE")
@@ -652,6 +796,7 @@ class ATELYA_OT_poser(bpy.types.Operator):
         wm.progress_begin(0, 1)
         poser(sorte, fiche, p)
         wm.progress_end()
+        servi_dans_ce_logement(fiche["id"])
         return {"FINISHED"}
 
 
@@ -854,6 +999,151 @@ class ATELYA_OT_poser_suggestion(bpy.types.Operator):
         return {"FINISHED"}
 
 
+UNIQUES = ("canape", "lit", "table", "suspension", "meuble_tv", "tapis", "bureau", "bibliotheque", "commode")
+
+
+def avis_de_fabrication(nom, objet):
+    """Ce qui risque de rater la fabrication (même règle qu'outils/atelier/fabriquer.py : la photo où il est le plus entier)."""
+    sorte = objet.get("categorie")
+    piece = ATELIER["photos"][nom].get("piece")
+    vues = [o for n, l in objets_des_photos().items() if ATELIER["photos"].get(n, {}).get("piece") == piece
+            for o in l if o.get("categorie") == sorte] if sorte in UNIQUES else [objet]
+    avis = []
+    if all(o.get("part_visible") is None for o in vues):  # essai du 18/12 : sans contour lu, la suspension est sortie fausse
+        avis.append("Contour du meuble non lu : la fabrication a peu de chances de réussir")
+    if not any(o.get("entier") for o in vues):
+        avis.append("Coupé par le bord sur les photos : risque d'être raté")
+    if max(((o["boite"][2] - o["boite"][0]) * (o["boite"][3] - o["boite"][1]) for o in vues), default=0) < 9000:
+        avis.append("Vu trop petit sur les photos : risque d'être flou")
+    if all((o.get("part_visible") is not None and o["part_visible"] < 0.30) for o in vues):
+        avis.append("En partie caché : ce qui est caché sera inventé")
+    return avis
+
+
+class ATELYA_OT_fabriquer(bpy.types.Operator):
+    bl_idname = "atelya.fabriquer"
+    bl_label = "Le fabriquer d'après la photo"
+    bl_description = ("Le meuble sera fabriqué d'après la photo quand vous fermerez l'atelier (11 à 15 minutes par meuble, "
+                      "Blender fermé) ; il sera posé à sa place à la réouverture")
+
+    def execute(self, context):
+        nom, objet = objet_choisi()
+        if objet is None:
+            return {"CANCELLED"}
+        cle = f"{nom}|{objet.get('numero')}"
+        liste = a_fabriquer()
+        if cle in liste:
+            liste.remove(cle)
+            noter(f"fabrication annulée : {cle}")
+        else:
+            liste.append(cle)
+            noter(f"à fabriquer d'après la photo : {cle} ({objet.get('categorie')})")
+        if ESSAI is None and CAPTURE is None:
+            a_fabriquer_fichier().write_text(json.dumps(liste, ensure_ascii=False), encoding="utf-8")
+        for a in context.screen.areas:
+            a.tag_redraw()
+        return {"FINISHED"}
+
+
+class ATELYA_OT_recherche_poussee(bpy.types.Operator):
+    bl_idname = "atelya.recherche_poussee"
+    bl_label = "Chercher sur 3D Warehouse"
+    bl_description = ("Ouvre 3D Warehouse dans votre navigateur, avec des mots tirés de la photo ; vous choisissez et téléchargez "
+                      "vous-même (de préférence au format glTF / .glb), puis « Importer »")
+
+    def execute(self, context):
+        import urllib.parse
+        _nom, objet = objet_choisi()
+        mots = mots_de_recherche(objet) if objet else ""
+        # (le site ne lit pas toujours les mots dans l'adresse : ils sont aussi copiés, à coller dans sa recherche)
+        context.window_manager.clipboard = mots
+        bpy.ops.wm.url_open(url="https://3dwarehouse.sketchup.com/search/models?searchTerm=" + urllib.parse.quote(mots))
+        context.window_manager["atelya_message"] = f"Mots copiés : « {mots} » (Ctrl+V dans la recherche du site)"
+        noter(f"recherche poussée ouverte : « {mots} »")
+        return {"FINISHED"}
+
+
+class ATELYA_OT_importer(bpy.types.Operator):
+    bl_idname = "atelya.importer"
+    bl_label = "Importer un meuble téléchargé"
+    bl_description = "Le meuble téléchargé est gardé dans « Mes meubles » et posé à la place vue sur la photo"
+    filepath: bpy.props.StringProperty(subtype="FILE_PATH")
+    filter_glob: bpy.props.StringProperty(default="*.glb;*.gltf;*.fbx;*.obj;*.skp;*.dae;*.zip", options={"HIDDEN"})
+    auteur: bpy.props.StringProperty(name="Auteur du modèle", description="Le nom affiché sur sa page 3D Warehouse")
+    page: bpy.props.StringProperty(name="Adresse de sa page", description="Copiez l'adresse de la page du modèle")
+
+    def invoke(self, context, event):
+        context.window_manager.fileselect_add(self)
+        return {"RUNNING_MODAL"}
+
+    def execute(self, context):
+        import shutil
+        src = Path(self.filepath)
+        ext = src.suffix.lower()
+        if not src.is_file():
+            return {"CANCELLED"}
+        if ext not in FORMATS:
+            noter(f"import refusé (format {ext}) : {src.name}")
+            self.report({"ERROR"}, f"Format {ext} : Blender ne le lit pas sans installation. Prenez la version glTF (.glb) si "
+                                   "la page la propose, sinon dites-le à Claude")
+            return {"CANCELLED"}
+        nom_obj, objet = objet_choisi()
+        r = reserve()
+        ident = "mes-" + time.strftime("%Y%m%d-%H%M%S")
+        RESERVE.mkdir(parents=True, exist_ok=True)
+        dossier = RESERVE / ident
+        dossier.mkdir(parents=True, exist_ok=True)
+        shutil.copy(src, dossier / src.name)
+        if ext == ".gltf":  # un .gltf a souvent ses fichiers à côté (textures, .bin)
+            for f in src.parent.iterdir():
+                if f.is_file() and f != src and f.suffix.lower() in (".bin", ".png", ".jpg", ".jpeg"):
+                    shutil.copy(f, dossier / f.name)
+        entree = {"id": ident, "nom": src.stem[:80], "fichier": f"{ident}/{src.name}", "source": "3D Warehouse (téléchargé à la main par NT)",
+                  "auteur": self.auteur, "page": self.page, "date": time.strftime("%Y-%m-%d %H:%M"),
+                  "categorie": objet.get("categorie") if objet else None, "logements": []}
+        fiche = fiche_de_la_reserve(entree)
+        try:
+            _coll, taille = modele(fiche)
+        except Exception as e:
+            shutil.rmtree(dossier, ignore_errors=True)
+            self.report({"ERROR"}, f"Blender n'a pas pu lire ce fichier : {e}")
+            return {"CANCELLED"}
+        # une taille invraisemblable (unités du fichier) : remise à la largeur du modèle du catalogue le plus ressemblant
+        if objet and (taille.x > 6.0 or taille.x < 0.05) and objet.get("suggestions"):
+            entree["largeur_voulue"] = float(objet["suggestions"][0]["taille"][0])
+            _MODELES.pop(ident, None)
+            fiche = fiche_de_la_reserve(entree)
+            _coll, taille = modele(fiche)
+        entree["taille"] = [round(float(taille.x), 3), round(float(taille.z), 3), round(float(taille.y), 3)]
+        fiche["taille"] = entree["taille"]
+        r[ident] = entree
+        ecrire_la_reserve(r) if CAPTURE is None and ESSAI is None else None
+        if objet is not None:
+            racine, _vue = poser_d_apres_la_photo(nom_obj, objet, fiche)
+        else:
+            p = piece_par_id(context.window_manager.atelya_piece)
+            racine = poser(entree["categorie"] or "mes_meubles", fiche, p, geste=False)
+        servi_dans_ce_logement(ident)
+        noter(f"meuble importé dans « Mes meubles » : {src.name}", racine)
+        return {"FINISHED"}
+
+
+class ATELYA_OT_poser_de_la_reserve(bpy.types.Operator):
+    bl_idname = "atelya.poser_de_la_reserve"
+    bl_label = "Poser ce meuble de « Mes meubles »"
+    ident: bpy.props.StringProperty()
+
+    def execute(self, context):
+        m = reserve().get(self.ident)
+        nom, objet = objet_choisi()
+        if m is None or objet is None:
+            return {"CANCELLED"}
+        racine, _vue = poser_d_apres_la_photo(nom, objet, fiche_de_la_reserve(m))
+        servi_dans_ce_logement(self.ident)
+        noter(f"meuble de « Mes meubles » posé : {m['nom']}", racine)
+        return {"FINISHED"}
+
+
 class ATELYA_OT_enregistrer(bpy.types.Operator):
     bl_idname = "atelya.enregistrer"
     bl_label = "Enregistrer"
@@ -965,10 +1255,36 @@ class ATELYA_PT_panneau(bpy.types.Panel):
                 t = s.get("taille") or [0, 0, 0]
                 col.label(text=f"{t[0] * 100:.0f}×{t[2] * 100:.0f}")
                 col.operator("atelya.poser_suggestion", text=f"Poser n°{k + 1}").rang = k
+            cle = f"{nom}|{objet.get('numero')}"
+            if cle in a_fabriquer():
+                b.operator("atelya.fabriquer", text="Sera fabriqué à la fermeture (annuler)", icon="CHECKBOX_HLT")
+            elif (fabriques().get(cle) or {}).get("glb"):
+                b.label(text="Déjà fabriqué d'après la photo", icon="CHECKMARK")
+            else:
+                if cle in fabriques():
+                    b.label(text="La fabrication précédente a raté", icon="CANCEL")
+                b.operator("atelya.fabriquer", text="Le fabriquer d'après la photo", icon="CHECKBOX_DEHLT")
+            for avis in avis_de_fabrication(nom, objet):
+                b.label(text=avis, icon="ERROR")
+            b.separator()
+            b.label(text="Recherche poussée (à la main) :")
+            ligne = b.row(align=True)
+            ligne.operator("atelya.recherche_poussee", text="3D Warehouse", icon="URL")
+            ligne.operator("atelya.importer", text="Importer", icon="IMPORT")
+            memes = [(i, m) for i, m in reserve().items() if m.get("categorie") == objet.get("categorie")]
+            if memes:
+                b.label(text="Dans mes meubles :")
+                for i, m in memes[:4]:
+                    ligne = b.row(align=True)
+                    ligne.label(text=m["nom"][:34], icon="MESH_CUBE")
+                    ligne.operator("atelya.poser_de_la_reserve", text="Poser").ident = i
+            if a_fabriquer():
+                b.label(text=f"{len(a_fabriquer())} à fabriquer quand vous fermerez (~13 min chacun)")
 
 
 CLASSES = (ATELYA_OT_piece, ATELYA_OT_poser, ATELYA_OT_deplacer, ATELYA_OT_tourner_souris, ATELYA_OT_tourner, ATELYA_OT_coller,
-           ATELYA_OT_enlever, ATELYA_OT_photo, ATELYA_OT_photo_a_cote, ATELYA_OT_cliquer, ATELYA_OT_poser_suggestion,
+           ATELYA_OT_enlever, ATELYA_OT_photo, ATELYA_OT_photo_a_cote, ATELYA_OT_cliquer, ATELYA_OT_poser_suggestion, ATELYA_OT_fabriquer,
+           ATELYA_OT_recherche_poussee, ATELYA_OT_importer, ATELYA_OT_poser_de_la_reserve,
            ATELYA_OT_enregistrer, ATELYA_OT_fini, ATELYA_PT_panneau)
 
 
@@ -1040,13 +1356,11 @@ def capturer():
         coller_au_mur(actif())
         wm["_capture_faite"] = 1
         return 3.0
-    if wm.get("_capture_faite") == 1 and "photo-01" in ATELIER.get("photos", {}):
-        wm.atelya_photo = "photo-01"
+    if wm.get("_capture_faite") == 1 and "photo-07" in ATELIER.get("photos", {}):
+        wm.atelya_photo = "photo-07"
         with bpy.context.temp_override(window=w, area=a):
             bpy.ops.atelya.photo()
-        wm["atelya_objet"] = "photo-01|1"  # (comme si NT avait cliqué le canapé de la photo)
-        with bpy.context.temp_override(window=w, area=a):
-            bpy.ops.atelya.poser_suggestion(rang=0)
+        wm["atelya_objet"] = "photo-07|2"  # (comme si NT avait cliqué le canapé de la photo : celui fabriqué le 18/12)
         wm["_capture_faite"] = 2
         return 3.0
     with bpy.context.temp_override(window=w):
@@ -1200,7 +1514,11 @@ if __name__ == "__main__":
             ATELIER["_gestes_essai"] = str(CAPTURE.with_suffix(".gestes.json"))
         preparer_la_scene()
         n = reprendre()
-        print(f"atelier : {len(pieces())} pièce(s), {n} meuble(s) repris")
+        f = poser_les_fabriques()
+        for o in bpy.context.selected_objects:  # rien de choisi à l'ouverture (sinon Blender montre son onglet « Item »)
+            o.select_set(False)
+        bpy.context.view_layer.objects.active = None
+        print(f"atelier : {len(pieces())} pièce(s), {n} meuble(s) repris, {f} meuble(s) fabriqué(s) posé(s)")
         bpy.app.timers.register(amenager_l_ecran, first_interval=0.5)
         bpy.app.timers.register(surveiller, first_interval=2.0, persistent=True)
         if CAPTURE is not None:  # (essai de Claude) l'écran tel que NT le verra, puis fermeture

@@ -101,7 +101,11 @@ def main() -> int:
             x0, y0, x1, y1 = max(0, x0), max(0, y0), min(w, x1), min(h, y1)
             if x1 - x0 < 4 or y1 - y0 < 4:
                 continue
-            fiche_o = {"numero": o.get("numero"), "sorte": o.get("sorte"), "boite": [x0, y0, x1, y1], "dit": o.get("dit")}
+            fiche_o = {"numero": o.get("numero"), "sorte": o.get("sorte"), "boite": [x0, y0, x1, y1], "dit": o.get("dit"),
+                       # pour la fabrication d'après la photo : vu entier ? quelle part de son rectangle est le meuble ?
+                       "entier": bool(x0 > 4 and y0 > 4 and x1 < w - 4 and y1 < h - 4)}
+            if o.get("masque") is not None:
+                fiche_o["part_visible"] = round(float(np.asarray(o["masque"]).sum()) / max(1, (x1 - x0) * (y1 - y0)), 3)
             cat = SORTES.get(o.get("sorte") or "")
             if cat is not None:
                 masque = o.get("masque")

@@ -16,5 +16,14 @@ ATELIER DES MEUBLES - MODE D'EMPLOI (premiere version, 18/12/2026)
    Trois modeles du catalogue qui lui ressemblent apparaissent ; « Poser n°1, 2 ou 3 » le pose a l'endroit vu sur la photo,
    dans le bon sens. Il reste a l'ajuster (point 4). Si le clic ne tombe sur aucun meuble, l'atelier le dit : choisissez
    alors la sorte a la main (point 3).
+   FABRIQUER D'APRES LA PHOTO : sous les trois modeles, « Le fabriquer d'apres la photo » le met de cote. Rien ne se passe
+   tout de suite : quand vous fermez l'atelier, une fenetre noire reste ouverte et fabrique les meubles mis de cote (11 a 15
+   minutes chacun, ne rouvrez pas l'atelier pendant ce temps). A la reouverture, ils sont poses a leur place. Si l'atelier
+   affiche un avertissement (coupe par le bord, contour non lu, cache), la fabrication risque de rater : preferez un modele.
+   RECHERCHE POUSSEE (3D Warehouse) : « 3D Warehouse » ouvre le site dans votre navigateur et copie des mots de recherche
+   (collez-les avec Ctrl+V dans sa recherche). Choisissez le meuble et telechargez-le VOUS-MEME avec votre compte, de
+   preference au format glTF / .glb (pas .skp). Puis « Importer » : choisissez le fichier telecharge (vous pouvez coller
+   l'adresse de sa page et le nom de son auteur) ; il est pose a sa place et garde dans « Mes meubles » pour les logements
+   suivants (liste du point 3, tout en haut).
 7. « Enregistrer » garde vos meubles ; « J'ai fini » enregistre et ferme. A la fermeture, si Blender demande
    d'enregistrer le fichier, repondez « Don't Save » (ne pas enregistrer) : vos meubles sont deja gardes et reviennent a la reouverture.

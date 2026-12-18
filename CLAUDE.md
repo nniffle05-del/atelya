@@ -322,6 +322,17 @@ images fixes de Blender, sans regarder une seule fois le résultat dans Unreal.)
   personnel. Briques libres utilisables : Open3D, xatlas, trimesh (MIT), gsplat (Apache), LaMa (Apache), BiRefNet (MIT), Marigold. Catalogues : seul
   ABO est un « modèle exact » licite et gratuit ; IKEA, enseignes, BIMobject, pCon, 3D Warehouse (comme catalogue) = non sans autorisation écrite ;
   Objaverse (CC BY / CC0 à trier objet par objet), Poly Haven (CC0, 85 meubles). Tout téléchargement, compte, formulaire, location = accord écrit de NT.
+- **3D Warehouse (SketchUp, Trimble), lu le 18/12/2026 par Claude** (conditions d'utilisation v2.0 du 30/09/2026 : PDF envoyé par NT,
+  `..\atelya\licences\3d-warehouse-conditions-2026-09-30.pdf` ; licence des modèles du 18/03/2015 lue sur le site, résumé daté :
+  `..\atelya\licences\3d-warehouse-licence-des-modeles-lue-2026-12-18.md`) : un modèle téléchargé À LA MAIN peut entrer dans un
+  livrable vendu à un client (« Combined Work », contenu substantiel en plus) ; INTERDITS : tout téléchargement par robot ou programme
+  (§ 2.6 c), le modèle vendu seul, l'agrégation pour redistribuer ou une réserve qui concurrence 3D Warehouse (réutiliser d'un client
+  à l'autre = avis d'un juriste) ; compte obligatoire (à créer par NT). **DÉCISION DE NT (18/12, 19 h 27)** : « recherche poussée » À LA MAIN
+  ACCORDÉE (bouton qui ouvre la recherche, NT télécharge lui-même avec son compte, bouton d'import), et le meuble importé RESTE dans
+  une réserve privée « Mes meubles » pour les logements suivants (`..\atelya\bibliotheque\mes-meubles\`, jamais sur GitHub ni
+  partagée hors des maquettes livrées, trace de chaque modèle : nom, auteur, page, date, logements). La licence permet l'usage dans un
+  travail livré et un nombre raisonnable de copies ; elle interdit le modèle seul, l'agrégation pour redistribuer, un service
+  concurrent. NT prévenu : avis d'un juriste conseillé sur la réserve d'un client à l'autre avant la vente (CHANTIERS 106).
 - Toute nouvelle bibliothèque ou donnée : **lire sa licence** (le fichier, pas un résumé) avant de la
   proposer à NT. Détail : `docs/projet/memoire/audit-technologique-2026-10-31.md`.
 
@@ -409,8 +420,8 @@ cloisons absentes du plan (les placards bâtis sont posés depuis le 12/12), boi
 MEUBLES DE BASE : 8,7 points d'objets absents, 4,8 de mal placés, vues bouchées (app-002 photos 02 et 08, app-004 photo 06) ;
 OUTILS HUMAINS : l'atelier des meubles n'existe pas encore. Détail et ordre : CHANTIERS.md.
 
-**À redire à NT** : supprimer le dossier vide `C:\atelya` ; points juridiques avant la vente (licence DINOv3 de Meta si TRELLIS.2
-sert un jour, CLUF Unreal : zones grises) ; l'API de Claude attend son accord (§ 000, point 8).
+**À redire à NT** : supprimer le dossier vide `C:\atelya` ; points juridiques avant la vente (licence DINOv3 de Meta : TRELLIS.2
+sert à l'atelier depuis le 18/12 ; réserve « Mes meubles » de 3D Warehouse d'un client à l'autre ; CLUF Unreal : zones grises) ; l'API de Claude attend son accord (§ 000, point 8).
 
 ## 6. Où se trouve chaque chose
 

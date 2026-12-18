@@ -3212,3 +3212,29 @@ Choix de NT : un panneau dans Blender, par étapes. Fait, sur app-004 (base de n
 - Limites connues : le panneau est dans l'onglet « Tool » sous trois petits panneaux de Blender (Blender ne laisse pas un
   script ouvrir son propre onglet) ; Blender reste en anglais ; vue de la pièce en biais (un mur de devant peut cacher un coin).
 - À faire : l'essai de NT, chronomètre en main.
+
+### Vendredi 18/12, 19 h - 21 h : premier essai de NT ; les 3 suggestions ; la fabrication d'après la photo
+
+- **Premier essai de NT** (3 meubles posés en 3 minutes) : « c'est déjà bien dans l'ensemble ». Deux demandes : trois
+  suggestions en cliquant un meuble sur la photo ; le fabriquer d'après la photo (TRELLIS.2). Choix de NT (carte, 19 h 02) :
+  « Oui, juste après les suggestions ».
+- **Suggestions FAITES** (`outils/atelier/suggestions.py`, appelé par `preparer.py`) : les objets lus sur les photos, leur
+  découpe, l'œil DINOv2 contre les vignettes de TOUT le catalogue de la sorte, la couleur pour départager (sauf meubles minces et
+  luminaires), filigrane effacé ; 57 meubles sur les 13 photos d'app-004 ; à l'œil, un des trois ressemble vraiment pour ~42.
+  Dans le panneau : « Cliquer un meuble sur la photo » puis « Poser n°1/2/3 » : le modèle est posé là où il dessine sur la photo
+  le rectangle le plus proche de celui lu (distance le long du rayon, sens des murs ou face à l'appareil) ; 51 sur 57 placés
+  ainsi, les autres au milieu de la pièce. Piège corrigé : l'appareil créé par script n'avait pas sa place à jour
+  (`view_layer.update()`), tous les rayons partaient vers le bas.
+- **Fabrication** (`outils/atelier/fabriquer.py`) : la photo où le meuble est le plus entier, découpe + filigrane effacé,
+  TRELLIS.2 par ComfyUI (export de ComfyUI, sans nvdiffrast), Blender fermé (on attend, on ne le ferme jamais), carte surveillée ;
+  le raccourci attend la fermeture de l'atelier puis fabrique ce que NT a marqué ; posé à la réouverture, à la largeur de la
+  première suggestion. Avis d'un juriste sur DINOv3 avant la vente : CHANTIERS 106.
+
+**18/12, 20 h : fabrication d'après la photo, premier essai (3 meubles d'app-004) et recherche poussée.** Canapé (photo 07) :
+863 s, BON (forme et bleu justes, posé à sa place à la réouverture, `largeur_voulue` = largeur du modèle du catalogue).
+Suspension en rotin (photo 03) : 542 s, RATÉE (pas de contour lu : le détourage automatique a gardé le plafond → l'atelier
+avertit « contour non lu »). Table de chevet (photo 13) : 442 s, RATÉE (sortie plate, 1 × 1 × 0,001 : `fabriquer.py` rejette
+désormais un résultat plat). Carte à 86 °C au plus, 6,5 Go. Comparaison : `..\atelya\atelier\app-004\fabriques\comparaison-photo-catalogue-fabrique.jpg`.
+Recherche poussée À LA MAIN accordée par NT (19 h 27) : bouton « 3D Warehouse » (ouvre le site, mots copiés), « Importer »
+(.glb/.gltf/.fbx/.obj ; .skp refusé avec un message), réserve privée `..\atelya\bibliotheque\mes-meubles\` avec la trace de
+chaque modèle ; essayé avec un fichier d'essai dans une réserve d'essai (posé à sa place, recouvrement 0,77).
