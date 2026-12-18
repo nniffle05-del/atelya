@@ -3182,3 +3182,9 @@ Décision de NT (18/12, Claude Desktop) : une demi-journée de petits correctifs
   L'entrée prend bien le parquet, mais clair, alors que celui de la photo 06 est brun foncé : le sol de cette vue tombe
   de 39,5 à 3,0 selon le juge.
 - NT demande un bouton « vraiment pas sûr » à l'écran des photos : chantier 104.
+
+**Vendredi 18/12, 18 h 30.** NT : la base est FINIE pour l'atelier (« oui » à : base jugée finie, on ouvre l'atelier des meubles ;
+les 3 défauts visibles, douche d'app-005, porte ouverte d'app-002, marche d'app-006, seront corrigés avant le film, une journée
+au plus). Sa règle : « tant que la place et les placements sont respectés » et que la matière est à peu près la bonne, c'est bon ;
+le juge, plus sévère sur les couleurs et la lumière, ne décide plus seul que la base est finie. Prochaine étape : discuter avec
+NT de la façon de construire l'atelier (chantier 50), rien lancé.

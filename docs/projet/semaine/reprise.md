@@ -26,7 +26,7 @@
 ## État au 18/12/2026, 18 h 30 (FAIT FOI ; ce qui suit ce bloc est plus ancien)
 
 - NT dirige depuis Claude Desktop (`docs/projet/REPRISE-CLAUDE-DESKTOP.md`) : proposer des angles d'attaque, attendre sa décision.
-- **Décision de NT du 18/12 : la base est jugée assez bonne ; ensuite, l'ATELIER DES MEUBLES (NT posera les meubles lui-même
+- **Décision de NT du 18/12 au soir : LA BASE EST FINIE (« oui ») ; les 3 défauts visibles (douche app-005, porte app-002, marche app-006) se corrigent avant le film, une journée au plus. Ensuite, l'ATELIER DES MEUBLES (NT posera les meubles lui-même
   dans Blender, avec un outil à lui coder). L'atelier se DISCUTE avec NT avant de commencer : ne rien lancer.**
 - **JUGE 0.8.8, note à battre : n92 = 77,2** (la chaîne d'aujourd'hui, cinq logements refaits depuis les baies avec les
   appareils vérifiés ; source des prochains essais). n90 renotée (n90s) = 77,4 ; l'écart est la douche d'app-005 photo 08.
