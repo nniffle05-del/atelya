@@ -191,6 +191,6 @@ LA RÈGLE DE NT POUR LA BASE (18/12/2026) : elle est finie quand les dimensions 
 Conséquences : la base est finie pour l'atelier ; trois cas restent à corriger AVANT LE FILM, une journée au plus en tout
 (chantier 105) : la douche d'app-005, la porte ouverte de la salle de bains d'app-002, la marche du séjour d'app-006.
 Le sol de l'entrée d'app-004 (chantier 102 : parquet, la bonne matière selon cette règle, mais −0,4 de sol selon le juge)
-attend le mot de NT pour être gardé par exception.
+est GARDÉ PAR EXCEPTION (« oui » de NT, 18/12, 18 h 33) : n93 devient la référence ; la teinte reste à revoir.
 L'atelier (choix de NT sur carte, 18/12 18 h 31) : « Panneau dans Blender, par étapes » : une première version simple en 2 à
 3 jours sur un logement ; NT l'essaie ; on l'améliore d'après ce qui le gêne.
