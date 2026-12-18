@@ -487,7 +487,7 @@ def enregistrer(fichier=None):
 def reprendre():
     """Au lancement : les meubles déjà posés (meubles-poses.json) reviennent, si la maquette ne les a pas déjà."""
     f = Path(ATELIER.get("poses", ""))
-    if ESSAI is not None or not f.is_file() or bpy.data.collections.get(COLLECTION):
+    if ESSAI is not None or not f.is_file() or meubles():  # (une collection VIDE gardée dans la maquette ne compte pas)
         return 0
     n = 0
     for m in json.loads(f.read_text(encoding="utf-8")).get("meubles", []):
@@ -646,7 +646,7 @@ def poser_d_apres_la_photo(nom, objet, fiche):
         a, b, _n = max(murs_de(piece_photo), key=lambda m: (m[1] - m[0]).length)
         base = math.atan2(b.y - a.y, b.x - a.x)
         sens = [base + k * math.pi / 2 for k in range(4)]
-    meilleur = None
+    meilleur = chez_elle = None  # chez_elle : le meilleur sans sortir de la pièce de la photo
     horizontal = Vector((d.x, d.y, 0.0))
     if horizontal.length > 1e-3:
         for k in range(8, 160):
@@ -655,7 +655,8 @@ def poser_d_apres_la_photo(nom, objet, fiche):
             if sorte not in ("suspension", "tapis"):
                 point = Vector((origine.x, origine.y, 0.0)) + horizontal.normalized() * (dist * horizontal.length)
             x, y = point.x, point.y
-            if piece_de(x, y) is None:
+            ici = piece_de(x, y)
+            if ici is None:
                 continue
             face = math.atan2(origine.x - x, -(origine.y - y))
             for theta in sens + [face]:
@@ -669,6 +670,12 @@ def poser_d_apres_la_photo(nom, objet, fiche):
                     note -= 0.03
                 if meilleur is None or note > meilleur[0]:
                     meilleur = (note, x, y, theta)
+                if piece_photo is not None and ici["id"] == piece_photo["id"] and (chez_elle is None or note > chez_elle[0]):
+                    chez_elle = (note, x, y, theta)
+    # un modèle trop grand colle parfois mieux plus loin, DERRIÈRE le mur (canapé de la photo 07, 18/12) : la pièce de la photo
+    # d'abord ; une autre pièce seulement si rien n'y colle (meuble vu par une porte ouverte)
+    if chez_elle is not None and chez_elle[0] >= 0.30:
+        meilleur = chez_elle
     if meilleur is not None and meilleur[0] >= 0.25:
         _note, x, y, theta = meilleur
         piece, place_vue = piece_de(x, y), True

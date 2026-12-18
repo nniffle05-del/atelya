@@ -3238,3 +3238,9 @@ désormais un résultat plat). Carte à 86 °C au plus, 6,5 Go. Comparaison : `.
 Recherche poussée À LA MAIN accordée par NT (19 h 27) : bouton « 3D Warehouse » (ouvre le site, mots copiés), « Importer »
 (.glb/.gltf/.fbx/.obj ; .skp refusé avec un message), réserve privée `..\atelya\bibliotheque\mes-meubles\` avec la trace de
 chaque modèle ; essayé avec un fichier d'essai dans une réserve d'essai (posé à sa place, recouvrement 0,77).
+
+**18/12, 22 h 20 : deux défauts de l'atelier trouvés en revérifiant, corrigés.** (1) Les meubles enregistrés ne revenaient PAS à la
+réouverture (une collection vide gardée dans la maquette bloquait la reprise) : vérifié, 1 meuble repris. (2) Un modèle plus large
+que le vrai pouvait être posé DERRIÈRE le mur (canapé n°2 de la photo 07, et l'import d'essai de 19 h 54, dit « à sa place » à
+tort) : la pièce de la photo passe d'abord. Reste : le canapé fabriqué est tourné vers l'appareil au lieu de suivre son mur (224°), un coin
+et un pied manquent. Les 4 lignes de 19 h 54 sur « canape.skp » et « canape-bleu-3dw » dans `gestes.json` sont l'essai de Claude, pas NT.
