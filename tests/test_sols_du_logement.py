@@ -73,6 +73,14 @@ def test_une_cloison_ou_une_piece_d_eau_ne_reprend_pas_le_sol():
     assert "sol" not in rs.sols_des_espaces_ouverts(_deux_pieces(cloison=False, id_voisine="cuisine_1"))["pieces"][1]
 
 
+def test_une_entree_ouverte_sur_la_cuisine_n_en_prend_pas_le_carrelage():
+    """16/12/2026, app-004 photo 06 : le carrelage d'une cuisine ouverte s'arrête à la cuisine."""
+    lg = _deux_pieces(cloison=False)
+    lg["pieces"][0]["id"] = "cuisine_1"
+    lg["pieces"][0]["sol"]["matiere"] = "carrelage_interieur"
+    assert "sol" not in rs.sols_des_espaces_ouverts(lg)["pieces"][1]
+
+
 def test_un_sol_choisi_par_quelqu_un_n_est_jamais_remplace():
     lg = _deux_pieces(cloison=False)
     lg["pieces"][1]["sol"] = {"matiere": "tomettes", "statut": "mesure", "source": "verification"}  # choisi à l'écran
