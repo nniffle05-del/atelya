@@ -3168,3 +3168,17 @@ l'appareil (vrais murs, côtés ouverts, pièces voisines, sols surélevés et l
   `fenetres`, 1da8a3c, pas fusionné).
 NT veut discuter : arrêt ici.
 
+### Vendredi 18/12, 18 h 30 : séance de NT (2026-12-16b), juge 0.8.8, référence n92, sol de l'entrée d'app-004
+
+Décision de NT (18/12, Claude Desktop) : une demi-journée de petits correctifs, puis l'atelier des meubles (à discuter).
+- **Séance de NT ramenée.** app-006 photo 02 : appareil rendu INCHANGÉ (NT l'a validé tel quel ; vu depuis lui, la marche
+  et la porte-fenêtre sont à leur place). app-004 photo 06 : déplacé de 9 cm et 3° (NT : « beaucoup plus de mal ») ;
+  Atelya ne trouve pas mieux, gardé tel que réglé ; pas nettement faux (la vue d'avant et celle d'aujourd'hui se
+  ressemblent, photo 06 74 → 76). Ancien fichier gardé : `pieces-des-photos-avant-2026-12-18-13h32.json`.
+- **Juge 0.8.8.** n90 renotée (n90s) : **77,4**. **Référence = la chaîne d'aujourd'hui, n92 = 77,2** (cinq logements
+  refaits depuis les baies avec les appareils vérifiés ; app-001 80,8 ; app-002 73,3 ; app-004 85,4 ; app-005 74,5 ;
+  app-006 72,0). L'écart de 0,2 avec n90 est la douche d'app-005 photo 08 (−9, chantiers 65 et 98). Comparer à n92.
+- **Sol de l'entrée d'app-004 (chantier 102), essai n93 : 77,2 = 77,2, sol −0,4 : NON GARDÉ** (reste sur `fenetres`).
+  L'entrée prend bien le parquet, mais clair, alors que celui de la photo 06 est brun foncé : le sol de cette vue tombe
+  de 39,5 à 3,0 selon le juge.
+- NT demande un bouton « vraiment pas sûr » à l'écran des photos : chantier 104.
