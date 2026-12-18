@@ -3260,3 +3260,15 @@ cassé, bord abîmé, étagère du bas absente. Table de chevet (photo 13) : TOU
 essayer sans rien installer : `ConditioningCombine` de ComfyUI (moyenne des prévisions), lu dans le code, PAS essayé. Attend NT.
 (5) Enregistrement automatique à chaque changement. `meubles-poses.json` : le canapé de NT (B07QDL4228, dernier geste 22 h 23 min 55 s,
 perdu à la fermeture) remis par Claude ; le canapé fabriqué venu d'un essai de Claude retiré (reposable par bouton).
+
+**19/12, 0 h 20 : le canapé d'app-004 fabriqué de 4 façons, départagées par toutes les photos (« ok » de NT à 23 h 09).** Scripts
+`outils/atelier/essai_plusieurs_vues.py`, `essai_vues_*.py` ; résultats `..\atelya\atelier\app-004\fabriques\essai-plusieurs-photos\`.
+(1) Découpes : logo de l'agence rebouché avec le seul tissu ; partie cachée (chaise, bas de photo) et pieds manquants dessinés à la
+main : 8 % (07) et 9 % (02) du meuble INVENTÉS, 0 % (04). Pas encore automatique. (2) Fabrications : 07 858 s, mélange 1063 s (3
+lectures combinées par `ConditioningCombine`, nœud natif : marche), 02 529 s, 04 610 s, carte 89 °C au plus. (3) Juge : à une seule
+place, personne ne dépasse 0,79 (les appareils des photos ne sont pas assez exacts : seule, une photo monte à 0,95) ; d'où la « note de
+forme » (même taille partout, place libre de 50 cm et 15° par photo). Forme : 07 0,936 ; 04 0,916 ; mélange 0,915 ; meilleur des 54
+modèles du catalogue notés 0,906 (B07HZ4NFSL) ; 02 0,902 ; ancien canapé du 18/12 0,902 ; B07QDL4228 (posé par NT) 0,897 ; B07B4ML8SY
+0,888. À une seule place : 07 0,794, catalogue 0,791 (égalité). Les écarts de 1 à 3 points ne sont pas sûrs (un seul tirage par photo, un seul meuble).
+(4) À l'œil : le 07 est le plus ressemblant (coussins, accoudoirs ronds, couleur) ; défauts : creux sous le coussin de devant, un
+accoudoir froissé, pied avant de côté irrégulier. Le mélange est régulier mais flou et terne. Le 02 a le complément dessiné visible en aplat. Rien n'est branché dans l'atelier.

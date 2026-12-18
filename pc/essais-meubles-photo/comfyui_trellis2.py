@@ -125,7 +125,7 @@ def main():
         if c == "CLIPVisionLoader":
             e["clip_name"] = "dino_v3_vit_l.safetensors"
         elif c == "LoadImage":
-            e["image"] = a.image
+            e["image"] = a.image.split(",")[0]
         elif c == "Trellis2UpsampleStage":
             nom = next(k for k, v in e.items() if not isinstance(v, list))
             e[nom] = a.finesse
@@ -143,6 +143,34 @@ def main():
                 for nom, v in list(n["inputs"].items()):
                     if v == [image, 1]:
                         n["inputs"][nom] = ["redresser_masque", 0]
+    # ESSAI (18/12/2026) : plusieurs photos du MÊME meuble, séparées par des virgules. Chaque photo donne sa propre lecture ; le
+    # nœud natif ConditioningCombine les garde toutes et le calcul fait la moyenne de ce qu'elles prédisent, à chaque étape.
+    autres = a.image.split(",")[1:]
+    if autres:
+        base = next(i for i, n in api.items() if n["class_type"] == "Trellis2Conditioning")
+        chaine, pile = set(), [base]
+        while pile:  # tout ce qui mène à la lecture de la photo, sauf les modèles chargés
+            i = pile.pop()
+            if i in chaine or "Loader" in api[i]["class_type"]:
+                continue
+            chaine.add(i)
+            pile += [v[0] for v in api[i]["inputs"].values() if isinstance(v, list) and v[0] in api]
+        aval = [(i, nom) for i, n in api.items() for nom, v in n["inputs"].items() if v == [base, 0]]
+        dernier = [base, 0]
+        for k, nom_image in enumerate(autres):
+            for i in chaine:
+                copie = json.loads(json.dumps(api[i]))
+                for nom, v in copie["inputs"].items():
+                    if isinstance(v, list) and v[0] in chaine:
+                        copie["inputs"][nom] = [f"vue{k}_{v[0]}", v[1]]
+                if copie["class_type"] == "LoadImage":
+                    copie["inputs"]["image"] = nom_image
+                api[f"vue{k}_{i}"] = copie
+            api[f"melange{k}"] = {"class_type": "ConditioningCombine", "_titre": None,
+                                  "inputs": {"conditioning_1": dernier, "conditioning_2": [f"vue{k}_{base}", 0]}}
+            dernier = [f"melange{k}", 0]
+        for i, nom in aval:
+            api[i]["inputs"][nom] = dernier
     finales = [i for i, n in api.items() if n["class_type"] == "Save3DAdvanced"]
     garder_les_ancetres(api, finales)
     interdits = [n["class_type"] for n in api.values() if "Pixal" in n["class_type"] or "MoGe" in n["class_type"]
