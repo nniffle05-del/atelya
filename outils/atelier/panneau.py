@@ -401,8 +401,154 @@ def camera_photo(nom):
     fond.image, fond.display_depth, fond.frame_method = image, "FRONT", "STRETCH"
     fond.alpha = bpy.context.window_manager.atelya_transparence if hasattr(bpy.context.window_manager, "atelya_transparence") else 0.5
     d.show_background_images = True
+    bpy.context.view_layer.update()  # (sinon la place de l'appareil n'est pas encore à jour pour les calculs de rayons)
     return cam, image
 
+
+# ------------------------------------------------------------- les meubles de la photo et leurs trois suggestions (18/12/2026)
+# Demande de NT après son premier essai : cliquer un meuble sur la photo du client et voir les trois modèles du catalogue qui
+# lui ressemblent le plus (préparés à l'avance par outils/atelier/suggestions.py : rien ne se calcule au clic).
+_OBJETS = {}
+CONTRE_LE_MUR = ("canape", "lit", "rangement", "meuble_tv", "commode", "bibliotheque", "table_de_chevet", "banc", "bureau")
+PRES_DU_MUR = 0.6  # un meuble posé à moins de 60 cm d'un mur y est collé (dos au mur)
+NOMS_DE_LA_BASE = {"porte": "la porte", "porte_fenetre": "la porte-fenêtre", "fenetre": "la fenêtre", "rideaux": "les rideaux",
+                   "cheminee": "la cheminée", "radiateur": "le radiateur", "placard": "le placard",
+                   "passe_plat": "le passe-plat", "meuble_cuisine_bas": "la cuisine", "meuble_cuisine_haut": "la cuisine",
+                   "colonne_cuisine": "la cuisine", "evier": "l'évier", "electromenager": "l'électroménager",
+                   "baignoire": "la baignoire", "wc": "les toilettes", "lavabo": "le lavabo", "douche": "la douche"}
+
+
+def objets_des_photos():
+    if not _OBJETS and ATELIER.get("objets") and Path(ATELIER["objets"]).is_file():
+        _OBJETS.update(json.loads(Path(ATELIER["objets"]).read_text(encoding="utf-8")))
+    return _OBJETS
+
+
+def objet_choisi():
+    cle = bpy.context.window_manager.get("atelya_objet") or ""
+    if "|" not in cle:
+        return None, None
+    nom, numero = cle.split("|", 1)
+    return nom, next((o for o in objets_des_photos().get(nom, []) if str(o.get("numero")) == numero), None)
+
+
+def rayon_de_la_photo(nom, u, v):
+    """Le rayon (origine, direction) qui part de l'appareil de la photo et passe par le point (u, v) de la photo, en points."""
+    cam = bpy.data.objects.get("Atelya_Vue_photo")
+    r = ATELIER["photos"][nom]["camera"]
+    w, h = r["format"]
+    s = bpy.context.scene
+    cadre = cam.data.view_frame(scene=s)  # haut droite, bas droite, bas gauche, haut gauche (repère de l'appareil)
+    hd, bd, bg, hg = cadre
+    local = hg + (hd - hg) * (u / w) + (bg - hg) * (v / h)
+    m = cam.matrix_world
+    origine = m.translation.copy()
+    return origine, ((m @ local) - origine).normalized()
+
+
+def au_plan(origine, direction, z):
+    if abs(direction.z) < 1e-4:
+        return None
+    t = (z - origine.z) / direction.z
+    return origine + direction * t if t > 0.2 else None
+
+
+def distance_au_contour(x, y, piece):
+    p, meilleure = Vector((x, y, 0.0)), 1e9
+    for a, b, _n in murs_de(piece):
+        ab = b - a
+        t = max(0.0, min(1.0, (p - a).dot(ab) / ab.length_squared))
+        meilleure = min(meilleure, (p - (a + ab * t)).length)
+    return meilleure
+
+
+def boite_vue(cam, w, h, x, y, z, theta, larg, prof, haut):
+    """Le rectangle que dessinerait sur la photo un meuble de cette taille posé là, tourné de theta (None s'il passe derrière
+    l'appareil)."""
+    from bpy_extras.object_utils import world_to_camera_view
+    s = bpy.context.scene
+    c, si = math.cos(theta), math.sin(theta)
+    us, vs = [], []
+    for dx in (-larg / 2, larg / 2):
+        for dy in (-prof / 2, prof / 2):
+            for dz in (0.0, haut):
+                q = world_to_camera_view(s, cam, Vector((x + dx * c - dy * si, y + dx * si + dy * c, z + dz)))
+                if q.z <= 0.05:
+                    return None
+                us.append(q.x * w)
+                vs.append((1.0 - q.y) * h)
+    return max(0.0, min(us)), max(0.0, min(vs)), min(float(w), max(us)), min(float(h), max(vs))
+
+
+def recouvrement(a, b):
+    ix = max(0.0, min(a[2], b[2]) - max(a[0], b[0]))
+    iy = max(0.0, min(a[3], b[3]) - max(a[1], b[1]))
+    inter = ix * iy
+    union = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter
+    return inter / union if union > 0 else 0.0
+
+
+def poser_d_apres_la_photo(nom, objet, fiche):
+    """Pose le modèle `fiche` là où Atelya voit le meuble `objet` sur la photo `nom` : on cherche, le long du rayon de
+    l'appareil qui passe par le milieu de son rectangle, la distance et le sens (ceux des murs de la pièce, ou face à
+    l'appareil) pour lesquels le modèle, à sa vraie taille, dessinerait sur la photo le rectangle le plus proche de celui lu.
+    Un luminaire suspendu est mis sous le plafond, un tapis au sol. Si rien ne colle (le meuble est trop coupé par le bord de
+    la photo), il est posé au milieu de la pièce de la photo : NT n'a plus qu'à ajuster."""
+    cam, _image = camera_photo(nom)
+    sorte = objet.get("categorie") or objet.get("sorte")
+    piece_photo = piece_par_id(ATELIER["photos"][nom].get("piece")) or (pieces()[0] if pieces() else None)
+    larg, haut, prof = (float(v) for v in (fiche.get("taille") or [0.6, 0.8, 0.6]))
+    niveau = float(piece_photo.get("niveau", 0.0)) if piece_photo else 0.0
+    hsp = float(ATELIER.get("hauteur_sous_plafond") or 2.5)
+    w, h = ATELIER["photos"][nom]["camera"]["format"]
+    lue = [float(v) for v in objet["boite"]]
+    origine, d = rayon_de_la_photo(nom, (lue[0] + lue[2]) / 2, (lue[1] + lue[3]) / 2)
+    z = niveau + hsp - haut - 0.02 if sorte == "suspension" else niveau
+    # les sens essayés : ceux des murs de la pièce de la photo (et leurs demi-tours), et face à l'appareil
+    sens = []
+    if piece_photo is not None:
+        a, b, _n = max(murs_de(piece_photo), key=lambda m: (m[1] - m[0]).length)
+        base = math.atan2(b.y - a.y, b.x - a.x)
+        sens = [base + k * math.pi / 2 for k in range(4)]
+    meilleur = None
+    horizontal = Vector((d.x, d.y, 0.0))
+    if horizontal.length > 1e-3:
+        for k in range(8, 160):
+            dist = k * 0.05
+            point = origine + d * dist
+            if sorte not in ("suspension", "tapis"):
+                point = Vector((origine.x, origine.y, 0.0)) + horizontal.normalized() * (dist * horizontal.length)
+            x, y = point.x, point.y
+            if piece_de(x, y) is None:
+                continue
+            face = math.atan2(origine.x - x, -(origine.y - y))
+            for theta in sens + [face]:
+                vue = boite_vue(cam, w, h, x, y, z, theta, larg, prof, haut)
+                if vue is None:
+                    continue
+                note = recouvrement(vue, lue)
+                # à égalité, l'avant du meuble (-y du modèle) regarde l'appareil (un canapé ne tourne pas le dos)
+                avant = Vector((math.sin(theta), -math.cos(theta), 0.0))
+                if avant.dot(Vector((origine.x - x, origine.y - y, 0.0))) < 0:
+                    note -= 0.03
+                if meilleur is None or note > meilleur[0]:
+                    meilleur = (note, x, y, theta)
+    if meilleur is not None and meilleur[0] >= 0.25:
+        _note, x, y, theta = meilleur
+        piece, place_vue = piece_de(x, y), True
+    else:
+        piece, place_vue, theta = piece_photo, False, 0.0
+        x, y = milieu(piece) if piece else (0.0, 0.0)
+    racine = poser(sorte, fiche, piece, x, y, math.degrees(theta), geste=False)
+    if sorte == "suspension":
+        racine.location.z = z
+    if place_vue and sorte in CONTRE_LE_MUR and distance_au_contour(x, y, piece) < PRES_DU_MUR + prof / 2:
+        avant = racine.rotation_euler.z
+        coller_au_mur(racine, geste=False)
+        if abs(math.remainder(racine.rotation_euler.z - avant, 2 * math.pi)) > math.radians(30):
+            racine.rotation_euler.z = avant  # le mur le plus proche n'est pas celui de son dos : on le laisse comme la photo le montre
+    racine["recouvrement_photo"] = round(meilleur[0], 2) if meilleur else 0.0
+    return racine, place_vue
 
 # --------------------------------------------------------------------------------------------------------- le panneau
 
@@ -440,6 +586,16 @@ def items_photos(self, context):
     return _ITEMS["photos"]
 
 
+def apercu(chemin):
+    global _APERCUS
+    import bpy.utils.previews
+    if _APERCUS is None:
+        _APERCUS = bpy.utils.previews.new()
+    if chemin not in _APERCUS:
+        _APERCUS.load(chemin, chemin, "IMAGE")
+    return _APERCUS[chemin].icon_id
+
+
 def changer_transparence(self, context):
     cam = bpy.data.objects.get("Atelya_Vue_photo")
     if cam is not None:
@@ -460,6 +616,12 @@ class ATELYA_OT_piece(bpy.types.Operator):
     bl_description = "Place la vue au-dessus de la pièce choisie, sans plafond"
 
     def execute(self, context):
+        context.window_manager["atelya_photo_vue"] = ""
+        context.window_manager["atelya_objet"] = ""
+        context.window_manager["atelya_message"] = ""
+        return self.aller(context)
+
+    def aller(self, context):
         p = piece_par_id(context.window_manager.atelya_piece)
         _a, sp = vue_3d(context)
         if p is None or sp is None:
@@ -567,9 +729,16 @@ class ATELYA_OT_photo(bpy.types.Operator):
             return {"CANCELLED"}
         cacher_le_dessus(False)
         camera_photo(nom)
-        _a, sp = vue_3d(context)
+        context.window_manager["atelya_photo_vue"] = nom
+        context.window_manager["atelya_objet"] = ""
+        context.window_manager["atelya_message"] = ""
+        a, sp = vue_3d(context)
         if sp is not None:
             sp.region_3d.view_perspective = "CAMERA"
+            region = next((r for r in a.regions if r.type == "WINDOW"), None)
+            if region is not None:
+                with context.temp_override(area=a, region=region):
+                    bpy.ops.view3d.view_center_camera()  # la photo remplit la vue
         return {"FINISHED"}
 
 
@@ -589,6 +758,99 @@ class ATELYA_OT_photo_a_cote(bpy.types.Operator):
                 a = w.screen.areas[0]
                 a.type = "IMAGE_EDITOR"
                 a.spaces.active.image = image
+        return {"FINISHED"}
+
+
+class ATELYA_OT_cliquer(bpy.types.Operator):
+    bl_idname = "atelya.cliquer"
+    bl_label = "Cliquer un meuble sur la photo"
+    bl_description = "Puis cliquez un meuble sur la photo : l'atelier propose les trois modèles du catalogue qui lui ressemblent le plus"
+
+    @classmethod
+    def poll(cls, context):
+        return bool(context.window_manager.get("atelya_photo_vue"))
+
+    def invoke(self, context, event):
+        if context.area is None or context.area.type != "VIEW_3D":
+            a, _sp = vue_3d(context)
+            if a is None:
+                return {"CANCELLED"}
+        context.window_manager.modal_handler_add(self)
+        context.window.cursor_modal_set("EYEDROPPER")
+        if context.area is not None:
+            context.area.header_text_set("Cliquez un meuble sur la photo (Échap pour annuler)")
+        return {"RUNNING_MODAL"}
+
+    def finir(self, context):
+        context.window.cursor_modal_restore()
+        for a in context.screen.areas:
+            if a.type == "VIEW_3D":
+                a.header_text_set(None)
+
+    def modal(self, context, event):
+        if event.type in {"ESC", "RIGHTMOUSE"}:
+            self.finir(context)
+            return {"CANCELLED"}
+        if event.type != "LEFTMOUSE" or event.value != "PRESS":
+            return {"RUNNING_MODAL"}
+        from bpy_extras import view3d_utils
+        from bpy_extras.object_utils import world_to_camera_view
+        wm = context.window_manager
+        nom = wm.get("atelya_photo_vue")
+        cam = bpy.data.objects.get("Atelya_Vue_photo")
+        trouve = None
+        for a in context.screen.areas:
+            if a.type != "VIEW_3D":
+                continue
+            reg = next((r for r in a.regions if r.type == "WINDOW"), None)
+            mx, my = event.mouse_x - reg.x, event.mouse_y - reg.y
+            if not (0 <= mx < reg.width and 0 <= my < reg.height):
+                continue
+            rv3d = a.spaces.active.region_3d
+            o = view3d_utils.region_2d_to_origin_3d(reg, rv3d, (mx, my))
+            d = view3d_utils.region_2d_to_vector_3d(reg, rv3d, (mx, my))
+            co = world_to_camera_view(context.scene, cam, o + d * 3.0)
+            w, h = ATELIER["photos"][nom]["camera"]["format"]
+            trouve = (co.x * w, (1.0 - co.y) * h)
+        if trouve is None:
+            return {"RUNNING_MODAL"}  # (un clic dans le panneau : on attend un clic sur la photo)
+        self.finir(context)
+        u, v = trouve
+        dessous = [o for o in objets_des_photos().get(nom, []) if o["boite"][0] <= u <= o["boite"][2] and o["boite"][1] <= v <= o["boite"][3]]
+        aire = lambda o: (o["boite"][2] - o["boite"][0]) * (o["boite"][3] - o["boite"][1])  # noqa: E731
+        meubles_dessous = sorted((o for o in dessous if o.get("suggestions")), key=aire)
+        if meubles_dessous:
+            o = meubles_dessous[0]
+            wm["atelya_objet"] = f"{nom}|{o.get('numero')}"
+            wm["atelya_message"] = ""
+            noter(f"meuble cliqué sur la photo : {nom} n°{o.get('numero')} ({o.get('categorie')})")
+        else:
+            wm["atelya_objet"] = ""
+            base = sorted((o for o in dessous if o.get("sorte") in NOMS_DE_LA_BASE), key=aire)
+            wm["atelya_message"] = (f"C'est {NOMS_DE_LA_BASE[base[0]['sorte']]} : elle fait partie de la base" if base else
+                                    "Aucun meuble lu à cet endroit : choisissez la sorte à la main (2.)")
+            noter(f"clic sur la photo sans meuble lu : {nom} ({u:.0f}, {v:.0f})")
+        for a in context.screen.areas:
+            a.tag_redraw()
+        return {"FINISHED"}
+
+
+class ATELYA_OT_poser_suggestion(bpy.types.Operator):
+    bl_idname = "atelya.poser_suggestion"
+    bl_label = "Poser celui-ci"
+    bl_description = "Pose ce modèle là où Atelya voit le meuble sur la photo, à sa vraie taille (il reste à l'ajuster)"
+    rang: bpy.props.IntProperty(default=0)
+
+    def execute(self, context):
+        nom, objet = objet_choisi()
+        if objet is None or self.rang >= len(objet.get("suggestions") or []):
+            return {"CANCELLED"}
+        fiche = objet["suggestions"][self.rang]
+        racine, place_vue = poser_d_apres_la_photo(nom, objet, fiche)
+        noter(f"suggestion {self.rang + 1}/3 posée ({nom} n°{objet.get('numero')}, "
+              f"{'à la place vue sur la photo' if place_vue else 'au milieu de la pièce'})", racine)
+        if not place_vue:
+            self.report({"INFO"}, "Posé au milieu de la pièce : la photo ne dit pas assez bien où il est")
         return {"FINISHED"}
 
 
@@ -635,6 +897,16 @@ class ATELYA_PT_panneau(bpy.types.Panel):
         ligne.operator("atelya.enregistrer", icon="FILE_TICK")
         ligne.operator("atelya.fini", icon="CHECKMARK")
         l.label(text=f"{len(meubles())} meuble(s) posé(s)")
+        depuis_la_photo = bool(wm.get("atelya_photo_vue"))
+        if depuis_la_photo:
+            self.photo(context, l)
+            self.pieces_et_meubles(context, l)
+        else:
+            self.pieces_et_meubles(context, l)
+            self.photo(context, l)
+
+    def pieces_et_meubles(self, context, l):
+        wm = context.window_manager
         b = l.box()
         b.label(text="1. La pièce", icon="HOME")
         b.prop(wm, "atelya_piece", text="")
@@ -663,16 +935,41 @@ class ATELYA_PT_panneau(bpy.types.Panel):
         if autre is not None:
             b.label(text=f"Attention : il touche « {autre.name} »", icon="ERROR")
         l.operator("ed.undo", text="Revenir en arrière", icon="LOOP_BACK")
+
+    def photo(self, context, l):
+        wm = context.window_manager
         b = l.box()
         b.label(text="4. Comparer à la photo du client", icon="CAMERA_DATA")
         b.prop(wm, "atelya_photo", text="")
         b.operator("atelya.photo", icon="HIDE_OFF")
         b.prop(wm, "atelya_transparence", text="Photo", slider=True)
         b.operator("atelya.photo_a_cote", icon="WINDOW")
+        b = l.box()
+        b.label(text="5. Ce meuble-là : 3 modèles proches", icon="EYEDROPPER")
+        b.operator("atelya.cliquer", icon="RESTRICT_SELECT_OFF")
+        if not wm.get("atelya_photo_vue"):
+            b.label(text="(d'abord « Voir depuis la photo »)")
+        message = wm.get("atelya_message") or ""
+        if message:
+            b.label(text=message, icon="INFO")
+        nom, objet = objet_choisi()
+        if objet is not None:
+            ligne = b.row()
+            ligne.label(text=f"Sur la photo : {objet.get('dit') or objet.get('categorie')}")
+            if objet.get("apercu"):
+                b.template_icon(icon_value=apercu(objet["apercu"]), scale=5.5)
+            grille = b.grid_flow(columns=3, even_columns=True, align=True)
+            for k, s in enumerate(objet.get("suggestions") or []):
+                col = grille.column(align=True)
+                col.template_icon(icon_value=apercu(s["vignette"]), scale=5.5)
+                t = s.get("taille") or [0, 0, 0]
+                col.label(text=f"{t[0] * 100:.0f}×{t[2] * 100:.0f}")
+                col.operator("atelya.poser_suggestion", text=f"Poser n°{k + 1}").rang = k
 
 
 CLASSES = (ATELYA_OT_piece, ATELYA_OT_poser, ATELYA_OT_deplacer, ATELYA_OT_tourner_souris, ATELYA_OT_tourner, ATELYA_OT_coller,
-           ATELYA_OT_enlever, ATELYA_OT_photo, ATELYA_OT_photo_a_cote, ATELYA_OT_enregistrer, ATELYA_OT_fini, ATELYA_PT_panneau)
+           ATELYA_OT_enlever, ATELYA_OT_photo, ATELYA_OT_photo_a_cote, ATELYA_OT_cliquer, ATELYA_OT_poser_suggestion,
+           ATELYA_OT_enregistrer, ATELYA_OT_fini, ATELYA_PT_panneau)
 
 
 def surveiller():
@@ -742,6 +1039,15 @@ def capturer():
         poser("canape", cat["canape"]["modeles"][0], p)
         coller_au_mur(actif())
         wm["_capture_faite"] = 1
+        return 3.0
+    if wm.get("_capture_faite") == 1 and "photo-01" in ATELIER.get("photos", {}):
+        wm.atelya_photo = "photo-01"
+        with bpy.context.temp_override(window=w, area=a):
+            bpy.ops.atelya.photo()
+        wm["atelya_objet"] = "photo-01|1"  # (comme si NT avait cliqué le canapé de la photo)
+        with bpy.context.temp_override(window=w, area=a):
+            bpy.ops.atelya.poser_suggestion(rang=0)
+        wm["_capture_faite"] = 2
         return 3.0
     with bpy.context.temp_override(window=w):
         bpy.ops.screen.screenshot(filepath=str(CAPTURE))
@@ -850,9 +1156,44 @@ def essai():
     print("ESSAI FINI", json.dumps(bilan, ensure_ascii=False))
 
 
+def essai_des_suggestions():
+    """Sans écran : pour chaque photo, chaque meuble lu reçoit sa première suggestion, posée d'après la photo ; vue rendue
+    depuis l'appareil de la photo (à fondre avec la photo pour juger les places), puis les meubles sont retirés."""
+    ESSAI.mkdir(parents=True, exist_ok=True)
+    ATELIER["_gestes_essai"] = str(ESSAI / "gestes-suggestions.json")
+    Path(ATELIER["_gestes_essai"]).unlink(missing_ok=True)
+    preparer_la_scene()
+    s = bpy.data.scenes[SCENE_DE_TRAVAIL]
+    s.render.engine = "BLENDER_WORKBENCH"
+    s.display.shading.color_type = "TEXTURE"
+    s.display.shading.light = "STUDIO"
+    s.render.image_settings.file_format = "PNG"
+    bilan = {}
+    for nom in sorted(ATELIER["photos"]):
+        poses = []
+        for o in objets_des_photos().get(nom, []):
+            if not o.get("suggestions"):
+                continue
+            t0 = time.time()
+            racine, vue = poser_d_apres_la_photo(nom, o, o["suggestions"][0])
+            poses.append({"numero": o.get("numero"), "sorte": o.get("categorie"), "place_vue": vue,
+                          "secondes": round(time.time() - t0, 2), **etat(racine)})
+        camera_photo(nom)
+        s.render.resolution_percentage = 100
+        s.render.filepath = str(ESSAI / f"suggestions-{nom}.png")
+        rendre_essai(s)
+        for r in meubles():
+            enlever(r, geste=False)
+        bilan[nom] = poses
+    (ESSAI / "bilan-suggestions.json").write_text(json.dumps(bilan, ensure_ascii=False, indent=1), encoding="utf-8")
+    print("ESSAI FINI", sum(len(v) for v in bilan.values()), "meubles posés")
+
+
 if __name__ == "__main__":
     enregistrer_les_classes()
-    if ESSAI is not None:
+    if ESSAI is not None and "--suggestions" in ARGS:
+        essai_des_suggestions()
+    elif ESSAI is not None:
         essai()
     else:
         if CAPTURE is not None:  # l'essai de Claude n'écrit rien dans les fichiers de NT

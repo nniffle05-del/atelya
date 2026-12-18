@@ -12,5 +12,9 @@ ATELIER DES MEUBLES - MODE D'EMPLOI (premiere version, 18/12/2026)
    ou touche un autre meuble.
 6. « Voir depuis la photo » montre la piece depuis l'endroit de la photo du client, la photo par-dessus ; la reglette
    « Photo » la rend plus ou moins visible. « Photo dans une fenetre a cote » l'ouvre a part.
+   NOUVEAU : depuis la photo, « Cliquer un meuble sur la photo », puis cliquez le meuble (canape, lit, table, lampe...).
+   Trois modeles du catalogue qui lui ressemblent apparaissent ; « Poser n°1, 2 ou 3 » le pose a l'endroit vu sur la photo,
+   dans le bon sens. Il reste a l'ajuster (point 4). Si le clic ne tombe sur aucun meuble, l'atelier le dit : choisissez
+   alors la sorte a la main (point 3).
 7. « Enregistrer » garde vos meubles ; « J'ai fini » enregistre et ferme. A la fermeture, si Blender demande
    d'enregistrer le fichier, repondez « Don't Save » (ne pas enregistrer) : vos meubles sont deja gardes et reviennent a la reouverture.

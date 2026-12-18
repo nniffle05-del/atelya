@@ -1,6 +1,6 @@
 r"""L'ATELIER DES MEUBLES (chantier 50, choix de NT du 18/12/2026 : « panneau dans Blender, par étapes »).
 
-    ..\atelya\.venv\Scripts\python.exe outils\atelier\preparer.py [essai] [logement]      (défaut : n92 app-004)
+    ..\atelya\.venv\Scripts\python.exe outils\atelier\preparer.py [essai] [logement]      (défaut : n93 app-004)
 
 Prépare l'atelier d'UN logement, dans ..\atelya\atelier\<logement>\ :
 - 3d\maquette.blend : la BASE du logement (sols, murs, plafonds, fenêtres, portes, cheminées, placards bâtis), refaite depuis
@@ -63,7 +63,7 @@ def catalogue() -> dict:
 
 
 def main() -> int:
-    essai = sys.argv[1] if len(sys.argv) > 1 else "n92"
+    essai = sys.argv[1] if len(sys.argv) > 1 else "n93"
     L = sys.argv[2] if len(sys.argv) > 2 else "app-004"
     d = SEMAINE / essai / L
     ici = ATELIER / L
@@ -99,7 +99,12 @@ def main() -> int:
     cat = catalogue()
     atelier = {"logement": L, "essai": essai, "maquette": str(maquette), "hauteur_sous_plafond": logement.get("hauteur_sous_plafond"),
                "pieces": pieces, "photos": dict(sorted(photos.items())), "catalogue": cat,
-               "poses": str(ici / "meubles-poses.json"), "gestes": str(ici / "gestes.json")}
+               "poses": str(ici / "meubles-poses.json"), "gestes": str(ici / "gestes.json"),
+               "objets": str(ici / "objets-des-photos.json")}
+    # les trois suggestions de chaque meuble des photos, préparées ici pour que le clic réponde tout de suite
+    r = subprocess.run([sys.executable, str(RACINE / "outils" / "atelier" / "suggestions.py"), essai, L], cwd=RACINE,
+                       capture_output=True, text=True, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+    print((r.stdout or "").strip()[-300:] or (r.stderr or "").strip()[-600:])
     (ici / "atelier.json").write_text(json.dumps(atelier, ensure_ascii=False, indent=1), encoding="utf-8")
     # le raccourci : chemins RELATIFS au raccourci (les accents du dossier ne passent pas partout)
     bat = ATELIER / f"Atelier des meubles - {L}.bat"
