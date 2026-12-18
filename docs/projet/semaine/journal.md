@@ -3194,3 +3194,19 @@ NT de la façon de construire l'atelier (chantier 50), rien lancé.
 - Sol de l'entrée d'app-004 : selon cette règle, le parquet est la bonne matière ; le garder par exception attend le mot de NT
   (reste sur `fenetres`, 1da8a3c).
 - **18 h 31, choix de NT : l'atelier des meubles = un panneau dans Blender, par étapes.** Commencé sur `atelier-des-meubles`.
+
+### Vendredi 18/12, 20 h : l'atelier des meubles, première version (branche `atelier-des-meubles`)
+
+Choix de NT : un panneau dans Blender, par étapes. Fait, sur app-004 (base de n92) :
+- `outils/atelier/preparer.py` : la base seule (sans meuble) refaite dans `..\atelya\atelier\app-004\3d\maquette.blend`
+  (25 Mo), le catalogue ABO en images (26 sortes, 928 modèles, 40 par sorte, les plus légers d'abord), les 13 photos et leurs
+  appareils ; le raccourci `..\atelya\atelier\Atelier des meubles - app-004.bat` et `MODE D'EMPLOI.txt`.
+- `outils/atelier/panneau.py` : vue 3D seule, en grand, en vraies couleurs ; base verrouillée ; pièce → vue au-dessus sans
+  plafond ; catalogue en images ; poser (au sol, vraie taille), glisser (reste au sol), tourner (90°, 15°, à la souris),
+  coller au mur (dos au mur, à 1 cm de sa vraie surface), enlever, revenir en arrière ; avertit si le meuble dépasse de la
+  pièce ou touche un autre meuble ; vue depuis la photo du client, photo par-dessus (réglette) ou dans une fenêtre à côté ;
+  « Enregistrer » (`meubles-poses.json`, rechargé à la réouverture) et « J'ai fini » ; chaque geste dans `gestes.json`.
+- Essayé par Claude : sans écran (6 meubles posés et collés, vues depuis les photos rendues) et avec écran (capture).
+- Limites connues : le panneau est dans l'onglet « Tool » sous trois petits panneaux de Blender (Blender ne laisse pas un
+  script ouvrir son propre onglet) ; Blender reste en anglais ; vue de la pièce en biais (un mur de devant peut cacher un coin).
+- À faire : l'essai de NT, chronomètre en main.

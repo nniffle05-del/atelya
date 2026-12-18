@@ -1,0 +1,866 @@
+"""LE PANNEAU « ATELYA » DE L'ATELIER DES MEUBLES (chantier 50 ; choix de NT du 18/12/2026 : un panneau dans Blender, par étapes).
+
+Lu par Blender au lancement (raccourci écrit par outils/atelier/preparer.py) ; rien n'est installé dans Blender :
+
+    blender.exe <atelier>\\3d\\maquette.blend --python outils\\atelier\\panneau.py -- <atelier>\\atelier.json [--essai <dossier>]
+
+Ce que fait le panneau (première version, à essayer par NT puis à améliorer d'après ce qui le gêne) :
+- l'écran est dépouillé : la vue 3D seule, et le panneau « Atelya » à droite ;
+- la BASE (murs, sols, plafonds, fenêtres, portes) est VERROUILLÉE : on ne peut ni la choisir ni la bouger ;
+- choisir une pièce (la vue s'y place, vue d'en haut, sans plafond) ; un catalogue EN IMAGES par sorte de meuble ;
+- poser un meuble d'un clic (au milieu de la pièce, posé au sol, à sa vraie taille) ; le glisser (il reste au sol) ;
+  le tourner ; le coller au mur le plus proche (dos au mur) ; l'enlever ; revenir en arrière ;
+- voir la photo du client par-dessus la vue prise du même endroit (réglette de transparence), ou dans une fenêtre à côté ;
+- « Enregistrer » et « J'ai fini ».
+Les meubles posés sont rangés à part de la base (collection « Meubles posés », une sous-collection par pièce). L'état est écrit
+dans meubles-poses.json ; chaque geste (meuble, place, rotation, heure) dans gestes.json : ce sont les leçons d'Atelya.
+
+--essai <dossier> : sans écran, Claude essaie les gestes et écrit des images de contrôle dans <dossier> (rien n'est enregistré
+dans les fichiers de NT).
+
+Conventions reprises de moteur/blender/poser_meubles.py : un modèle ABO arrive l'avant tourné vers -y, le bas à z = 0 ; il est
+recentré (milieu du pied à l'origine) et posé comme « instance » d'une collection gardée hors de la scène.
+"""
+import json
+import math
+import sys
+import time
+from pathlib import Path
+
+import bpy
+from mathutils import Euler, Vector
+
+ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+ATELIER = json.loads(Path(ARGS[0]).read_text(encoding="utf-8")) if ARGS else {}
+CAPTURE = Path(ARGS[ARGS.index("--capture") + 1]).resolve() if "--capture" in ARGS else None
+ESSAI = Path(ARGS[ARGS.index("--essai") + 1]).resolve() if "--essai" in ARGS else None
+SCENE_DE_TRAVAIL = "2 Jour voilé"
+COLLECTION = "Meubles posés"
+ECART_AU_MUR = 0.01  # un meuble collé au mur en reste à 1 cm (jamais dedans : règle 22)
+LIMITE_TEXTURE = "1024"  # les modèles ABO ont des photos de 4096 points : trop lourd pour la vue de travail
+CACHES_EN_VUE_DU_DESSUS = ("Plafonds", "Dalles")
+
+_MODELES = {}  # id ABO → (collection du modèle, taille)
+_APERCUS = None
+_ITEMS = {}
+_DEBUT = time.time()
+_DERNIER = {}
+
+
+# --------------------------------------------------------------------------------------------------- outils sans écran
+
+def pieces():
+    return ATELIER.get("pieces") or []
+
+
+def dedans(x, y, contour):
+    c, n = False, len(contour)
+    for i in range(n):
+        (x1, y1), (x2, y2) = contour[i], contour[(i + 1) % n]
+        if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1):
+            c = not c
+    return c
+
+
+def piece_de(x, y):
+    for p in pieces():
+        if dedans(x, y, p["contour"]):
+            return p
+    return None
+
+
+def piece_par_id(pid):
+    return next((p for p in pieces() if p["id"] == pid), None)
+
+
+def milieu(p):
+    """Un point bien à l'intérieur de la pièce (le centre de gravité, sinon le milieu de la plus longue traversée)."""
+    xs, ys = [q[0] for q in p["contour"]], [q[1] for q in p["contour"]]
+    cx, cy = sum(xs) / len(xs), sum(ys) / len(ys)
+    if dedans(cx, cy, p["contour"]):
+        return cx, cy
+    meilleur, long_max = (cx, cy), -1.0
+    for k in range(1, 20):
+        y = min(ys) + (max(ys) - min(ys)) * k / 20
+        coupes = []
+        n = len(p["contour"])
+        for i in range(n):
+            (x1, y1), (x2, y2) = p["contour"][i], p["contour"][(i + 1) % n]
+            if (y1 > y) != (y2 > y):
+                coupes.append(x1 + (y - y1) * (x2 - x1) / (y2 - y1))
+        coupes.sort()
+        for a, b in zip(coupes[::2], coupes[1::2]):
+            if b - a > long_max:
+                long_max, meilleur = b - a, ((a + b) / 2, y)
+    return meilleur
+
+
+def collection_des_meubles(scene=None):
+    coll = bpy.data.collections.get(COLLECTION)
+    if coll is None:
+        coll = bpy.data.collections.new(COLLECTION)
+    for s in bpy.data.scenes:  # toutes les scènes d'éclairage voient les meubles posés
+        if coll.name not in s.collection.children:
+            s.collection.children.link(coll)
+    return coll
+
+
+def sous_collection(pid):
+    p = piece_par_id(pid)
+    nom = f"{COLLECTION} - {p['nom'] if p else 'hors des pièces'}"
+    coll = bpy.data.collections.get(nom)
+    if coll is None:
+        coll = bpy.data.collections.new(nom)
+        collection_des_meubles().children.link(coll)
+    return coll
+
+
+def meubles():
+    return [o for o in bpy.data.objects if o.get("atelya_meuble") and o.name in bpy.context.scene.objects]
+
+
+def modele(fiche):
+    """Importe un modèle ABO une seule fois, recentré, dans sa collection gardée hors de la scène."""
+    if fiche["id"] in _MODELES:
+        return _MODELES[fiche["id"]]
+    scene = bpy.context.scene
+    coll = bpy.data.collections.new("ABO_" + fiche["id"])
+    scene.collection.children.link(coll)
+    vl = bpy.context.view_layer
+    vl.active_layer_collection = vl.layer_collection.children[coll.name]
+    avant = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=fiche["fichier"])
+    nouveaux = [o for o in bpy.data.objects if o not in avant]
+    for o in nouveaux:
+        if coll not in o.users_collection:
+            for c in list(o.users_collection):
+                c.objects.unlink(o)
+            coll.objects.link(o)
+    vl.update()
+    pts = [o.matrix_world @ Vector(c) for o in nouveaux if o.type == "MESH" for c in o.bound_box]
+    if pts:
+        mn = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+        mx = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+        centre = Vector(((mn.x + mx.x) / 2, (mn.y + mx.y) / 2, mn.z))
+        for o in nouveaux:
+            if o.parent is None:
+                o.location = o.location - centre
+        taille = mx - mn
+    else:
+        taille = Vector((0.5, 0.5, 0.5))
+    vl.active_layer_collection = vl.layer_collection
+    scene.collection.children.unlink(coll)
+    coll.use_fake_user = True
+    _MODELES[fiche["id"]] = (coll, taille)
+    return _MODELES[fiche["id"]]
+
+
+def fiche_du_modele(ident):
+    for sorte, c in (ATELIER.get("catalogue") or {}).items():
+        for m in c["modeles"]:
+            if m["id"] == ident:
+                return sorte, m
+    return None, None
+
+
+def poser(sorte, fiche, piece, x=None, y=None, rotation_deg=0.0, geste=True):
+    coll, taille = modele(fiche)
+    if x is None:
+        x, y = milieu(piece)
+    n = 1 + sum(1 for o in bpy.data.objects if o.get("atelya_meuble"))
+    libelle = (ATELIER.get("catalogue") or {}).get(sorte, {}).get("libelle", sorte)
+    racine = bpy.data.objects.new(f"{libelle} {n}", None)
+    racine.instance_type = "COLLECTION"
+    racine.instance_collection = coll
+    racine.empty_display_size = 0.01
+    racine["atelya_meuble"] = True
+    racine["modele"], racine["sorte"] = fiche["id"], sorte
+    racine["largeur"], racine["profondeur"], racine["hauteur"] = float(taille.x), float(taille.y), float(taille.z)
+    sous_collection(piece["id"] if piece else None).objects.link(racine)
+    racine.location = (x, y, float(piece.get("niveau", 0.0)) if piece else 0.0)
+    racine.rotation_euler = (0.0, 0.0, math.radians(rotation_deg))
+    racine.lock_location = (False, False, True)  # il reste posé au sol
+    racine.lock_rotation = (True, True, False)  # il ne tourne que sur lui-même
+    racine.lock_scale = (True, True, True)  # à sa vraie taille
+    for o in bpy.context.view_layer.objects:
+        o.select_set(False)
+    racine.select_set(True)
+    bpy.context.view_layer.objects.active = racine
+    if geste:
+        noter("posé", racine)
+    return racine
+
+
+def actif():
+    o = bpy.context.view_layer.objects.active
+    return o if o is not None and o.get("atelya_meuble") and o.select_get() else None
+
+
+def murs_de(piece):
+    """Les côtés de la pièce : (point a, point b, normale vers l'intérieur)."""
+    c = piece["contour"]
+    aire = sum(c[i][0] * c[(i + 1) % len(c)][1] - c[(i + 1) % len(c)][0] * c[i][1] for i in range(len(c))) / 2
+    sens = 1.0 if aire > 0 else -1.0  # contour tourné dans le sens trigonométrique : l'intérieur est à gauche
+    sortie = []
+    for i in range(len(c)):
+        a, b = Vector((*c[i], 0.0)), Vector((*c[(i + 1) % len(c)], 0.0))
+        d = b - a
+        if d.length < 0.05:
+            continue
+        d.normalize()
+        sortie.append((a, b, Vector((-d.y * sens, d.x * sens, 0.0))))
+    return sortie
+
+
+def distance_au_mur(objet, direction, hauteur):
+    """La distance du centre du meuble à la surface vraie du mur dans `direction` (rayon dans la maquette ; meubles ignorés)."""
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    depart = Vector((objet.location.x, objet.location.y, objet.location.z + hauteur))
+    parcouru = 0.0
+    for _ in range(6):
+        ok, lieu, _n, _i, touche, _m = bpy.context.scene.ray_cast(depsgraph, depart + direction * parcouru, direction, distance=20.0)
+        if not ok:
+            return None
+        if touche is not None and (touche.get("atelya_meuble") or (touche.parent and touche.parent.get("atelya_meuble"))
+                                   or touche.name.startswith(("Atelya_", "Vue_"))):
+            parcouru = (lieu - depart).dot(direction) + 0.01
+            continue
+        return (lieu - depart).dot(direction)
+    return None
+
+
+def coller_au_mur(objet, geste=True):
+    piece = piece_de(objet.location.x, objet.location.y)
+    if piece is None:
+        return False
+    p = Vector((objet.location.x, objet.location.y, 0.0))
+    meilleur = None
+    for a, b, n in murs_de(piece):
+        ab = b - a
+        t = max(0.0, min(1.0, (p - a).dot(ab) / ab.length_squared))
+        d = (p - (a + ab * t)).length
+        if meilleur is None or d < meilleur[0]:
+            meilleur = (d, a, b, n)
+    _, a, b, n = meilleur
+    # dos au mur : l'avant du modèle (-y) regarde vers l'intérieur de la pièce (n)
+    objet.rotation_euler = (0.0, 0.0, math.atan2(n.x, -n.y))
+    prof = float(objet.get("profondeur", 0.5))
+    bpy.context.view_layer.update()
+    mesure = None
+    for h in (0.3, 1.2, 0.1):  # sous les fenêtres d'abord ; plus haut si une porte-fenêtre laisse passer le rayon
+        mesure = distance_au_mur(objet, -n, h)
+        if mesure is not None and mesure < 3.0:
+            break
+        mesure = None
+    if mesure is None:  # pas de mur trouvé par le rayon : le côté de la pièce dessiné sur le plan
+        ab = b - a
+        t = (p - a).dot(ab) / ab.length_squared
+        mesure = (p - (a + ab * t)).length
+    recul = mesure - prof / 2 - ECART_AU_MUR
+    objet.location = (objet.location.x - n.x * recul, objet.location.y - n.y * recul, objet.location.z)
+    if geste:
+        noter("collé au mur", objet)
+    return True
+
+
+def tourner(objet, degres, geste=True):
+    objet.rotation_euler = (0.0, 0.0, objet.rotation_euler.z + math.radians(degres))
+    if geste:
+        noter(f"tourné de {degres:+.0f}°", objet)
+
+
+def enlever(objet, geste=True):
+    if geste:
+        noter("enlevé", objet)
+    bpy.data.objects.remove(objet, do_unlink=True)
+
+
+def dans_un_mur(objet):
+    """Un coin du meuble (vu de dessus) sort-il de sa pièce ? (contrôle simple : le contour du plan)"""
+    piece = piece_de(objet.location.x, objet.location.y)
+    if piece is None:
+        return True
+    l, pr = float(objet.get("largeur", 0.5)) / 2, float(objet.get("profondeur", 0.5)) / 2
+    r = objet.rotation_euler.z
+    for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+        x = objet.location.x + sx * l * math.cos(r) - sy * pr * math.sin(r)
+        y = objet.location.y + sx * l * math.sin(r) + sy * pr * math.cos(r)
+        if not dedans(x, y, piece["contour"]):
+            return True
+    return False
+
+
+def coins(objet):
+    l, pr = float(objet.get("largeur", 0.5)) / 2, float(objet.get("profondeur", 0.5)) / 2
+    r = objet.rotation_euler.z
+    return [(objet.location.x + sx * l * math.cos(r) - sy * pr * math.sin(r),
+             objet.location.y + sx * l * math.sin(r) + sy * pr * math.cos(r)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+
+
+def touche_un_meuble(objet):
+    """Le meuble chevauche-t-il un autre meuble posé, vu de dessus ? (rectangles tournés : axes séparateurs)"""
+    a = coins(objet)
+    for autre in meubles():
+        if autre is objet or abs(autre.location.x - objet.location.x) > 4 or abs(autre.location.y - objet.location.y) > 4:
+            continue
+        b = coins(autre)
+        separes = False
+        for poly in (a, b):
+            for i in range(4):
+                (x1, y1), (x2, y2) = poly[i], poly[(i + 1) % 4]
+                ax, ay = -(y2 - y1), x2 - x1
+                pa = [ax * x + ay * y for x, y in a]
+                pb = [ax * x + ay * y for x, y in b]
+                if max(pa) <= min(pb) + 1e-3 or max(pb) <= min(pa) + 1e-3:
+                    separes = True
+                    break
+            if separes:
+                break
+        if not separes:
+            return autre
+    return None
+
+
+def etat(objet):
+    p = piece_de(objet.location.x, objet.location.y)
+    return {"meuble": objet.name, "modele": objet.get("modele"), "sorte": objet.get("sorte"), "piece": p["id"] if p else None,
+            "x": round(objet.location.x, 3), "y": round(objet.location.y, 3), "z": round(objet.location.z, 3),
+            "rotation_deg": round(math.degrees(objet.rotation_euler.z) % 360.0, 1)}
+
+
+def noter(quoi, objet=None):
+    if ESSAI is not None and not ATELIER.get("_gestes_essai"):
+        return
+    f = Path(ATELIER.get("_gestes_essai") or ATELIER["gestes"])
+    gestes = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else []
+    g = {"heure": time.strftime("%Y-%m-%d %H:%M:%S"), "quoi": quoi}
+    if objet is not None:
+        g.update(etat(objet))
+        _DERNIER[objet.name] = (tuple(objet.location), objet.rotation_euler.z)
+    gestes.append(g)
+    f.write_text(json.dumps(gestes, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def enregistrer(fichier=None):
+    f = Path(fichier or ATELIER["poses"])
+    f.write_text(json.dumps({"logement": ATELIER.get("logement"), "enregistre": time.strftime("%Y-%m-%d %H:%M:%S"),
+                             "meubles": [etat(o) for o in meubles()]}, ensure_ascii=False, indent=1), encoding="utf-8")
+    return f
+
+
+def reprendre():
+    """Au lancement : les meubles déjà posés (meubles-poses.json) reviennent, si la maquette ne les a pas déjà."""
+    f = Path(ATELIER.get("poses", ""))
+    if ESSAI is not None or not f.is_file() or bpy.data.collections.get(COLLECTION):
+        return 0
+    n = 0
+    for m in json.loads(f.read_text(encoding="utf-8")).get("meubles", []):
+        sorte, fiche = fiche_du_modele(m["modele"])
+        if fiche is None:
+            continue
+        poser(sorte, fiche, piece_par_id(m["piece"]), m["x"], m["y"], m["rotation_deg"], geste=False)
+        n += 1
+    return n
+
+
+def verrouiller_la_base():
+    for o in bpy.data.objects:
+        if not o.get("atelya_meuble"):
+            o.hide_select = True
+
+
+def cacher_le_dessus(cacher):
+    for nom in CACHES_EN_VUE_DU_DESSUS:
+        c = bpy.data.collections.get(nom)
+        if c is not None:
+            c.hide_viewport = cacher
+
+
+def camera_photo(nom):
+    r = ATELIER["photos"][nom]["camera"]
+    cam = bpy.data.objects.get("Atelya_Vue_photo")
+    if cam is None:
+        donnees = bpy.data.cameras.new("Atelya_Vue_photo")
+        cam = bpy.data.objects.new("Atelya_Vue_photo", donnees)
+        bpy.context.scene.collection.objects.link(cam)
+        cam.hide_select = True
+    d = cam.data
+    d.sensor_fit, d.sensor_width, d.lens = "HORIZONTAL", r["capteur_mm"], r["focale_mm"]
+    d.shift_x, d.shift_y = r["decentrement"]
+    d.clip_start, d.clip_end = 0.05, 200.0
+    cam.location = r["position"]
+    cam.rotation_mode = "XYZ"
+    cam.rotation_euler = [math.radians(a) for a in r["rotation_deg"]]
+    s = bpy.context.scene
+    s.camera = cam
+    s.render.resolution_x, s.render.resolution_y = r["format"]
+    s.render.resolution_percentage = 100
+    image = bpy.data.images.load(ATELIER["photos"][nom]["fichier"], check_existing=True)
+    d.background_images.clear()
+    fond = d.background_images.new()
+    fond.image, fond.display_depth, fond.frame_method = image, "FRONT", "STRETCH"
+    fond.alpha = bpy.context.window_manager.atelya_transparence if hasattr(bpy.context.window_manager, "atelya_transparence") else 0.5
+    d.show_background_images = True
+    return cam, image
+
+
+# --------------------------------------------------------------------------------------------------------- le panneau
+
+def items_pieces(self, context):
+    _ITEMS["pieces"] = [(p["id"], p["nom"], "") for p in pieces()]
+    return _ITEMS["pieces"]
+
+
+def items_sortes(self, context):
+    _ITEMS["sortes"] = [(k, c["libelle"], "") for k, c in (ATELIER.get("catalogue") or {}).items()]
+    return _ITEMS["sortes"]
+
+
+def items_modeles(self, context):
+    global _APERCUS
+    import bpy.utils.previews
+    if _APERCUS is None:
+        _APERCUS = bpy.utils.previews.new()
+    sorte = context.window_manager.atelya_sorte
+    sortie = []
+    for i, m in enumerate((ATELIER.get("catalogue") or {}).get(sorte, {}).get("modeles", [])):
+        if m["id"] not in _APERCUS:
+            _APERCUS.load(m["id"], m["vignette"], "IMAGE")
+        t = m.get("taille") or [0, 0, 0]
+        sortie.append((m["id"], f"{t[0] * 100:.0f} × {t[2] * 100:.0f} cm", m["nom"], _APERCUS[m["id"]].icon_id, i))
+    _ITEMS["modeles"] = sortie
+    return sortie
+
+
+def items_photos(self, context):
+    pid = context.window_manager.atelya_piece
+    tri = sorted(ATELIER.get("photos", {}).items(), key=lambda kv: (kv[1].get("piece") != pid, kv[0]))
+    _ITEMS["photos"] = [(n, n.replace("photo-", "Photo ") + (" (cette pièce)" if f.get("piece") == pid else ""), "")
+                        for n, f in tri]
+    return _ITEMS["photos"]
+
+
+def changer_transparence(self, context):
+    cam = bpy.data.objects.get("Atelya_Vue_photo")
+    if cam is not None:
+        for f in cam.data.background_images:
+            f.alpha = self.atelya_transparence
+
+
+def vue_3d(context):
+    for a in context.screen.areas:
+        if a.type == "VIEW_3D":
+            return a, a.spaces.active
+    return None, None
+
+
+class ATELYA_OT_piece(bpy.types.Operator):
+    bl_idname = "atelya.piece"
+    bl_label = "Aller dans la pièce"
+    bl_description = "Place la vue au-dessus de la pièce choisie, sans plafond"
+
+    def execute(self, context):
+        p = piece_par_id(context.window_manager.atelya_piece)
+        _a, sp = vue_3d(context)
+        if p is None or sp is None:
+            return {"CANCELLED"}
+        cacher_le_dessus(True)
+        xs, ys = [q[0] for q in p["contour"]], [q[1] for q in p["contour"]]
+        r = sp.region_3d
+        r.view_perspective = "PERSP"
+        r.view_location = ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, p.get("niveau", 0.0) + 0.4)
+        r.view_rotation = Euler((math.radians(28), 0.0, math.radians(-15)), "XYZ").to_quaternion()
+        r.view_distance = max(max(xs) - min(xs), max(ys) - min(ys)) * 1.25 + 1.5
+        return {"FINISHED"}
+
+
+class ATELYA_OT_poser(bpy.types.Operator):
+    bl_idname = "atelya.poser"
+    bl_label = "Poser ce meuble"
+    bl_description = "Pose le meuble choisi au milieu de la pièce, au sol, à sa vraie taille"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        wm = context.window_manager
+        sorte, fiche = fiche_du_modele(wm.atelya_modele)
+        p = piece_par_id(wm.atelya_piece)
+        if fiche is None or p is None:
+            self.report({"WARNING"}, "Choisissez d'abord une pièce et un meuble")
+            return {"CANCELLED"}
+        wm.progress_begin(0, 1)
+        poser(sorte, fiche, p)
+        wm.progress_end()
+        return {"FINISHED"}
+
+
+class ATELYA_OT_deplacer(bpy.types.Operator):
+    bl_idname = "atelya.deplacer"
+    bl_label = "Glisser"
+    bl_description = "Glissez le meuble avec la souris ; clic gauche pour le laisser, clic droit pour annuler (touche G aussi)"
+
+    def execute(self, context):
+        if actif() is None:
+            return {"CANCELLED"}
+        return bpy.ops.transform.translate("INVOKE_DEFAULT", constraint_axis=(True, True, False))
+
+
+class ATELYA_OT_tourner_souris(bpy.types.Operator):
+    bl_idname = "atelya.tourner_souris"
+    bl_label = "Tourner à la souris"
+    bl_description = "Tournez le meuble avec la souris ; clic gauche pour le laisser (touche R aussi)"
+
+    def execute(self, context):
+        if actif() is None:
+            return {"CANCELLED"}
+        return bpy.ops.transform.rotate("INVOKE_DEFAULT", orient_axis="Z")
+
+
+class ATELYA_OT_tourner(bpy.types.Operator):
+    bl_idname = "atelya.tourner"
+    bl_label = "Tourner"
+    bl_options = {"REGISTER", "UNDO"}
+    degres: bpy.props.FloatProperty(default=90.0)
+
+    def execute(self, context):
+        o = actif()
+        if o is None:
+            return {"CANCELLED"}
+        tourner(o, self.degres)
+        return {"FINISHED"}
+
+
+class ATELYA_OT_coller(bpy.types.Operator):
+    bl_idname = "atelya.coller"
+    bl_label = "Coller au mur"
+    bl_description = "Met le meuble dos au mur le plus proche, à 1 cm de lui"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        o = actif()
+        if o is None or not coller_au_mur(o):
+            self.report({"WARNING"}, "Le meuble doit être dans une pièce")
+            return {"CANCELLED"}
+        return {"FINISHED"}
+
+
+class ATELYA_OT_enlever(bpy.types.Operator):
+    bl_idname = "atelya.enlever"
+    bl_label = "Enlever"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        o = actif()
+        if o is None:
+            return {"CANCELLED"}
+        enlever(o)
+        return {"FINISHED"}
+
+
+class ATELYA_OT_photo(bpy.types.Operator):
+    bl_idname = "atelya.photo"
+    bl_label = "Voir depuis la photo"
+    bl_description = "Regarde la maquette depuis l'endroit de la photo, la photo par-dessus (réglette pour la voir plus ou moins)"
+
+    def execute(self, context):
+        nom = context.window_manager.atelya_photo
+        if nom not in ATELIER.get("photos", {}):
+            return {"CANCELLED"}
+        cacher_le_dessus(False)
+        camera_photo(nom)
+        _a, sp = vue_3d(context)
+        if sp is not None:
+            sp.region_3d.view_perspective = "CAMERA"
+        return {"FINISHED"}
+
+
+class ATELYA_OT_photo_a_cote(bpy.types.Operator):
+    bl_idname = "atelya.photo_a_cote"
+    bl_label = "Photo dans une fenêtre à côté"
+
+    def execute(self, context):
+        nom = context.window_manager.atelya_photo
+        if nom not in ATELIER.get("photos", {}):
+            return {"CANCELLED"}
+        image = bpy.data.images.load(ATELIER["photos"][nom]["fichier"], check_existing=True)
+        avant = set(context.window_manager.windows)
+        bpy.ops.wm.window_new()
+        for w in context.window_manager.windows:
+            if w not in avant:
+                a = w.screen.areas[0]
+                a.type = "IMAGE_EDITOR"
+                a.spaces.active.image = image
+        return {"FINISHED"}
+
+
+class ATELYA_OT_enregistrer(bpy.types.Operator):
+    bl_idname = "atelya.enregistrer"
+    bl_label = "Enregistrer"
+
+    def execute(self, context):
+        f = enregistrer()
+        noter("enregistré")
+        self.report({"INFO"}, f"Enregistré : {len(meubles())} meuble(s)")
+        return {"FINISHED"}
+
+
+class ATELYA_OT_fini(bpy.types.Operator):
+    bl_idname = "atelya.fini"
+    bl_label = "J'ai fini"
+    bl_description = "Enregistre les meubles posés et ferme l'atelier"
+
+    def invoke(self, context, event):
+        return context.window_manager.invoke_confirm(self, event, title="Fermer l'atelier ?",
+                                                     message="Les meubles posés sont enregistrés.", confirm_text="J'ai fini")
+
+    def execute(self, context):
+        enregistrer()
+        noter(f"fini ({(time.time() - _DEBUT) / 60:.1f} min dans l'atelier)")
+        bpy.ops.wm.quit_blender()
+        return {"FINISHED"}
+
+
+class ATELYA_PT_panneau(bpy.types.Panel):
+    # (18/12/2026) l'onglet ouvert d'office est « Outil » (Blender ne laisse pas un script choisir l'onglet) : le panneau y
+    # prend place, en premier
+    bl_label = "Atelya : atelier des meubles"
+    bl_space_type = "VIEW_3D"
+    bl_region_type = "UI"
+    bl_category = "Tool"
+    bl_order = 0
+
+    def draw(self, context):
+        wm, l = context.window_manager, self.layout
+        ligne = l.row(align=True)
+        ligne.scale_y = 1.3
+        ligne.operator("atelya.enregistrer", icon="FILE_TICK")
+        ligne.operator("atelya.fini", icon="CHECKMARK")
+        l.label(text=f"{len(meubles())} meuble(s) posé(s)")
+        b = l.box()
+        b.label(text="1. La pièce", icon="HOME")
+        b.prop(wm, "atelya_piece", text="")
+        b.operator("atelya.piece", icon="VIEW_PERSPECTIVE")
+        b = l.box()
+        b.label(text="2. Choisir un meuble", icon="IMAGE_DATA")
+        b.prop(wm, "atelya_sorte", text="")
+        b.template_icon_view(wm, "atelya_modele", show_labels=True, scale=7.0, scale_popup=5.0)
+        b.operator("atelya.poser", icon="ADD")
+        b = l.box()
+        o = actif()
+        b.label(text=f"3. Le meuble choisi : {o.name}" if o else "3. Cliquez un meuble posé", icon="OBJECT_DATA")
+        col = b.column(align=True)
+        col.enabled = o is not None
+        col.operator("atelya.deplacer", icon="ORIENTATION_VIEW")
+        ligne = col.row(align=True)
+        ligne.operator("atelya.tourner", text="↺ 90°").degres = 90.0
+        ligne.operator("atelya.tourner", text="↻ 90°").degres = -90.0
+        ligne.operator("atelya.tourner", text="↺ 15°").degres = 15.0
+        col.operator("atelya.tourner_souris", icon="DRIVER_ROTATIONAL_DIFFERENCE")
+        col.operator("atelya.coller", icon="SNAP_FACE")
+        col.operator("atelya.enlever", icon="TRASH")
+        if o is not None and dans_un_mur(o):
+            b.label(text="Attention : il dépasse de la pièce", icon="ERROR")
+        autre = touche_un_meuble(o) if o is not None else None
+        if autre is not None:
+            b.label(text=f"Attention : il touche « {autre.name} »", icon="ERROR")
+        l.operator("ed.undo", text="Revenir en arrière", icon="LOOP_BACK")
+        b = l.box()
+        b.label(text="4. Comparer à la photo du client", icon="CAMERA_DATA")
+        b.prop(wm, "atelya_photo", text="")
+        b.operator("atelya.photo", icon="HIDE_OFF")
+        b.prop(wm, "atelya_transparence", text="Photo", slider=True)
+        b.operator("atelya.photo_a_cote", icon="WINDOW")
+
+
+CLASSES = (ATELYA_OT_piece, ATELYA_OT_poser, ATELYA_OT_deplacer, ATELYA_OT_tourner_souris, ATELYA_OT_tourner, ATELYA_OT_coller,
+           ATELYA_OT_enlever, ATELYA_OT_photo, ATELYA_OT_photo_a_cote, ATELYA_OT_enregistrer, ATELYA_OT_fini, ATELYA_PT_panneau)
+
+
+def surveiller():
+    """Toutes les secondes : un meuble glissé ou tourné à la souris (touche G, R ou boutons) est noté dans les gestes, une fois
+    qu'il s'est arrêté ; l'écran du panneau se redessine."""
+    for o in meubles():
+        maintenant = (tuple(round(v, 3) for v in o.location), round(o.rotation_euler.z, 4))
+        avant = _DERNIER.get(o.name)
+        if avant is None:
+            _DERNIER[o.name] = maintenant
+        elif (tuple(round(v, 3) for v in avant[0]), round(avant[1], 4)) != maintenant:
+            if o.get("_bouge") == str(maintenant):
+                noter("glissé ou tourné", o)
+                o["_bouge"] = ""
+            else:
+                o["_bouge"] = str(maintenant)
+    return 1.0
+
+
+def amenager_l_ecran():
+    """Au lancement, avec l'écran : la vue 3D seule, en grand, le panneau ouvert, la base verrouillée."""
+    w = bpy.context.window_manager.windows[0]
+    s = bpy.data.scenes.get(SCENE_DE_TRAVAIL)
+    if s is not None:
+        w.scene = s
+    aires = [a for a in w.screen.areas if a.type == "VIEW_3D"]
+    if not aires:
+        a = max(w.screen.areas, key=lambda a: a.width * a.height)
+        a.type = "VIEW_3D"
+        aires = [a]
+    a = max(aires, key=lambda a: a.width * a.height)
+    region = next(r for r in a.regions if r.type == "WINDOW")
+    try:
+        with bpy.context.temp_override(window=w, area=a, region=region):
+            bpy.ops.screen.screen_full_area(use_hide_panels=False)
+    except Exception as e:
+        print("atelier : écran plein impossible :", e)
+    w = bpy.context.window_manager.windows[0]
+    for a in w.screen.areas:
+        if a.type == "VIEW_3D":
+            sp = a.spaces.active
+            sp.show_region_ui = True
+            sp.show_region_toolbar = False  # les outils de Blender : le panneau Atelya suffit
+            sp.shading.type = "MATERIAL"  # les vraies couleurs des matières et des meubles (textures limitées à 1024 points)
+            sp.overlay.show_floor = False
+            sp.overlay.show_axis_x = sp.overlay.show_axis_y = False
+            sp.overlay.show_cursor = False
+            sp.overlay.show_relationship_lines = False
+            sp.overlay.show_extras = False  # ni appareils photo ni lampes dessinés en traits
+            p = piece_par_id(bpy.context.window_manager.atelya_piece) or (pieces()[0] if pieces() else None)
+            if p is not None:
+                with bpy.context.temp_override(window=w, area=a):
+                    bpy.ops.atelya.piece()
+    return None
+
+
+def capturer():
+    w = bpy.context.window_manager.windows[0]
+    a = next(a for a in w.screen.areas if a.type == "VIEW_3D")
+    wm = bpy.context.window_manager
+    p = piece_par_id("sejour_1")
+    if p is not None and wm.get("_capture_faite") is None:
+        wm.atelya_piece = "sejour_1"
+        cat = ATELIER["catalogue"]
+        with bpy.context.temp_override(window=w, area=a):
+            bpy.ops.atelya.piece()
+        poser("canape", cat["canape"]["modeles"][0], p)
+        coller_au_mur(actif())
+        wm["_capture_faite"] = 1
+        return 3.0
+    with bpy.context.temp_override(window=w):
+        bpy.ops.screen.screenshot(filepath=str(CAPTURE))
+    bpy.ops.wm.quit_blender()
+    return None
+
+
+def preparer_la_scene():
+    s = bpy.data.scenes.get(SCENE_DE_TRAVAIL)
+    if s is not None and bpy.context.window is not None:
+        bpy.context.window.scene = s
+    for scene in bpy.data.scenes:
+        scene.render.use_simplify = True
+        scene.render.simplify_subdivision = 0  # (rien de subdivisé dans la base)
+        for nom in ("texture_limit", "texture_limit_render"):
+            if hasattr(scene.render, nom):
+                setattr(scene.render, nom, LIMITE_TEXTURE)
+    collection_des_meubles()
+    verrouiller_la_base()
+
+
+def enregistrer_les_classes():
+    wm = bpy.types.WindowManager
+    wm.atelya_piece = bpy.props.EnumProperty(name="Pièce", items=items_pieces)
+    wm.atelya_sorte = bpy.props.EnumProperty(name="Sorte de meuble", items=items_sortes)
+    wm.atelya_modele = bpy.props.EnumProperty(name="Meuble", items=items_modeles)
+    wm.atelya_photo = bpy.props.EnumProperty(name="Photo", items=items_photos)
+    wm.atelya_transparence = bpy.props.FloatProperty(name="Photo", min=0.0, max=1.0, default=0.5, update=changer_transparence)
+    for c in CLASSES:
+        bpy.utils.register_class(c)
+
+
+# ------------------------------------------------------------------------------------------- l'essai de Claude, sans écran
+
+def rendre_essai(s):
+    with bpy.context.temp_override(scene=s):
+        r = bpy.ops.render.render(write_still=True)
+    print("rendu", s.render.filepath, r, flush=True)
+
+
+def essai():
+    """Les gestes essayés sans écran ; images de contrôle (vue de dessus de la pièce, vue depuis une photo) dans ESSAI."""
+    ESSAI.mkdir(parents=True, exist_ok=True)
+    ATELIER["_gestes_essai"] = str(ESSAI / "gestes-essai.json")
+    Path(ATELIER["_gestes_essai"]).unlink(missing_ok=True)
+    preparer_la_scene()
+    s = bpy.data.scenes[SCENE_DE_TRAVAIL]
+    bpy.context.window_manager  # (sans écran : la scène active est celle du fichier)
+    cat = ATELIER["catalogue"]
+    bilan = {"pieces": [p["id"] for p in pieces()], "sortes": len(cat), "poses": []}
+    plan = [("sejour_1", "canape", True, 0), ("sejour_1", "table_basse", False, 0), ("sejour_1", "fauteuil", True, 1),
+            ("chambre_1", "lit", True, 0), ("chambre_1", "commode", True, 0), ("cuisine_1", "table", False, 0)]
+    for pid, sorte, au_mur, k in plan:
+        p = piece_par_id(pid)
+        if p is None or sorte not in cat:
+            continue
+        t0 = time.time()
+        o = poser(sorte, cat[sorte]["modeles"][k], p)
+        if sorte == "fauteuil":
+            o.location.x += 1.0
+        if au_mur:
+            coller_au_mur(o)
+            if sorte == "fauteuil":
+                tourner(o, 30)
+        bpy.context.view_layer.update()
+        autre = touche_un_meuble(o)
+        bilan["poses"].append({**etat(o), "secondes": round(time.time() - t0, 1), "dans_un_mur": dans_un_mur(o),
+                               "touche": autre.name if autre else None,
+                               "taille": [round(o["largeur"], 2), round(o["profondeur"], 2), round(o["hauteur"], 2)]})
+    enregistrer(ESSAI / "meubles-poses-essai.json")
+    # images de contrôle : rendu rapide (Workbench, textures)
+    s.render.engine = "BLENDER_WORKBENCH"
+    s.display.shading.color_type = "TEXTURE"
+    s.display.shading.light = "STUDIO"
+    s.render.image_settings.file_format = "PNG"
+    for pid in ("sejour_1", "chambre_1", "cuisine_1"):
+        p = piece_par_id(pid)
+        if p is None:
+            continue
+        cacher_le_dessus(True)
+        for c in CACHES_EN_VUE_DU_DESSUS:
+            if bpy.data.collections.get(c):
+                bpy.data.collections[c].hide_render = True
+        xs, ys = [q[0] for q in p["contour"]], [q[1] for q in p["contour"]]
+        donnees = bpy.data.cameras.get("Atelya_Dessus") or bpy.data.cameras.new("Atelya_Dessus")
+        cam = bpy.data.objects.get("Atelya_Dessus") or bpy.data.objects.new("Atelya_Dessus", donnees)
+        if cam.name not in s.collection.objects:
+            s.collection.objects.link(cam)
+        donnees.type, donnees.ortho_scale = "ORTHO", max(max(xs) - min(xs), max(ys) - min(ys)) + 1.0
+        cam.location = ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, 8.0)
+        cam.rotation_euler = (0.0, 0.0, 0.0)
+        s.camera = cam
+        s.render.resolution_x = s.render.resolution_y = 700
+        s.render.filepath = str(ESSAI / f"dessus-{pid}.png")
+        rendre_essai(s)
+    for c in CACHES_EN_VUE_DU_DESSUS:
+        if bpy.data.collections.get(c):
+            bpy.data.collections[c].hide_render = False
+    for nom, f in ATELIER["photos"].items():
+        if f.get("piece") in ("sejour_1", "chambre_1"):
+            camera_photo(nom)
+            s.render.resolution_percentage = 60
+            s.render.filepath = str(ESSAI / f"vue-{nom}.png")
+            rendre_essai(s)
+    (ESSAI / "bilan-essai.json").write_text(json.dumps(bilan, ensure_ascii=False, indent=1), encoding="utf-8")
+    print("ESSAI FINI", json.dumps(bilan, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    enregistrer_les_classes()
+    if ESSAI is not None:
+        essai()
+    else:
+        if CAPTURE is not None:  # l'essai de Claude n'écrit rien dans les fichiers de NT
+            ATELIER["_gestes_essai"] = str(CAPTURE.with_suffix(".gestes.json"))
+        preparer_la_scene()
+        n = reprendre()
+        print(f"atelier : {len(pieces())} pièce(s), {n} meuble(s) repris")
+        bpy.app.timers.register(amenager_l_ecran, first_interval=0.5)
+        bpy.app.timers.register(surveiller, first_interval=2.0, persistent=True)
+        if CAPTURE is not None:  # (essai de Claude) l'écran tel que NT le verra, puis fermeture
+            bpy.app.timers.register(capturer, first_interval=8.0)

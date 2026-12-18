@@ -1,0 +1,16 @@
+ATELIER DES MEUBLES - MODE D'EMPLOI (premiere version, 18/12/2026)
+
+1. Double-cliquez sur « Atelier des meubles - app-004.bat ». Blender s'ouvre (une minute) sur le logement, sans meubles.
+   Le panneau « Atelya : atelier des meubles » est a droite.
+2. Choisissez une piece, puis « Aller dans la piece » : la vue se place au-dessus, sans plafond.
+   Pour tourner la vue : maintenez la molette de la souris et bougez. Pour zoomer : tournez la molette.
+3. Choisissez une sorte de meuble (canape, lit, table...), cliquez sur l'image pour voir les autres modeles,
+   puis « Poser ce meuble » : il apparait au milieu de la piece, au sol, a sa vraie taille.
+4. Cliquez un meuble pose pour le choisir. « Glisser » (ou touche G) : il suit la souris, clic gauche pour le laisser.
+   Les fleches tournent de 90° ou 15° ; « Coller au mur » le met dos au mur le plus proche ; « Enlever » le retire.
+5. « Revenir en arriere » (ou Ctrl+Z) annule le dernier geste. Un message rouge dit si le meuble depasse de la piece
+   ou touche un autre meuble.
+6. « Voir depuis la photo » montre la piece depuis l'endroit de la photo du client, la photo par-dessus ; la reglette
+   « Photo » la rend plus ou moins visible. « Photo dans une fenetre a cote » l'ouvre a part.
+7. « Enregistrer » garde vos meubles ; « J'ai fini » enregistre et ferme. A la fermeture, si Blender demande
+   d'enregistrer le fichier, repondez « Don't Save » (ne pas enregistrer) : vos meubles sont deja gardes et reviennent a la reouverture.
