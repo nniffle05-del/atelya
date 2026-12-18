@@ -184,3 +184,13 @@ lue, seulement devinée d'après des mots (« grands carreaux » = 60 × 30 cm, 
 prenait des bords d'ombres et de taches de soleil pour des joints, et la lecture de la photo n'avait pas le droit de la
 contredire ; (5) carreaux lus trop petits, brillants (ils reflétaient la fenêtre), tous presque du même ton, joints trop fins ;
 (3) le plan ne dessine pas la marche : seule la photo 02 la montre.
+
+## 18/12/2026 : la règle de NT pour la base ; base finie pour l'atelier ; l'atelier en panneau Blender
+
+LA RÈGLE DE NT POUR LA BASE (18/12/2026) : elle est finie quand les dimensions sont justes, que la bonne SORTE de matière est au bon endroit (parquet où il y a du parquet, carrelage ou faïence où il y en a) et que fenêtres et portes sont à leur place, à peu près de leur forme ; la teinte exacte, le motif précis et la clarté des murs ne comptent pas pour lui (ses mots : « tant que la place et les placements sont respectés »). Le juge est plus sévère : ses points de couleur et de clarté ne sont plus des défauts de la base.
+Conséquences : la base est finie pour l'atelier ; trois cas restent à corriger AVANT LE FILM, une journée au plus en tout
+(chantier 105) : la douche d'app-005, la porte ouverte de la salle de bains d'app-002, la marche du séjour d'app-006.
+Le sol de l'entrée d'app-004 (chantier 102 : parquet, la bonne matière selon cette règle, mais −0,4 de sol selon le juge)
+attend le mot de NT pour être gardé par exception.
+L'atelier (choix de NT sur carte, 18/12 18 h 31) : « Panneau dans Blender, par étapes » : une première version simple en 2 à
+3 jours sur un logement ; NT l'essaie ; on l'améliore d'après ce qui le gêne.

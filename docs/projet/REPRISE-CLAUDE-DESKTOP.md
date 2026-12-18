@@ -40,6 +40,16 @@ chef de projet dans lequel on discute de tous les angles d'attaque ».
    - l'ordre que tu proposes pour en parler.
    Puis attendre.
 
+## 3 bis. État au 18/12/2026 au soir (FAIT FOI ; les § 3 et 4 ci-dessous sont l'état du 16/12)
+
+- **Règle de NT pour la base** (CLAUDE.md § 000 point 4) : dimensions justes, bonne sorte de matière au bon endroit,
+  fenêtres et portes à leur place et à peu près de leur forme ; teinte, motif et clarté ne comptent pas.
+- **La base est FINIE POUR L'ATELIER.** A et B faites (juge 0.8.8, référence n92 = 77,2) ; C tranchée : l'atelier.
+  D : toujours pas d'Unreal ; trois cas à corriger avant le film (chantier 105), une journée au plus.
+- **L'atelier des meubles : panneau dans Blender, par étapes (choix de NT), en cours** (branche `atelier-des-meubles`).
+- Attend le mot de NT : garder par exception le sol de l'entrée d'app-004 (chantier 102). E (clé API, `C:\atelya`,
+  juridique) toujours en attente. Nouveau : chantier 104 (bouton « vraiment pas sûr »).
+
 ## 3. Où en est le projet (16/12/2026, 18 h 35)
 
 **Le but du moment : LA BASE de chaque logement**, juste, faite par Atelya seul : sols, murs, plafond, fenêtres, portes,

@@ -3188,3 +3188,9 @@ les 3 défauts visibles, douche d'app-005, porte ouverte d'app-002, marche d'app
 au plus). Sa règle : « tant que la place et les placements sont respectés » et que la matière est à peu près la bonne, c'est bon ;
 le juge, plus sévère sur les couleurs et la lumière, ne décide plus seul que la base est finie. Prochaine étape : discuter avec
 NT de la façon de construire l'atelier (chantier 50), rien lancé.
+- **La règle de NT pour la base** (CLAUDE.md § 000 point 4) : dimensions justes, bonne SORTE de matière au bon endroit,
+  fenêtres et portes à leur place et à peu près de leur forme ; teinte, motif et clarté ne comptent pas. Le juge est plus
+  sévère : ses points de couleur et de clarté ne sont plus des défauts de la base.
+- Sol de l'entrée d'app-004 : selon cette règle, le parquet est la bonne matière ; le garder par exception attend le mot de NT
+  (reste sur `fenetres`, 1da8a3c).
+- **18 h 31, choix de NT : l'atelier des meubles = un panneau dans Blender, par étapes.** Commencé sur `atelier-des-meubles`.

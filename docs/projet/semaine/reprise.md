@@ -28,10 +28,15 @@
 - NT dirige depuis Claude Desktop (`docs/projet/REPRISE-CLAUDE-DESKTOP.md`) : proposer des angles d'attaque, attendre sa décision.
 - **Décision de NT du 18/12 au soir : LA BASE EST FINIE (« oui ») ; les 3 défauts visibles (douche app-005, porte app-002, marche app-006) se corrigent avant le film, une journée au plus. Ensuite, l'ATELIER DES MEUBLES (NT posera les meubles lui-même
   dans Blender, avec un outil à lui coder). L'atelier se DISCUTE avec NT avant de commencer : ne rien lancer.**
+- **Règle de NT pour la base (CLAUDE.md § 000 point 4)** : dimensions, bonne sorte de matière, ouvertures à leur place ; la
+  teinte, le motif et la clarté ne comptent pas. **La base est FINIE POUR L'ATELIER.**
+- **L'ATELIER DES MEUBLES : panneau dans Blender, par étapes (choix de NT, 18/12 18 h 31), EN COURS, branche
+  `atelier-des-meubles`.** Première version simple sur un logement, essayée par NT, puis améliorée.
+- Chantier 105 : douche d'app-005, porte d'app-002, marche d'app-006 AVANT LE FILM, une journée au plus.
 - **JUGE 0.8.8, note à battre : n92 = 77,2** (la chaîne d'aujourd'hui, cinq logements refaits depuis les baies avec les
   appareils vérifiés ; source des prochains essais). n90 renotée (n90s) = 77,4 ; l'écart est la douche d'app-005 photo 08.
 - Séance 2026-12-16b ramenée (app-004 photo 06 reprise ; app-006 photo 02 validée telle quelle).
-- Chantier 102 (sol de l'entrée d'app-004) : n93 = 77,2, sol −0,4, NON GARDÉ, reste sur `fenetres` (1da8a3c ; `fenetres`
+- Chantier 102 (sol de l'entrée d'app-004) : n93 = 77,2, sol −0,4 ; juste selon la règle de NT ; le garder attend son mot ; sur `fenetres` (1da8a3c ; `fenetres`
   contient aussi la fusion du juge 0.8.8).
 - Chantier 104 : bouton « vraiment pas sûr » à l'écran des photos (demande de NT).
 - Disque : n93 retirable ; garder n90, n90r, n90s, n91, n92.
