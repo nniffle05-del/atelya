@@ -195,7 +195,7 @@ class _SurLaPhoto:
 
     @classmethod
     def poll(cls, context):
-        return bool(context.area and P and photo_a_l_ecran(context) and context.window_manager.atelya_contours)
+        return bool(context.area and P and photo_a_l_ecran(context))
 
 
 class ATELYA_OT_clic_contour(_SurLaPhoto, bpy.types.Operator):
@@ -214,6 +214,10 @@ class ATELYA_OT_survol_contour(_SurLaPhoto, bpy.types.Operator):
     bl_idname = "atelya.survol_contour"
     bl_label = "Nom du meuble sous la souris"
 
+    @classmethod
+    def poll(cls, context):
+        return super().poll(context) and context.window_manager.atelya_contours
+
     def invoke(self, context, event):
         photo = photo_a_l_ecran(context)
         uv = point_de_la_photo(context, event, photo)
@@ -228,18 +232,29 @@ class ATELYA_OT_survol_contour(_SurLaPhoto, bpy.types.Operator):
         return {"PASS_THROUGH"}
 
 
-CLASSES = (ATELYA_OT_clic_contour, ATELYA_OT_survol_contour)
+class ATELYA_OT_montrer_contours(_SurLaPhoto, bpy.types.Operator):
+    """La touche C, la souris sur la photo (ailleurs, C garde son usage dans Blender)."""
+    bl_idname = "atelya.montrer_contours"
+    bl_label = "Cacher ou remettre les contours"
+
+    def execute(self, context):
+        context.window_manager.atelya_contours = not context.window_manager.atelya_contours
+        return {"FINISHED"}
+
+
+CLASSES = (ATELYA_OT_clic_contour, ATELYA_OT_survol_contour, ATELYA_OT_montrer_contours)
 
 
 def _redessiner(self, context):
+    SURVOL.clear()
     for a in context.screen.areas if context.screen else ():
         a.tag_redraw()
 
 
 def enregistrer_les_classes():
     bpy.types.WindowManager.atelya_contours = bpy.props.BoolProperty(
-        name="Montrer les contours", default=True, update=_redessiner,
-        description="Le contour de chaque meuble reconnu sur la photo ; un clic dedans le choisit")
+        name="Montrer les contours (touche C)", default=True, update=_redessiner,
+        description="Le contour de chaque meuble reconnu sur la photo ; un clic sur un meuble le choisit, contours montrés ou cachés")
     for c in CLASSES:
         bpy.utils.register_class(c)
     if bpy.app.background:
@@ -249,4 +264,5 @@ def enregistrer_les_classes():
     if touches is not None:
         carte = touches.keymaps.new(name="3D View", space_type="VIEW_3D")
         _TOUCHES.append(carte.keymap_items.new("atelya.clic_contour", "LEFTMOUSE", "PRESS", head=True))
+        _TOUCHES.append(carte.keymap_items.new("atelya.montrer_contours", "C", "PRESS", head=True))
         _TOUCHES.append(carte.keymap_items.new("atelya.survol_contour", "MOUSEMOVE", "ANY", head=True))

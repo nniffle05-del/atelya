@@ -3320,3 +3320,7 @@ la recherche par image demande un abonnement SketchUp (plusieurs articles le dis
 pointillés si incomplet, nom au survol, clic = meuble choisi, même endroit recliqué = celui de derrière, case « Montrer les contours ». (3) Contrôlé à
 l'écran par des clics simulés sur une copie, vue zoomée comprise ; dessin de la vue 6,0 ms avec, 6,5 ms sans : aucun ralentissement. (4) Limites :
 « net » veut dire d'un seul morceau, pas forcément exact ; un meuble coupé par le bord de la photo est net mais partiel. Ajouter un meuble oublié : pas décidé.
+
+**19/12, 14 h 58 : cacher les contours (NT, 14 h 56 : « C'est très bien » pour les contours ; il veut une petite coche pour les cacher).**
+La case existait mais il ne l'avait pas vue : elle est maintenant juste sous « Voir depuis la photo », seulement dans la vue photo, et la touche C fait
+pareil (ailleurs, C garde son usage dans Blender). Cachés, plus rien n'est dessiné (traits, noms) et le clic sur un meuble marche encore.

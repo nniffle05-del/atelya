@@ -40,8 +40,9 @@ ATELIER DES MEUBLES - MODE D'EMPLOI (premiere version, 18/12/2026)
    noire (sinon les meubles restent en attente). Un avertissement (coupe, cache, contour non lu) : preferez un modele.
    LES CONTOURS : dans « Voir depuis la photo », chaque meuble reconnu a son contour colore. Cliquez dedans : il est choisi (ses 3
    modeles, la fabrication, 3D Warehouse). Deux meubles l'un sur l'autre : le plus petit d'abord, recliquez au meme endroit pour
-   l'autre. Trait plein : contour net ; pointilles : contour incomplet, ou simple rectangle quand il n'a pas pu etre lu. La case
-   « Montrer les contours » les cache.
+   l'autre. Trait plein : contour net ; pointilles : contour incomplet, ou simple rectangle quand il n'a pas pu etre lu. Pour
+   mieux voir les couleurs, decochez « Montrer les contours », juste sous « Voir depuis la photo », ou appuyez sur la touche C la
+   souris sur la photo (C encore pour les remettre). Le clic sur un meuble marche aussi contours caches.
 
    RECHERCHE POUSSEE (3D Warehouse) : « 3D Warehouse » ouvre le site directement sur les modeles qui correspondent aux mots du
    meuble (« blue fabric sofa »), et copie son image, decoupee sur fond blanc. Pour chercher avec l'image : sur le site, cliquez
