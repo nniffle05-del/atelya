@@ -33,6 +33,7 @@ from mathutils import Euler, Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from vues_du_meuble import MINUTES_PAR_VERSION, est_important, images_de_reference, vues_a_fabriquer  # noqa: E402
 
+import contours_a_l_ecran  # noqa: E402  (les contours des meubles sur la photo)
 import modifier  # noqa: E402  (le bouton « Modifier »)
 
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
@@ -1063,6 +1064,9 @@ class ATELYA_OT_cliquer(bpy.types.Operator):
         dessous = [o for o in objets_des_photos().get(nom, []) if o["boite"][0] <= u <= o["boite"][2] and o["boite"][1] <= v <= o["boite"][3]]
         aire = lambda o: (o["boite"][2] - o["boite"][0]) * (o["boite"][3] - o["boite"][1])  # noqa: E731
         meubles_dessous = sorted((o for o in dessous if o.get("suggestions")), key=aire)
+        touches = [c["numero"] for c in contours_a_l_ecran.sous_le_point(contours_a_l_ecran.contours_de(nom), u, v)]
+        if touches:  # le contour vrai passe avant le rectangle
+            meubles_dessous = [o for o in objets_des_photos().get(nom, []) if o.get("numero") == touches[0]]
         if meubles_dessous:
             o = meubles_dessous[0]
             wm["atelya_objet"] = f"{nom}|{o.get('numero')}"
@@ -1502,6 +1506,7 @@ class ATELYA_PT_panneau(bpy.types.Panel):
         b.prop(wm, "atelya_photo", text="")
         b.operator("atelya.photo", icon="HIDE_OFF")
         b.prop(wm, "atelya_transparence", text="Photo", slider=True)
+        b.prop(wm, "atelya_contours")
         b.operator("atelya.photo_a_cote", icon="WINDOW")
         b = l.box()
         b.label(text="5. Ce meuble-là : 3 modèles proches", icon="EYEDROPPER")
@@ -1513,6 +1518,9 @@ class ATELYA_PT_panneau(bpy.types.Panel):
             b.label(text=message, icon="INFO")
         nom, objet = objet_choisi()
         if objet is not None:
+            c = next((c for c in contours_a_l_ecran.contours_de(nom) if c["numero"] == objet.get("numero")), None)
+            if c is not None and c["etat"] != "net":
+                b.label(text="Contour incomplet" if c["etat"] == "incomplet" else "Contour non lu : un rectangle", icon="INFO")
             ligne = b.row()
             ligne.label(text=f"Sur la photo : {objet.get('dit') or objet.get('categorie')}")
             vues = vues_de(nom, objet)
@@ -1695,6 +1703,8 @@ def enregistrer_les_classes():
     wm.atelya_modele = bpy.props.EnumProperty(name="Meuble", items=items_modeles)
     wm.atelya_photo = bpy.props.EnumProperty(name="Photo", items=items_photos)
     wm.atelya_transparence = bpy.props.FloatProperty(name="Photo", min=0.0, max=1.0, default=0.5, update=changer_transparence)
+    contours_a_l_ecran.brancher(globals())
+    contours_a_l_ecran.enregistrer_les_classes()
     modifier.brancher(globals())
     modifier.enregistrer_les_classes()
     for c in CLASSES:

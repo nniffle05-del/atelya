@@ -3313,3 +3313,10 @@ résultats pour « blue sofa ». (2) `references.py` : chaque meuble découpé s
 avec du décor, 10 s). Au clic, la meilleure vue est copiée dans le presse-papiers ; « Autre vue », « Copier les mots », « Dossier des images ». NT colle
 lui-même : on ne pilote pas le site (§ 2.6 c). (3) Contrôlé : l'image est bien dans le presse-papiers de Windows. PAS essayé : le collage sur le site, ni si
 la recherche par image demande un abonnement SketchUp (plusieurs articles le disent).
+
+**19/12, 13 h 19 : les contours de tous les meubles reconnus sur la photo (carte de NT, 13 h 13 : « Contours et clic d'abord »).**
+(1) `contours.py` change les découpes SAM 2 déjà faites en lignes (`<logement>/contours.json`, appelé par `preparer.py`) : app-004, 41 nets, 17 incomplets
+(en morceaux ou cachés par un objet), 2 rectangles (non lus). (2) `contours_a_l_ecran.py` : une couleur par meuble (la même d'une photo à l'autre),
+pointillés si incomplet, nom au survol, clic = meuble choisi, même endroit recliqué = celui de derrière, case « Montrer les contours ». (3) Contrôlé à
+l'écran par des clics simulés sur une copie, vue zoomée comprise ; dessin de la vue 6,0 ms avec, 6,5 ms sans : aucun ralentissement. (4) Limites :
+« net » veut dire d'un seul morceau, pas forcément exact ; un meuble coupé par le bord de la photo est net mais partiel. Ajouter un meuble oublié : pas décidé.
