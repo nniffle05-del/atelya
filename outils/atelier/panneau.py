@@ -30,6 +30,9 @@ from pathlib import Path
 import bpy
 from mathutils import Euler, Vector
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from vues_du_meuble import MINUTES_PAR_VERSION, vues_a_fabriquer  # noqa: E402
+
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 ATELIER = json.loads(Path(ARGS[0]).read_text(encoding="utf-8")) if ARGS else {}
 CAPTURE = Path(ARGS[ARGS.index("--capture") + 1]).resolve() if "--capture" in ARGS else None
@@ -259,6 +262,9 @@ def fabriques():
 
 def fiche_fabriquee(f):
     t = f.get("taille_du_catalogue") or [0.8, 0.8, 0.8]
+    mesure = (f.get("jugement") or {}).get("taille")
+    if mesure and 0.8 < mesure[0] / float(t[0]) < 1.25:  # la largeur mesurée sur les photos, si elle reste crédible
+        t = mesure
     return {"id": "fabrique-" + f["cle"], "nom": f"fabriqué d'après la {f['photo'].replace('photo-', 'photo ')}",
             "fichier": f["glb"], "largeur_voulue": float(t[0]), "taille": t}
 
@@ -606,6 +612,16 @@ def fabrique_de(nom, objet):
     """Ce que la fabrication a donné pour ce meuble, quelle que soit la photo d'où il a été demandé (réussi d'abord)."""
     faits = [fabriques()[c] for c in cles_de(nom, objet) if c in fabriques()]
     return next((f for f in faits if f.get("glb")), faits[-1] if faits else None)
+
+
+def minutes_de_fabrication(cles):
+    """Une version par bonne photo du meuble (3 au plus), 13 minutes chacune."""
+    n = 0
+    for cle in cles:
+        nom, _, numero = cle.partition("|")
+        o = next((o for o in objets_des_photos().get(nom, []) if str(o.get("numero")) == numero), None)
+        n += len(vues_a_fabriquer(vues_de(nom, o))) if o else 1
+    return MINUTES_PAR_VERSION * n + 2
 
 
 def nom_du_meuble(cle):
@@ -1072,7 +1088,7 @@ def avis_de_fabrication(nom, objet):
 class ATELYA_OT_fabriquer(bpy.types.Operator):
     bl_idname = "atelya.fabriquer"
     bl_label = "Le fabriquer d'après la photo"
-    bl_description = ("Le meuble sera fabriqué d'après la photo quand vous fermerez l'atelier (11 à 15 minutes par meuble, "
+    bl_description = ("Le meuble sera fabriqué d'après la photo quand vous fermerez l'atelier (13 minutes par photo utilisée, "
                       "Blender fermé) ; il sera posé à sa place à la réouverture")
 
     def execute(self, context):
@@ -1105,7 +1121,7 @@ class ATELYA_OT_fabriquer_maintenant(bpy.types.Operator):
         n = len(a_fabriquer())
         return context.window_manager.invoke_confirm(
             self, event, title="Fabriquer maintenant ?", confirm_text="Fabriquer",
-            message=f"L'atelier enregistre et se ferme. {n} meuble(s), environ {13 * n + 2} minutes. Il se rouvrira tout seul.")
+            message=f"L'atelier enregistre et se ferme. {n} meuble(s), environ {minutes_de_fabrication(a_fabriquer())} minutes. Il se rouvrira tout seul.")
 
     def execute(self, context):
         enregistrer()
@@ -1296,6 +1312,8 @@ class ATELYA_PT_panneau(bpy.types.Panel):
         for c, f in derniers:
             if f.get("glb"):
                 b.label(text=f"Fabriqué : {nom_du_meuble(c)}", icon="CHECKMARK")
+                if len(f.get("versions") or []) > 1:
+                    b.label(text=f"   la meilleure des {len(f['versions'])} : {f['photo'].replace('-', ' ')}")
             else:
                 b.label(text=f"Raté : {nom_du_meuble(c)}", icon="CANCEL")
                 b.label(text=f"   {f.get('raison') or 'la forme est fausse'}")
@@ -1303,7 +1321,7 @@ class ATELYA_PT_panneau(bpy.types.Panel):
             b.label(text=f"En attente : {nom_du_meuble(c)}", icon="TIME")
         if attente:
             b.label(text="Rien ne tourne encore : le calcul part")
-            b.label(text=f"à la fermeture, environ {13 * len(attente) + 2} minutes.")
+            b.label(text=f"à la fermeture, environ {minutes_de_fabrication(attente)} minutes.")
             ligne = b.row()
             ligne.scale_y = 1.3
             ligne.operator("atelya.fabriquer_maintenant", icon="PLAY")
@@ -1389,7 +1407,9 @@ class ATELYA_PT_panneau(bpy.types.Panel):
             else:
                 if fab:
                     b.label(text="La fabrication précédente a raté", icon="CANCEL")
-                b.operator("atelya.fabriquer", text="Le fabriquer d'après la photo", icon="CHECKBOX_DEHLT")
+                b.operator("atelya.fabriquer", text="Le fabriquer d'après les photos", icon="CHECKBOX_DEHLT")
+                n = len(vues_a_fabriquer(vues_de(nom, objet)))
+                b.label(text=f"{n} version{'s' if n > 1 else ''}, environ {MINUTES_PAR_VERSION * n + 2} minutes", icon="TIME")
             for avis in avis_de_fabrication(nom, objet):
                 b.label(text=avis, icon="ERROR")
             b.separator()

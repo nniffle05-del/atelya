@@ -3,11 +3,12 @@ r"""FABRIQUER UN MEUBLE D'APRÈS LA PHOTO DU CLIENT, EN DIFFÉRÉ (choix de NT d
     ..\atelya\.venv\Scripts\python.exe outils\atelier\fabriquer.py <logement> [<photo>|<numéro> ...]
         sans meuble nommé : ceux que NT a marqués dans l'atelier (<atelier>\<logement>\a-fabriquer.json)
 
-Pour chaque meuble : l'atelier choisit la photo où il est LE PLUS ENTIER (un meuble coupé par le bord est recopié coupé par
-TRELLIS.2 : essai du 16/11/2026, canapé de la photo 01) ; le meuble est détouré (sa découpe, moteur/masques.py), le filigrane de
+Pour chaque meuble : UNE VERSION PAR PHOTO où il est entier et assez grand (3 au plus ; un meuble coupé par le bord est recopié
+coupé par TRELLIS.2 : essai du 16/11/2026), puis LES PHOTOS CHOISISSENT la version la plus juste (photos_juges.py ; essai du
+canapé, 19/12/2026 ; mélanger les photos dans un seul calcul n'apportait rien) ; toutes les versions sont gardées. Le meuble est détouré (sa découpe, moteur/masques.py), le filigrane de
 l'agence effacé (moteur/filigrane.py, puis pc/essais-meubles-photo/effacer_filigrane.py sur le meuble seul) ; TRELLIS.2 le
 fabrique dans ComfyUI, l'OUTIL D'ESSAI déjà sur le PC (D:\Atelya-Essais\comfyui, accord écrit de NT du 16/11/2026 ; export de
-ComfyUI, sans nvdiffrast ; rien ne sort du PC). Compter 11 à 15 minutes par meuble sur la RTX 2070.
+ComfyUI, sans nvdiffrast ; rien ne sort du PC). Compter 11 à 15 minutes par VERSION sur la RTX 2070.
 
 Règles : Blender doit être FERMÉ (16 Go de mémoire et 8 Go de carte ne suffisent pas aux deux) ; si un Blender est ouvert, on
 ATTEND qu'il soit fermé (on ne le ferme jamais). La carte est surveillée (température, mémoire) pendant le calcul. Le résultat
@@ -31,6 +32,9 @@ import numpy as np
 RACINE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(RACINE))
 sys.path.insert(0, str(RACINE / "outils" / "lecture_photos"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from vues_du_meuble import cache_par, vues_a_fabriquer  # noqa: E402
+
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
@@ -235,12 +239,71 @@ def lancer_comfyui() -> subprocess.Popen | None:
 
 
 def duree_habituelle(faits: dict) -> int:
-    d = [f["secondes"] for f in faits.values() if f.get("secondes", 0) > 120]
+    d = [f.get("secondes_par_version") or f["secondes"] for f in faits.values() if f.get("secondes", 0) > 120]
     return round(sum(d) / len(d)) if d else 780
 
 
+def versions_prevues(L, photo, numero, atelier, objets) -> list:
+    """[(photo, objet, avis)] : une version par photo qui en vaut la peine (vues_du_meuble.py, 3 au plus), la meilleure d'abord."""
+    choisi = next(o for o in objets[photo] if str(o.get("numero")) == str(numero))
+    vues = [(n, next(x for x in objets[n] if x.get("numero") == k)) for n, k in choisi.get("vues") or [[photo, choisi["numero"]]]]
+    sortie = []
+    for n, o in vues_a_fabriquer(vues):
+        # (les avis de meilleure_vue, sur CETTE photo)
+        avis = meilleure_vue(L, n, o["numero"], atelier, {n: [{**x, "vues": None} for x in objets[n]]})[2]
+        qui = cache_par(o, objets[n])
+        if qui:
+            avis.append(f"en partie caché par {qui['sorte'].replace('_', ' ')} : ce morceau manquera ou sera inventé")
+        sortie.append((n, o, avis))
+    return sortie
+
+
 def fabriquer_un(L, photo, numero, atelier, objets, rang=1, combien=1, duree=780) -> dict:
-    n, o, avis = meilleure_vue(L, photo, numero, atelier, objets)
+    """Toutes les versions d'un meuble, puis les photos choisissent. Rend la fiche de la meilleure (« versions » : toutes)."""
+    prevues = versions_prevues(L, photo, numero, atelier, objets)
+    versions = []
+    for i, (n, o, avis) in enumerate(prevues):
+        if i and blender_ouvert():
+            dire("     L'atelier vient d'être rouvert : je garde les versions déjà faites.")
+            break
+        versions.append(fabriquer_une_version(L, photo, numero, n, o, avis, rang + i, combien, duree))
+    bonnes = [v for v in versions if v.get("glb")]
+    if not bonnes:
+        return versions[0] | {"secondes": sum(v["secondes"] for v in versions), "secondes_par_version": versions[0]["secondes"]}
+    if len(bonnes) > 1:
+        dire("     Les photos comparent les versions (moins d'une minute)…")
+        departager(L, photo, numero, atelier, objets, bonnes)
+    meilleure = max(bonnes, key=lambda v: (v.get("jugement") or {}).get("note", 0.0))  # (à égalité : la meilleure photo, en tête)
+    if len(bonnes) > 1 and meilleure.get("jugement"):
+        dire("     " + " ; ".join(f"{v['photo'].replace('-', ' ')} : {100 * v['jugement']['note']:.0f} %" for v in bonnes if v.get("jugement"))
+             + f" → je garde celle de la {meilleure['photo'].replace('-', ' ')}")
+    resume = [{k: v.get(k) for k in ("cle", "photo", "glb", "raison", "secondes", "jugement", "avertissements")} for v in versions]
+    return meilleure | {"versions": resume, "secondes": sum(v["secondes"] for v in versions),
+                        "secondes_par_version": round(sum(v["secondes"] for v in versions) / len(versions))}
+
+
+def departager(L, photo, numero, atelier, objets, bonnes) -> None:
+    """Met « jugement » sur chaque version. Un ennui ici ne perd pas la fabrication : on garde alors celle de la meilleure photo."""
+    try:
+        import photos_juges
+
+        choisi = next(o for o in objets[photo] if str(o.get("numero")) == str(numero))
+        vues = [(n, next(x for x in objets[n] if x.get("numero") == k)) for n, k in choisi.get("vues") or [[photo, choisi["numero"]]]]
+        piece = next((p for p in atelier["pieces"] if p["id"] == atelier["photos"][vues[0][0]].get("piece")), {})
+        niveau = float(piece.get("niveau", 0.0))
+        plafond = niveau + float(atelier.get("hauteur_sous_plafond") or 2.5) if choisi.get("categorie") == "suspension" else None
+        cameras = {n: p["camera"] for n, p in atelier["photos"].items()}
+        for v in bonnes:
+            v["jugement"] = photos_juges.noter(v["glb"], vues, cameras, objets, v.get("taille_du_catalogue") or [0.8, 0.8, 0.8],
+                                               niveau, plafond)
+            journal(f"  jugement {v['cle']} : {v['jugement']}")
+    except Exception as e:
+        journal(f"  les photos n'ont pas pu départager : {type(e).__name__} {e}")
+        for v in bonnes:
+            v.pop("jugement", None)
+
+
+def fabriquer_une_version(L, photo, numero, n, o, avis, rang=1, combien=1, duree=780) -> dict:
     cle = f"{n}-{o.get('numero')}"
     ici = ATELIER / L / "fabriques"
     ici.mkdir(parents=True, exist_ok=True)
@@ -342,11 +405,11 @@ def main() -> int:
         return 0
     if "--voir" in sys.argv:
         for photo, numero in demandes:
-            n, o, avis = meilleure_vue(L, photo, numero, atelier, objets)
-            cle = f"{n}-{o.get('numero')}"
-            (ATELIER / L / "fabriques").mkdir(parents=True, exist_ok=True)
-            det = image_detouree(L, n, o, ATELIER / L / "fabriques" / f"{cle}.png")
-            journal(f"{photo}|{numero} → vue {cle}, détourage {det}, avertissements : {avis or 'aucun'}")
+            for n, o, avis in versions_prevues(L, photo, numero, atelier, objets):
+                cle = f"{n}-{o.get('numero')}"
+                (ATELIER / L / "fabriques" / "vues").mkdir(parents=True, exist_ok=True)
+                det = image_detouree(L, n, o, ATELIER / L / "fabriques" / "vues" / f"{cle}.png")
+                journal(f"{photo}|{numero} → vue {cle}, détourage {det}, avertissements : {avis or 'aucun'}")
         return 0
     fab_f = ATELIER / L / "fabriques.json"
     faits = json.loads(fab_f.read_text(encoding="utf-8")) if fab_f.is_file() else {}
@@ -354,10 +417,14 @@ def main() -> int:
     dire("\n=====================================================================")
     dire("  ATELYA FABRIQUE VOS MEUBLES D'APRÈS LES PHOTOS")
     dire("=====================================================================")
+    prevu = {}
     for i, (photo, numero) in enumerate(demandes, 1):
         o = next((o for o in objets.get(photo, []) if str(o.get("numero")) == str(numero)), {})
-        dire(f"  {i}. {nom_simple(o)} ({photo.replace('-', ' ')})")
-    dire(f"\n  Durée : environ {round(len(demandes) * duree / 60) + 2} minutes en tout.")
+        v = versions_prevues(L, photo, numero, atelier, objets)
+        prevu[(photo, numero)] = len(v)
+        dire(f"  {i}. {nom_simple(o)} : {len(v)} version(s), d'après " + ", ".join(n.replace("-", " ") for n, _o, _a in v))
+    total, fait = sum(prevu.values()), 0
+    dire(f"\n  Durée : environ {round(total * duree / 60) + 2} minutes en tout ({round(duree / 60)} par version).")
     dire("  LAISSEZ CETTE FENÊTRE OUVERTE, et n'ouvrez pas l'atelier avant la fin.")
     dire("  (Si vous la fermez, rien n'est perdu : les meubles restent en attente.)")
     prevenu = False
@@ -373,7 +440,8 @@ def main() -> int:
             if blender_ouvert():
                 dire("\n  L'atelier vient d'être rouvert : je m'arrête là, le reste sera fait à la prochaine fermeture.")
                 break
-            f = fabriquer_un(L, photo, numero, atelier, objets, i, len(demandes), duree)
+            f = fabriquer_un(L, photo, numero, atelier, objets, fait + 1, total, duree)
+            fait += prevu[(photo, numero)]
             f["lot"] = lot
             dire(f"     {'FABRIQUÉ' if f.get('glb') else 'RATÉ'} en {round(f['secondes'] / 60)} min"
                  + ("" if f.get("glb") else f" : {f.get('raison')}"))

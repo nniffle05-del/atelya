@@ -87,14 +87,14 @@ def points_du_glb(f, n=250000, graine=0):
 
 
 class Vue:
-    def __init__(self, nom, o, autres, cam):
+    def __init__(self, nom, o, autres, cam, toutes_sortes=False):
         self.nom, self.w, self.h = nom, *cam["format"]
         self.rot, self.pos = _rotation(cam["rotation_deg"]), np.array(cam["position"])
         self.f, self.d = cam["focale_mm"] / cam["capteur_mm"], cam["decentrement"]
         vrai = (np.asarray(o["masque"]) > 0)
         ignore = np.zeros_like(vrai)
         for x in autres:
-            if x.get("masque") is not None and x.get("sorte") in ("chaise", "table", "table_basse", "fauteuil"):  # devant, pas derrière
+            if x.get("masque") is not None and (toutes_sortes or x.get("sorte") in ("chaise", "table", "table_basse", "fauteuil")):  # devant, pas derrière
                 ignore |= np.asarray(x["masque"]) > 0
         ignore &= ~vrai
         self.vrai, self.compte = {1: vrai}, {1: ~ignore}
