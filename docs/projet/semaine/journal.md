@@ -3298,3 +3298,11 @@ matières ; le modèle d'origine est identique avant et après (contrôlé). (3)
 restés en bois ; clic simulé à l'écran, Ctrl+Z, réouverture. (5) Défaut ancien trouvé et corrigé : après un Ctrl+Z, reposer le même modèle
 plantait. Limites : deux parties de même couleur ne se séparent pas ; la couleur d'une photo dépend de son éclairage. Pas encore : matière,
 passage vers Unreal.
+
+**19/12, 12 h 45 : « Modifier », la matière (tissu, cuir, bois, métal) et le passage vers Unreal.**
+(1) `matieres.py` : motifs dessinés par notre code, rien de téléchargé. Chaque point de l'image du meuble est replacé sur le meuble, donc le motif
+est à sa vraie taille ; il change couleur, brillance et relief. 2 à 6 s à l'essai d'une matière, 13 s pour « Garder » sur le canapé (700 000
+triangles). (2) À l'œil, sur le canapé et la chaise : tissu et cuir convaincants, bois correct (le fil change de sens d'une face à l'autre), métal simple.
+Un fil de moins de 4 mm ne peut pas être montré. (3) Export glTF (`exporter_pour_unreal.py`) d'une copie d'app-004 avec les meubles rejoués : taille,
+couleur, brillance et relief retouchés sont dans le paquet. Pas ouvert dans Unreal. RESTE : les meubles posés ne sont pas dans `maquette.blend`
+(ils vivent dans meubles-poses.json) ; l'étape qui les y met avant l'export a été faite à la main, elle est à automatiser avant le film.

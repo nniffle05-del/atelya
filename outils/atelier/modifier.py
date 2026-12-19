@@ -15,6 +15,7 @@ import bpy
 import numpy as np
 from mathutils import Euler, Vector
 
+import matieres as T
 import retouches as R
 
 P = {}  # les outils de panneau.py
@@ -83,7 +84,11 @@ def pixels_de(mat, cote):
         lin = np.array(prise.default_value[:3], np.float32)
         s = np.where(lin <= 0.0031308, lin * 12.92, 1.055 * np.maximum(lin, 1e-9) ** (1 / 2.4) - 0.055)
         return np.broadcast_to(np.append(s, 1.0).astype(np.float32), (4, 4, 4)).copy()
-    im, copie = n.image, None
+    return _pixels_image(n.image, cote)
+
+
+def _pixels_image(im, cote):
+    copie = None
     if max(im.size) > cote:
         copie = im.copy()
         k = cote / max(im.size)
@@ -102,19 +107,120 @@ def pixels_de(mat, cote):
     return p
 
 
+def _valeur(prise, cote):
+    """(rugosité ou métal) tels que les lit la lumière : h × l, ou un nombre ; l'image de glTF range la rugosité en vert, le métal en bleu."""
+    n = _noeud_image(prise)
+    if n is None:
+        return float(prise.default_value)
+    facteur, lien = 1.0, prise.links[0]
+    if lien.from_node.type == "MATH" and lien.from_node.operation == "MULTIPLY":
+        facteur = next((float(e.default_value) for e in lien.from_node.inputs[:2] if not e.links), 1.0)
+    return _pixels_image(n.image, cote)[..., 1 if prise.name == "Roughness" else 2] * facteur
+
+
+def _relief_de(mat, cote):
+    n = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    im = _noeud_image(n.inputs["Normal"])
+    return None if im is None else _pixels_image(im.image, cote)[..., :3]
+
+
+def _a_la_taille(p, forme):
+    """Une image h × l (× c) ramenée à `forme` (au plus proche : les images d'un même modèle ont presque toujours la même taille)."""
+    if np.ndim(p) == 0 or p.shape[:2] == forme:
+        return p
+    return p[np.arange(forme[0]) * p.shape[0] // forme[0]][:, np.arange(forme[1]) * p.shape[1] // forme[1]]
+
+
+def carte_de(coll, mat, cote, echelle):
+    """Où est chaque point de l'image sur le meuble, à sa taille voulue (matieres.etaler)."""
+    uvs, pts = [], []
+    for o in coll.all_objects:
+        if o.type != "MESH" or not o.data.uv_layers.active or all(s.material != mat for s in o.material_slots):
+            continue
+        m = o.data
+        m.calc_loop_triangles()
+        n = len(m.loop_triangles)
+        coins, quoi = np.empty(n * 3, np.int32), np.empty(n, np.int32)
+        m.loop_triangles.foreach_get("loops", coins)
+        m.loop_triangles.foreach_get("material_index", quoi)
+        sommet, co, uv = np.empty(len(m.loops), np.int32), np.empty(len(m.vertices) * 3, np.float32), np.empty(len(m.loops) * 2, np.float32)
+        m.loops.foreach_get("vertex_index", sommet)
+        m.vertices.foreach_get("co", co)
+        m.uv_layers.active.data.foreach_get("uv", uv)
+        mw = np.array(_place_dans_le_modele(o), np.float32)
+        co = (co.reshape(-1, 3) @ mw[:3, :3].T + mw[:3, 3]) * np.array(echelle, np.float32)
+        bons = np.isin(quoi, [i for i, s in enumerate(o.material_slots) if s.material == mat])
+        coins = coins.reshape(-1, 3)[bons]
+        uvs.append(uv.reshape(-1, 2)[coins])
+        pts.append(co[sommet[coins]])
+    return T.etaler(np.concatenate(uvs), np.concatenate(pts), cote) if uvs else None
+
+
+def _place_dans_le_modele(o):
+    """(la matrice d'un objet hors de toute scène n'est pas tenue à jour par Blender : on la refait)"""
+    m = o.matrix_basis
+    return m if o.parent is None else _place_dans_le_modele(o.parent) @ o.matrix_parent_inverse @ m
+
+
+def fabriquer_les_images(coll, mat, p, zones, taille, base, cartes=None):
+    """Les images d'une matière retouchée : {"couleur": h × l × 4} et, si une partie change de matière, "brillance" et "relief"."""
+    avec = {i: z["en"] for i, z in enumerate(zones) if z.get("en")}
+    sortie = {"couleur": p.copy()}
+    if not avec:
+        sortie["couleur"][..., :3] = R.repeindre(p[..., :3], zones)
+        return sortie
+    forme = p.shape[:2]
+    if forme[0] != forme[1] or forme[0] < 256:  # (une couleur unie ou une image en longueur : on dessine sur une image carrée)
+        cote = max(512, *forme)
+        p = _a_la_taille(p, (cote, cote)).copy()
+        forme, sortie["couleur"] = (cote, cote), p.copy()
+    cartes = {} if cartes is None else cartes
+    cle = (mat.name, forme[0], *(round(t, 3) for t in taille))
+    if cle not in cartes:
+        cartes[cle] = carte_de(coll, mat, forme[0], [t / b if b > 1e-4 else 1.0 for t, b in zip(taille, base)])
+    carte = cartes[cle]
+    if carte is None:
+        raise ValueError("ce modèle n'est pas déplié : pas de matière possible")
+    noeud = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    orig, dessins = R.lab(p[..., :3]), {}
+    rugosite = np.broadcast_to(_a_la_taille(_valeur(noeud.inputs["Roughness"], forme[0]), forme), forme).astype(np.float32).copy()
+    metal = np.broadcast_to(_a_la_taille(_valeur(noeud.inputs["Metallic"], forme[0]), forme), forme).astype(np.float32).copy()
+    rel = _relief_de(mat, forme[0])
+    rel = np.broadcast_to(np.array([0.5, 0.5, 1.0], np.float32), (*forme, 3)).copy() if rel is None else _a_la_taille(rel, forme).copy()
+    for i, en in avec.items():
+        z, s = zones[i], T.SORTES[en]
+        cle2 = ("motif", cle, en, json.dumps([z["dedans"], z["dehors"]]))
+        if cle2 not in cartes:
+            t = R.part_de(orig, z["dedans"], z["dehors"])
+            clarte, haut, _taille, brille = T.dessiner(en, carte, t > 0)
+            cartes[cle2] = (t, clarte, brille, T.relief(en, carte, haut, t > 0))
+        t, clarte, brille, pentes = cartes[cle2]
+        dessins[i] = (clarte, s["plis"])
+        rugosite += t * (np.clip(s["rugosite"] + brille, 0.05, 1.0) - rugosite)
+        metal += t * (s["metal"] - metal)
+        rel[..., :2] = np.clip(rel[..., :2] + t[..., None] * pentes * 0.5, 0, 1)
+    sortie["couleur"][..., :3] = R.repeindre(p[..., :3], zones, dessins)
+    un = np.ones(forme, np.float32)
+    sortie["brillance"] = np.dstack([un, rugosite, metal, un])
+    sortie["relief"] = np.dstack([rel, un])
+    return sortie
+
+
 def _ecrire_pixels(im, p):
     im.pixels.foreach_set(np.ascontiguousarray(p, np.float32).ravel())
     im.update()
 
 
-def _image(nom, p):
+def _image(nom, p, donnees=False):
     im = bpy.data.images.new(nom, p.shape[1], p.shape[0], alpha=True)
+    if donnees:  # (rugosité, métal, relief : des nombres, pas des couleurs)
+        im.colorspace_settings.name = "Non-Color"
     _ecrire_pixels(im, p)
     return im
 
 
 def _copier_la_collection(coll, nom, images):
-    """Une copie du modèle où les matières de `images` {nom de matière : image} ont leur nouvelle image. Les formes (lourdes) sont
+    """Une copie du modèle où les matières de `images` {nom de matière : {"couleur": image…}} ont leurs nouvelles images. Les formes (lourdes) sont
     partagées : seule la matière change, accrochée à l'objet."""
     c = bpy.data.collections.new(nom)
     c.use_fake_user = True
@@ -133,26 +239,42 @@ def _copier_la_collection(coll, nom, images):
                 continue
             if m.name not in mats:
                 m2 = m.copy()
-                prise = _entree_couleur(m2)
-                n = _noeud_image(prise)
-                if n is None:
-                    n = m2.node_tree.nodes.new("ShaderNodeTexImage")
-                    m2.node_tree.links.new(n.outputs["Color"], prise)
-                n.image = images[m.name]
+                poser_les_images(m2, images[m.name])
                 mats[m.name] = m2
             s.link = "OBJECT"
             s.material = mats[m.name]
     return c
 
 
-def _empreinte(ident, zones):
-    return hashlib.sha1(json.dumps([ident, zones], sort_keys=True).encode()).hexdigest()[:12]
+def poser_les_images(m, images):
+    arbre = m.node_tree
+    prise = _entree_couleur(m)
+    n = _noeud_image(prise)
+    if n is None:
+        n = arbre.nodes.new("ShaderNodeTexImage")
+        arbre.links.new(n.outputs["Color"], prise)
+    n.image = images["couleur"]
+    if "brillance" in images:
+        b, s = arbre.nodes.new("ShaderNodeTexImage"), arbre.nodes.new("ShaderNodeSeparateColor")
+        b.name, b.image = "Atelya brillance", images["brillance"]
+        arbre.links.new(b.outputs["Color"], s.inputs["Color"])
+        arbre.links.new(s.outputs["Green"], prise.node.inputs["Roughness"])
+        arbre.links.new(s.outputs["Blue"], prise.node.inputs["Metallic"])
+        r, c = arbre.nodes.new("ShaderNodeTexImage"), arbre.nodes.new("ShaderNodeNormalMap")
+        r.name, r.image = "Atelya relief", images["relief"]
+        arbre.links.new(r.outputs["Color"], c.inputs["Color"])
+        arbre.links.new(c.outputs["Normal"], prise.node.inputs["Normal"])
 
 
-def _variante(ident, coll, zones):
+def _empreinte(ident, zones, taille):
+    quoi = [ident, zones] + ([[round(t, 3) for t in taille]] if any(z.get("en") for z in zones) else [])  # le motif suit la taille
+    return hashlib.sha1(json.dumps(quoi, sort_keys=True).encode()).hexdigest()[:12]
+
+
+def _variante(ident, coll, zones, taille, base):
     """La collection repeinte (faite une fois, réutilisée par les meubles identiques) ; son image est gardée à côté de
     l'enregistrement pour rouvrir vite. Si elle manque, elle est refaite depuis l'original."""
-    e = _empreinte(ident, zones)
+    e = _empreinte(ident, zones, taille)
     nom = f"Retouche {e}"
     c = bpy.data.collections.get(nom)
     if c is not None:
@@ -163,19 +285,23 @@ def _variante(ident, coll, zones):
         z = [x for x in zones if x["matiere"] == m.name]
         if not z:
             continue
-        f = dossier / f"{e}-{i}.png"
-        if f.is_file():
-            images[m.name] = bpy.data.images.load(str(f))
+        sortes = ("couleur", "brillance", "relief") if any(x.get("en") for x in z) else ("couleur",)
+        fichiers = {s: dossier / (f"{e}-{i}.png" if s == "couleur" else f"{e}-{i}-{s}.png") for s in sortes}
+        images[m.name] = {}
+        if all(f.is_file() for f in fichiers.values()):
+            for s, f in fichiers.items():
+                images[m.name][s] = bpy.data.images.load(str(f))
+                if s != "couleur":
+                    images[m.name][s].colorspace_settings.name = "Non-Color"
             continue
-        p = pixels_de(m, COTE_FINAL)
-        p[..., :3] = R.repeindre(p[..., :3], z)
-        im = _image(f"{nom} {i}", p)
-        if P["CAPTURE"] is None and P["ESSAI"] is None:
-            dossier.mkdir(parents=True, exist_ok=True)
-            im.filepath_raw, im.file_format = str(f), "PNG"
-            im.save()
-        im.pack()
-        images[m.name] = im
+        for s, p in fabriquer_les_images(coll, m, pixels_de(m, COTE_FINAL), z, taille, base).items():
+            im = _image(f"{nom} {i} {s}", p, donnees=s != "couleur")
+            if P["CAPTURE"] is None and P["ESSAI"] is None:
+                dossier.mkdir(parents=True, exist_ok=True)
+                im.filepath_raw, im.file_format = str(fichiers[s]), "PNG"
+                im.save()
+            im.pack()
+            images[m.name][s] = im
     if not images:
         raise ValueError("les matières de la retouche n'existent plus dans ce modèle")
     return _copier_la_collection(coll, nom, images)
@@ -192,8 +318,9 @@ def appliquer(racine, retouche):
     _sorte, fiche = P["fiche_du_modele"](racine["modele"])
     coll, base = P["modele"](fiche)
     zones = retouche.get("zones") or []
-    racine.instance_collection = _variante(racine["modele"], coll, zones) if zones else coll
-    _mettre_a_la_taille(racine, base, retouche.get("taille") or list(base))
+    taille = retouche.get("taille") or list(base)
+    racine.instance_collection = _variante(racine["modele"], coll, zones, taille, base) if zones else coll
+    _mettre_a_la_taille(racine, base, taille)
     if zones or retouche.get("taille"):
         racine["retouche"] = json.dumps(retouche, ensure_ascii=False)
     elif "retouche" in racine:
@@ -246,12 +373,12 @@ def ouvrir(racine):
     ETAT.clear()
     ETAT.update(racine=racine.name, ident=racine["modele"], zones=[dict(z) for z in r.get("zones") or []], base=list(base),
                 retour=bpy.context.window.scene.name if bpy.context.window else bpy.context.scene.name, combien=None, partie=None,
-                originaux={}, images={}, types={}, muet=True)
+                originaux={}, images={}, types={}, cartes={}, muet=True)
     for m in matieres_de(coll):
         p = pixels_de(m, COTE_TRAVAIL)
         ETAT["originaux"][m.name] = p
         ETAT["images"][m.name] = _image(f"En cours {m.name}", p).name
-    travail = _copier_la_collection(coll, "Atelya en cours", {m: bpy.data.images[i] for m, i in ETAT["images"].items()})
+    travail = _copier_la_collection(coll, "Atelya en cours", {m: {"couleur": bpy.data.images[i]} for m, i in ETAT["images"].items()})
     ETAT["collection"] = travail.name
     s = bpy.data.scenes.new(SCENE)
     s.render.engine = bpy.data.scenes[ETAT["retour"]].render.engine
@@ -324,15 +451,45 @@ def choisir(matiere, numero, eclairer=True):
 def repeindre():
     if not actif():
         return None
-    for m, p0 in ETAT["originaux"].items():
-        z = [x for x in ETAT["zones"] if x["matiere"] == m]
-        p = p0
-        if z:
-            p = p0.copy()
-            p[..., :3] = R.repeindre(p0[..., :3], z)
-        _ecrire_pixels(bpy.data.images[ETAT["images"][m]], p)
+    _s, fiche = P["fiche_du_modele"](ETAT["ident"])
+    coll, base = P["modele"](fiche)
+    ETAT["cartes"] = {k: v for k, v in ETAT["cartes"].items()  # (les cartes d'une autre taille ne servent plus)
+                      if (k[1] if k[0] == "motif" else k)[2:] == tuple(round(t, 3) for t in ETAT["taille"])}
+    for mat in matieres_de(coll):
+        p0, z = ETAT["originaux"][mat.name], [x for x in ETAT["zones"] if x["matiere"] == mat.name]
+        images = fabriquer_les_images(coll, mat, p0, z, ETAT["taille"], base, ETAT["cartes"]) if z else {"couleur": p0}
+        _montrer_les_images(mat, images)
     _rafraichir()
     return None
+
+
+def _montrer_les_images(mat, images):
+    """Les images en cours, sur la matière de travail ; sans changement de matière, celle-ci retrouve la brillance du modèle."""
+    im = bpy.data.images[ETAT["images"][mat.name]]
+    if tuple(im.size) != images["couleur"].shape[1::-1]:
+        im.scale(images["couleur"].shape[1], images["couleur"].shape[0])
+    _ecrire_pixels(im, images["couleur"])
+    travail = next(s.material for o in bpy.data.collections[ETAT["collection"]].objects for s in getattr(o, "material_slots", [])
+                   if s.link == "OBJECT" and s.material and _noeud_image(_entree_couleur(s.material)).image == im)
+    arbre, deja = travail.node_tree, travail.node_tree.nodes.get("Atelya brillance")
+    if "brillance" not in images:
+        if deja is not None:  # on remet les liens du modèle
+            bsdf, source = _entree_couleur(travail).node, next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+            for nom in ("Roughness", "Metallic", "Normal"):
+                for l in list(bsdf.inputs[nom].links):
+                    arbre.links.remove(l)
+                for l in source.inputs[nom].links:
+                    arbre.links.new(arbre.nodes[l.from_node.name].outputs[l.from_socket.identifier], bsdf.inputs[nom])
+            for n in (deja, arbre.nodes["Atelya relief"]):
+                bpy.data.images.remove(n.image)
+                arbre.nodes.remove(n)
+        return
+    if deja is None:
+        neuves = {s: _image(f"En cours {s} {mat.name}", images[s], donnees=True) for s in ("brillance", "relief")}
+        poser_les_images(travail, {"couleur": im, **neuves})
+    else:
+        for s in ("brillance", "relief"):
+            _ecrire_pixels(arbre.nodes[f"Atelya {s}"].image, images[s])
 
 
 def _dans(secondes, fonction):
@@ -347,14 +504,41 @@ def _rafraichir():
             a.tag_redraw()
 
 
-def colorer(couleur):
-    """La partie choisie prend cette couleur (None : elle retrouve la sienne)."""
+def mettre_en(sorte):
+    """La partie choisie devient de cette matière (None : sa matière d'origine) ; sa couleur reste."""
     z = ETAT.get("partie")
     if not z:
         return
+    deja = zone_choisie()
+    if deja is None:
+        if sorte is None:
+            return
+        colorer(z["origine"])
+        deja = zone_choisie()
+    if sorte is None:
+        deja.pop("en", None)
+        if deja["couleur"] == z["origine"]:
+            ETAT["zones"].remove(deja)
+    else:
+        deja["en"] = sorte
+    if bpy.app.background:
+        repeindre()
+    else:
+        _dans(0.05, repeindre)
+
+
+def colorer(couleur):
+    """La partie choisie prend cette couleur (None : elle retrouve la sienne). Sa matière reste."""
+    z = ETAT.get("partie")
+    if not z:
+        return
+    en = (zone_choisie() or {}).get("en")
+    if couleur is None and en:
+        couleur = z["origine"]
     ETAT["zones"] = [x for x in ETAT["zones"] if not (x["matiere"] == z["matiere"] and x["dedans"] == z["dedans"])]
     if couleur is not None:
-        ETAT["zones"].append({k: z[k] for k in ("matiere", "dedans", "dehors", "repere")} | {"couleur": [round(float(v), 4) for v in couleur]})
+        ETAT["zones"].append({k: z[k] for k in ("matiere", "dedans", "dehors", "repere")} | {"couleur": [round(float(v), 4) for v in couleur]}
+                             | ({"en": en} if en else {}))
     ETAT["muet"] = True
     bpy.context.window_manager.atelya_couleur = couleur if couleur is not None else z["origine"]
     ETAT["muet"] = False
@@ -383,6 +567,8 @@ def taille_changee(rang):
             ETAT["muet"] = False
         ETAT["taille"] = voulu
         _montrer_la_taille()
+        if any(z.get("en") for z in ETAT["zones"]) and not bpy.app.background:
+            _dans(0.8, repeindre)  # le motif garde sa vraie taille sur un meuble agrandi
     return f
 
 
@@ -417,6 +603,7 @@ def fermer(garder):
         bpy.context.window.scene = retour
     travail = bpy.data.collections[ETAT["collection"]]
     images = [bpy.data.images[i] for i in ETAT["images"].values() if i in bpy.data.images]
+    images += [i for i in bpy.data.images if i.name.startswith(("En cours brillance", "En cours relief"))]
     apercu, s = bpy.data.objects[ETAT["apercu"]], bpy.data.scenes[SCENE]
     monde, lampe = s.world, bpy.data.lights.get("Atelya lumière")
     mats = {sl.material for o in travail.objects for sl in getattr(o, "material_slots", []) if sl.link == "OBJECT" and sl.material}
@@ -513,7 +700,13 @@ class ATELYA_OT_modifier_garder(bpy.types.Operator):
         if not actif():
             return {"CANCELLED"}
         vue, n = ETAT.get("vue"), 1 + (len(identiques()) if context.window_manager.atelya_tous else 0)
-        racine = fermer(True)
+        if context.window is not None:
+            context.window.cursor_set("WAIT")  # (une matière se dessine en pleine finesse : 5 à 15 secondes)
+        try:
+            racine = fermer(True)
+        finally:
+            if context.window is not None:
+                context.window.cursor_set("DEFAULT")
         _remettre_la_vue(context, vue)
         P["noter"](f"modifié ({n} meuble(s))" if retouche_de(racine) else f"revenu à l'original ({n} meuble(s))", racine)
         return {"FINISHED"}
@@ -536,7 +729,7 @@ class ATELYA_OT_modifier_annuler(bpy.types.Operator):
 class ATELYA_OT_modifier_original(bpy.types.Operator):
     bl_idname = "atelya.modifier_original"
     bl_label = "Revenir à l'original"
-    bl_description = "Enlève toutes les modifications (taille et couleurs)"
+    bl_description = "Enlève toutes les modifications (taille, couleurs et matières)"
 
     def execute(self, context):
         if not actif():
@@ -660,6 +853,19 @@ class ATELYA_OT_couleur_photo(bpy.types.Operator):
         return {"FINISHED"}
 
 
+class ATELYA_OT_matiere(bpy.types.Operator):
+    bl_idname = "atelya.matiere"
+    bl_label = "Changer la matière"
+    bl_description = "La partie choisie prend cette matière (sa couleur reste : changez-la au-dessus)"
+    en: bpy.props.StringProperty()
+
+    def execute(self, context):
+        if not actif():
+            return {"CANCELLED"}
+        mettre_en(self.en or None)
+        return {"FINISHED"}
+
+
 class ATELYA_OT_couleur_origine(bpy.types.Operator):
     bl_idname = "atelya.couleur_origine"
     bl_label = "Remettre sa couleur d'origine"
@@ -746,6 +952,13 @@ def dessiner(context, l):
         ligne = b.row(align=True)
         ligne.operator("atelya.parties", text="Prend trop").pas = 1
         ligne.operator("atelya.parties", text="Pas assez").pas = -1
+        b = l.box()
+        b.label(text="La matière de cette partie", icon="MATERIAL")
+        en = (zone_choisie() or {}).get("en")
+        g = b.grid_flow(columns=2, even_columns=True, align=True, row_major=True)
+        for k, s in T.SORTES.items():
+            g.operator("atelya.matiere", text=s["nom"], depress=en == k).en = k
+        b.operator("atelya.matiere", text="Sa matière d'origine", icon="LOOP_BACK", depress=en is None).en = ""
 
     b = l.box()
     b.label(text="La taille (en centimètres)", icon="FULLSCREEN_ENTER")
@@ -776,7 +989,7 @@ def pastille(couleur):
 
 
 CLASSES = (ATELYA_OT_modifier, ATELYA_OT_modifier_garder, ATELYA_OT_modifier_annuler, ATELYA_OT_modifier_original,
-           ATELYA_OT_choisir_partie, ATELYA_OT_parties, ATELYA_OT_couleur_photo, ATELYA_OT_couleur_origine, ATELYA_OT_modifier_reserve)
+           ATELYA_OT_choisir_partie, ATELYA_OT_parties, ATELYA_OT_couleur_photo, ATELYA_OT_matiere, ATELYA_OT_couleur_origine, ATELYA_OT_modifier_reserve)
 
 
 def enregistrer_les_classes():

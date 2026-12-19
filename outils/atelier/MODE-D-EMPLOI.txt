@@ -10,11 +10,13 @@ ATELIER DES MEUBLES - MODE D'EMPLOI (premiere version, 18/12/2026)
    Les fleches tournent de 90° ou 15° ; « Coller au mur » le met dos au mur le plus proche ; « Enlever » le retire.
 5. « Revenir en arriere » (ou Ctrl+Z) annule le dernier geste. Un message rouge dit si le meuble depasse de la piece
    ou touche un autre meuble.
-   MODIFIER UN MEUBLE (19/12) : choisissez un meuble pose, puis « Modifier (taille, couleur) ». Il s'affiche seul, en grand,
+   MODIFIER UN MEUBLE (19/12) : choisissez un meuble pose, puis « Modifier (taille, couleur, matiere) ». Il s'affiche seul, en grand,
    sur fond clair ; tournez autour avec la molette enfoncee.
    Couleur : « Cliquer la partie a changer », puis cliquez le tissu ou un pied : la partie s'allume en orange un instant. Cliquez
    la barre de couleur pour en choisir une autre, ou « Reprendre cette couleur » (celle lue sur la photo du client). Si la
    partie prend trop ou pas assez du meuble : « Prend trop » / « Pas assez ».
+   Matiere : Tissu, Cuir, Bois ou Metal pour la partie choisie (elle garde sa couleur). Compter quelques secondes, et jusqu'a
+   15 secondes au moment de « Garder ».
    Taille : largeur, profondeur, hauteur en centimetres. Decochez « Garder les proportions » pour n'en changer qu'une.
    « Garder » revient dans le logement avec le meuble change ; « Annuler » n'a rien change ; « Revenir a l'original » enleve tout.
    Le modele d'origine n'est jamais touche. « Garder aussi dans Mes meubles » : il resservira dans un autre logement.

@@ -5,6 +5,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "outils" / "atelier"))
+import matieres as T  # noqa: E402
 import retouches as R  # noqa: E402
 
 
@@ -55,3 +56,32 @@ def test_un_meuble_d_une_seule_couleur_n_a_qu_une_partie():
 def test_les_couleurs_de_la_photo_trouvent_les_deux_parties():
     c = R.couleurs_du_meuble(meuble().reshape(-1, 3))
     assert len(c) == 2 and c[0]["couleur"][2] > c[0]["couleur"][0] and c[1]["couleur"][0] > c[1]["couleur"][2]
+
+
+def carre(cote_m=0.5):
+    """Un panneau vertical de 50 cm, déplié sur toute l'image."""
+    uv = np.array([[[0, 0], [1, 0], [1, 1]], [[0, 0], [1, 1], [0, 1]]], np.float32) * 0.999
+    xyz = np.stack([uv[..., 0] * cote_m, 0 * uv[..., 0], uv[..., 1] * cote_m], -1)
+    return T.etaler(uv, xyz, 256)
+
+
+def test_chaque_point_de_l_image_retrouve_sa_place_sur_le_meuble():
+    c = carre()
+    assert c["plein"].mean() > 0.99 and (c["axe"][c["plein"]] == 1).all()
+    assert abs(np.median(c["pas"]) - 0.5 / 256) < 1e-4
+    y, x = np.mgrid[:256, :256]
+    assert np.abs(c["place"][..., 0] - (x + 0.5) * 0.5 / 256)[c["plein"]].max() < 0.005
+    assert np.abs(c["place"][..., 2] - (y + 0.5) * 0.5 / 256)[c["plein"]].max() < 0.005
+
+
+def test_les_matieres_se_dessinent_sans_deborder():
+    c = carre()
+    choisis = np.zeros((256, 256), bool)
+    choisis[:, :128] = True
+    for sorte in T.SORTES:
+        clarte, haut, _t, brille = T.dessiner(sorte, c, choisis)
+        pentes = T.relief(sorte, c, haut, choisis)
+        for m in (clarte, haut, brille, pentes):
+            assert np.isfinite(m).all() and not m[:, 128:].any()
+        assert 0.2 < np.abs(clarte[:, :128]).mean() < 8
+        assert np.abs(pentes).max() <= T.SORTES[sorte]["relief"] + 1e-6

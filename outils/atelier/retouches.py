@@ -104,21 +104,24 @@ def zone(centres, groupe, parts, numero, couleur):
             "repere": [round(float(v), 2) for v in ref], "couleur": [round(float(v), 4) for v in couleur]}
 
 
-def repeindre(image, zones):
-    """image : h × l × 3 (sRGB, 0 à 1), l'ORIGINALE ; zones : les fiches de `zone`. Par bandes, pour la mémoire."""
+def repeindre(image, zones, dessins=None):
+    """image : h × l × 3 (sRGB, 0 à 1), l'ORIGINALE ; zones : les fiches de `zone`. dessins : pour une zone qui change de matière
+    (numéro de la zone : (écart de clarté h × l, part des plis gardée)). Par bandes, pour la mémoire."""
     sortie = np.array(image, np.float32)
     for bande in range(0, len(sortie), 256):
         b = slice(bande, bande + 256)
         orig = lab(image[b])
         c = orig.copy()
-        for z in zones:
+        for i, z in enumerate(zones):
             t = part_de(orig, z["dedans"], z["dehors"])
             if not t.any():
                 continue
             L0, a0, b0 = z["repere"]
             Lv, av, bv = lab(np.array(z["couleur"], np.float32))
             force = 0.75 * min(1.0, Lv / max(L0, 1.0) + 0.25)
-            L = np.clip(Lv + (orig[..., 0] - L0) * force, 1.0, 98.5)
+            motif, plis = (dessins or {}).get(i, (None, 1.0))
+            L = Lv + (orig[..., 0] - L0) * force * plis
+            L = np.clip(L if motif is None else L + motif[b] * min(1.0, 0.4 + Lv / 80), 1.0, 98.5)
             vif = np.clip(L / max(float(Lv), 1.0), 0.45, 1.15)  # dans l'ombre, une couleur est aussi moins vive
             n = np.stack([L, av * vif + (orig[..., 1] - a0) * 0.1, bv * vif + (orig[..., 2] - b0) * 0.1], -1)
             c += t[..., None] * (n - c)

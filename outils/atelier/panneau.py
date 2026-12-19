@@ -1407,7 +1407,7 @@ class ATELYA_PT_panneau(bpy.types.Panel):
         ligne.operator("atelya.tourner", text="↺ 15°").degres = 15.0
         col.operator("atelya.tourner_souris", icon="DRIVER_ROTATIONAL_DIFFERENCE")
         col.operator("atelya.coller", icon="SNAP_FACE")
-        col.operator("atelya.modifier", text="Modifier (taille, couleur)", icon="GREASEPENCIL")
+        col.operator("atelya.modifier", text="Modifier (taille, couleur, matière)", icon="GREASEPENCIL")
         col.operator("atelya.enlever", icon="TRASH")
         if o is not None and dans_un_mur(o):
             b.label(text="Attention : il dépasse de la pièce", icon="ERROR")
