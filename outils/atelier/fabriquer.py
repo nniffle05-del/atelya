@@ -121,6 +121,39 @@ def meilleure_vue(L: str, photo: str, numero, atelier: dict, objets: dict):
     return n, o, avis
 
 
+def nettoyer_logo(bgr, masque, logo):
+    """Le logo de l'agence effacé SUR LE MEUBLE SEUL : seules les lettres sont rebouchées (pas tout leur voisinage), et rien qu'avec
+    le tissu du meuble, jamais avec le mur (essai du canapé, 19/12). Rend (image, part du meuble rebouchée). Sans logo repéré sur
+    les photos, rien n'est touché."""
+    import cv2
+
+    m = (np.asarray(masque) > 0).astype(np.uint8)
+    if logo is None or not (np.asarray(logo) > 0).any():
+        return bgr, 0.0
+    pres = cv2.dilate((np.asarray(logo) > 0).astype(np.uint8), np.ones((25, 25), np.uint8)) > 0
+    if not (pres & (m > 0)).any():
+        return bgr, 0.0
+    hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
+    e = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (13, 13))
+    clair = cv2.morphologyEx(hsv[..., 2], cv2.MORPH_TOPHAT, e)
+    terne = cv2.morphologyEx(hsv[..., 1], cv2.MORPH_BLACKHAT, e)
+    ici = pres & (m > 0)
+    # des traits fins, plus clairs que le tissu juste à côté ; et moins colorés, quand le meuble a une vraie couleur
+    if float(np.median(hsv[..., 1][ici])) > 60:
+        lettres = ici & (clair > 14) & (terne > 22)
+    else:
+        lettres = ici & (clair > 22)
+    lettres = cv2.dilate(lettres.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))) > 0
+    x, y, w, h = cv2.boundingRect(m)
+    z = slice(max(0, y - 6), y + h + 6), slice(max(0, x - 6), x + w + 6)
+    trou = ((cv2.erode(m, np.ones((3, 3), np.uint8))[z] == 0) | lettres[z]).astype(np.uint8) * 255
+    propre = cv2.inpaint(np.ascontiguousarray(bgr[z]), trou, 5, cv2.INPAINT_TELEA)
+    sortie = bgr.copy()
+    garde = (m[z] > 0) & ~lettres[z]
+    sortie[z] = np.where(garde[..., None], bgr[z], propre)
+    return sortie, float((lettres & (m > 0)).sum()) / max(1, int(m.sum()))
+
+
 def image_detouree(L: str, photo: str, o: dict, sortie: Path) -> str:
     """Le meuble seul, fond transparent, filigrane effacé ; rend le détourage à demander à ComfyUI (alpha ou birefnet)."""
     import cv2
@@ -132,26 +165,26 @@ def image_detouree(L: str, photo: str, o: dict, sortie: Path) -> str:
     f = Path(fiche["photos"][photo]["fichier"])
     noms = sorted(p.stem for p in f.parent.iterdir() if p.is_file() and p.suffix == f.suffix)
     marques = filigrane.des_photos(f.parent, "{nom}" + f.suffix, noms)
-    bgr = filigrane.effacer(lire_image(f), marques.get(photo))
+    m = o.get("masque")
+    if m is not None and np.asarray(m).shape[:2] == lire_image(f).shape[:2]:
+        m = cv2.morphologyEx((np.asarray(m) > 0).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+        bgr, part = nettoyer_logo(lire_image(f), m, marques.get(photo))
+        journal(f"  logo rebouché sur {100 * part:.1f} % du meuble ({photo})")
+    else:
+        m, bgr = None, filigrane.effacer(lire_image(f), marques.get(photo))
     h, w = bgr.shape[:2]
     x0, y0, x1, y1 = (int(round(v)) for v in o["boite"])
     mx, my = int((x1 - x0) * 0.08), int((y1 - y0) * 0.08)
     X0, Y0, X1, Y1 = max(0, x0 - mx), max(0, y0 - my), min(w, x1 + mx), min(h, y1 + my)
     morceau = bgr[Y0:Y1, X0:X1]
-    m = o.get("masque")
-    if m is not None and np.asarray(m).shape[:2] == (h, w):
-        alpha = (np.asarray(m)[Y0:Y1, X0:X1] > 0).astype(np.uint8) * 255
-        alpha = cv2.morphologyEx(alpha, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
-        rgba = np.dstack([morceau, alpha])
-        # le grossir : TRELLIS.2 voit mieux un meuble de ~500 points de côté
-        k = max(1.0, 520.0 / max(rgba.shape[:2]))
-        rgba = cv2.resize(rgba, (int(rgba.shape[1] * k), int(rgba.shape[0] * k)), interpolation=cv2.INTER_CUBIC)
-        brut = sortie.with_name(sortie.stem + "-brut.png")
-        ecrire_image(brut, rgba)
-        r = subprocess.run([sys.executable, str(RACINE / "pc" / "essais-meubles-photo" / "effacer_filigrane.py"), str(brut), str(sortie)],
-                           cwd=RACINE, capture_output=True, text=True, errors="replace")
-        if r.returncode != 0 or not sortie.is_file():
-            shutil.copy(brut, sortie)
+    if m is not None:
+        alpha = m[Y0:Y1, X0:X1] * 255
+        # le grossir (comme à l'essai) : 960 points de côté, un contour net, un peu de vide autour
+        k = max(1.0, 960.0 / max(morceau.shape[:2]))
+        image = cv2.resize(morceau, None, fx=k, fy=k, interpolation=cv2.INTER_CUBIC)
+        alpha = cv2.GaussianBlur(cv2.resize(alpha, (image.shape[1], image.shape[0]), interpolation=cv2.INTER_CUBIC), (0, 0), k)
+        alpha = np.clip((alpha.astype(float) - 100) * 4.6, 0, 255).astype(np.uint8)
+        ecrire_image(sortie, cv2.copyMakeBorder(np.dstack([image, alpha]), 32, 32, 32, 32, cv2.BORDER_CONSTANT, value=(0, 0, 0, 0)))
         return "alpha"
     k = max(1.0, 520.0 / max(morceau.shape[:2]))
     ecrire_image(sortie, cv2.resize(morceau, (int(morceau.shape[1] * k), int(morceau.shape[0] * k)), interpolation=cv2.INTER_CUBIC))
