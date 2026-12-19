@@ -84,6 +84,7 @@ def main() -> int:
     from moteur.meubles import charger_liste
     from moteur.oeil_dinov2 import charger
     from moteur.photos_lues import _couleur
+    from vues_du_meuble import cache_par
 
     d = SEMAINE / essai / L
     fiche = json.loads((d / "vues-blender" / "fiche.json").read_text(encoding="utf-8"))
@@ -121,6 +122,9 @@ def main() -> int:
             if o.get("masque") is not None:
                 fiche_o["part_visible"] = round(float(np.asarray(o["masque"]).sum()) / max(1, (x1 - x0) * (y1 - y0)), 3)
             cat = SORTES.get(o.get("sorte") or "")
+            qui = cache_par({**o, "categorie": cat}, liste_o)
+            if qui:
+                fiche_o["cache_par"] = qui  # l'objet posé devant : le panneau prévient avant de fabriquer
             if cat is not None:
                 masque = o.get("masque")
                 vue = mr.empreinte_d_un_rectangle(oeil, rgb, o["boite"], masque)

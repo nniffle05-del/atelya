@@ -31,7 +31,7 @@ import bpy
 from mathutils import Euler, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from vues_du_meuble import MINUTES_PAR_VERSION, vues_a_fabriquer  # noqa: E402
+from vues_du_meuble import MINUTES_PAR_VERSION, est_important, vues_a_fabriquer  # noqa: E402
 
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 ATELIER = json.loads(Path(ARGS[0]).read_text(encoding="utf-8")) if ARGS else {}
@@ -614,13 +614,25 @@ def fabrique_de(nom, objet):
     return next((f for f in faits if f.get("glb")), faits[-1] if faits else None)
 
 
+def importants():
+    f = Path(ATELIER["poses"]).with_name("importants.json")
+    return json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
+
+
+def versions_de(nom, objet):
+    """Les photos dont on tirera une version : plusieurs si le meuble est important, une seule sinon."""
+    vues = vues_de(nom, objet)
+    v = vues_a_fabriquer(vues)
+    return v if est_important(vues, importants()) else v[:1]
+
+
 def minutes_de_fabrication(cles):
-    """Une version par bonne photo du meuble (3 au plus), 13 minutes chacune."""
+    """Une version par bonne photo du meuble (3 au plus) s'il est important, une seule sinon ; 13 minutes chacune."""
     n = 0
     for cle in cles:
         nom, _, numero = cle.partition("|")
         o = next((o for o in objets_des_photos().get(nom, []) if str(o.get("numero")) == numero), None)
-        n += len(vues_a_fabriquer(vues_de(nom, o))) if o else 1
+        n += len(versions_de(nom, o)) if o else 1
     return MINUTES_PAR_VERSION * n + 2
 
 
@@ -1071,9 +1083,14 @@ class ATELYA_OT_poser_suggestion(bpy.types.Operator):
 
 
 def avis_de_fabrication(nom, objet):
-    """Ce qui risque de rater la fabrication, sur la meilleure vue du meuble (celle qu'outils/atelier/fabriquer.py prendra)."""
-    vues = [o for _n, o in vues_de(nom, objet)[:1]]
+    """Ce qui risque de rater la fabrication, sur les vues qu'outils/atelier/fabriquer.py prendra."""
+    prevues = versions_de(nom, objet)
+    vues = [o for _n, o in prevues]
     avis = []
+    for n, o in prevues:
+        if o.get("cache_par"):
+            avis.append(f"Sur la {n.replace('-', ' ')}, caché en partie par :")
+            avis.append(f"   {NOMS_SIMPLES.get(o['cache_par']['sorte'], o['cache_par']['sorte'].replace('_', ' '))}. Ce morceau sera faux")
     if all(o.get("part_visible") is None for o in vues):  # essai du 18/12 : sans contour lu, la suspension est sortie fausse
         avis.append("Contour du meuble non lu : la fabrication a peu de chances de réussir")
     if not any(o.get("entier") for o in vues):
@@ -1083,6 +1100,28 @@ def avis_de_fabrication(nom, objet):
     if all((o.get("part_visible") is not None and o["part_visible"] < 0.30) for o in vues):
         avis.append("En partie caché : ce qui est caché sera inventé")
     return avis
+
+
+class ATELYA_OT_important(bpy.types.Operator):
+    bl_idname = "atelya.important"
+    bl_label = "Meuble important"
+    bl_description = ("Important : s'il est fabriqué, Atelya fait une version par bonne photo (3 au plus) et garde la meilleure. "
+                      "Pas important : une seule version, ou le catalogue. La case ne lance rien")
+
+    def execute(self, context):
+        nom, objet = objet_choisi()
+        if objet is None:
+            return {"CANCELLED"}
+        choix = importants()
+        oui = not est_important(vues_de(nom, objet), choix)
+        for c in cles_de(nom, objet):  # (le même meuble, sur toutes ses photos)
+            choix[c] = oui
+        noter(f"{'important' if oui else 'pas important'} : {nom}|{objet.get('numero')} ({objet.get('categorie')})")
+        if ESSAI is None and CAPTURE is None:
+            Path(ATELIER["poses"]).with_name("importants.json").write_text(json.dumps(choix, ensure_ascii=False, indent=1), encoding="utf-8")
+        for a in context.screen.areas if context.screen else []:
+            a.tag_redraw()
+        return {"FINISHED"}
 
 
 class ATELYA_OT_fabriquer(bpy.types.Operator):
@@ -1378,6 +1417,9 @@ class ATELYA_PT_panneau(bpy.types.Panel):
             ligne = b.row()
             ligne.label(text=f"Sur la photo : {objet.get('dit') or objet.get('categorie')}")
             vues = vues_de(nom, objet)
+            oui = est_important(vues, importants())
+            b.operator("atelya.important", text="Meuble important" if oui else "Meuble pas important (cocher)",
+                       icon="CHECKBOX_HLT" if oui else "CHECKBOX_DEHLT")
             if len(vues) > 1:
                 b.label(text=f"Retrouvé sur {len(vues)} photos :", icon="CAMERA_DATA")
             grille = b.grid_flow(row_major=True, columns=min(3, len(vues)), even_columns=True, align=True)
@@ -1408,7 +1450,7 @@ class ATELYA_PT_panneau(bpy.types.Panel):
                 if fab:
                     b.label(text="La fabrication précédente a raté", icon="CANCEL")
                 b.operator("atelya.fabriquer", text="Le fabriquer d'après les photos", icon="CHECKBOX_DEHLT")
-                n = len(vues_a_fabriquer(vues_de(nom, objet)))
+                n = len(versions_de(nom, objet))
                 b.label(text=f"{n} version{'s' if n > 1 else ''}, environ {MINUTES_PAR_VERSION * n + 2} minutes", icon="TIME")
             for avis in avis_de_fabrication(nom, objet):
                 b.label(text=avis, icon="ERROR")
@@ -1428,7 +1470,7 @@ class ATELYA_PT_panneau(bpy.types.Panel):
 
 CLASSES = (ATELYA_OT_piece, ATELYA_OT_poser, ATELYA_OT_deplacer, ATELYA_OT_tourner_souris, ATELYA_OT_tourner, ATELYA_OT_coller,
            ATELYA_OT_enlever, ATELYA_OT_photo, ATELYA_OT_photo_a_cote, ATELYA_OT_cliquer, ATELYA_OT_poser_suggestion, ATELYA_OT_fabriquer,
-           ATELYA_OT_fabriquer_maintenant, ATELYA_OT_poser_fabrique,
+           ATELYA_OT_important, ATELYA_OT_fabriquer_maintenant, ATELYA_OT_poser_fabrique,
            ATELYA_OT_recherche_poussee, ATELYA_OT_importer, ATELYA_OT_poser_de_la_reserve,
            ATELYA_OT_enregistrer, ATELYA_OT_fini, ATELYA_PT_panneau)
 

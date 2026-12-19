@@ -33,7 +33,7 @@ RACINE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(RACINE))
 sys.path.insert(0, str(RACINE / "outils" / "lecture_photos"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from vues_du_meuble import cache_par, vues_a_fabriquer  # noqa: E402
+from vues_du_meuble import cache_par, est_important, vues_a_fabriquer  # noqa: E402
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -244,11 +244,14 @@ def duree_habituelle(faits: dict) -> int:
 
 
 def versions_prevues(L, photo, numero, atelier, objets) -> list:
-    """[(photo, objet, avis)] : une version par photo qui en vaut la peine (vues_du_meuble.py, 3 au plus), la meilleure d'abord."""
+    """[(photo, objet, avis)] : une version par photo qui en vaut la peine (vues_du_meuble.py, 3 au plus) si le meuble est
+    important (case du panneau), une seule sinon ; la meilleure d'abord."""
     choisi = next(o for o in objets[photo] if str(o.get("numero")) == str(numero))
     vues = [(n, next(x for x in objets[n] if x.get("numero") == k)) for n, k in choisi.get("vues") or [[photo, choisi["numero"]]]]
+    f = ATELIER / L / "importants.json"
+    important = est_important(vues, json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {})
     sortie = []
-    for n, o in vues_a_fabriquer(vues):
+    for n, o in vues_a_fabriquer(vues)[:None if important else 1]:
         # (les avis de meilleure_vue, sur CETTE photo)
         avis = meilleure_vue(L, n, o["numero"], atelier, {n: [{**x, "vues": None} for x in objets[n]]})[2]
         qui = cache_par(o, objets[n])

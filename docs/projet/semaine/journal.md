@@ -3272,3 +3272,12 @@ modèles du catalogue notés 0,906 (B07HZ4NFSL) ; 02 0,902 ; ancien canapé du 1
 0,888. À une seule place : 07 0,794, catalogue 0,791 (égalité). Les écarts de 1 à 3 points ne sont pas sûrs (un seul tirage par photo, un seul meuble).
 (4) À l'œil : le 07 est le plus ressemblant (coussins, accoudoirs ronds, couleur) ; défauts : creux sous le coussin de devant, un
 accoudoir froissé, pied avant de côté irrégulier. Le mélange est régulier mais flou et terne. Le 02 a le complément dessiné visible en aplat. Rien n'est branché dans l'atelier.
+
+**19/12, 1 h 45 : les photos choisissent, branché dans l'atelier (« nous pouvons reprendre », NT, 1 h 35 ; case « Important », NT, 1 h 39).**
+(1) `fabriquer.nettoyer_logo` : seules les lettres du logo sont rebouchées, avec le tissu du meuble seul. (2) `vues_du_meuble.py` : une version
+par photo où le meuble est entier et assez grand (3 au plus), `photos_juges.py` les départage (note de forme, 8 s par version, sans la place
+de NT) : même classement qu'à l'essai (07 0,938 ; 04 0,912). La silhouette ne voit ni un tissu froissé ni un bas déchiré. (3) Case « Important »
+(`importants.json`) : proposée pour les grosses pièces bien visibles ; sinon une seule version. Plusieurs meubles importants n'ont qu'UNE bonne
+photo : la case n'y change rien. (4) `cache_par` : l'objet posé devant est nommé avant de fabriquer. (5) app-004 : canapé 07 à la place du
+B07QDL4228 de NT, même mur ; avant : `sauvegarde-2026-12-19\`. Ce canapé vient d'un détourage complété à la main : l'automatique n'a PAS
+encore été fabriqué. Pas essayé : une vraie fabrication à plusieurs versions de bout en bout (calcul simulé).

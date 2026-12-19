@@ -20,7 +20,11 @@ ATELIER DES MEUBLES - MODE D'EMPLOI (premiere version, 18/12/2026)
    trois modeles tiennent compte de toutes ces vues ; ceux que la photo cliquee proposait en plus sont juste en dessous.
    FABRIQUER D'APRES LA PHOTO : « Le fabriquer d'apres la photo » met le meuble en attente (cadre « Fabrication » en haut du
    panneau). Rien ne tourne encore. Cliquez « Fabriquer maintenant » : l'atelier enregistre et se ferme, une fenetre noire
-   fabrique (7 a 15 minutes par meuble) en disant ou elle en est, puis l'atelier se rouvre tout seul avec le meuble pose.
+   fabrique (environ 13 minutes par version) en disant ou elle en est, puis l'atelier se rouvre tout seul avec le meuble pose.
+   MEUBLE IMPORTANT (19/12) : la case sous le nom du meuble. Atelya la propose cochee pour les grosses pieces bien visibles ;
+   un clic la change et votre choix est garde. Important : une version par bonne photo (3 au plus), les photos gardent la
+   meilleure. Pas important : une seule version. La case ne lance rien ; la duree est ecrite avant de lancer.
+   « Cache en partie par » : ce morceau du meuble sera faux ou manquera, une autre photo ou le catalogue vaut peut-etre mieux.
    Si vous fermez simplement l'atelier, la fabrication part aussi, mais il ne se rouvre pas seul. Ne fermez pas la fenetre
    noire (sinon les meubles restent en attente). Un avertissement (coupe, cache, contour non lu) : preferez un modele.
    RECHERCHE POUSSEE (3D Warehouse) : « 3D Warehouse » ouvre le site dans votre navigateur et copie des mots de recherche

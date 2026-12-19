@@ -14,6 +14,8 @@ CACHE_AVERTIR = 0.08  # 8 % du tour du meuble touché par un objet placé devant
 MINUTES_PAR_VERSION = 13
 # ce qui n'est pas posé au sol : les photos ne sauraient pas départager les versions → une seule, la meilleure vue
 UNE_SEULE_VERSION = ("lampe", "television", "miroir", "tapis", "plante")
+GROSSES_PIECES = ("canape", "lit", "table", "rangement", "bibliotheque", "commode", "meuble_tv", "fauteuil", "bureau")
+BIEN_VISIBLE = 15000
 CACHENT = ("chaise", "fauteuil", "tabouret_haut", "chaise_de_bureau", "canape", "lit", "table", "table_basse", "table_d_appoint",
            "bureau", "table_de_chevet", "commode", "rangement", "bibliotheque", "meuble_tv", "banc", "plante", "lampadaire")
 POSES_DESSUS = ("lampe", "television", "miroir", "suspension", "tapis")  # leur support n'est pas un objet qui les cache
@@ -36,6 +38,14 @@ def vues_a_fabriquer(vues: list[tuple[str, dict]]) -> list[tuple[str, dict]]:
         return list(vues[:1])
     combien = 1 if bonnes[0][1].get("categorie") in UNE_SEULE_VERSION else VERSIONS_MAX
     return sorted(bonnes, key=lambda v: -points_vus(v[1]))[:combien]
+
+
+def est_important(vues: list[tuple[str, dict]], choix: dict) -> bool:
+    """Le choix de NT (importants.json) d'abord ; sinon la proposition d'Atelya : une grosse pièce, bien visible."""
+    for n, o in vues:
+        if f"{n}|{o.get('numero')}" in choix:
+            return bool(choix[f"{n}|{o.get('numero')}"])
+    return vues[0][1].get("categorie") in GROSSES_PIECES and max(points_vus(o) for _n, o in vues) >= BIEN_VISIBLE
 
 
 def devant(o: dict, autre: dict) -> bool:
