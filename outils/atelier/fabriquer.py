@@ -33,7 +33,7 @@ RACINE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(RACINE))
 sys.path.insert(0, str(RACINE / "outils" / "lecture_photos"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from vues_du_meuble import cache_par, est_important, vues_a_fabriquer  # noqa: E402
+from vues_du_meuble import UNE_SEULE_VERSION, cache_par, est_important, vues_a_fabriquer  # noqa: E402
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -46,6 +46,7 @@ BORD = 4  # un rectangle à moins de 4 points du bord de la photo : meuble coup�
 TAILLE_MIN = 9000  # en dessous (en points de photo), le meuble est trop petit pour être fabriqué proprement
 CACHE_MAX = 0.45  # si sa découpe couvre moins de 45 % de son rectangle… (CACHE_MIN_PART) il est probablement à moitié caché
 CACHE_MIN_PART = 0.30
+MARGE_CATALOGUE = 0.02  # les notes de forme se répètent à 1 ou 2 points près
 TEMP_ALERTE = 88  # °C : au-delà, on le note (la carte montait à 82-86 °C en novembre)
 NOMS = {"canape": "Canapé", "meuble_tv": "Meuble TV", "table_de_chevet": "Table de chevet", "table_basse": "Table basse",
         "table_d_appoint": "Table d'appoint", "bibliotheque": "Bibliothèque"}
@@ -273,20 +274,29 @@ def fabriquer_un(L, photo, numero, atelier, objets, rang=1, combien=1, duree=780
     bonnes = [v for v in versions if v.get("glb")]
     if not bonnes:
         return versions[0] | {"secondes": sum(v["secondes"] for v in versions), "secondes_par_version": versions[0]["secondes"]}
-    if len(bonnes) > 1:
-        dire("     Les photos comparent les versions (moins d'une minute)…")
-        departager(L, photo, numero, atelier, objets, bonnes)
+    catalogue = []
+    if len(bonnes) > 1 or prevues[0][1].get("categorie") not in UNE_SEULE_VERSION:
+        dire("     Les photos comparent le résultat aux modèles du catalogue (environ une minute)…")
+        catalogue = departager(L, photo, numero, atelier, objets, bonnes)
     meilleure = max(bonnes, key=lambda v: (v.get("jugement") or {}).get("note", 0.0))  # (à égalité : la meilleure photo, en tête)
     if len(bonnes) > 1 and meilleure.get("jugement"):
         dire("     " + " ; ".join(f"{v['photo'].replace('-', ' ')} : {100 * v['jugement']['note']:.0f} %" for v in bonnes if v.get("jugement"))
              + f" → je garde celle de la {meilleure['photo'].replace('-', ' ')}")
     resume = [{k: v.get(k) for k in ("cle", "photo", "glb", "raison", "secondes", "jugement", "avertissements")} for v in versions]
-    return meilleure | {"versions": resume, "secondes": sum(v["secondes"] for v in versions),
+    # (essai de la chaise, 19/12) trois versions fausses : la moins mauvaise ne doit pas être posée. Un meuble fabriqué qui
+    # ressemble moins au vrai que ce que le catalogue propose déjà est refusé (gardé à côté, « glb_ecarte »)
+    if catalogue and meilleure.get("jugement") and meilleure["jugement"]["note"] < max(catalogue) - MARGE_CATALOGUE:
+        n = catalogue.index(max(catalogue)) + 1
+        meilleure = meilleure | {"glb": None, "glb_ecarte": meilleure["glb"], "mieux_au_catalogue": n,
+                                 "rate": f"forme {meilleure['jugement']['note']}, catalogue {max(catalogue)}",
+                                 "raison": f"n°{n} du catalogue plus ressemblant"}
+        journal(f"  REFUSÉ {meilleure['cle']} : {meilleure['rate']}")
+    return meilleure | {"versions": resume, "notes_du_catalogue": catalogue, "secondes": sum(v["secondes"] for v in versions),
                         "secondes_par_version": round(sum(v["secondes"] for v in versions) / len(versions))}
 
 
-def departager(L, photo, numero, atelier, objets, bonnes) -> None:
-    """Met « jugement » sur chaque version. Un ennui ici ne perd pas la fabrication : on garde alors celle de la meilleure photo."""
+def departager(L, photo, numero, atelier, objets, bonnes) -> list[float]:
+    """Met « jugement » sur chaque version ; rend les notes des trois modèles du catalogue proposés pour ce meuble. Un ennui ici ne perd pas la fabrication : on garde alors celle de la meilleure photo."""
     try:
         import photos_juges
 
@@ -300,10 +310,17 @@ def departager(L, photo, numero, atelier, objets, bonnes) -> None:
             v["jugement"] = photos_juges.noter(v["glb"], vues, cameras, objets, v.get("taille_du_catalogue") or [0.8, 0.8, 0.8],
                                                niveau, plafond)
             journal(f"  jugement {v['cle']} : {v['jugement']}")
+        notes = []
+        for s in (choisi.get("suggestions") or [])[:3]:
+            j = photos_juges.noter(s["fichier"], vues, cameras, objets, s["taille"], niveau, plafond)
+            notes.append(j["note"] if j else 0.0)
+            journal(f"  catalogue {s['id']} : {notes[-1]}")
+        return notes
     except Exception as e:
         journal(f"  les photos n'ont pas pu départager : {type(e).__name__} {e}")
         for v in bonnes:
             v.pop("jugement", None)
+        return []
 
 
 def fabriquer_une_version(L, photo, numero, n, o, avis, rang=1, combien=1, duree=780) -> dict:

@@ -3281,3 +3281,10 @@ de NT) : même classement qu'à l'essai (07 0,938 ; 04 0,912). La silhouette ne 
 photo : la case n'y change rien. (4) `cache_par` : l'objet posé devant est nommé avant de fabriquer. (5) app-004 : canapé 07 à la place du
 B07QDL4228 de NT, même mur ; avant : `sauvegarde-2026-12-19\`. Ce canapé vient d'un détourage complété à la main : l'automatique n'a PAS
 encore été fabriqué. Pas essayé : une vraie fabrication à plusieurs versions de bout en bout (calcul simulé).
+
+**19/12, 2 h 45 : première fabrication complète à 3 versions (chaise d'app-004, « vas y » de NT, 2 h 02) : la chaîne marche, la chaise est ratée.**
+Par la commande du raccourci (`fabriquer.py --depuis-le-raccourci`), code 10, 27 min 10 s : photo 03 453 s, 02 730 s, 08 447 s, carte 87 °C au plus.
+Formes : 02 0,559 (accoudoir inventé, pieds déchirés), 08 0,171 (un sol fabriqué avec), 03 0,140 (une table à côté). Cause probable, pas prouvée : petite
+sur les photos, et sa découpe contient des bouts de la chaise voisine. Corrigé : un meuble fabriqué doit battre les 3 modèles proposés du catalogue
+(marge 0,02), sinon il est refusé et pas posé. Contrôle : canapé gardé (0,938 contre 0,917), meuble TV passerait (0,643 contre 0,530), chaise refusée (0,559 contre
+0,651). Fin rejouée avec les vrais fichiers, sans recalculer. Pas essayé : le raccourci .bat lui-même avec un vrai Blender qui se rouvre.
