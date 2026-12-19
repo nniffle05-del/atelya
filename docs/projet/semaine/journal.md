@@ -3306,3 +3306,10 @@ triangles). (2) À l'œil, sur le canapé et la chaise : tissu et cuir convainca
 Un fil de moins de 4 mm ne peut pas être montré. (3) Export glTF (`exporter_pour_unreal.py`) d'une copie d'app-004 avec les meubles rejoués : taille,
 couleur, brillance et relief retouchés sont dans le paquet. Pas ouvert dans Unreal. RESTE : les meubles posés ne sont pas dans `maquette.blend`
 (ils vivent dans meubles-poses.json) ; l'étape qui les y met avant l'export a été faite à la main, elle est à automatiser avant le film.
+
+**19/12, 13 h 25 : « 3D Warehouse » s'ouvre sur les bons modèles, avec l'image du meuble copiée (demande de NT, 13 h 07).**
+(1) Défaut trouvé : l'adresse ouverte (`searchTerm=`) était ignorée par le site, qui montrait tout son catalogue (5,8 millions). La bonne est `q=` : 668
+résultats pour « blue sofa ». (2) `references.py` : chaque meuble découpé sur fond blanc dans `<logement>/photos-reference/` (app-004 : 58 seuls, 2
+avec du décor, 10 s). Au clic, la meilleure vue est copiée dans le presse-papiers ; « Autre vue », « Copier les mots », « Dossier des images ». NT colle
+lui-même : on ne pilote pas le site (§ 2.6 c). (3) Contrôlé : l'image est bien dans le presse-papiers de Windows. PAS essayé : le collage sur le site, ni si
+la recherche par image demande un abonnement SketchUp (plusieurs articles le disent).

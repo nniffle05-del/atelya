@@ -31,7 +31,7 @@ import bpy
 from mathutils import Euler, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from vues_du_meuble import MINUTES_PAR_VERSION, est_important, vues_a_fabriquer  # noqa: E402
+from vues_du_meuble import MINUTES_PAR_VERSION, est_important, images_de_reference, vues_a_fabriquer  # noqa: E402
 
 import modifier  # noqa: E402  (le bouton « Modifier »)
 
@@ -216,7 +216,7 @@ COULEURS_ANGLAISES = {"bleu": "blue", "blanc": "white", "noir": "black", "gris":
                       "rouge": "red", "jaune": "yellow", "rose": "pink", "marron": "brown", "brun": "brown", "orange": "orange",
                       "bois": "wood", "rotin": "rattan", "osier": "wicker", "velours": "velvet", "cuir": "leather",
                       "tissu": "fabric", "métal": "metal", "metal": "metal", "verre": "glass", "marbre": "marble", "chêne": "oak",
-                      "lin": "linen", "laiton": "brass", "doré": "gold", "ronde": "round", "rond": "round"}
+                      "lin": "linen", "laiton": "brass", "doré": "gold", "ronde": "round", "rond": "round", "scandinave": "scandinavian"}
 
 
 def reserve():
@@ -250,11 +250,11 @@ def servi_dans_ce_logement(ident):
 
 def mots_de_recherche(objet):
     sorte = MOTS_ANGLAIS.get(objet.get("categorie") or "", (objet.get("categorie") or "").replace("_", " "))
-    dit, mots = (objet.get("dit") or "").lower(), []
+    dit, mots = (objet.get("dit") or "").lower().split("pieds")[0], []  # (« pieds bois » : le meuble, lui, n'est pas en bois)
     for fr, en in COULEURS_ANGLAISES.items():
-        if fr in dit and en not in mots:
+        if fr in dit and en not in [m for _i, m in mots]:
             mots.append((dit.index(fr), en))
-    return " ".join([en for _i, en in sorted(mots)][:3] + [sorte])  # dans l'ordre de la lecture, la sorte toujours
+    return " ".join([en for _i, en in sorted(mots)][:2] + [sorte])  # dans l'ordre de la lecture, la sorte toujours
 
 
 def fabriques():
@@ -1207,18 +1207,97 @@ class ATELYA_OT_poser_fabrique(bpy.types.Operator):
 class ATELYA_OT_recherche_poussee(bpy.types.Operator):
     bl_idname = "atelya.recherche_poussee"
     bl_label = "Chercher sur 3D Warehouse"
-    bl_description = ("Ouvre 3D Warehouse dans votre navigateur, avec des mots tirés de la photo ; vous choisissez et téléchargez "
-                      "vous-même (de préférence au format glTF / .glb), puis « Importer »")
+    bl_description = ("Ouvre les modèles qui correspondent à ce meuble dans votre navigateur, et copie son image découpée pour la "
+                      "recherche par image du site ; vous choisissez et téléchargez vous-même (de préférence .glb), puis « Importer »")
 
     def execute(self, context):
         import urllib.parse
         _nom, objet = objet_choisi()
         mots = mots_de_recherche(objet) if objet else ""
-        # (le site ne lit pas toujours les mots dans l'adresse : ils sont aussi copiés, à coller dans sa recherche)
-        context.window_manager.clipboard = mots
-        bpy.ops.wm.url_open(url="https://3dwarehouse.sketchup.com/search/models?searchTerm=" + urllib.parse.quote(mots))
-        context.window_manager["atelya_message"] = f"Mots copiés : « {mots} » (Ctrl+V dans la recherche du site)"
-        noter(f"recherche poussée ouverte : « {mots} »")
+        # (vérifié le 19/12/2026 : c'est « q » que le site lit ; avec l'ancien « searchTerm » il montrait tout son catalogue)
+        copiee = copier_la_reference(0)
+        bpy.ops.wm.url_open(url="https://3dwarehouse.sketchup.com/search/models?q=" + urllib.parse.quote(mots))
+        noter(f"recherche poussée ouverte : « {mots} »{' ; image de référence copiée' if copiee else ''}")
+        return {"FINISHED"}
+
+
+def references():
+    """Les images découpées du meuble cliqué, la meilleure d'abord."""
+    nom, objet = objet_choisi()
+    if objet is None or not ATELIER.get("objets"):
+        return []
+    return images_de_reference(vues_de(nom, objet), Path(ATELIER["objets"]).with_name("photos-reference"))
+
+
+def copier(image=None, texte=None):
+    """Met une image ou des mots dans le presse-papiers de Windows, par Windows lui-même (rien à installer, rien d'envoyé)."""
+    import os
+    import subprocess
+    commande = "$ErrorActionPreference='Stop'; Add-Type -AssemblyName System.Windows.Forms, System.Drawing; " + (
+        "[System.Windows.Forms.Clipboard]::SetText($env:ATELYA_COPIE)" if image is None else
+        "$i=[System.Drawing.Image]::FromFile($env:ATELYA_COPIE); [System.Windows.Forms.Clipboard]::SetImage($i); $i.Dispose()")
+    try:
+        r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-STA", "-Command", commande], capture_output=True,
+                           timeout=20, env={**os.environ, "ATELYA_COPIE": str(texte if image is None else image)},
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        return r.returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def copier_la_reference(rang):
+    """Copie la vue n° rang du meuble cliqué ; le panneau dit laquelle (et pour quel meuble)."""
+    wm, vues = bpy.context.window_manager, references()
+    wm["atelya_reference"] = ""
+    if not vues:
+        return False
+    rang %= len(vues)
+    if not copier(image=vues[rang][1]):
+        return False
+    wm["atelya_reference"], wm["atelya_reference_rang"] = wm.get("atelya_objet") or "", rang
+    return True
+
+
+class ATELYA_OT_reference_autre(bpy.types.Operator):
+    bl_idname = "atelya.reference_autre"
+    bl_label = "Autre vue"
+    bl_description = "Copie l'image de ce meuble prise sur une autre photo, pour réessayer la recherche par image"
+
+    def execute(self, context):
+        wm = context.window_manager
+        deja = wm.get("atelya_reference") == wm.get("atelya_objet")
+        if not copier_la_reference(int(wm.get("atelya_reference_rang") or 0) + 1 if deja else 0):
+            self.report({"WARNING"}, "Image non copiée : utilisez « Dossier des images »")
+            return {"CANCELLED"}
+        return {"FINISHED"}
+
+
+class ATELYA_OT_copier_les_mots(bpy.types.Operator):
+    bl_idname = "atelya.copier_les_mots"
+    bl_label = "Copier les mots"
+    bl_description = "Copie les mots anglais de ce meuble, à coller dans la recherche du site"
+
+    def execute(self, context):
+        _nom, objet = objet_choisi()
+        if objet is None:
+            return {"CANCELLED"}
+        if not copier(texte=mots_de_recherche(objet)):
+            return {"CANCELLED"}
+        context.window_manager["atelya_reference"] = ""  # (l'image n'est plus dans le presse-papiers)
+        self.report({"INFO"}, f"Copié : {mots_de_recherche(objet)}")
+        return {"FINISHED"}
+
+
+class ATELYA_OT_dossier_des_images(bpy.types.Operator):
+    bl_idname = "atelya.dossier_des_images"
+    bl_label = "Dossier des images"
+    bl_description = "Ouvre le dossier des meubles découpés, pour en glisser un sur le site"
+
+    def execute(self, context):
+        d = Path(ATELIER.get("objets") or "").with_name("photos-reference")
+        if not d.is_dir():
+            return {"CANCELLED"}
+        bpy.ops.wm.path_open(filepath=str(d))
         return {"FINISHED"}
 
 
@@ -1479,6 +1558,20 @@ class ATELYA_PT_panneau(bpy.types.Panel):
             ligne = b.row(align=True)
             ligne.operator("atelya.recherche_poussee", text="3D Warehouse", icon="URL")
             ligne.operator("atelya.importer", text="Importer", icon="IMPORT")
+            images = references()
+            if images:
+                if wm.get("atelya_reference") and wm.get("atelya_reference") == wm.get("atelya_objet"):
+                    photo, fichier, seul = images[int(wm.get("atelya_reference_rang") or 0) % len(images)]
+                    b.label(text=f"Image copiée ({photo.replace('-', ' ')}) :", icon="CHECKMARK")
+                    b.template_icon(icon_value=apercu(str(fichier)), scale=5.0)
+                    if not seul:
+                        b.label(text="(contour non lu : un peu de décor)")
+                    b.label(text="Sur le site : icône image de la")
+                    b.label(text="barre de recherche, puis Ctrl+V")
+                ligne = b.row(align=True)
+                ligne.operator("atelya.reference_autre", text="Autre vue" if len(images) > 1 else "Copier l'image", icon="IMAGE_DATA")
+                ligne.operator("atelya.copier_les_mots", icon="COPYDOWN")
+                b.operator("atelya.dossier_des_images", icon="FILE_FOLDER")
             memes = [(i, m) for i, m in reserve().items() if m.get("categorie") == objet.get("categorie")]
             if memes:
                 b.label(text="Dans mes meubles :")
@@ -1491,7 +1584,7 @@ class ATELYA_PT_panneau(bpy.types.Panel):
 CLASSES = (ATELYA_OT_piece, ATELYA_OT_poser, ATELYA_OT_deplacer, ATELYA_OT_tourner_souris, ATELYA_OT_tourner, ATELYA_OT_coller,
            ATELYA_OT_enlever, ATELYA_OT_photo, ATELYA_OT_photo_a_cote, ATELYA_OT_cliquer, ATELYA_OT_poser_suggestion, ATELYA_OT_fabriquer,
            ATELYA_OT_important, ATELYA_OT_fabriquer_maintenant, ATELYA_OT_poser_fabrique,
-           ATELYA_OT_recherche_poussee, ATELYA_OT_importer, ATELYA_OT_poser_de_la_reserve,
+           ATELYA_OT_recherche_poussee, ATELYA_OT_reference_autre, ATELYA_OT_copier_les_mots, ATELYA_OT_dossier_des_images, ATELYA_OT_importer, ATELYA_OT_poser_de_la_reserve,
            ATELYA_OT_enregistrer, ATELYA_OT_fini, ATELYA_PT_panneau)
 
 

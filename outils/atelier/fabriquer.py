@@ -159,7 +159,7 @@ def nettoyer_logo(bgr, masque, logo):
     return sortie, float((lettres & (m > 0)).sum()) / max(1, int(m.sum()))
 
 
-def image_detouree(L: str, photo: str, o: dict, sortie: Path) -> str:
+def image_detouree(L: str, photo: str, o: dict, sortie: Path, marques: dict | None = None) -> str:
     """Le meuble seul, fond transparent, filigrane effacé ; rend le détourage à demander à ComfyUI (alpha ou birefnet)."""
     import cv2
 
@@ -168,8 +168,9 @@ def image_detouree(L: str, photo: str, o: dict, sortie: Path) -> str:
 
     fiche = json.loads((ATELIER / L / "atelier.json").read_text(encoding="utf-8"))
     f = Path(fiche["photos"][photo]["fichier"])
-    noms = sorted(p.stem for p in f.parent.iterdir() if p.is_file() and p.suffix == f.suffix)
-    marques = filigrane.des_photos(f.parent, "{nom}" + f.suffix, noms)
+    if marques is None:
+        noms = sorted(p.stem for p in f.parent.iterdir() if p.is_file() and p.suffix == f.suffix)
+        marques = filigrane.des_photos(f.parent, "{nom}" + f.suffix, noms)
     m = o.get("masque")
     if m is not None and np.asarray(m).shape[:2] == lire_image(f).shape[:2]:
         m = cv2.morphologyEx((np.asarray(m) > 0).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))

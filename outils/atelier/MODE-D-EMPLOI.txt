@@ -38,8 +38,11 @@ ATELIER DES MEUBLES - MODE D'EMPLOI (premiere version, 18/12/2026)
    « Cache en partie par » : ce morceau du meuble sera faux ou manquera, une autre photo ou le catalogue vaut peut-etre mieux.
    Si vous fermez simplement l'atelier, la fabrication part aussi, mais il ne se rouvre pas seul. Ne fermez pas la fenetre
    noire (sinon les meubles restent en attente). Un avertissement (coupe, cache, contour non lu) : preferez un modele.
-   RECHERCHE POUSSEE (3D Warehouse) : « 3D Warehouse » ouvre le site dans votre navigateur et copie des mots de recherche
-   (collez-les avec Ctrl+V dans sa recherche). Choisissez le meuble et telechargez-le VOUS-MEME avec votre compte, de
+   RECHERCHE POUSSEE (3D Warehouse) : « 3D Warehouse » ouvre le site directement sur les modeles qui correspondent aux mots du
+   meuble (« blue fabric sofa »), et copie son image, decoupee sur fond blanc. Pour chercher avec l'image : sur le site, cliquez
+   l'icone image de la barre de recherche, puis Ctrl+V. « Autre vue » copie l'image d'une autre photo ; « Copier les mots » copie
+   les mots ; « Dossier des images » ouvre les decoupes, pour en glisser une sur le site. Rien n'est envoye sans vous : l'image
+   ne quitte le PC que si vous la collez. Choisissez le meuble et telechargez-le VOUS-MEME avec votre compte, de
    preference au format glTF / .glb (pas .skp). Puis « Importer » : choisissez le fichier telecharge (vous pouvez coller
    l'adresse de sa page et le nom de son auteur) ; il est pose a sa place et garde dans « Mes meubles » pour les logements
    suivants (liste du point 3, tout en haut).

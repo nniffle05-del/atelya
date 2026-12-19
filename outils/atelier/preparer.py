@@ -107,6 +107,9 @@ def main() -> int:
                        capture_output=True, text=True, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8"})
     print((r.stdout or "").strip()[-300:] or (r.stderr or "").strip()[-600:])
     (ici / "atelier.json").write_text(json.dumps(atelier, ensure_ascii=False, indent=1), encoding="utf-8")
+    r = subprocess.run([sys.executable, str(RACINE / "outils" / "atelier" / "references.py"), L], cwd=RACINE,
+                       capture_output=True, text=True, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+    print((r.stdout or "").strip()[-300:] or (r.stderr or "").strip()[-600:])
     # le raccourci : chemins RELATIFS au raccourci (les accents du dossier ne passent pas partout)
     bat = ATELIER / f"Atelier des meubles - {L}.bat"
     # (18/12/2026) le raccourci ATTEND que l'atelier soit fermé, puis fabrique les meubles marqués « à fabriquer d'après la

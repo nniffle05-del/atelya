@@ -27,6 +27,23 @@ def points_vus(o: dict) -> float:
     return (x1 - x0) * (y1 - y0) * (v if v is not None else 0.0)
 
 
+def nom_de_reference(photo: str, numero, seul: bool) -> str:
+    return f"{photo}-{numero}{'' if seul else '-decor'}.jpg"
+
+
+def images_de_reference(vues: list[tuple[str, dict]], dossier) -> list[tuple[str, object, bool]]:
+    """Les images découpées d'un meuble (outils/atelier/references.py), la meilleure d'abord : [(photo, fichier, seul)]. Un
+    meuble seul sur fond blanc avant un rectangle avec du décor, un meuble entier avant un meuble coupé, puis l'ordre des vues."""
+    sortie = []
+    for rang, (photo, o) in enumerate(vues):
+        for seul in (True, False):
+            f = dossier / nom_de_reference(photo, o.get("numero"), seul)
+            if f.is_file():
+                sortie.append(((not seul, not o.get("entier"), rang), (photo, f, seul)))
+                break
+    return [x for _cle, x in sorted(sortie, key=lambda x: x[0])]
+
+
 def vues_a_fabriquer(vues: list[tuple[str, dict]]) -> list[tuple[str, dict]]:
     """vues : [(photo, objet)], la meilleure d'abord. Rend celles qui méritent une version : le meuble y est entier, son contour
     est lu, il est assez grand. Aucune ne convient : la meilleure seule, comme avant."""
