@@ -3288,3 +3288,13 @@ Formes : 02 0,559 (accoudoir inventé, pieds déchirés), 08 0,171 (un sol fabri
 sur les photos, et sa découpe contient des bouts de la chaise voisine. Corrigé : un meuble fabriqué doit battre les 3 modèles proposés du catalogue
 (marge 0,02), sinon il est refusé et pas posé. Contrôle : canapé gardé (0,938 contre 0,917), meuble TV passerait (0,643 contre 0,530), chaise refusée (0,559 contre
 0,651). Fin rejouée avec les vrais fichiers, sans recalculer. Pas essayé : le raccourci .bat lui-même avec un vrai Blender qui se rouvre.
+
+**19/12, 12 h 20 : bouton « Modifier », taille et couleur (choix de NT, 11 h 46 : « Version simple d'abord »).**
+(1) 949 modèles sur 954 sont d'un seul bloc (une matière pour le tissu et les pieds) : `retouches.py` sépare les parties par la couleur de
+l'image et repeint la partie cliquée en gardant plis et ombres. (2) `modifier.py` : meuble seul sur fond clair, « Garder », « Annuler »,
+« Revenir à l'original », « Garder aussi dans Mes meubles ». La retouche est une fiche dans meubles-poses.json, rejouée sur une copie des
+matières ; le modèle d'origine est identique avant et après (contrôlé). (3) `couleurs` par meuble, lues sur la photo (`suggestions.py`).
+(4) Essayé sur une COPIE d'app-004 : canapé 07 bleu → beige, pieds restés en bois ; chaise B085554J7Q sombre → blanche de la photo 03, pieds
+restés en bois ; clic simulé à l'écran, Ctrl+Z, réouverture. (5) Défaut ancien trouvé et corrigé : après un Ctrl+Z, reposer le même modèle
+plantait. Limites : deux parties de même couleur ne se séparent pas ; la couleur d'une photo dépend de son éclairage. Pas encore : matière,
+passage vers Unreal.

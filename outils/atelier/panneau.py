@@ -33,6 +33,8 @@ from mathutils import Euler, Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from vues_du_meuble import MINUTES_PAR_VERSION, est_important, vues_a_fabriquer  # noqa: E402
 
+import modifier  # noqa: E402  (le bouton « Modifier »)
+
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 ATELIER = json.loads(Path(ARGS[0]).read_text(encoding="utf-8")) if ARGS else {}
 CAPTURE = Path(ARGS[ARGS.index("--capture") + 1]).resolve() if "--capture" in ARGS else None
@@ -43,7 +45,7 @@ ECART_AU_MUR = 0.01  # un meuble collé au mur en reste à 1 cm (jamais dedans :
 LIMITE_TEXTURE = "1024"  # les modèles ABO ont des photos de 4096 points : trop lourd pour la vue de travail
 CACHES_EN_VUE_DU_DESSUS = ("Plafonds", "Dalles")
 
-_MODELES = {}  # id ABO → (collection du modèle, taille)
+_MODELES = {}  # id ABO → (nom de la collection du modèle, taille) : le NOM, car un Ctrl+Z de Blender refait ou efface les collections
 _APERCUS = None
 _ITEMS = {}
 _DEBUT = time.time()
@@ -139,8 +141,8 @@ def importer_un_fichier(chemin):
 
 def modele(fiche):
     """Importe un modèle ABO une seule fois, recentré, dans sa collection gardée hors de la scène."""
-    if fiche["id"] in _MODELES:
-        return _MODELES[fiche["id"]]
+    if fiche["id"] in _MODELES and _MODELES[fiche["id"]][0] in bpy.data.collections:
+        return bpy.data.collections[_MODELES[fiche["id"]][0]], _MODELES[fiche["id"]][1]
     scene = bpy.context.scene
     coll = bpy.data.collections.new("ABO_" + fiche["id"])
     scene.collection.children.link(coll)
@@ -176,8 +178,8 @@ def modele(fiche):
     vl.active_layer_collection = vl.layer_collection
     scene.collection.children.unlink(coll)
     coll.use_fake_user = True
-    _MODELES[fiche["id"]] = (coll, taille)
-    return _MODELES[fiche["id"]]
+    _MODELES[fiche["id"]] = (coll.name, taille)
+    return coll, taille
 
 
 def fiche_du_modele(ident):
@@ -234,7 +236,7 @@ def ecrire_la_reserve(r):
 
 def fiche_de_la_reserve(m):
     return {"id": m["id"], "nom": m["nom"], "fichier": str(RESERVE / m["fichier"]), "taille": m.get("taille"),
-            "largeur_voulue": m.get("largeur_voulue")}
+            "largeur_voulue": m.get("largeur_voulue"), "retouche": m.get("retouche")}
 
 
 def servi_dans_ce_logement(ident):
@@ -330,6 +332,8 @@ def poser(sorte, fiche, piece, x=None, y=None, rotation_deg=0.0, geste=True):
     bpy.context.view_layer.objects.active = racine
     if geste:
         noter("posé", racine)
+    if fiche.get("retouche"):  # un meuble modifié gardé dans « Mes meubles »
+        modifier.appliquer(racine, fiche["retouche"])
     return racine
 
 
@@ -465,9 +469,11 @@ def touche_un_meuble(objet):
 
 def etat(objet):
     p = piece_de(objet.location.x, objet.location.y)
+    plus = {"retouche": modifier.retouche_de(objet)} if objet.get("retouche") else {}
+    plus |= {"objet_photo": objet["objet_photo"]} if objet.get("objet_photo") else {}
     return {"meuble": objet.name, "modele": objet.get("modele"), "sorte": objet.get("sorte"), "piece": p["id"] if p else None,
             "x": round(objet.location.x, 3), "y": round(objet.location.y, 3), "z": round(objet.location.z, 3),
-            "rotation_deg": round(math.degrees(objet.rotation_euler.z) % 360.0, 1)}
+            "rotation_deg": round(math.degrees(objet.rotation_euler.z) % 360.0, 1)} | plus
 
 
 def noter(quoi, objet=None):
@@ -492,7 +498,7 @@ _ENREGISTRE = {}
 def enregistrer_tout_seul():
     """Chaque seconde, si un meuble a été posé, bougé, enlevé ou remis (NT a fermé sans enregistrer le 18/12 au soir et a
     perdu son canapé)."""
-    if ESSAI is not None or CAPTURE is not None or not ATELIER.get("poses"):
+    if ESSAI is not None or CAPTURE is not None or not ATELIER.get("poses") or modifier.actif():
         return
     maintenant = json.dumps([etat(o) for o in meubles()], ensure_ascii=False)
     if _ENREGISTRE.get("etat") not in (None, maintenant):
@@ -518,7 +524,16 @@ def reprendre():
         if fiche is None or not Path(fiche["fichier"]).is_file():
             _PAS_REPRIS.append(m)
             continue
-        poser(sorte, fiche, piece_par_id(m["piece"]), m["x"], m["y"], m["rotation_deg"], geste=False)
+        fiche = {k: v for k, v in fiche.items() if k != "retouche"}  # (la sienne vient de l'enregistrement)
+        racine = poser(sorte, fiche, piece_par_id(m["piece"]), m["x"], m["y"], m["rotation_deg"], geste=False)
+        if m.get("objet_photo"):
+            racine["objet_photo"] = m["objet_photo"]
+        if m.get("retouche"):
+            try:
+                modifier.appliquer(racine, m["retouche"])
+            except Exception as e:  # le meuble revient au moins dans sa version d'origine, et sa retouche n'est pas perdue
+                racine["retouche"] = json.dumps(m["retouche"], ensure_ascii=False)
+                print("atelier : retouche non rejouée :", m["meuble"], type(e).__name__, e)
         n += 1
     return n
 
@@ -766,6 +781,7 @@ def poser_d_apres_la_photo(nom, objet, fiche):
         coller_au_mur(racine, geste=False)
         if abs(math.remainder(racine.rotation_euler.z - avant, 2 * math.pi)) > math.radians(30):
             racine.rotation_euler.z = avant  # le mur le plus proche n'est pas celui de son dos : on le laisse comme la photo le montre
+    racine["objet_photo"] = f"{nom}|{objet.get('numero')}"
     racine["recouvrement_photo"] = round(meilleur[0], 2) if meilleur else 0.0
     return racine, place_vue
 
@@ -1325,6 +1341,9 @@ class ATELYA_PT_panneau(bpy.types.Panel):
 
     def draw(self, context):
         wm, l = context.window_manager, self.layout
+        if modifier.actif():
+            modifier.dessiner(context, l)
+            return
         ligne = l.row(align=True)
         ligne.scale_y = 1.3
         ligne.operator("atelya.enregistrer", icon="FILE_TICK")
@@ -1388,6 +1407,7 @@ class ATELYA_PT_panneau(bpy.types.Panel):
         ligne.operator("atelya.tourner", text="↺ 15°").degres = 15.0
         col.operator("atelya.tourner_souris", icon="DRIVER_ROTATIONAL_DIFFERENCE")
         col.operator("atelya.coller", icon="SNAP_FACE")
+        col.operator("atelya.modifier", text="Modifier (taille, couleur)", icon="GREASEPENCIL")
         col.operator("atelya.enlever", icon="TRASH")
         if o is not None and dans_un_mur(o):
             b.label(text="Attention : il dépasse de la pièce", icon="ERROR")
@@ -1478,6 +1498,9 @@ CLASSES = (ATELYA_OT_piece, ATELYA_OT_poser, ATELYA_OT_deplacer, ATELYA_OT_tourn
 def surveiller():
     """Toutes les secondes : un meuble glissé ou tourné à la souris (touche G, R ou boutons) est noté dans les gestes, une fois
     qu'il s'est arrêté ; l'écran du panneau se redessine."""
+    if modifier.actif():  # (pendant une modification, le logement n'est pas à l'écran : rien à noter ni à enregistrer)
+        return 1.0
+    modifier.remettre_la_vue_perdue()
     for o in meubles():
         maintenant = (tuple(round(v, 3) for v in o.location), round(o.rotation_euler.z, 4))
         avant = _DERNIER.get(o.name)
@@ -1579,6 +1602,8 @@ def enregistrer_les_classes():
     wm.atelya_modele = bpy.props.EnumProperty(name="Meuble", items=items_modeles)
     wm.atelya_photo = bpy.props.EnumProperty(name="Photo", items=items_photos)
     wm.atelya_transparence = bpy.props.FloatProperty(name="Photo", min=0.0, max=1.0, default=0.5, update=changer_transparence)
+    modifier.brancher(globals())
+    modifier.enregistrer_les_classes()
     for c in CLASSES:
         bpy.utils.register_class(c)
 

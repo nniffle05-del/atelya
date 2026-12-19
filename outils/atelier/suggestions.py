@@ -84,6 +84,7 @@ def main() -> int:
     from moteur.meubles import charger_liste
     from moteur.oeil_dinov2 import charger
     from moteur.photos_lues import _couleur
+    from retouches import couleurs_du_meuble
     from vues_du_meuble import cache_par
 
     d = SEMAINE / essai / L
@@ -131,6 +132,8 @@ def main() -> int:
                 couleur = _couleur(rgb, o["boite"], masque)
                 fiche_o["categorie"] = cat
                 vu[(nom, o.get("numero"))] = (fiche_o, vue, couleur)
+                if masque is not None and np.asarray(masque).shape[:2] == rgb.shape[:2]:  # pour « Modifier » : ses vraies couleurs
+                    fiche_o["couleurs"] = couleurs_du_meuble(rgb[np.asarray(masque) > 0].astype(np.float32) / 255)
                 fiche_o["suggestions"] = suggerer(cat, [(vue, couleur, 1.0)], liste, catalogue, fichiers)
                 apercu = ici / "photos-objets" / f"{nom}-{o.get('numero')}.jpg"
                 ecrire_image(apercu, rgb[y0:y1, x0:x1, ::-1])
