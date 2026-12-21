@@ -1,0 +1,58 @@
+"""Script lu par Blender, sans écran : pose dans la maquette reconstruite tout ce que NT a posé dans l'atelier (21/12/2026).
+
+    blender -b maquette.blend --python remettre_les_meubles.py --python panneau.py --python remettre_les_meubles.py -- atelier.json
+
+Il passe deux fois : AVANT le panneau de l'atelier, il retient ce qui est visible ; APRÈS (les meubles sont posés par le panneau,
+exactement comme à l'ouverture de l'atelier), il rend visible ce que l'atelier cache pour travailler (plafonds, vue dehors…), rend
+les matières lisibles par Unreal (moteur/blender/cuire_meubles.py) et enregistre la maquette."""
+import json
+import sys
+from pathlib import Path
+
+import bpy
+
+RACINE = Path(__file__).resolve().parents[2]
+CLE = "atelya_visible_avant"
+
+
+def visibilite():
+    return {"objets": {o.name: (o.hide_viewport, o.hide_render) for o in bpy.data.objects},
+            "collections": {c.name: (c.hide_viewport, c.hide_render) for c in bpy.data.collections}}
+
+
+def rendre_la_visibilite(avant):
+    changes = 0
+    for quoi, dans in (("objets", bpy.data.objects), ("collections", bpy.data.collections)):
+        for nom, (vue, rendu) in avant[quoi].items():
+            x = dans.get(nom)
+            if x is not None and (x.hide_viewport, x.hide_render) != (vue, rendu):
+                x.hide_viewport, x.hide_render = vue, rendu
+                changes += 1
+    return changes
+
+
+def main():
+    espace = bpy.app.driver_namespace
+    if CLE not in espace:
+        espace[CLE] = visibilite()
+        return
+    sys.path.insert(0, str(RACINE / "moteur" / "blender"))
+    import cuire_meubles
+
+    fiche = Path(sys.argv[sys.argv.index("--") + 1])
+    n = rendre_la_visibilite(espace.pop(CLE))
+    racines = sorted((o for o in bpy.data.objects if o.get("atelya_meuble")), key=lambda o: o.name)
+    dossier = Path(json.loads(fiche.read_text(encoding="utf-8"))["poses"]).parent
+    voulus = [m["meuble"] for f, k in (("meubles-poses.json", "meubles"), ("cuisine-ajoutee.json", "cuisine"))
+              if (dossier / f).is_file() for m in json.loads((dossier / f).read_text(encoding="utf-8")).get(k, [])]
+    manquants = sorted(set(voulus) - {o.name for o in racines})
+    for o in racines:  # « le même modèle, un nom par objet » : Unreal reçoit un nom lisible
+        o.hide_viewport = o.hide_render = False
+    bilan = {"poses": len(racines), "voulus": len(voulus), "manquants": manquants, "rendus_visibles": n,
+             "matieres": cuire_meubles.cuire_les_meubles(racines)}
+    fiche.with_name("meubles-remis.json").write_text(json.dumps(bilan, ensure_ascii=False, indent=1), encoding="utf-8")
+    bpy.ops.wm.save_mainfile()
+    print(f"MEUBLES REMIS : {len(racines)} sur {len(voulus)} ; manquants : {manquants}")
+
+
+main()

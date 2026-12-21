@@ -590,6 +590,9 @@ class Logement(BaseModel):
     meubles: list[Meuble] = Field(default_factory=list)
     balcons: list[Balcon] = Field(default_factory=list)
     passe_plats: list[PassePlat] = Field(default_factory=list)
+    atelier: dict | None = Field(default=None, description="Ce qui a été posé À LA MAIN dans l'atelier des meubles (21/12/2026) : "
+                                 "« meubles » (place, taille, couleurs retouchées) et « cuisine » (rangées sur mesure), tels que l'atelier "
+                                 "les enregistre ; les cloisons ajoutées, elles, sont dans « murs », statut « ajoute »")
 
     @model_validator(mode="after")
     def _coherence(self) -> Logement:

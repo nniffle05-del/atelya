@@ -90,3 +90,15 @@ NT, après son premier essai : « il faudrait que quand je clique sur blender ki
   redimensionné ou enlevé, et le meuble dont on change les mesures. Plusieurs découpes par plan. Une plaque plate est posée, sans découpe.
 - Limites : glisser le MEUBLE n'emmène pas l'évier ; essayé avec un seul vrai évier (rebord rectangulaire), les formes rondes et sans rebord
   seulement par le calcul ; pendant « Modifier », la découpe ne s'ajuste qu'à « Garder ».
+
+## De l'atelier à Unreal, en une commande (étape 2 acceptée par NT le 21/12/2026, 20 h 52)
+
+- `python outils/atelier/vers_unreal.py <dossier de l'atelier> <sortie>` : lit le dossier de l'atelier sans y écrire ; les cloisons
+  ajoutées deviennent de vrais murs (statut « ajoute », bout raccordé à l'axe du mur voisin), les meubles et la cuisine vont dans la
+  rubrique « atelier » de `logement-meuble.json` ; le moteur reconstruit la maquette (plafonds et vue dehors compris) ; le panneau y repose
+  tout ; matières rendues lisibles ; paquet pour Unreal. app-004 : 38 meubles et éléments sur 38, 2 cloisons, environ 4 minutes.
+- `moteur/blender/cuire_meubles.py` : l'export glTF ne lit qu'une matière simple avec des images. Les matières BlenderKit calculées
+  (tissu du lit, noyer de la table, chrome…) sont transformées en images, le verre en matière transparente. Perdus : velouté des tissus
+  (« sheen »), relief en déplacement, relief du vernis.
+- PIÈGE : `blenderkit_download` avec un identifiant VIDE télécharge le modèle d'une autre liste (un bureau complet, le 21/12, par erreur
+  de Claude). Toujours contrôler l'identifiant avant l'ordre.
