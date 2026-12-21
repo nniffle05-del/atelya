@@ -62,3 +62,19 @@ NT, après son premier essai : « il faudrait que quand je clique sur blender ki
   tolérance (le vrai mur est 1 à 2 cm derrière le trait du plan) ; vue presque d'aplomb pour les pièces de moins de 3,5 m.
 - Essayé sur la copie : tracé à la souris, muret, douchette de NT levée à 110 cm et collée au marbre puis au muret, Ctrl+Z, fermeture et
   réouverture (19 éléments identiques). Pas fait : plinthe de la cloison, porte dans une cloison, cloison courbe.
+
+## Cuisine sur mesure dans l'atelier (choix de NT sur la carte du 21/12/2026, 20 h 07 : « Outil Cuisine sur mesure »)
+
+- `outils/atelier/cuisines.py` (Blender) et `cuisines_regles.py` (calculs, `tests/test_cuisines.py`). Une rangée = un « meuble » dont le
+  modèle est refait d'après ses mesures (identifiant `cuisine-{json}`), écrite dans `cuisine-ajoutee.json` ; ni logement.json ni la base ne
+  changent. Façades de `moteur/blender/cuisine.py` (importer `sur_mesure` AVANT `cuisine` : ils s'appellent l'un l'autre).
+- Le tracé suit les murs de TOUTES les pièces mis bout à bout : dans app-004 la cuisine est ouverte sur l'entrée, ses colonnes et le
+  meuble de droite sont contre le même mur, dans la pièce « Entrée » (de 1,78 à 4,09 m). La photo 05 est placée environ 70 cm trop à gauche
+  dans la maquette : ne pas y lire de mesures.
+- Angle : la deuxième rangée s'arrête contre la première, dont le bout caché reçoit un panneau plein. Caissons creux : un appareil entre dans
+  un élément « vide ». Évier : découpe du plan à la taille de l'objet.
+- Bois : image `bois_cuisine` (Poly Haven, CC0) ramenée à la couleur demandée. Couleurs à la roue, pas encore prises sur la photo.
+- Première version de la cuisine d'app-004 : largeurs estimées d'après la photo 05 (colonnes 60 et 40 cm, niche 45 cm), à corriger par NT ;
+  évier, robinet, micro-ondes, plaque, chauffe-eau laissés à NT.
+- Essayé sur la copie : deux rangées tracées à la souris, réglages, évier (avec une lampe à la place), Ctrl+Z, suppression, réouverture
+  (identique). Pas fait : îlot, éléments de largeurs différentes dans une rangée, ouverture à gauche, meuble d'angle ouvrant.

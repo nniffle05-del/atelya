@@ -35,6 +35,7 @@ from vues_du_meuble import MINUTES_PAR_VERSION, est_important, images_de_referen
 
 import blendkit_a_l_ecran as blendkit  # noqa: E402  (la recherche BlenderKit et ses meubles)
 import cloisons  # noqa: E402  (la hauteur d'un objet, et les cloisons ajoutées)
+import cuisines  # noqa: E402  (les meubles de cuisine sur mesure)
 import contours_a_l_ecran  # noqa: E402  (les contours des meubles sur la photo)
 import modifier  # noqa: E402  (le bouton « Modifier »)
 
@@ -153,6 +154,10 @@ def modele(fiche):
         coll, taille = cloisons.construire(fiche["id"])
         _MODELES[fiche["id"]] = (coll.name, taille)
         return coll, taille
+    if str(fiche["id"]).startswith("cuisine-{"):
+        coll, taille = cuisines.construire(fiche["id"])
+        _MODELES[fiche["id"]] = (coll.name, taille)
+        return coll, taille
     scene = bpy.context.scene
     coll = bpy.data.collections.new("ABO_" + fiche["id"])
     scene.collection.children.link(coll)
@@ -198,6 +203,8 @@ def modele(fiche):
 def fiche_du_modele(ident):
     if str(ident).startswith("cloison-"):
         return "cloison", cloisons.fiche(ident)
+    if str(ident).startswith("cuisine-{"):
+        return "cuisine", cuisines.fiche(ident)
     if str(ident).startswith("bk-"):
         m = blendkit.fiche_de(ident)
         return (m["sorte"], m) if m is not None else (None, None)
@@ -448,7 +455,10 @@ def tourner(objet, degres, geste=True):
 def enlever(objet, geste=True):
     if geste:
         noter("enlevé", objet)
+    cuisine = cuisines.est_une_cuisine(objet)
     bpy.data.objects.remove(objet, do_unlink=True)
+    if cuisine:
+        cuisines.revoir_les_angles()
 
 
 def dans_un_mur(objet):
@@ -481,6 +491,9 @@ def touche_un_meuble(objet):
             continue
         if cloisons.est_une_cloison(objet) and cloisons.est_une_cloison(autre):
             continue
+        cuisine = [cuisines.est_une_cuisine(o) for o in (objet, autre)]
+        if all(cuisine) or any(cuisine) and max(objet.location.z, autre.location.z) > 0.05:
+            continue  # un évier dans le plan de travail, un four dans sa colonne : voulu
         if objet.location.z + float(objet.get("hauteur", 0.5)) <= autre.location.z + 0.005 \
                 or autre.location.z + float(autre.get("hauteur", 0.5)) <= objet.location.z + 0.005:
             continue  # l'un est au-dessus de l'autre
@@ -544,10 +557,11 @@ def enregistrer_tout_seul():
 def enregistrer(fichier=None):
     f = Path(fichier or ATELIER["poses"])
     f.write_text(json.dumps({"logement": ATELIER.get("logement"), "enregistre": time.strftime("%Y-%m-%d %H:%M:%S"),
-                             "meubles": [etat(o) for o in meubles() if fichier or not cloisons.est_une_cloison(o)] + _PAS_REPRIS},
+                             "meubles": [etat(o) for o in meubles() if fichier or not (cloisons.est_une_cloison(o) or cuisines.est_une_cuisine(o))] + _PAS_REPRIS},
                             ensure_ascii=False, indent=1), encoding="utf-8")
     if not fichier:
         cloisons.enregistrer()
+        cuisines.enregistrer()
     return f
 
 
@@ -559,7 +573,7 @@ def reprendre():
     if ESSAI is not None or not f.is_file():
         return 0
     n, dans_la_maquette = 0, {o.name: o for o in meubles()}
-    enregistres = json.loads(f.read_text(encoding="utf-8")).get("meubles", []) + cloisons.enregistrees()
+    enregistres = json.loads(f.read_text(encoding="utf-8")).get("meubles", []) + cloisons.enregistrees() + cuisines.enregistrees()
     for m in enregistres:
         if m["meuble"] in dans_la_maquette and Path((fiche_du_modele(m["modele"])[1] or {}).get("fichier") or "?").is_file():
             bpy.data.objects.remove(dans_la_maquette.pop(m["meuble"]), do_unlink=True)
@@ -1491,8 +1505,8 @@ class ATELYA_PT_panneau(bpy.types.Panel):
         ligne.scale_y = 1.3
         ligne.operator("atelya.enregistrer", icon="FILE_TICK")
         ligne.operator("atelya.fini", icon="CHECKMARK")
-        n = len(cloisons.cloisons())
-        l.label(text=f"{len(meubles()) - n} meuble(s) posé(s)" + (f", {n} cloison(s) ajoutée(s)" if n else ""))
+        n, c = len(cloisons.cloisons()), len(cuisines.rangees())
+        l.label(text=f"{len(meubles()) - n - c} meuble(s) posé(s)" + (f", {n} cloison(s)" if n else "") + (f", {c} de cuisine" if c else ""))
         self.fabrication(l)
         depuis_la_photo = bool(wm.get("atelya_photo_vue"))
         if depuis_la_photo:
@@ -1535,6 +1549,7 @@ class ATELYA_PT_panneau(bpy.types.Panel):
         b.prop(wm, "atelya_piece", text="")
         b.operator("atelya.piece", icon="VIEW_PERSPECTIVE")
         b.operator("atelya.cloison", icon="MOD_BUILD")
+        cuisines.dessiner_l_ajout(b)
         b = l.box()
         b.label(text="2. Choisir un meuble", icon="IMAGE_DATA")
         b.prop(wm, "atelya_sorte", text="")
@@ -1544,8 +1559,8 @@ class ATELYA_PT_panneau(bpy.types.Panel):
             blendkit.bouton(b, depuis_la_liste=True)
         b = l.box()
         o = actif()
-        cloison = cloisons.est_une_cloison(o)
-        b.label(text=f"3. {'La cloison choisie' if cloison else 'Le meuble choisi'} : {o.name}" if o else "3. Cliquez un meuble posé", icon="OBJECT_DATA")
+        cloison, cuisine = cloisons.est_une_cloison(o), cuisines.est_une_cuisine(o)
+        b.label(text=f"3. {'La cloison choisie' if cloison else 'La cuisine choisie' if cuisine else 'Le meuble choisi'} : {o.name}" if o else "3. Cliquez un meuble posé", icon="OBJECT_DATA")
         col = b.column(align=True)
         col.enabled = o is not None
         col.operator("atelya.deplacer", icon="ORIENTATION_VIEW")
@@ -1559,12 +1574,16 @@ class ATELYA_PT_panneau(bpy.types.Panel):
         else:
             col.operator("atelya.coller", icon="SNAP_FACE")
             cloisons.dessiner_la_hauteur(b)
+            cuisines.dessiner_pour_un_objet(b, o)
+            if cuisine:
+                cuisines.dessiner_la_cuisine(b, o)
             col = b.column(align=True)
             col.enabled = o is not None
-            col.operator("atelya.modifier", text="Modifier (taille, couleur, matière)", icon="GREASEPENCIL")
+            if not cuisine:
+                col.operator("atelya.modifier", text="Modifier (taille, couleur, matière)", icon="GREASEPENCIL")
             col.operator("atelya.enlever", icon="TRASH")
         blendkit.redressement(b, o)
-        if o is not None and not cloison and dans_un_mur(o):
+        if o is not None and not cloison and not cuisine and dans_un_mur(o):
             b.label(text="Attention : il dépasse de la pièce", icon="ERROR")
         autre = touche_un_meuble(o) if o is not None else None
         if autre is not None:
@@ -1783,6 +1802,8 @@ def enregistrer_les_classes():
     contours_a_l_ecran.enregistrer_les_classes()
     cloisons.brancher(globals())
     cloisons.enregistrer_les_classes()
+    cuisines.brancher(globals())
+    cuisines.enregistrer_les_classes()
     blendkit.brancher(globals())
     blendkit.enregistrer_les_classes()
     modifier.brancher(globals())

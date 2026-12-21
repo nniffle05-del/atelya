@@ -27,6 +27,12 @@ ATELIER DES MEUBLES - MODE D'EMPLOI (premiere version, 18/12/2026)
    finit : elle se colle aux murs proches et se met droite ; sa longueur s'affiche. Echap annule. Elle monte au plafond, 7 cm
    d'epaisseur, avec la peinture des murs de la piece. Cliquez-la ensuite pour changer longueur, epaisseur, hauteur (120 : un muret),
    la glisser, la tourner ou la supprimer. Le plan d'origine ne change pas ; elle ne coupe pas les meubles qu'elle traverse.
+   CUISINE SUR MESURE (21/12) : point 1, choisissez la piece, puis « Bas », « Hauts » ou « Colonnes ». Cliquez le long du mur ou la
+   rangee commence, puis ou elle finit : elle se colle au mur, aux angles et aux rangees deja la. Echap annule. Cliquez-la ensuite
+   (point 3) : longueur, profondeur, hauteur ; « Combien » d'elements ; un clic sur un element le change (porte, tiroirs, etageres,
+   vide pour un appareil ; pour une colonne : portes, place d'un four, etageres) ; facades, couleur, poignees, plan de travail.
+   Evier, plaque, micro-ondes : choisissez-les dans BlenderKit, amenez-les au-dessus du meuble, puis « Poser sur le plan de travail »
+   ou « Decouper le plan sous cet evier » (il s'ouvre a la taille de l'evier) ; les fleches de hauteur font le reste.
 6. « Voir depuis la photo » montre la piece depuis l'endroit de la photo du client, la photo par-dessus ; la reglette
    « Photo » la rend plus ou moins visible. « Photo dans une fenetre a cote » l'ouvre a part.
    NOUVEAU : depuis la photo, « Cliquer un meuble sur la photo », puis cliquez le meuble (canape, lit, table, lampe...).
