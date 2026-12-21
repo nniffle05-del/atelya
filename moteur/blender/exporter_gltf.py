@@ -22,8 +22,10 @@ fiche de scène les signale (à cuire en image répétable : chantier à part).
 import collections
 import json
 import math
+import re
 import sys
 import time
+import urllib.parse
 from pathlib import Path
 
 import bpy
@@ -285,6 +287,17 @@ def cuire_les_teintes(materiaux) -> list[str]:
     return sorted(set(cuits))
 
 
+def nom_de_fichier(nom: str) -> str:
+    """Le nom d'une image, sans les signes que Windows refuse dans un nom de fichier."""
+    return re.sub(r'[<>:"/\\|?*]', "_", nom)
+
+
+def images_vides(dossier: Path) -> list[str]:
+    """Les images citées par le paquet dont le fichier manque ou est vide."""
+    fichiers = [urllib.parse.unquote(i["uri"]) for i in json.loads((dossier / "maquette.gltf").read_text(encoding="utf-8")).get("images", [])]
+    return [f for f in fichiers if not (dossier / f).is_file() or not (dossier / f).stat().st_size]
+
+
 def main() -> None:
     args = sys.argv[sys.argv.index("--") + 1:]
     dossier = Path(args[0]).resolve()
@@ -308,6 +321,8 @@ def main() -> None:
             verre_standard(m)
     brillances = cuire_les_brillances(bpy.data.materials)
     teintes = cuire_les_teintes(bpy.data.materials)
+    for i in bpy.data.images:  # « Cuisine_bois:CBAA80_base » : Windows refuse « : », le fichier sortait VIDE et le bois blanc (21/12/2026)
+        i.name = nom_de_fichier(i.name)
     materiaux = sorted({s.material.name for o in scene.objects if o.type == "MESH" for s in o.material_slots if s.material})
     with bpy.context.temp_override(scene=scene):
         bpy.ops.export_scene.gltf(
@@ -322,6 +337,9 @@ def main() -> None:
             export_yup=True,
             use_active_scene=True,
         )
+    vides = images_vides(dossier)
+    if vides:
+        sys.exit(f"PLANTÉ : image(s) du paquet absente(s) ou vide(s) : {vides}")
     bilan = {"maquette": bpy.data.filepath, "scene": scene.name, "duree_s": round(time.time() - debut, 1),
              "objets_scene": dict(collections.Counter(o.type for o in scene.objects)),
              "instances_meubles": sum(1 for o in scene.objects if o.instance_type == "COLLECTION"),

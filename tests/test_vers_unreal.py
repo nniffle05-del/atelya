@@ -24,3 +24,24 @@ def test_la_cloison_devient_un_mur_raccorde_a_son_voisin():
 
 def test_une_cloison_basse_garde_sa_hauteur():
     assert v.logement_meuble(BASE, [{**CLOISON, "hauteur": 1.1}], [], [])["murs"][-1]["hauteur"] == 1.1
+
+
+def test_un_paquet_avec_une_image_vide_est_vu(tmp_path):
+    """21/12/2026 : le « : » du nom de la matière donnait un fichier vide, et la cuisine sortait blanche dans Unreal."""
+    import ast
+    import json
+    import re
+    import urllib.parse
+    from pathlib import Path
+
+    source = (Path(__file__).parents[1] / "moteur/blender/exporter_gltf.py").read_text(encoding="utf-8")
+    espace = {"re": re, "json": json, "urllib": urllib, "Path": Path}
+    for n in ast.parse(source).body:  # (le module importe Blender : seules ces deux fonctions sont lues)
+        if isinstance(n, ast.FunctionDef) and n.name in ("nom_de_fichier", "images_vides"):
+            exec(compile(ast.Module([n], []), "exporter_gltf", "exec"), espace)
+    assert espace["nom_de_fichier"]("Cuisine_bois:CBAA80_base") == "Cuisine_bois_CBAA80_base"
+    (tmp_path / "pleine é.png").write_bytes(b"x")
+    (tmp_path / "vide.png").write_bytes(b"")
+    images = [{"uri": u} for u in ("pleine%20%C3%A9.png", "vide.png", "absente.png")]
+    (tmp_path / "maquette.gltf").write_text(json.dumps({"images": images}), encoding="utf-8")
+    assert espace["images_vides"](tmp_path) == ["vide.png", "absente.png"]
