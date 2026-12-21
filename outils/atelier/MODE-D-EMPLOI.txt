@@ -21,6 +21,12 @@ ATELIER DES MEUBLES - MODE D'EMPLOI (premiere version, 18/12/2026)
    « Garder » revient dans le logement avec le meuble change ; « Annuler » n'a rien change ; « Revenir a l'original » enleve tout.
    Le modele d'origine n'est jamais touche. « Garder aussi dans Mes meubles » : il resservira dans un autre logement.
    Limite : deux parties de la meme couleur (des pieds noirs sous un tissu noir) changent ensemble.
+   LEVER OU BAISSER (21/12) : choisissez l'objet, puis « Hauteur du sol (cm) » (la hauteur du BAS de l'objet : double-cliquez pour
+   ecrire un nombre) ou les boutons ↑ ↓ de 5 cm et 1 cm. « Coller au mur » le plaque au mur sans changer sa hauteur ; « Poser au sol ».
+   AJOUTER UNE CLOISON (21/12) : point 1, choisissez la piece, puis « Ajouter une cloison ». Cliquez ou elle commence, puis ou elle
+   finit : elle se colle aux murs proches et se met droite ; sa longueur s'affiche. Echap annule. Elle monte au plafond, 7 cm
+   d'epaisseur, avec la peinture des murs de la piece. Cliquez-la ensuite pour changer longueur, epaisseur, hauteur (120 : un muret),
+   la glisser, la tourner ou la supprimer. Le plan d'origine ne change pas ; elle ne coupe pas les meubles qu'elle traverse.
 6. « Voir depuis la photo » montre la piece depuis l'endroit de la photo du client, la photo par-dessus ; la reglette
    « Photo » la rend plus ou moins visible. « Photo dans une fenetre a cote » l'ouvre a part.
    NOUVEAU : depuis la photo, « Cliquer un meuble sur la photo », puis cliquez le meuble (canape, lit, table, lampe...).

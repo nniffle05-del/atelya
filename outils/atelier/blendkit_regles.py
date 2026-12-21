@@ -13,7 +13,7 @@ LARGEURS = {"canape": (1.0, 5.0), "fauteuil": (0.45, 1.6), "chaise": (0.3, 1.0),
             "suspension": (0.08, 2.5), "miroir": (0.15, 2.5), "plante": (0.08, 2.5), "television": (0.4, 2.6)}
 AU_MUR = ("miroir", "tableau")  # accrochés, dos au mur
 SUR_UN_MEUBLE = ("lampe", "television", "plante")  # posés sur le meuble qui est dessous, s'il y en a un
-PAS_UN_SUPPORT = ("canape", "fauteuil", "chaise", "chaise_de_bureau", "tabouret_haut", "lit", "tapis", "suspension", "lampadaire", "lampe",
+PAS_UN_SUPPORT = ("cloison", "canape", "fauteuil", "chaise", "chaise_de_bureau", "tabouret_haut", "lit", "tapis", "suspension", "lampadaire", "lampe",
                   "miroir", "tableau", "television", "plante")
 UNITES = (0.001, 0.01, 0.0254, 0.1, 0.3048, 3.28084, 10.0, 39.3701, 100.0, 1000.0)
 

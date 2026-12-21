@@ -50,3 +50,15 @@ NT, après son premier essai : « il faudrait que quand je clique sur blender ki
 - Piège : la barre du module, ouverte sans résultats, lance SA recherche sans rayon et écrase la nôtre : on l'ouvre AVANT de chercher.
 - Vu à l'écran sur la copie : douche complète, baignoire, vasque, chevet blanc, canapé bleu, lit à tiroirs, buffet blanc = bonnes pages.
 - Boutons « Parcourir par rayon » : faisables (rayons lus dans `categories.json` du module), pas faits, attendent NT.
+
+## Lever ou baisser un objet, ajouter une cloison absente du plan (NT, 21/12/2026, 19 h 23)
+
+- `outils/atelier/cloisons.py` (Blender) et `cloisons_regles.py` (calculs, `tests/test_cloisons.py`). Hauteur = bas de l'objet au-dessus du
+  sol de sa pièce, bornée au plafond ; déjà gardée dans meubles-poses.json (`z`). « Touche un meuble » tient compte des hauteurs.
+- Une cloison = un « meuble » dont le modèle est fait à la volée (`cloison-longueur-épaisseur-hauteur-matière`), matière = celle qui couvre
+  le plus de murs de la pièce (rayons dans la maquette : `mur_blanc` dans la salle d'eau d'app-004, un seul de ses murs est en marbre).
+  Écrite à part dans `cloisons-ajoutees.json` ; logement.json et la maquette de base ne changent pas (chantier 109, avant le film).
+- « Coller au mur » connaît les cloisons (jusqu'à leur hauteur) et mesure le mur à la hauteur de l'objet ; « dépasse de la pièce » a 3 cm de
+  tolérance (le vrai mur est 1 à 2 cm derrière le trait du plan) ; vue presque d'aplomb pour les pièces de moins de 3,5 m.
+- Essayé sur la copie : tracé à la souris, muret, douchette de NT levée à 110 cm et collée au marbre puis au muret, Ctrl+Z, fermeture et
+  réouverture (19 éléments identiques). Pas fait : plinthe de la cloison, porte dans une cloison, cloison courbe.

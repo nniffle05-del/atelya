@@ -34,6 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from vues_du_meuble import MINUTES_PAR_VERSION, est_important, images_de_reference, vues_a_fabriquer  # noqa: E402
 
 import blendkit_a_l_ecran as blendkit  # noqa: E402  (la recherche BlenderKit et ses meubles)
+import cloisons  # noqa: E402  (la hauteur d'un objet, et les cloisons ajoutées)
 import contours_a_l_ecran  # noqa: E402  (les contours des meubles sur la photo)
 import modifier  # noqa: E402  (le bouton « Modifier »)
 
@@ -148,6 +149,10 @@ def modele(fiche):
     """Importe un modèle ABO une seule fois, recentré, dans sa collection gardée hors de la scène."""
     if fiche["id"] in _MODELES and _MODELES[fiche["id"]][0] in bpy.data.collections:
         return bpy.data.collections[_MODELES[fiche["id"]][0]], _MODELES[fiche["id"]][1]
+    if str(fiche["id"]).startswith("cloison-"):
+        coll, taille = cloisons.construire(fiche["id"])
+        _MODELES[fiche["id"]] = (coll.name, taille)
+        return coll, taille
     scene = bpy.context.scene
     coll = bpy.data.collections.new("ABO_" + fiche["id"])
     scene.collection.children.link(coll)
@@ -191,6 +196,8 @@ def modele(fiche):
 
 
 def fiche_du_modele(ident):
+    if str(ident).startswith("cloison-"):
+        return "cloison", cloisons.fiche(ident)
     if str(ident).startswith("bk-"):
         m = blendkit.fiche_de(ident)
         return (m["sorte"], m) if m is not None else (None, None)
@@ -379,7 +386,8 @@ def distance_au_mur(objet, direction, hauteur):
         ok, lieu, _n, _i, touche, _m = bpy.context.scene.ray_cast(depsgraph, depart + direction * parcouru, direction, distance=20.0)
         if not ok:
             return None
-        if touche is not None and (touche.get("atelya_meuble") or (touche.parent and touche.parent.get("atelya_meuble"))
+        if touche is not None and (touche.name not in bpy.context.scene.objects  # (l'intérieur d'un meuble posé)
+                                   or touche.get("atelya_meuble") or (touche.parent and touche.parent.get("atelya_meuble"))
                                    or touche.name.startswith(("Atelya_", "Vue_"))):
             parcouru = (lieu - depart).dot(direction) + 0.01
             continue
@@ -399,13 +407,23 @@ def coller_au_mur(objet, geste=True):
         d = (p - (a + ab * t)).length
         if meilleur is None or d < meilleur[0]:
             meilleur = (d, a, b, n)
-    _, a, b, n = meilleur
+    for c in cloisons.cloisons():  # une cloison ajoutée est un mur comme les autres, jusqu'à sa hauteur
+        if c is objet or objet.location.z >= c.location.z + float(c["hauteur"]) - 0.02:
+            continue
+        for fa, fb, fn in cloisons.faces(c.location.x, c.location.y, c.rotation_euler.z, float(c["largeur"]), float(c["profondeur"])):
+            a, b, n = Vector((*fa, 0.0)), Vector((*fb, 0.0)), Vector((*fn, 0.0))
+            t = (p - a).dot(b - a) / (b - a).length_squared
+            d = (p - a).dot(n)
+            if 0 <= t <= 1 and -float(c["profondeur"]) / 2 <= d < meilleur[0]:
+                meilleur = (max(0.0, d), a, b, n, d)
+    _, a, b, n = meilleur[:4]
     # dos au mur : l'avant du modèle (-y) regarde vers l'intérieur de la pièce (n)
     objet.rotation_euler = (0.0, 0.0, math.atan2(n.x, -n.y))
     prof = float(objet.get("profondeur", 0.5))
     bpy.context.view_layer.update()
     mesure = None
-    for h in (0.3, 1.2, 0.1):  # sous les fenêtres d'abord ; plus haut si une porte-fenêtre laisse passer le rayon
+    leve = objet.location.z - float(piece.get("niveau", 0.0)) > 0.05
+    for h in () if len(meilleur) == 5 else (float(objet.get("hauteur", 0.2)) / 2,) if leve else (0.3, 1.2, 0.1):  # sous les fenêtres d'abord ; plus haut si une porte-fenêtre laisse passer le rayon
         mesure = distance_au_mur(objet, -n, h)
         if mesure is not None and mesure < 3.0:
             break
@@ -413,7 +431,7 @@ def coller_au_mur(objet, geste=True):
     if mesure is None:  # pas de mur trouvé par le rayon : le côté de la pièce dessiné sur le plan
         ab = b - a
         t = (p - a).dot(ab) / ab.length_squared
-        mesure = (p - (a + ab * t)).length
+        mesure = meilleur[4] if len(meilleur) == 5 else (p - (a + ab * t)).length
     recul = mesure - prof / 2 - ECART_AU_MUR
     objet.location = (objet.location.x - n.x * recul, objet.location.y - n.y * recul, objet.location.z)
     if geste:
@@ -443,7 +461,7 @@ def dans_un_mur(objet):
     for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
         x = objet.location.x + sx * l * math.cos(r) - sy * pr * math.sin(r)
         y = objet.location.y + sx * l * math.sin(r) + sy * pr * math.cos(r)
-        if not dedans(x, y, piece["contour"]):
+        if not dedans(x, y, piece["contour"]) and distance_au_contour(x, y, piece) > 0.03:  # (le vrai mur est à 1 ou 2 cm du trait du plan)
             return True
     return False
 
@@ -461,6 +479,11 @@ def touche_un_meuble(objet):
     for autre in meubles():
         if autre is objet or abs(autre.location.x - objet.location.x) > 4 or abs(autre.location.y - objet.location.y) > 4:
             continue
+        if cloisons.est_une_cloison(objet) and cloisons.est_une_cloison(autre):
+            continue
+        if objet.location.z + float(objet.get("hauteur", 0.5)) <= autre.location.z + 0.005 \
+                or autre.location.z + float(autre.get("hauteur", 0.5)) <= objet.location.z + 0.005:
+            continue  # l'un est au-dessus de l'autre
         b = coins(autre)
         separes = False
         for poly in (a, b):
@@ -521,7 +544,10 @@ def enregistrer_tout_seul():
 def enregistrer(fichier=None):
     f = Path(fichier or ATELIER["poses"])
     f.write_text(json.dumps({"logement": ATELIER.get("logement"), "enregistre": time.strftime("%Y-%m-%d %H:%M:%S"),
-                             "meubles": [etat(o) for o in meubles()] + _PAS_REPRIS}, ensure_ascii=False, indent=1), encoding="utf-8")
+                             "meubles": [etat(o) for o in meubles() if fichier or not cloisons.est_une_cloison(o)] + _PAS_REPRIS},
+                            ensure_ascii=False, indent=1), encoding="utf-8")
+    if not fichier:
+        cloisons.enregistrer()
     return f
 
 
@@ -533,7 +559,7 @@ def reprendre():
     if ESSAI is not None or not f.is_file():
         return 0
     n, dans_la_maquette = 0, {o.name: o for o in meubles()}
-    enregistres = json.loads(f.read_text(encoding="utf-8")).get("meubles", [])
+    enregistres = json.loads(f.read_text(encoding="utf-8")).get("meubles", []) + cloisons.enregistrees()
     for m in enregistres:
         if m["meuble"] in dans_la_maquette and Path((fiche_du_modele(m["modele"])[1] or {}).get("fichier") or "?").is_file():
             bpy.data.objects.remove(dans_la_maquette.pop(m["meuble"]), do_unlink=True)
@@ -556,6 +582,8 @@ def reprendre():
         racine.name = m["meuble"]
         if m.get("z") is not None:  # (une suspension, une lampe posée sur un meuble : pas au sol)
             racine.location.z = float(m["z"])
+        if m.get("date"):
+            racine["ajoutee_le"] = m["date"]
         if m.get("objet_photo"):
             racine["objet_photo"] = m["objet_photo"]
         if m.get("retouche"):
@@ -905,7 +933,10 @@ class ATELYA_OT_piece(bpy.types.Operator):
         r.view_perspective = "PERSP"
         r.view_location = ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, p.get("niveau", 0.0) + 0.4)
         r.view_rotation = Euler((math.radians(28), 0.0, math.radians(-15)), "XYZ").to_quaternion()
-        r.view_distance = max(max(xs) - min(xs), max(ys) - min(ys)) * 1.25 + 1.5
+        cote = max(max(xs) - min(xs), max(ys) - min(ys))
+        r.view_distance = cote * 1.25 + 1.5
+        if cote < 3.5:  # une petite pièce : presque d'aplomb, sinon les murs cachent tout
+            r.view_rotation, r.view_distance = Euler((math.radians(10), 0.0, 0.0)).to_quaternion(), max(6.0, r.view_distance)
         return {"FINISHED"}
 
 
@@ -1460,7 +1491,8 @@ class ATELYA_PT_panneau(bpy.types.Panel):
         ligne.scale_y = 1.3
         ligne.operator("atelya.enregistrer", icon="FILE_TICK")
         ligne.operator("atelya.fini", icon="CHECKMARK")
-        l.label(text=f"{len(meubles())} meuble(s) posé(s)")
+        n = len(cloisons.cloisons())
+        l.label(text=f"{len(meubles()) - n} meuble(s) posé(s)" + (f", {n} cloison(s) ajoutée(s)" if n else ""))
         self.fabrication(l)
         depuis_la_photo = bool(wm.get("atelya_photo_vue"))
         if depuis_la_photo:
@@ -1502,6 +1534,7 @@ class ATELYA_PT_panneau(bpy.types.Panel):
         b.label(text="1. La pièce", icon="HOME")
         b.prop(wm, "atelya_piece", text="")
         b.operator("atelya.piece", icon="VIEW_PERSPECTIVE")
+        b.operator("atelya.cloison", icon="MOD_BUILD")
         b = l.box()
         b.label(text="2. Choisir un meuble", icon="IMAGE_DATA")
         b.prop(wm, "atelya_sorte", text="")
@@ -1511,7 +1544,8 @@ class ATELYA_PT_panneau(bpy.types.Panel):
             blendkit.bouton(b, depuis_la_liste=True)
         b = l.box()
         o = actif()
-        b.label(text=f"3. Le meuble choisi : {o.name}" if o else "3. Cliquez un meuble posé", icon="OBJECT_DATA")
+        cloison = cloisons.est_une_cloison(o)
+        b.label(text=f"3. {'La cloison choisie' if cloison else 'Le meuble choisi'} : {o.name}" if o else "3. Cliquez un meuble posé", icon="OBJECT_DATA")
         col = b.column(align=True)
         col.enabled = o is not None
         col.operator("atelya.deplacer", icon="ORIENTATION_VIEW")
@@ -1520,11 +1554,17 @@ class ATELYA_PT_panneau(bpy.types.Panel):
         ligne.operator("atelya.tourner", text="↻ 90°").degres = -90.0
         ligne.operator("atelya.tourner", text="↺ 15°").degres = 15.0
         col.operator("atelya.tourner_souris", icon="DRIVER_ROTATIONAL_DIFFERENCE")
-        col.operator("atelya.coller", icon="SNAP_FACE")
-        col.operator("atelya.modifier", text="Modifier (taille, couleur, matière)", icon="GREASEPENCIL")
-        col.operator("atelya.enlever", icon="TRASH")
+        if cloison:
+            cloisons.dessiner_la_cloison(b)
+        else:
+            col.operator("atelya.coller", icon="SNAP_FACE")
+            cloisons.dessiner_la_hauteur(b)
+            col = b.column(align=True)
+            col.enabled = o is not None
+            col.operator("atelya.modifier", text="Modifier (taille, couleur, matière)", icon="GREASEPENCIL")
+            col.operator("atelya.enlever", icon="TRASH")
         blendkit.redressement(b, o)
-        if o is not None and dans_un_mur(o):
+        if o is not None and not cloison and dans_un_mur(o):
             b.label(text="Attention : il dépasse de la pièce", icon="ERROR")
         autre = touche_un_meuble(o) if o is not None else None
         if autre is not None:
@@ -1741,6 +1781,8 @@ def enregistrer_les_classes():
     wm.atelya_transparence = bpy.props.FloatProperty(name="Photo", min=0.0, max=1.0, default=0.5, update=changer_transparence)
     contours_a_l_ecran.brancher(globals())
     contours_a_l_ecran.enregistrer_les_classes()
+    cloisons.brancher(globals())
+    cloisons.enregistrer_les_classes()
     blendkit.brancher(globals())
     blendkit.enregistrer_les_classes()
     modifier.brancher(globals())
