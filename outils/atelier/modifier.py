@@ -906,9 +906,12 @@ class ATELYA_OT_modifier_reserve(bpy.types.Operator):
             shutil.copy(fichier, P["RESERVE"] / ident / Path(fichier).name)
             fichier = f"{ident}/{Path(fichier).name}"
         t = ETAT["taille"]
+        blendkit = P["blendkit"].fiches().get(ETAT["ident"]) or {}  # (son auteur et sa licence le suivent)
         r[ident] = {"id": ident, "nom": self.nom or "meuble modifié", "fichier": fichier, "largeur_voulue": fiche.get("largeur_voulue"),
-                    "source": parent.get("source") or ("fabriqué d'après photo" if fabrique else "catalogue ABO"),
-                    "auteur": parent.get("auteur"), "page": parent.get("page"), "modifie_depuis": ETAT["ident"],
+                    "nom_du_fichier": fiche.get("nom_du_fichier"), "redresser": fiche.get("redresser"),
+                    "licence": blendkit.get("licence") or parent.get("licence"),
+                    "source": parent.get("source") or blendkit.get("source") or ("fabriqué d'après photo" if fabrique else "catalogue ABO"),
+                    "auteur": parent.get("auteur") or blendkit.get("auteur"), "page": parent.get("page") or blendkit.get("page"), "modifie_depuis": ETAT["ident"],
                     "date": time.strftime("%Y-%m-%d %H:%M"), "categorie": racine.get("sorte"), "logements": [],
                     "taille": [round(t[0], 3), round(t[2], 3), round(t[1], 3)], "retouche": retouche_en_cours()}
         if ecrire:

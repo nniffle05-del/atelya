@@ -33,6 +33,7 @@ from mathutils import Euler, Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from vues_du_meuble import MINUTES_PAR_VERSION, est_important, images_de_reference, vues_a_fabriquer  # noqa: E402
 
+import blendkit_a_l_ecran as blendkit  # noqa: E402  (la recherche BlenderKit et ses meubles)
 import contours_a_l_ecran  # noqa: E402  (les contours des meubles sur la photo)
 import modifier  # noqa: E402  (le bouton « Modifier »)
 
@@ -128,8 +129,11 @@ def meubles():
 FORMATS = {".glb": "gltf", ".gltf": "gltf", ".fbx": "fbx", ".obj": "obj"}  # ce que Blender 5.2 lit sans rien installer
 
 
-def importer_un_fichier(chemin):
+def importer_un_fichier(chemin, fiche=None):
     ext = Path(chemin).suffix.lower()
+    if ext == ".blend":
+        blendkit.importer(fiche)
+        return
     if FORMATS.get(ext) == "gltf":
         bpy.ops.import_scene.gltf(filepath=str(chemin))
     elif ext == ".fbx":
@@ -150,7 +154,7 @@ def modele(fiche):
     vl = bpy.context.view_layer
     vl.active_layer_collection = vl.layer_collection.children[coll.name]
     avant = set(bpy.data.objects)
-    importer_un_fichier(fiche["fichier"])
+    importer_un_fichier(fiche["fichier"], fiche)
     nouveaux = [o for o in bpy.data.objects if o not in avant]
     for o in nouveaux:
         if coll not in o.users_collection:
@@ -158,7 +162,10 @@ def modele(fiche):
                 c.objects.unlink(o)
             coll.objects.link(o)
     vl.update()
-    pts = [o.matrix_world @ Vector(c) for o in nouveaux if o.type == "MESH" for c in o.bound_box]
+    if str(fiche["fichier"]).lower().endswith(".blend"):
+        pts = blendkit.points(nouveaux)
+    else:
+        pts = [o.matrix_world @ Vector(c) for o in nouveaux if o.type == "MESH" for c in o.bound_box]
     if pts:
         mn = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
         mx = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
@@ -184,6 +191,9 @@ def modele(fiche):
 
 
 def fiche_du_modele(ident):
+    if str(ident).startswith("bk-"):
+        m = blendkit.fiche_de(ident)
+        return (m["sorte"], m) if m is not None else (None, None)
     for sorte, c in (ATELIER.get("catalogue") or {}).items():
         for m in c["modeles"]:
             if m["id"] == ident:
@@ -237,7 +247,8 @@ def ecrire_la_reserve(r):
 
 def fiche_de_la_reserve(m):
     return {"id": m["id"], "nom": m["nom"], "fichier": str(RESERVE / m["fichier"]), "taille": m.get("taille"),
-            "largeur_voulue": m.get("largeur_voulue"), "retouche": m.get("retouche")}
+            "largeur_voulue": m.get("largeur_voulue"), "retouche": m.get("retouche"),
+            "nom_du_fichier": m.get("nom_du_fichier"), "redresser": m.get("redresser")}
 
 
 def servi_dans_ce_logement(ident):
@@ -515,18 +526,36 @@ def enregistrer(fichier=None):
 
 
 def reprendre():
-    """Au lancement : les meubles déjà posés (meubles-poses.json) reviennent, si la maquette ne les a pas déjà."""
+    """Au lancement : les meubles enregistrés (meubles-poses.json) reviennent. Ce fichier fait foi : la maquette peut contenir des
+    meubles d'une séance plus ancienne, si NT a répondu « Save » en fermant (vu le 21/12/2026 : 2 meubles dans la maquette, 3
+    enregistrés ; la télévision ne revenait plus). Un meuble dont le modèle manque garde sa version de la maquette."""
     f = Path(ATELIER.get("poses", ""))
-    if ESSAI is not None or not f.is_file() or meubles():  # (une collection VIDE gardée dans la maquette ne compte pas)
+    if ESSAI is not None or not f.is_file():
         return 0
-    n = 0
-    for m in json.loads(f.read_text(encoding="utf-8")).get("meubles", []):
+    n, dans_la_maquette = 0, {o.name: o for o in meubles()}
+    enregistres = json.loads(f.read_text(encoding="utf-8")).get("meubles", [])
+    for m in enregistres:
+        if m["meuble"] in dans_la_maquette and Path((fiche_du_modele(m["modele"])[1] or {}).get("fichier") or "?").is_file():
+            bpy.data.objects.remove(dans_la_maquette.pop(m["meuble"]), do_unlink=True)
+    gardes = {m["meuble"] for m in enregistres}
+    for nom, o in list(dans_la_maquette.items()):
+        if nom in gardes:
+            continue
+        bpy.data.objects.remove(o, do_unlink=True)  # enlevé par NT depuis
+        del dans_la_maquette[nom]
+    for m in enregistres:
+        if m["meuble"] in dans_la_maquette:
+            continue
         sorte, fiche = fiche_du_modele(m["modele"])
+        sorte = m.get("sorte") or sorte  # (le même modèle peut servir de table basse ici et de meuble TV là)
         if fiche is None or not Path(fiche["fichier"]).is_file():
             _PAS_REPRIS.append(m)
             continue
         fiche = {k: v for k, v in fiche.items() if k != "retouche"}  # (la sienne vient de l'enregistrement)
         racine = poser(sorte, fiche, piece_par_id(m["piece"]), m["x"], m["y"], m["rotation_deg"], geste=False)
+        racine.name = m["meuble"]
+        if m.get("z") is not None:  # (une suspension, une lampe posée sur un meuble : pas au sol)
+            racine.location.z = float(m["z"])
         if m.get("objet_photo"):
             racine["objet_photo"] = m["objet_photo"]
         if m.get("retouche"):
@@ -1478,6 +1507,8 @@ class ATELYA_PT_panneau(bpy.types.Panel):
         b.prop(wm, "atelya_sorte", text="")
         b.template_icon_view(wm, "atelya_modele", show_labels=True, scale=7.0, scale_popup=5.0)
         b.operator("atelya.poser", icon="ADD")
+        if not (wm.get("atelya_photo_vue") and objet_choisi()[1]):  # (sinon le bouton est sous les 3 suggestions)
+            blendkit.bouton(b, depuis_la_liste=True)
         b = l.box()
         o = actif()
         b.label(text=f"3. Le meuble choisi : {o.name}" if o else "3. Cliquez un meuble posé", icon="OBJECT_DATA")
@@ -1492,6 +1523,7 @@ class ATELYA_PT_panneau(bpy.types.Panel):
         col.operator("atelya.coller", icon="SNAP_FACE")
         col.operator("atelya.modifier", text="Modifier (taille, couleur, matière)", icon="GREASEPENCIL")
         col.operator("atelya.enlever", icon="TRASH")
+        blendkit.redressement(b, o)
         if o is not None and dans_un_mur(o):
             b.label(text="Attention : il dépasse de la pièce", icon="ERROR")
         autre = touche_un_meuble(o) if o is not None else None
@@ -1548,6 +1580,7 @@ class ATELYA_PT_panneau(bpy.types.Panel):
                 t = s.get("taille") or [0, 0, 0]
                 col.label(text=f"{t[0] * 100:.0f}×{t[2] * 100:.0f}")
                 col.operator("atelya.poser_suggestion", text=f"Poser n°{k + 1}").rang = k
+            blendkit.bouton(b)
             fab = fabrique_de(nom, objet)
             if any(c in a_fabriquer() for c in cles_de(nom, objet)):
                 b.operator("atelya.fabriquer", text="En attente de fabrication (annuler)", icon="CHECKBOX_HLT")
@@ -1600,6 +1633,7 @@ CLASSES = (ATELYA_OT_piece, ATELYA_OT_poser, ATELYA_OT_deplacer, ATELYA_OT_tourn
 def surveiller():
     """Toutes les secondes : un meuble glissé ou tourné à la souris (touche G, R ou boutons) est noté dans les gestes, une fois
     qu'il s'est arrêté ; l'écran du panneau se redessine."""
+    blendkit.surveiller()  # (un meuble BlenderKit arrivé est posé)
     if modifier.actif():  # (pendant une modification, le logement n'est pas à l'écran : rien à noter ni à enregistrer)
         return 1.0
     modifier.remettre_la_vue_perdue()
@@ -1632,8 +1666,9 @@ def amenager_l_ecran():
     a = max(aires, key=lambda a: a.width * a.height)
     region = next(r for r in a.regions if r.type == "WINDOW")
     try:
-        with bpy.context.temp_override(window=w, area=a, region=region):
-            bpy.ops.screen.screen_full_area(use_hide_panels=False)
+        if not w.screen.show_fullscreen:  # (une maquette enregistrée en plein écran s'y rouvre : le demander encore l'en sortirait)
+            with bpy.context.temp_override(window=w, area=a, region=region):
+                bpy.ops.screen.screen_full_area(use_hide_panels=False)
     except Exception as e:
         print("atelier : écran plein impossible :", e)
     w = bpy.context.window_manager.windows[0]
@@ -1706,6 +1741,8 @@ def enregistrer_les_classes():
     wm.atelya_transparence = bpy.props.FloatProperty(name="Photo", min=0.0, max=1.0, default=0.5, update=changer_transparence)
     contours_a_l_ecran.brancher(globals())
     contours_a_l_ecran.enregistrer_les_classes()
+    blendkit.brancher(globals())
+    blendkit.enregistrer_les_classes()
     modifier.brancher(globals())
     modifier.enregistrer_les_classes()
     for c in CLASSES:

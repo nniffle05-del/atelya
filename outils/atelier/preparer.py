@@ -62,6 +62,14 @@ def catalogue() -> dict:
     return sortie
 
 
+# (21/12/2026) BlenderKit : l'atelier ouvre Blender avec le profil où le module est installé et où NT est connecté, à part du profil
+# normal de Blender ; ses statistiques sont coupées avant l'ouverture. Sans ce dossier, l'atelier s'ouvre comme avant, sans BlenderKit.
+BLENDKIT = ["setlocal", 'set "BK=%~dp0..\\essai-blendkit"', 'if not exist "%BK%\\profil\\extensions\\user_default\\blenderkit" goto sans_blendkit',
+            '"%~dp0..\\.venv\\Scripts\\python.exe" "%~dp0..\\..\\atelya-code\\outils\\atelier\\blendkit_avant.py" "%BK%\\local"',
+            'set "BLENDER_USER_RESOURCES=%BK%\\profil"', 'set "LOCALAPPDATA=%BK%\\local"', 'set "TEMP=%BK%\\local"', 'set "TMP=%BK%\\local"',
+            ":sans_blendkit"]
+
+
 def main() -> int:
     essai = sys.argv[1] if len(sys.argv) > 1 else "n93"
     L = sys.argv[2] if len(sys.argv) > 2 else "app-004"
@@ -117,8 +125,10 @@ def main() -> int:
     # photo » (outils/atelier/fabriquer.py : Blender fermé, 11 à 15 minutes par meuble) ; rien à fabriquer : il se ferme
     lignes = ["@echo off", "chcp 65001 >nul", "set PYTHONIOENCODING=utf-8", "title Atelya - atelier des meubles", ":ouvrir",
               "echo Ouverture de l'atelier des meubles (une minute)...",
+              *BLENDKIT,
               f'start "" /wait "%~dp0..\\blender-5.2.2\\blender.exe" "%~dp0{L}\\3d\\maquette.blend" --python '
               f'"%~dp0..\\..\\atelya-code\\outils\\atelier\\panneau.py" -- "%~dp0{L}\\atelier.json"',
+              "endlocal",
               f'"%~dp0..\\.venv\\Scripts\\python.exe" "%~dp0..\\..\\atelya-code\\outils\\atelier\\fabriquer.py" {L} --depuis-le-raccourci',
               "if %errorlevel%==10 goto ouvrir",  # « Fabriquer maintenant » : l'atelier se rouvre tout seul à la fin
               "if errorlevel 1 pause"]  # un plantage reste lisible au lieu de fermer la fenêtre

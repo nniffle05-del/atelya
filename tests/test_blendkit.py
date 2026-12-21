@@ -1,0 +1,60 @@
+"""Les meubles BlenderKit dans l'atelier : remettre debout, à une taille de meuble, garder la trace, statistiques coupées."""
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "outils" / "atelier"))
+import blendkit_avant as A  # noqa: E402
+import blendkit_regles as R  # noqa: E402
+
+
+def lampe(a_l_envers):
+    """Un socle de plafond, un fil droit (des points aux deux bouts seulement) et un abat-jour rond."""
+    pts = [(0.05, 0.9), (0.05, 0.88)] * 5 + [(0.005, 0.88), (0.005, 0.35)] + [(0.35, 0.05 + k * 0.01) for k in range(25)]
+    return [(r, 0.9 - z if a_l_envers else z) for r, z in pts]
+
+
+def test_une_suspension_a_l_envers_se_voit():
+    assert R.tete_en_bas(lampe(True)) and not R.tete_en_bas(lampe(False))
+
+
+def test_un_abat_jour_seul_ne_se_retourne_pas():
+    assert not R.tete_en_bas([(0.2 + k * 0.005, k * 0.01) for k in range(30)])
+
+
+def test_une_taille_de_meuble_ne_bouge_pas():
+    assert R.largeur_corrigee("canape", (1.6, 0.7, 0.88), 1.65) is None
+    assert R.largeur_corrigee("tapis", (3.0, 2.0, 0.01)) is None
+
+
+def test_des_centimetres_lus_comme_des_metres():
+    assert abs(R.largeur_corrigee("canape", (180.0, 90.0, 80.0), 1.65) - 1.8) < 1e-6
+    assert abs(R.largeur_corrigee("chaise", (0.0045, 0.005, 0.009), 0.5) - 0.45) < 1e-6
+
+
+def test_un_miroir_a_plat_est_releve_un_tapis_non():
+    assert R.debout("miroir", (0.8, 1.1, 0.02)) == 90
+    assert R.debout("tapis", (1.5, 0.8, 0.01)) == 0
+    assert R.debout("canape", (1.6, 0.7, 0.88)) == 0
+
+
+def test_la_trace_dit_l_auteur_la_page_et_la_licence():
+    f = R.fiche_du_logement({"assetBaseId": "abc", "id": "v1", "name": "Milano sofa", "license": "royalty_free",
+                             "author": {"fullName": "Quelqu'un"}}, "x/y.blend", "canape", "2026-12-21 14:00")
+    assert (f["id"], f["auteur"], f["licence"], f["remplace"]) == ("bk-abc", "Quelqu'un", "Royalty Free", [])
+    assert f["page"].endswith("/abc/")
+
+
+def test_les_mots_de_la_recherche():
+    assert R.mots_blendkit("blue fabric sofa", "sofa") == "blue sofa"
+    assert R.mots_blendkit("white scandinavian chair", "chair") == "white dining chair"
+    assert R.mots_blendkit("bed", "bed") == "bed"
+
+
+def test_les_statistiques_sont_coupees_avant_l_ouverture(tmp_path):
+    d = tmp_path / "blendkit_client" / "bin" / "v1.2.3"
+    d.mkdir(parents=True)
+    (d / "bk_client-settings.json").write_text(json.dumps({"versions": {"1.2.3": {"shared": {"usage_data_opt_out": False, "server": "s"}}}}))
+    assert A.couper(tmp_path) == 1 and A.couper(tmp_path) == 0
+    s = json.loads((d / "bk_client-settings.json").read_text())["versions"]["1.2.3"]["shared"]
+    assert s == {"usage_data_opt_out": True, "server": "s"}

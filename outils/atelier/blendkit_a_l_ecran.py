@@ -1,0 +1,670 @@
+"""BLENDERKIT DANS L'ATELIER (décision de NT, 21/12/2026 : « On branche Blender Kit dans l'atelier »).
+
+« Chercher dans BlenderKit » ouvre la recherche du module officiel avec les mots déjà remplis (la sorte et la couleur du meuble
+cliqué sur la photo). NT clique un modèle : le module le télécharge et le met dans la scène ; l'atelier l'ADOPTE aussitôt : il
+devient le meuble choisi, à la place, au sens et (si besoin) à la taille du vrai, puis se modifie, s'enregistre et revient à la
+réouverture comme les autres. Un meuble à la fois, seulement sur un clic de NT : ce fichier ne télécharge rien lui-même.
+
+Une fiche par logement, meubles-blendkit.json : nom, auteur, page, licence affichée, date, et le meuble de la photo remplacé.
+Sans le module, déconnecté ou hors ligne, l'atelier marche comme avant et le panneau le dit. Le compte est celui de NT, dans le
+module : jamais lu ici (on regarde seulement s'il y en a un). Chargé par panneau.py, qui lui prête ses outils (`brancher`).
+"""
+import importlib
+import json
+import math
+import sys
+import time
+import traceback
+from pathlib import Path
+
+import bpy
+import numpy as np
+from mathutils import Matrix, Vector
+
+from blendkit_regles import (AU_MUR, SUR_UN_MEUBLE, collection_a_prendre, debout, fiche_du_logement, largeur_corrigee, mots_blendkit,
+                             tete_en_bas)
+
+P = {}
+_ADOPTES = set()  # les objets déjà adoptés : revenus par « Revenir en arrière », ils sont seulement retirés
+_POUR = {}  # modèle en route → le meuble de la photo choisi au moment du clic
+_ESSAI = {}  # les fiches de l'essai de Claude (rien n'est écrit)
+_RECHERCHE = {}  # la recherche demandée, vérifiée une fois : au démarrage, le module répond parfois à côté
+VISIBLES = {"MESH", "CURVE", "FONT", "SURFACE", "META"}
+
+
+def brancher(outils):
+    P.update(outils)
+
+
+# ------------------------------------------------------------------------------------------------------ le module officiel
+
+def nom_du_module():
+    return next((a for a in bpy.context.preferences.addons.keys() if a.split(".")[-1] == "blenderkit" and a in sys.modules), None)
+
+
+def partie(nom):
+    return importlib.import_module(f"{nom_du_module()}.{nom}")
+
+
+def reglages():
+    return bpy.context.preferences.addons[nom_du_module()].preferences
+
+
+def etat_du_module():
+    """("pret" ou la raison, le message pour NT)."""
+    if nom_du_module() is None:
+        return "absent", "BlenderKit n'est pas dans ce Blender"
+    if not bpy.app.online_access:
+        return "hors_ligne", "Internet est refusé à Blender"
+    if not partie("global_vars").CLIENT_ACCESSIBLE:
+        return "attente", "BlenderKit démarre (ou pas d'internet)"
+    if not reglages().api_key:
+        return "deconnecte", "BlenderKit n'est pas connecté"
+    return "pret", ""
+
+
+def pas_de_statistiques():
+    if reglages().send_usage_data:
+        reglages().send_usage_data = False
+        P["noter"]("BlenderKit : envoi de statistiques remis à « non »")
+
+
+# ------------------------------------------------------------------------------------------------- les fiches du logement
+
+def racine_des_fichiers():
+    return P["RESERVE"].parents[1]  # le dossier « atelya » du PC : les chemins des fiches en partent
+
+
+def fichier_des_fiches():
+    return Path(P["ATELIER"]["poses"]).with_name("meubles-blendkit.json") if P["ATELIER"].get("poses") else None
+
+
+def fiches():
+    f = fichier_des_fiches()
+    lues = json.loads(f.read_text(encoding="utf-8")) if f is not None and f.is_file() else {}
+    return {**lues, **_ESSAI}
+
+
+def garder(fiche):
+    if P["CAPTURE"] is not None or P["ESSAI"] is not None:
+        _ESSAI[fiche["id"]] = fiche
+        return
+    toutes = fiches()
+    toutes[fiche["id"]] = fiche
+    fichier_des_fiches().write_text(json.dumps(toutes, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def fiche_de(ident):
+    """La fiche que lisent `modele` et « Modifier », ou None."""
+    f = fiches().get(ident)
+    if f is None:
+        return None
+    chemin = Path(f["fichier"])
+    return {**{k: f.get(k) for k in ("id", "nom", "nom_du_fichier", "taille", "largeur_voulue", "redresser", "sorte")},
+            "fichier": str(chemin if chemin.is_absolute() else racine_des_fichiers() / chemin)}
+
+
+def chemin_court(chemin):
+    try:
+        return Path(chemin).resolve().relative_to(racine_des_fichiers().resolve()).as_posix()
+    except ValueError:
+        return str(chemin)
+
+
+def noter_la_taille(fiche, taille):
+    fiche["taille"] = [round(float(taille.x), 3), round(float(taille.z), 3), round(float(taille.y), 3)]
+
+
+# ------------------------------------------------------------------------------------------------- lire un modèle (.blend)
+
+def importer(fiche):
+    """Le modèle de son fichier .blend, dans la collection active, tourné comme il faut. Les matières prennent un nom qui ne
+    change pas d'une ouverture à l'autre (« Modifier » les retrouve par leur nom, et « Material.001 » est à tout le monde)."""
+    with bpy.data.libraries.load(str(fiche["fichier"]), link=False) as (dedans, voulu):
+        nom = collection_a_prendre(list(dedans.collections), fiche.get("nom_du_fichier") or fiche.get("nom"))
+        if nom is None:
+            raise ValueError("aucun modèle dans ce fichier")
+        noms = list(dedans.materials)
+        voulu.collections, voulu.materials = [nom], list(noms)
+    matieres = list(voulu.materials)
+    for m, n in zip(matieres, noms):
+        if m is not None:
+            m.name = f"{fiche['id'][:11]} {n}"
+    coll, cible = voulu.collections[0], bpy.context.view_layer.active_layer_collection.collection
+    caches = {o for c in coll.children_recursive if c.hide_render or c.hide_viewport for o in c.all_objects}
+    objets = list(coll.all_objects)
+    semes = set()  # les brins d'un tapis, les feuilles d'une plante : semés par d'autres objets, jamais montrés pour eux-mêmes
+    for o in objets:
+        for s in getattr(o, "particle_systems", []):
+            r = s.settings
+            if r.render_type == "OBJECT" and r.instance_object:
+                semes.add(r.instance_object)
+            elif r.render_type == "COLLECTION" and r.instance_collection:
+                semes |= set(r.instance_collection.all_objects)
+    gardes = [o for o in objets if o.type not in ("LIGHT", "CAMERA", "SPEAKER", "LIGHT_PROBE") and o not in semes]
+    for o in gardes:
+        cible.objects.link(o)
+        if "asset_data" in o:
+            del o["asset_data"]
+        if o.animation_data is not None:
+            o.animation_data.action = None
+        if o.hide_render or o in caches:
+            o.hide_viewport = o.hide_render = True
+    bpy.context.view_layer.update()
+    for o in gardes:  # un parent laissé de côté : l'enfant garde sa place sans lui
+        if o.parent is not None and o.parent not in gardes:
+            place = o.matrix_world.copy()
+            o.parent = None
+            o.matrix_world = place
+    for c in [*coll.children_recursive, coll]:
+        bpy.data.collections.remove(c)
+    for m in matieres:
+        if m is not None and m.users == 0:
+            bpy.data.materials.remove(m)
+    tourner_le_modele(gardes, fiche.get("redresser") or [0, 0])
+    if not any(o.type in VISIBLES and not o.hide_viewport for o in gardes):
+        raise ValueError("ce fichier ne contient aucune forme visible")
+    return gardes
+
+
+def tourner_le_modele(objets, degres):
+    if not any(degres):
+        return
+    r = Matrix.Rotation(math.radians(degres[1]), 4, "Y") @ Matrix.Rotation(math.radians(degres[0]), 4, "X")
+    for o in objets:
+        if o.parent is None:
+            o.matrix_world = r @ o.matrix_world
+    bpy.context.view_layer.update()
+
+
+def points(objets):
+    """Les vrais points des formes visibles (la boîte que Blender garde en mémoire est parfois fausse) : 20 000 par forme au plus,
+    et toujours ses points extrêmes."""
+    vue, sortie = bpy.context.evaluated_depsgraph_get(), []
+    for o in objets:
+        if o.type not in VISIBLES or o.hide_viewport:
+            continue
+        e = o.evaluated_get(vue)
+        try:
+            m = e.to_mesh()
+        except RuntimeError:
+            continue
+        if m is not None and len(m.vertices):
+            co = np.empty(len(m.vertices) * 3, np.float32)
+            m.vertices.foreach_get("co", co)
+            mw = np.array(e.matrix_world, np.float64)
+            co = co.reshape(-1, 3) @ mw[:3, :3].T + mw[:3, 3]
+            quels = {*range(0, len(co), max(1, len(co) // 20000)), *map(int, co.argmin(0)), *map(int, co.argmax(0))}
+            sortie += [Vector(co[i]) for i in quels]
+        e.to_mesh_clear()
+    return sortie
+
+
+def oublier(ident):
+    """Le modèle lu est jeté (il sera relu du fichier) : après un redressement ou une nouvelle taille."""
+    nom, _t = P["_MODELES"].pop(ident, (None, None))
+    coll = bpy.data.collections.get(nom or "")
+    if coll is not None:
+        effacer(list(coll.all_objects), [coll])
+
+
+def effacer(objets, collections):
+    """Retire des objets et ce qui ne sert plus qu'à eux (formes, matières, images) : rien d'autre."""
+    formes = {o.data for o in objets if o.data is not None}
+    matieres = {s.material for o in objets for s in getattr(o, "material_slots", []) if s.material is not None}
+    for o in objets:
+        bpy.data.objects.remove(o, do_unlink=True)
+    for c in collections:
+        bpy.data.collections.remove(c)
+    bpy.data.batch_remove([d for d in formes if d.users == 0])
+    matieres = [m for m in matieres if m.users == 0]
+    images = {n.image for m in matieres if m.node_tree for n in m.node_tree.nodes if n.type == "TEX_IMAGE" and n.image is not None}
+    bpy.data.batch_remove(matieres)
+    bpy.data.batch_remove([i for i in images if i.users == 0])
+
+
+# ------------------------------------------------------------------------------------------------------------ l'adoption
+
+def arrives():
+    """Les objets que le module vient de mettre dans la scène."""
+    def lie(o):
+        c = o.instance_collection
+        return c is not None and c.library is not None and c.library.get("asset_data")
+    tous = [o for o in bpy.context.scene.objects if o.get("asset_data") or lie(o)]
+    # (un modèle contient parfois la fiche d'un AUTRE modèle, dont son auteur s'est servi : celui que NT a cliqué est celui qui
+    # a son fichier sur le disque ; vu le 21/12/2026 sur « Wooden Ceiling Lamp »)
+    return sorted(tous, key=lambda o: fichier_de(donnees_de(o)) is None)
+
+
+def donnees_de(o):
+    d = o.get("asset_data") or o.instance_collection.library["asset_data"]
+    return d.to_dict() if hasattr(d, "to_dict") else dict(d)
+
+
+def ce_que_le_module_a_pose(o):
+    """Tous les objets arrivés avec `o`, et leurs collections."""
+    c = next((c for c in bpy.data.collections if c.get("is_blenderkit_asset") and o.name in c.all_objects), None)
+    if c is not None:
+        return list(c.all_objects), [*c.children_recursive, c]
+    return [o, *o.children_recursive], []
+
+
+def fichier_de(donnees):
+    """Le fichier téléchargé, dans l'unique dossier de rangement du module."""
+    for f in donnees.get("files") or []:
+        if f.get("file_name") and Path(f["file_name"]).is_file():
+            return Path(f["file_name"])
+    dossiers = (Path(reglages().global_dir) / "models").glob(f"*_{donnees.get('id')}")
+    return max((f for d in dossiers for f in d.glob("*.blend")), key=lambda f: f.stat().st_mtime, default=None)
+
+
+def dire(texte):
+    bpy.context.window_manager["atelya_blendkit_message"] = texte
+
+
+def adopter(o):
+    donnees = donnees_de(o)
+    fichier = fichier_de(donnees)
+    objets, collections = ce_que_le_module_a_pose(o)
+    deja = o.session_uid in _ADOPTES
+    _ADOPTES.add(o.session_uid)
+    effacer(objets, collections)
+    if deja:
+        return None
+    cle = _POUR.pop(donnees.get("id"), None) or bpy.context.window_manager.get("atelya_objet") or ""
+    if donnees.get("assetType") != "model" or fichier is None:
+        dire("Ce n'est pas un meuble : rien n'a été posé" if fichier is not None else "Fichier du meuble introuvable : recliquez-le")
+        return None
+    return adopter_le_fichier(donnees, fichier, cle)
+
+
+def objet_de(cle):
+    nom, _, numero = cle.partition("|")
+    return nom, next((x for x in P["objets_des_photos"]().get(nom, []) if str(x.get("numero")) == numero), None)
+
+
+def adopter_le_fichier(donnees, fichier, cle):
+    """Le modèle téléchargé devient le meuble choisi, à la place de l'objet `cle` (« photo-07|2 ») de la photo, ou au milieu de la
+    pièce si aucun meuble de la photo n'est choisi."""
+    wm = bpy.context.window_manager
+    nom, objet = objet_de(cle)
+    a_la_main = wm.atelya_sorte or "mes_meubles"
+    sorte = (objet.get("categorie") or objet.get("sorte") or "mes_meubles") if objet else a_la_main
+    maintenant = time.strftime("%Y-%m-%d %H:%M")
+    fiche = fiche_du_logement(donnees, chemin_court(fichier), sorte, maintenant)
+    ancienne = fiches().get(fiche["id"])
+    if ancienne is not None:  # déjà servi ici : son sens et sa taille corrigés restent
+        fiche = {**ancienne, "fichier": fiche["fichier"], "version": fiche["version"]}
+    else:
+        mettre_debout(fiche, sorte, objet)
+    noter_la_taille(fiche, P["modele"]({**fiche, "fichier": str(fichier)})[1])
+    fiche["remplace"].append({"objet_photo": cle if objet else None, "dit": (objet or {}).get("dit") or sorte, "date": maintenant})
+    garder(fiche)
+    lue, enleves = fiche_de(fiche["id"]), []
+    if objet is not None:
+        cles = P["cles_de"](nom, objet)
+        anciens = [m for m in P["meubles"]() if m.get("objet_photo") in cles]
+        racine = poser_a_sa_place(nom, objet, lue, sorte)
+        if anciens:  # NT avait déjà choisi (et peut-être ajusté) cette place : elle ne bouge pas
+            reprendre_la_place(racine, anciens[-1])
+        for m in anciens:
+            enleves.append(m.name)
+            P["noter"]("remplacé par un meuble BlenderKit", m)
+            bpy.data.objects.remove(m, do_unlink=True)
+    else:
+        racine = P["poser"](sorte, lue, P["piece_par_id"](wm.atelya_piece), geste=False)
+    racine.name = f"{fiche['nom'][:40]} {len(P['meubles']())}"
+    P["noter"](f"meuble BlenderKit posé : {fiche['nom']} (de {fiche['auteur']})", racine)
+    dire(f"Posé : {fiche['nom'][:34]}" + (f", à la place de « {enleves[0]} »" if enleves else ""))
+    return racine
+
+
+def mettre_debout(fiche, sorte, objet):
+    """À la première arrivée : remis debout et à une taille de meuble, si besoin (écrit dans la fiche)."""
+    def lire():
+        return P["modele"]({**fiche, "fichier": str(f if f.is_absolute() else racine_des_fichiers() / f)})
+    f = Path(fiche["fichier"])
+    coll, taille = lire()
+    tour = debout(sorte, taille)
+    if sorte == "suspension" and tete_en_bas([(math.hypot(p.x, p.y), p.z) for p in points_de_la_collection(coll)]):
+        tour = 180
+    if tour:
+        fiche["redresser"] = [tour, 0]
+        oublier(fiche["id"])
+        coll, taille = lire()
+    attendue = float(objet["suggestions"][0]["taille"][0]) if objet and objet.get("suggestions") else None
+    largeur = largeur_corrigee(sorte, taille, attendue)
+    if largeur:
+        fiche["largeur_voulue"] = round(largeur, 4)
+        oublier(fiche["id"])
+        lire()
+
+
+def points_de_la_collection(coll):
+    """Les points d'un modèle rangé hors de la scène : on l'y remet le temps de le mesurer."""
+    s = bpy.context.scene
+    s.collection.children.link(coll)
+    bpy.context.view_layer.update()
+    pts = points(list(coll.all_objects))
+    s.collection.children.unlink(coll)
+    return pts
+
+
+# ----------------------------------------------------------------------------------------------- la place du vrai meuble
+
+def poser_a_sa_place(nom, objet, fiche, sorte):
+    """Comme un modèle du catalogue, et en plus : le miroir va au mur, la lampe sur le meuble de dessous, le tapis à la taille du vrai."""
+    racine, _vue = P["poser_d_apres_la_photo"](nom, objet, fiche)
+    if sorte in SUR_UN_MEUBLE and sur_le_meuble(racine, nom, objet):
+        return racine
+    if sorte in AU_MUR + ("television",):
+        accrocher(racine, nom, objet)
+    if sorte == "tapis":
+        taille_du_tapis(racine, nom, objet)
+    return racine
+
+
+def reprendre_la_place(racine, ancien):
+    """La place et le sens du meuble remplacé ; un meuble de mur garde son dos au même endroit, une suspension son plafond."""
+    a = ancien.rotation_euler.z
+    recul = (float(racine["profondeur"]) - float(ancien["profondeur"])) / 2 if racine["sorte"] in P["CONTRE_LE_MUR"] + AU_MUR else 0.0
+    haut = float(ancien["hauteur"]) - float(racine["hauteur"]) if racine["sorte"] == "suspension" else 0.0
+    # l'avant d'un modèle regarde -y : on avance le nouveau de la moitié de ce qu'il a de profondeur en plus
+    racine.location = (ancien.location.x + math.sin(a) * recul, ancien.location.y - math.cos(a) * recul, ancien.location.z + haut)
+    racine.rotation_euler.z = a
+
+
+def premier_touche(nom, u, v, caches):
+    """Ce que touche le rayon de l'appareil par le point (u, v) de la photo, certains meubles ignorés : (lieu, normale) ou None."""
+    depart, d = P["rayon_de_la_photo"](nom, u, v)
+    for m in caches:
+        m.hide_viewport = True
+    bpy.context.view_layer.update()
+    ok, lieu, normale, _i, _o, _m = bpy.context.scene.ray_cast(bpy.context.evaluated_depsgraph_get(), depart, d, distance=15.0)
+    for m in caches:
+        m.hide_viewport = False
+    bpy.context.view_layer.update()
+    return (lieu, normale, d) if ok else None
+
+
+def sur_le_meuble(racine, nom, objet):
+    """Le rayon qui passe par le bas du vrai objet touche-t-il un meuble posé ? Il est mis dessus."""
+    b = objet["boite"]
+    touche = premier_touche(nom, (b[0] + b[2]) / 2, b[3] - 0.04 * (b[3] - b[1]), [racine])
+    if touche is None:
+        return False
+    lieu = touche[0]
+    for m in P["meubles"]():
+        if m is racine or not (0.1 < lieu.z - m.location.z <= float(m.get("hauteur", 0)) + 0.03):
+            continue
+        r, dx, dy = m.rotation_euler.z, lieu.x - m.location.x, lieu.y - m.location.y
+        x, y = dx * math.cos(r) + dy * math.sin(r), -dx * math.sin(r) + dy * math.cos(r)
+        l, pr = float(m["largeur"]) / 2, float(m["profondeur"]) / 2
+        if abs(x) > l + 0.05 or abs(y) > pr + 0.05:
+            continue
+        # tout l'objet tient sur le dessus (au milieu s'il est plus grand que lui)
+        lx, ly = max(0.0, l - float(racine["largeur"]) / 2), max(0.0, pr - float(racine["profondeur"]) / 2)
+        x, y = max(-lx, min(lx, x)), max(-ly, min(ly, y))
+        racine.location = (m.location.x + x * math.cos(r) - y * math.sin(r), m.location.y + x * math.sin(r) + y * math.cos(r),
+                           m.location.z + float(m["hauteur"]))
+        if racine.get("sorte") == "television":
+            racine.rotation_euler.z = r
+        return True
+    return False
+
+
+def accrocher(racine, nom, objet):
+    """Dos au mur que montre la photo derrière lui, à sa hauteur."""
+    b = objet["boite"]
+    touche = premier_touche(nom, (b[0] + b[2]) / 2, (b[1] + b[3]) / 2, P["meubles"]())
+    if touche is None or abs(touche[1].z) > 0.5:
+        return False
+    lieu, n, d = touche
+    n = Vector((n.x, n.y, 0.0)).normalized()
+    if n.dot(d) > 0:
+        n = -n
+    recul = float(racine["profondeur"]) / 2 + 0.01
+    racine.location = (lieu.x + n.x * recul, lieu.y + n.y * recul, max(0.0, lieu.z - float(racine["hauteur"]) / 2))
+    racine.rotation_euler.z = math.atan2(n.x, -n.y)
+    return True
+
+
+def taille_du_tapis(racine, nom, objet):
+    """Un tapis de 3 × 2 m là où le vrai fait 1,50 m : la taille (30 à 150 %), le sens et la place dont le dessin couvre le mieux
+    celui de la photo, sans sortir de la pièce. Gardée comme une taille choisie dans « Modifier »."""
+    cam, _i = P["camera_photo"](nom)
+    w, h = P["ATELIER"]["photos"][nom]["camera"]["format"]
+    lue = [float(v) for v in objet["boite"]]
+    base = [float(racine[k]) for k in ("largeur", "profondeur", "hauteur")]
+    depart, d = P["rayon_de_la_photo"](nom, (lue[0] + lue[2]) / 2, (lue[1] + lue[3]) / 2)
+    au_sol = P["au_plan"](depart, d, racine.location.z)
+    if au_sol is None:
+        return
+    avant = (tuple(racine.location), racine.rotation_euler.z)
+    pas, meilleur = Vector((d.x, d.y, 0)).normalized() * 0.1, None
+    for e in [k * 0.05 for k in range(6, 31)]:
+        for quart in (0, 1):
+            racine["largeur"], racine["profondeur"] = base[0] * e, base[1] * e
+            racine.rotation_euler.z = avant[1] + quart * math.pi / 2
+            for k in range(-6, 7):  # (le milieu de son rectangle n'est pas tout à fait son milieu : on glisse un peu)
+                racine.location = (au_sol.x + pas.x * k, au_sol.y + pas.y * k, avant[0][2])
+                if P["dans_un_mur"](racine):
+                    continue
+                vue = P["boite_vue"](cam, w, h, *racine.location, racine.rotation_euler.z, base[0] * e, base[1] * e, base[2])
+                note = P["recouvrement"](vue, lue) if vue else 0.0
+                if meilleur is None or note > meilleur[0] + 1e-6:
+                    meilleur = (note, e, tuple(racine.location), racine.rotation_euler.z)
+    racine["largeur"], racine["profondeur"] = base[:2]
+    racine.location, racine.rotation_euler.z = avant
+    if meilleur is None or meilleur[0] < 0.25:
+        return
+    _n, e, racine.location, racine.rotation_euler.z = meilleur
+    if abs(e - 1) > 0.04:
+        P["modifier"].appliquer(racine, {"taille": [round(base[0] * e, 3), round(base[1] * e, 3), round(base[2], 3)]})
+
+
+# ------------------------------------------------------------------------------------------------------- chaque seconde
+
+def en_route():
+    """Ce que le module télécharge : [(nom, avancement en %)]."""
+    if nom_du_module() is None:
+        return []
+    return [(t["asset_data"].get("displayName") or t["asset_data"].get("name"), float(t.get("progress") or 0))
+            for t in partie("download").download_tasks.values() if t.get("asset_data")]
+
+
+def fermer_la_recherche():
+    if nom_du_module() is not None and bpy.context.window_manager.blenderkitUI.assetbar_on:
+        bpy.context.window_manager.blenderkitUI.turn_off = True
+
+
+def surveiller():
+    """Appelé chaque seconde par panneau.py. Une erreur ici ne doit jamais arrêter l'atelier : elle est dite et écrite."""
+    try:
+        if nom_du_module() is None:
+            return
+        pas_de_statistiques()
+        if P["modifier"].actif():  # (le logement n'est pas à l'écran : un meuble arrivé maintenant attend la fin)
+            fermer_la_recherche()
+            return
+        for t in list(partie("download").download_tasks.values()):
+            if t.get("asset_data"):
+                _POUR.setdefault(t["asset_data"].get("id"), bpy.context.window_manager.get("atelya_objet") or "")
+        verifier_la_recherche()
+        for o in arrives()[:1]:
+            poser_l_arrive(o)
+        if en_route():
+            redessiner()
+    except Exception as e:
+        traceback.print_exc()
+        dire(f"BlenderKit : {type(e).__name__}, {str(e)[:60]}")
+
+
+def redessiner():
+    for f in bpy.context.window_manager.windows:
+        for a in f.screen.areas:
+            a.tag_redraw()
+
+
+def poser_l_arrive(o):
+    f = bpy.context.window_manager.windows[0]
+    a = next(a for a in f.screen.areas if a.type == "VIEW_3D")
+    with bpy.context.temp_override(window=f, area=a, region=next(r for r in a.regions if r.type == "WINDOW")):
+        try:
+            racine = adopter(o)
+        except Exception as e:  # un fichier que l'atelier ne sait pas lire : rien n'est posé, NT le sait
+            traceback.print_exc()
+            dire(f"Ce modèle n'a pas pu être posé ({str(e)[:50]})")
+            P["noter"](f"meuble BlenderKit refusé : {type(e).__name__} {e}")
+            racine = None
+        if racine is not None:
+            P["enregistrer_tout_seul"]()
+            bpy.ops.ed.undo_push(message="Meuble BlenderKit posé")
+    redessiner()
+
+
+# --------------------------------------------------------------------------------------------------------- la recherche
+
+def lancer_la_recherche(mots):
+    ui, recherche = bpy.context.window_manager.blenderkitUI, partie("search")
+    ui.search_lock = True  # (sinon chaque réglage lance sa propre recherche)
+    try:
+        ui.asset_type = "MODEL"
+        ui.free_only = False
+        ui.search_keywords = mots
+    finally:
+        ui.search_lock = False
+    recherche.create_history_step(recherche.get_active_tab())
+    recherche.search()
+    _RECHERCHE.update(mots=mots, a=time.time(), encore=True)
+
+
+def verifier_la_recherche():
+    """Au premier usage, il arrive que rien ne revienne : on redemande une fois."""
+    if not _RECHERCHE.get("encore") or time.time() - _RECHERCHE["a"] < 5:
+        return
+    _RECHERCHE["encore"] = False
+    recherche = partie("search")
+    if bpy.context.window_manager.blenderkitUI.search_keywords == _RECHERCHE["mots"] and not recherche.get_search_results():
+        recherche.search()
+
+
+class ATELYA_OT_blendkit_chercher(bpy.types.Operator):
+    bl_idname = "atelya.blendkit_chercher"
+    bl_label = "Chercher dans BlenderKit"
+    bl_description = ("Ouvre la recherche de BlenderKit avec les mots de ce meuble. Cliquez un modèle : il est téléchargé, puis posé "
+                      "tout seul à la place du vrai")
+    depuis_la_liste: bpy.props.BoolProperty(default=False, options={"SKIP_SAVE", "HIDDEN"})
+
+    def execute(self, context):
+        etat, message = etat_du_module()
+        if etat != "pret":
+            self.report({"WARNING"}, message)
+            return {"CANCELLED"}
+        wm = context.window_manager
+        _nom, objet = P["objet_choisi"]()
+        if self.depuis_la_liste or objet is None:  # la sorte choisie à la main, posée au milieu de la pièce
+            wm["atelya_objet"] = ""
+            objet = {"categorie": wm.atelya_sorte if wm.atelya_sorte != "mes_meubles" else "furniture"}
+        mots = mots_blendkit(P["mots_de_recherche"](objet), P["MOTS_ANGLAIS"].get(objet.get("categorie") or "", ""))
+        lancer_la_recherche(mots)
+        dire(f"Cherché : {mots}. Cliquez un modèle")
+        P["noter"](f"recherche BlenderKit ouverte : « {mots} »")
+        a = context.area if context.area and context.area.type == "VIEW_3D" else P["vue_3d"](context)[0]
+        with context.temp_override(area=a, region=next(r for r in a.regions if r.type == "WINDOW")):
+            bpy.ops.view3d.blenderkit_asset_bar_widget("INVOKE_REGION_WIN", do_search=False, keep_running=True)
+        return {"FINISHED"}
+
+
+class ATELYA_OT_blendkit_fermer(bpy.types.Operator):
+    bl_idname = "atelya.blendkit_fermer"
+    bl_label = "Fermer la recherche"
+
+    def execute(self, context):
+        fermer_la_recherche()
+        return {"FINISHED"}
+
+
+class ATELYA_OT_blendkit_redresser(bpy.types.Operator):
+    bl_idname = "atelya.blendkit_redresser"
+    bl_label = "Redresser"
+    bl_description = "Le modèle est arrivé à l'envers ou couché : remettez-le dans le bon sens (retenu pour ce logement)"
+    bl_options = {"REGISTER", "UNDO"}
+    degres: bpy.props.IntProperty(default=180)
+
+    def execute(self, context):
+        o = P["actif"]()
+        fiche = fiches().get(o["modele"]) if o is not None else None
+        if fiche is None:
+            return {"CANCELLED"}
+        redresser(fiche, self.degres)
+        P["noter"](f"modèle redressé de {self.degres}°", o)
+        return {"FINISHED"}
+
+
+def redresser(fiche, degres):
+    ident = fiche["id"]
+    pareils = [m for m in P["meubles"]() if m["modele"] == ident]
+    hauts = {m.name: m.location.z + float(m["hauteur"]) for m in pareils}
+    r = fiche.get("redresser") or [0, 0]
+    fiche["redresser"] = [(r[0] + degres) % 360, r[1]]
+    garder(fiche)
+    variantes = {m.instance_collection for m in pareils if m.instance_collection and m.instance_collection.name.startswith("Retouche")}
+    oublier(ident)
+    for c in variantes:
+        bpy.data.collections.remove(c)
+    noter_la_taille(fiche, P["modele"](fiche_de(ident))[1])
+    garder(fiche)
+    for m in pareils:
+        retouche = P["modifier"].retouche_de(m)
+        if degres % 180:  # (les mesures ont changé de sens : une taille choisie avant ne veut plus rien dire)
+            retouche.pop("taille", None)
+        P["modifier"].appliquer(m, retouche)
+        if m.get("sorte") == "suspension":  # elle reste accrochée au plafond
+            m.location.z = hauts[m.name] - float(m["hauteur"])
+
+
+# ------------------------------------------------------------------------------------------------------------- à l'écran
+
+def bouton(b, depuis_la_liste=False):
+    """Le bouton de recherche, ou la raison pour laquelle il attend."""
+    etat, message = etat_du_module()
+    if etat == "absent":
+        b.label(text=message, icon="INFO")
+        b.label(text="(le reste de l'atelier marche sans)")
+        return
+    ligne = b.row()
+    ligne.scale_y = 1.3
+    ligne.enabled = etat == "pret"
+    ligne.operator("atelya.blendkit_chercher", icon="VIEWZOOM").depuis_la_liste = depuis_la_liste
+    if etat != "pret":
+        b.label(text=message, icon="INFO")
+        if etat == "deconnecte":
+            b.operator("wm.blenderkit_login", text="Se connecter (navigateur)", icon="URL")
+        else:
+            b.label(text="(le reste de l'atelier marche sans)")
+        return
+    wm = bpy.context.window_manager
+    for nom, avance in en_route():
+        b.label(text=f"Téléchargement : {nom[:24]} {avance:.0f} %", icon="IMPORT")
+    if wm.get("atelya_blendkit_message"):
+        b.label(text=wm["atelya_blendkit_message"], icon="INFO")
+    if wm.blenderkitUI.assetbar_on:
+        b.operator("atelya.blendkit_fermer", icon="X")
+
+
+def redressement(b, o):
+    """Sous « Le meuble choisi », pour un meuble BlenderKit seulement."""
+    if o is None or not str(o.get("modele") or "").startswith("bk-"):
+        return
+    ligne = b.row(align=True)
+    ligne.operator("atelya.blendkit_redresser", text="Tête en bas").degres = 180
+    ligne.operator("atelya.blendkit_redresser", text="Couché / debout").degres = 90
+
+
+CLASSES = (ATELYA_OT_blendkit_chercher, ATELYA_OT_blendkit_fermer, ATELYA_OT_blendkit_redresser)
+
+
+def enregistrer_les_classes():
+    for c in CLASSES:
+        bpy.utils.register_class(c)
