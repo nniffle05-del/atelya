@@ -27,7 +27,7 @@ from mathutils import Matrix, Vector
 from blendkit_regles import (AU_MUR, PAS_UN_SUPPORT, SUR_UN_MEUBLE, collection_a_prendre, debout, fiche_du_logement, largeur_corrigee, mots_blendkit,
                              tete_en_bas)
 
-from blendkit_mots import en_anglais, sorte_des_mots
+from blendkit_mots import en_anglais, moins_de_mots, phrase, precisions, sorte_des_mots
 
 P = {}
 _CHAMP = {"pour": None, "nous": False}  # la case des mots : le meuble dont elle parle ; « nous » : c'est l'atelier qui l'écrit
@@ -35,6 +35,7 @@ _ADOPTES = set()  # les objets déjà adoptés : revenus par « Revenir en arri�
 _POUR = {}  # modèle en route → le meuble de la photo choisi au moment du clic
 _ESSAI = {}  # les fiches de l'essai de Claude (rien n'est écrit)
 _RECHERCHE = {}  # la recherche demandée, vérifiée une fois : au démarrage, le module répond parfois à côté
+ASSEZ = 12  # moins de modèles que cela : la recherche repart avec un mot de moins (une rangée en montre 14)
 VISIBLES = {"MESH", "CURVE", "FONT", "SURFACE", "META"}
 
 
@@ -706,11 +707,11 @@ def cle_de_la_case():
 
 
 def mots_proposes():
-    """Les mots de l'atelier pour le meuble choisi sur la photo ; rien si aucun n'est choisi."""
-    _nom, objet = P["objet_choisi"]()
+    """Les mots de l'atelier, en français, pour le meuble choisi sur la photo (lu sur toutes ses vues) ; rien si aucun n'est choisi."""
+    nom, objet = P["objet_choisi"]()
     if objet is None:
         return ""
-    return mots_blendkit(P["mots_de_recherche"](objet), P["MOTS_ANGLAIS"].get(objet.get("categorie") or "", ""))
+    return phrase(*precisions(objet.get("categorie") or "mes_meubles", [o for _n, o in P["vues_de"](nom, objet)]))
 
 
 def fichier_des_mots():
@@ -789,8 +790,39 @@ def lancer_la_recherche(mots):
     _RECHERCHE.update(mots=mots, a=time.time(), encore=True)
 
 
+def reponse():
+    """Combien de modèles la dernière recherche a trouvés, ou None si la réponse n'est pas arrivée."""
+    recherche = partie("search")
+    pas = recherche.get_active_history_step() or {}
+    if pas.get("is_searching") or pas.get("search_failed") or "search_results_orig" not in pas or not recherche.get_search_results() and time.time() - _RECHERCHE["a"] < 5:
+        return None
+    return int(pas["search_results_orig"].get("count") or 0)
+
+
+def chercher_avec_moins_de_mots():
+    """Trop peu de modèles : la recherche repart d'elle-même sans le mot le moins sûr. Les mots écrits par NT ne sont raccourcis que
+    s'ils ne donnent rien du tout. Vrai si une nouvelle recherche est partie."""
+    if not _RECHERCHE.get("raccourcir") or bpy.context.window_manager.blenderkitUI.search_keywords != _RECHERCHE["mots"]:
+        return False
+    combien = reponse()
+    if combien is None:
+        return False
+    _RECHERCHE["raccourcir"] = False
+    court = moins_de_mots(_RECHERCHE["mots"]) if combien < (1 if _RECHERCHE["ecrits"] else ASSEZ) else None
+    if court is None:
+        return False
+    avant = {k: _RECHERCHE.get(k) for k in ("cle", "cle_case", "ecrits", "demande")}
+    lancer_la_recherche(court)
+    _RECHERCHE.update(avant, raccourcir=True)
+    dire(f"Trop peu de modèles. Cherché : {court}")
+    P["noter"](f"recherche BlenderKit raccourcie : « {court} » ({combien} modèle(s) avant)")
+    return True
+
+
 def verifier_la_recherche():
-    """Au premier usage, il arrive que rien ne revienne : on redemande une fois."""
+    """Trop peu de modèles : moins de mots. Au premier usage, il arrive que rien ne revienne : on redemande une fois."""
+    if chercher_avec_moins_de_mots():
+        return
     if not _RECHERCHE.get("encore") or time.time() - _RECHERCHE["a"] < 5:
         return
     _RECHERCHE["encore"] = False
@@ -824,10 +856,11 @@ class ATELYA_OT_blendkit_chercher(bpy.types.Operator):
             mots = en_anglais(ecrits or mots_proposes())
         if objet is not None:
             garder_les_mots(_CHAMP["pour"], ecrits)
-        if (mots, _CHAMP["pour"]) != (_RECHERCHE.get("mots"), _RECHERCHE.get("cle_case")) or time.time() - _RECHERCHE["a"] > 2:
+        if (mots, _CHAMP["pour"]) != (_RECHERCHE.get("demande"), _RECHERCHE.get("cle_case")) or time.time() - _RECHERCHE["a"] > 2:
             # (Entrée puis un clic sur le bouton : une seule recherche)
             lancer_la_recherche(mots)
             P["noter"](f"recherche BlenderKit ouverte : « {mots} »" + (f" (écrit : « {ecrits} »)" if ecrits not in ("", mots) else ""))
+            _RECHERCHE.update(demande=mots, raccourcir=True, ecrits=bool(ecrits) and ecrits != mots_proposes())
         _RECHERCHE.update(cle=wm.get("atelya_objet") or "", cle_case=_CHAMP["pour"])
         dire("Cliquez un modèle en haut de l'écran")
         a = context.area if context.area and context.area.type == "VIEW_3D" else P["vue_3d"](context)[0]

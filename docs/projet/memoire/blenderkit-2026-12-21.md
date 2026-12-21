@@ -26,3 +26,14 @@ NT, après son premier essai : « il faudrait que quand je clique sur blender ki
   tout devenait « canapé » : une télévision arrivait par terre). Suspension au plafond, télévision et miroir à hauteur d'yeux.
 - Meuble enlevé puis autre modèle cliqué dans la même recherche : il va à la place du vrai. S'il y en a déjà un, il s'ajoute.
 - La barre du module en haut de l'écran marche aussi à la main (en anglais seulement).
+
+## Recherche par image : décision de NT (21/12/2026, 17 h 59, carte « Meilleurs mots + demander l'accord »)
+
+- BlenderKit ne cherche que par mots. Le TRI de ses résultats par ressemblance avec la photo n'est PAS à coder avant leur accord écrit
+  ou une décision explicite de NT. Essai du 21/12 (DINOv2, 900 vignettes déjà dans le dossier du module) : bon sur un canapé, moyen sur
+  une suspension, mauvais sur une chaise dont la photo montre aussi la table.
+- Mots proposés plus précis (`blendkit_mots.precisions`) : le nom exact et 3 précisions au plus, tirées de la lecture des photos sur
+  toutes les vues ; couleur mesurée seulement si la lecture n'en dit aucune et qu'elle est nette. Rien d'inventé.
+- Moins de 12 modèles : la recherche repart sans le mot le moins sûr (`moins_de_mots`) ; pour les mots écrits par NT, seulement si rien.
+- Descriptions manquantes d'app-004 ajoutées : `lectures-photos/app-004/precisions-des-meubles.json` (lu par `suggestions.py`).
+- PAS MESURÉ : la qualité des résultats avant / après. Pas de recherches en série sur leur service : à juger par NT à l'usage.

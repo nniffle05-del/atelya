@@ -104,6 +104,8 @@ def main() -> int:
     from moteur import filigrane
     noms_annonce = sorted(f.stem for f in dossier_photos.iterdir() if f.is_file() and f.name == modele_nom.format(nom=f.stem))
     filigranes = filigrane.des_photos(dossier_photos, modele_nom, noms_annonce)
+    precise = LECTURES / L / "precisions-des-meubles.json"  # « photo-10|5 » → des mots que la première lecture n'avait pas écrits
+    precise = json.loads(precise.read_text(encoding="utf-8")) if precise.is_file() else {}
     for nom, liste_o in sorted(objets.items()):
         rgb = lire_image(dossier_photos / modele_nom.format(nom=nom))
         if rgb is None:
@@ -117,7 +119,8 @@ def main() -> int:
             x0, y0, x1, y1 = max(0, x0), max(0, y0), min(w, x1), min(h, y1)
             if x1 - x0 < 4 or y1 - y0 < 4:
                 continue
-            fiche_o = {"numero": o.get("numero"), "sorte": o.get("sorte"), "boite": [x0, y0, x1, y1], "dit": o.get("dit"),
+            fiche_o = {"numero": o.get("numero"), "sorte": o.get("sorte"), "boite": [x0, y0, x1, y1], 
+                       "dit": ", ".join(t for t in (o.get("dit"), precise.get(f"{nom}|{o.get('numero')}")) if t) or None,
                        # pour la fabrication d'après la photo : vu entier ? quelle part de son rectangle est le meuble ?
                        "entier": bool(x0 > 4 and y0 > 4 and x1 < w - 4 and y1 < h - 4)}
             if o.get("masque") is not None:

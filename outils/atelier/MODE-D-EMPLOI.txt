@@ -54,7 +54,8 @@ ATELIER DES MEUBLES - MODE D'EMPLOI (premiere version, 18/12/2026)
    suivants (liste du point 3, tout en haut).
    BLENDERKIT (21/12) : apres avoir clique un meuble sur la photo, « Chercher dans BlenderKit » (juste sous le meuble choisi). La
    recherche s'ouvre en haut de l'ecran. Vos propres mots : ecrivez-les dans la case juste au-dessus du bouton, en francais
-   (« chaise blanche bois »), puis Entree ; ils partent en anglais, et la ligne « Envoye » les montre. Pour revenir aux mots
+   (« chaise blanche bois »), puis Entree ; ils partent en anglais, et la ligne « Envoye » les montre. S'il y a trop peu
+   de modeles, la recherche repart seule avec moins de mots, et le panneau le dit. Pour revenir aux mots
    proposes : la petite fleche a cote de la case. Cliquez UNE fois un modele :
    il se telecharge puis se pose tout seul a la place du vrai meuble, et remplace celui que vous aviez pose pour ce meuble-la
    (« Revenir en arriere » le rend). Sans meuble choisi sur la photo, la case du point 2 cherche ce que vous voulez, et le modele

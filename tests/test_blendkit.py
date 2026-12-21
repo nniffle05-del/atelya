@@ -77,3 +77,28 @@ def test_des_mots_anglais_ou_inconnus_ne_changent_pas():
 def test_la_sorte_vient_des_mots():
     assert [M.sorte_des_mots(t) for t in ("white wooden chair", "round coffee table", "tv", "table lamps", "wood tv stand", "blue vase")] == [
         "chaise", "table_basse", "television", "lampe", "meuble_tv", None]
+
+
+def test_les_mots_proposes_viennent_de_la_lecture_des_photos():
+    dit = lambda c, *t: M.en_anglais(M.phrase(*M.precisions(c, [{"dit": x} for x in t])))  # noqa: E731
+    assert dit("chaise", "blanche, scandinave, pieds bois clair") == "white scandinavian dining chair wooden legs"
+    assert dit("table", "ronde, bois, pieds métal noirs", "ronde, celle du séjour") == "round wooden dining table metal legs"
+    assert dit("suspension", None, "rotin", "dans la chambre") == "rattan pendant light"
+    assert dit("lit", "double, bois clair, à tiroirs") == "light wood storage bed"
+    assert dit("rangement", "meuble vasque bleu marine, à tiroirs") == "navy blue bathroom vanity"
+
+
+def test_ce_qui_n_est_pas_sur_n_est_pas_dit():
+    assert M.phrase(*M.precisions("fauteuil", [{"dit": "assise rouge, tête de lit beige"}])) == "fauteuil"
+    gris, blanc, bleu = ([{"couleur": c, "part": 0.9}] for c in ([0.6, 0.59, 0.58], [0.8, 0.79, 0.78], [0.1, 0.2, 0.5]))
+    assert [M.couleur_mesuree(c) for c in (gris, blanc, bleu, [{"couleur": [0.65, 0.55, 0.45], "part": 0.9}], None)] == [None, "blanc", "bleu", None, None]
+    assert M.phrase(*M.precisions("table_de_chevet", [{"dit": None, "couleurs": blanc}])) == "table de chevet blanche"
+    assert M.phrase(*M.precisions("lit", [{"dit": None, "couleurs": blanc}])) == "lit"  # (le linge, pas le lit)
+
+
+def test_moins_de_mots_le_moins_sur_d_abord():
+    mots, suite = "white scandinavian dining chair wooden legs", []
+    while mots:
+        suite.append(mots)
+        mots = M.moins_de_mots(mots)
+    assert suite[1:] == ["white scandinavian dining chair", "white dining chair", "dining chair"]

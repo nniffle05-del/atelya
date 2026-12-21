@@ -4,8 +4,8 @@ partent sans changement. Se calcule sans Blender (essayé par tests/test_blendki
 import re
 import unicodedata
 
-# l'ordre anglais : taille et forme, couleur, style, matière, pièce (ou mot inconnu), puis le meuble
-FORME, COULEUR, STYLE, MATIERE, PIECE, MEUBLE = range(6)
+# l'ordre anglais : taille et forme, couleur, style, matière, pièce (ou mot inconnu), puis le meuble, et ses pieds derrière lui
+FORME, COULEUR, STYLE, MATIERE, PIECE, MEUBLE, PIEDS = range(7)
 
 # français (sans accent, au singulier ; plusieurs façons de le dire séparées par des virgules) : anglais
 MOTS = {
@@ -13,26 +13,31 @@ MOTS = {
         "grand,grande": "large", "petit,petite": "small", "rond,ronde": "round", "carre,carree": "square", "ovale": "oval",
         "rectangulaire": "rectangular", "long,longue": "long", "haut,haute": "tall", "bas,basse": "low", "mural,murale": "wall",
         "d angle,angle": "corner", "double": "double", "simple": "single", "pliant,pliante": "folding", "suspendu,suspendue": "hanging",
-        "2 place,deux place": "2 seater", "3 place,trois place": "3 seater", "convertible": "sleeper", "ouvert,ouverte": "open"},
+        "2 place,deux place": "2 seater", "3 place,trois place": "3 seater", "convertible": "sleeper", "ouvert,ouverte": "open",
+        "pied central": "pedestal", "trepied": "tripod", "globe,boule": "globe", "etroit,etroite": "narrow", "octogonal,octogonale": "octagonal"},
     COULEUR: {
         "blanc,blanche": "white", "noir,noire": "black", "gris,grise": "grey", "beige": "beige", "creme,ecru": "cream", "bleu,bleue": "blue",
         "vert,verte": "green", "rouge": "red", "jaune": "yellow", "rose": "pink", "orange": "orange", "marron,brun,brune": "brown",
         "violet,violette": "purple", "taupe": "taupe", "dore,doree": "gold", "argente,argentee": "silver", "clair,claire": "light",
         "fonce,foncee,sombre": "dark", "bleu marine": "navy blue", "bleu clair": "light blue", "bleu fonce": "dark blue",
-        "vert fonce": "dark green", "vert clair": "light green", "gris clair": "light grey", "gris fonce,anthracite": "dark grey",
+        "vert fonce": "dark green", "vert clair": "light green", "gris clair": "light grey", "gris fonce,anthracite,gris anthracite": "dark grey", "blanc casse": "off white",
         "bordeaux": "burgundy", "terracotta": "terracotta", "bois clair": "light wood", "bois fonce,bois sombre": "dark wood"},
     STYLE: {
         "moderne": "modern", "contemporain,contemporaine": "contemporary", "scandinave": "scandinavian", "ancien,ancienne": "antique",
         "classique": "classic", "industriel,industrielle": "industrial", "rustique": "rustic", "vintage": "vintage", "retro": "retro",
         "minimaliste": "minimalist", "boheme": "boho", "japonais,japonaise": "japanese", "design": "designer", "luxe": "luxury",
-        "art deco": "art deco", "haussmannien,haussmannienne": "parisian", "oriental,orientale": "oriental", "berbere": "berber"},
+        "art deco": "art deco", "haussmannien,haussmannienne": "parisian", "oriental,orientale": "oriental", "berbere": "berber",
+        "medaillon": "medallion", "club": "club", "chevron": "chevron", "laque,laquee": "lacquered", "moulure,mouluree": "ornate",
+        "sculpte,sculptee": "carved", "etoile": "star"},
     MATIERE: {
         "bois,en bois": "wooden", "chene": "oak", "noyer": "walnut", "pin": "pine", "hetre": "beech", "teck": "teak", "tissu": "fabric",
         "cuir": "leather", "velours": "velvet", "lin": "linen", "laine": "wool", "coton": "cotton", "metal": "metal", "acier": "steel",
         "fer": "iron", "fer forge": "wrought iron", "laiton": "brass", "cuivre": "copper", "inox": "stainless steel", "verre": "glass",
         "marbre": "marble", "pierre": "stone", "beton": "concrete", "ceramique": "ceramic", "porcelaine": "porcelain",
         "plastique": "plastic", "rotin": "rattan", "osier": "wicker", "cannage,canne": "cane", "bambou": "bamboo", "papier": "paper",
-        "fourrure": "fur", "capitonne,capitonnee": "tufted", "bouclette": "boucle", "raye,rayee": "striped"},
+        "fourrure": "fur", "capitonne,capitonnee": "tufted", "bouclette": "boucle", "raye,rayee": "striped", "chrome,chromee": "chrome", "filaire": "wire", "a latte,latte": "slatted",
+        "cadre bois": "wood frame", "cadre blanc": "white frame", "cadre noir": "black frame", "cadre chrome": "chrome frame",
+        "cadre dore": "gold frame"},
     PIECE: {
         "salon,sejour": "living room", "chambre": "bedroom", "cuisine": "kitchen", "salle de bain,salle bain": "bathroom",
         "salle a manger": "dining", "entree": "entryway", "jardin,exterieur": "outdoor", "balcon,terrasse": "patio", "enfant": "kids",
@@ -45,7 +50,7 @@ MOTS = {
         "table": "table", "table basse": "coffee table", "table d appoint,bout de canape": "side table",
         "table a manger,table de salle a manger,table salle a manger": "dining table", "table de chevet,chevet,table de nuit": "nightstand",
         "table de cuisine": "kitchen table", "bureau": "desk", "console": "console table", "coiffeuse": "vanity table",
-        "lit": "bed", "lit double": "double bed", "lit simple": "single bed", "lit superpose": "bunk bed", "berceau,lit bebe": "crib",
+        "lit": "bed", "lit double": "double bed", "lit simple": "single bed", "lit superpose": "bunk bed", "lit tiroir,lit a tiroir,lit avec tiroir,lit coffre": "storage bed", "berceau,lit bebe": "crib",
         "matelas": "mattress", "tete de lit": "headboard", "couette": "duvet", "couverture,plaid": "blanket", "oreiller": "pillow",
         "coussin": "cushion", "commode": "dresser", "armoire,penderie": "wardrobe", "placard": "closet", "buffet,enfilade": "sideboard",
         "vaisselier": "china cabinet", "rangement": "cabinet", "bibliotheque": "bookcase", "etagere": "shelf", "etagere murale": "wall shelf",
@@ -55,7 +60,7 @@ MOTS = {
         "ordinateur": "computer", "ordinateur portable": "laptop", "enceinte": "speaker", "lampe": "lamp",
         "lampe de table,lampe a poser,lampe de chevet": "table lamp", "lampe de bureau": "desk lamp",
         "lampadaire,lampe sur pied": "floor lamp", "suspension,luminaire suspendu,luminaire": "pendant light", "lustre": "chandelier",
-        "plafonnier": "ceiling lamp", "applique": "wall lamp", "spot": "spotlight", "bougie": "candle", "miroir,glace": "mirror",
+        "plafonnier": "ceiling lamp", "ampoule": "light bulb", "trumeau": "trumeau mirror", "armoire de toilette": "medicine cabinet", "applique": "wall lamp", "spot": "spotlight", "bougie": "candle", "miroir,glace": "mirror",
         "tableau,cadre": "picture frame", "affiche": "poster", "horloge,pendule": "clock", "vase": "vase", "plante": "plant",
         "plante verte": "potted plant", "fleur": "flowers", "pot": "pot", "livre": "books", "panier": "basket", "sculpture,statue": "sculpture",
         "decoration,deco": "decoration", "rideau": "curtain", "voilage": "sheer curtain", "store": "blinds", "cheminee": "fireplace",
@@ -64,7 +69,8 @@ MOTS = {
         "four": "oven", "micro onde": "microwave", "plaque de cuisson": "cooktop", "hotte": "range hood", "lave linge,machine a laver": "washing machine",
         "lave vaisselle": "dishwasher", "bouilloire": "kettle", "cafetiere,machine a cafe": "coffee machine", "grille pain": "toaster",
         "assiette": "plate", "verre a vin": "wine glass", "poubelle": "trash can", "serviette": "towel", "velo": "bicycle",
-        "piano": "piano", "guitare": "guitar", "jouet": "toy", "escalier": "stairs"}}
+        "piano": "piano", "guitare": "guitar", "jouet": "toy", "escalier": "stairs"},
+    PIEDS: {"pied bois,pied en bois,pied bois clair,pied en bois clair": "wooden legs", "pied metal,pied en metal": "metal legs", "pied fin": "thin legs"}}
 VIDES = {"de", "du", "des", "d", "l", "le", "la", "les", "un", "une", "a", "au", "aux", "en", "avec", "et", "pour", "sur", "style", "type",
          "couleur", "tres", "pied", "dans"}
 
@@ -114,6 +120,136 @@ def en_anglais(texte):
     if not any(r == MEUBLE for r, _k, _e in trouves):
         return " ".join(e for _r, _k, e in sorted(trouves)).replace("wooden", "wood")
     return " ".join(e for _r, _k, e in sorted(trouves))
+
+
+# --------------------------------------------------------------------- les mots proposés, d'après la lecture des photos
+
+NOMS = {"canape": "canapé", "fauteuil": "fauteuil", "chaise": "chaise de salle à manger", "tabouret_haut": "tabouret de bar",
+        "table_basse": "table basse", "table_d_appoint": "table d'appoint", "table": "table de salle à manger", "bureau": "bureau",
+        "chaise_de_bureau": "chaise de bureau", "lit": "lit", "table_de_chevet": "table de chevet", "commode": "commode",
+        "rangement": "rangement", "bibliotheque": "bibliothèque", "meuble_tv": "meuble TV", "banc": "banc", "tapis": "tapis",
+        "lampadaire": "lampadaire", "lampe": "lampe de table", "suspension": "suspension", "miroir": "miroir", "plante": "plante",
+        "television": "télévision", "mes_meubles": "meuble"}
+# une sorte plus précise, quand la lecture la nomme
+PRECIS = {"rangement": (("vasque", "meuble de salle de bain"), ("armoire", "armoire"), ("buffet", "buffet"), ("meuble bas", "buffet")),
+          "bibliotheque": (("vaisselier", "vaisselier"), ("murale", "étagère murale")),
+          "suspension": (("plafonnier", "plafonnier"), ("pampille", "lustre")), "miroir": (("trumeau", "trumeau"), ("toilette", "armoire de toilette")),
+          "lit": (("tiroir", "lit avec tiroirs"), ("une place", "lit simple"), ("double", "lit double")), "canape": (("angle", "canapé d'angle"),),
+          "banc": (("chaussure", "meuble à chaussures"),)}
+FEMININS = ("chaise", "table", "commode", "bibliothèque", "lampe", "suspension", "plante", "télévision", "armoire", "étagère")
+A_COTE = ("dans", "celle", "celui", "vu", "vue", "pose", "posee", "sous", "sur", "coussin", "assise", "tete", "linge", "enceinte", "accoudoir",
+          "dossier", "le", "la")  # ce qui parle d'autre chose que du meuble entier
+COMBIEN_DE_PRECISIONS = 3
+
+
+def _parties(dit):
+    return [p for p in ((" ".join(_mots(p)), p.strip()) for p in (dit or "").split(",")) if p[0]]
+
+
+def _termes(clair, ecrit):
+    """[(sorte de mot, le mot tel qu'il est écrit)] : ce que le dictionnaire reconnaît dans un bout de phrase."""
+    mots, d_origine, i, sortie = clair.split(), re.findall(r"\w+", ecrit), 0, []
+    if len(mots) != len(d_origine):
+        d_origine = mots
+    while i < len(mots):
+        for n in range(min(3, len(mots) - i), 0, -1):
+            t = TOURNURES.get(tuple(map(_singulier, mots[i:i + n])))
+            if t is not None:
+                sortie.append((t[0], " ".join(d_origine[i:i + n]).lower(), t[1]))
+                i += n
+                break
+        else:
+            i += 1
+    return sortie
+
+
+def couleur_mesuree(couleurs):
+    """Le mot d'une couleur mesurée sur la découpe, seulement si elle ne fait aucun doute (rien pour les gris et les tons de bois :
+    un blanc à l'ombre est gris, du rotin est beige)."""
+    if not couleurs or couleurs[0].get("part", 0) < 0.6:
+        return None
+    r, v, b = couleurs[0]["couleur"]
+    haut, bas = max(r, v, b), min(r, v, b)
+    if haut < 0.17:
+        return "noir"
+    if haut - bas < 0.07:
+        return "blanc" if bas > 0.72 else None
+    if haut < 0.15 or (haut - bas) / haut < 0.4:
+        return None
+    if b == haut and b > 1.15 * v:
+        return "bleu"
+    if v == haut:
+        return "vert"
+    if r == haut and v < 0.45 * r and b < 0.45 * r:
+        return "rouge"
+    return None
+
+
+def precisions(categorie, vues):
+    """(le nom du meuble, ses précisions de la plus sûre à la moins sûre). vues : [{"dit", "couleurs"}], toutes les vues du même
+    meuble. Un mot faux gêne plus qu'un mot absent : seulement ce que la lecture des photos a écrit, et une couleur mesurée quand
+    la lecture n'en dit aucune."""
+    tout = " ".join(" ".join(_mots(v.get("dit") or "")) for v in vues)
+    nom = next((n for m, n in PRECIS.get(categorie, ()) if m in tout), NOMS.get(categorie) or categorie.replace("_", " "))
+    votes, pieds = {}, []
+    for v in vues:
+        vus = {}
+        for clair, ecrit in _parties(v.get("dit")):
+            debut = _singulier(clair.split()[0])
+            if debut in map(_singulier, A_COTE):
+                continue
+            if debut == "pied":
+                if "central" in clair:
+                    vus.setdefault(FORME, ("pied central", "pedestal"))
+                elif "bois" in clair or "metal" in clair:
+                    pieds.append("pieds bois" if "bois" in clair else "pieds métal")
+                continue
+            for rang, mot, anglais in _termes(clair, ecrit):
+                if rang in (FORME, COULEUR, STYLE, MATIERE) and anglais not in ("wall", "double"):
+                    vus.setdefault(rang, (mot, anglais))
+        for rang, m in vus.items():
+            votes.setdefault(rang, []).append(m)
+    gardes = {}
+    for rang, liste in votes.items():
+        meilleur = max({a for _m, a in liste}, key=lambda a: sum(a == x for _m, x in liste))
+        gardes[rang] = next(m for m, a in liste if a == meilleur)
+    if COULEUR not in gardes and MATIERE not in gardes and categorie not in ("lit", "miroir", "television", "plante", "tapis"):
+        lues = [c for c in (couleur_mesuree(v.get("couleurs")) for v in vues) if c]
+        if lues and len(set(lues)) == 1:
+            gardes[COULEUR] = ({"blanc": "blanche"}.get(lues[0], lues[0] + "e").replace("rougee", "rouge") if nom.split()[0] in FEMININS
+                               else lues[0])
+    sures = [(r, gardes[r]) for r in (COULEUR, MATIERE, FORME, STYLE) if r in gardes]
+    if pieds and categorie not in ("lit", "tapis"):
+        sures.append((PIEDS, max(set(pieds), key=pieds.count)))
+    return nom, sures[:COMBIEN_DE_PRECISIONS]
+
+
+def phrase(nom, sures):
+    """« chaise de salle à manger blanche scandinave pieds bois »."""
+    return " ".join([nom, *(m for _r, m in sorted(sures, key=lambda t: t[0]))])
+
+
+def moins_de_mots(anglais):
+    """La même recherche avec un mot de moins, le moins sûr d'abord (pieds, style, forme, matière, couleur) ; None s'il ne reste que
+    le meuble. Un mot que le dictionnaire ne connaît pas (« chesterfield », « eames ») est gardé le plus longtemps possible."""
+    mots, reste = anglais.lower().split(), []
+    connus = {tuple(en.split()): rang for rang, liste in MOTS.items() for en in liste.values()}
+    i = 0
+    while i < len(mots):
+        for n in range(min(4, len(mots) - i), 0, -1):
+            rang = connus.get(tuple(mots[i:i + n]))
+            if rang is not None or n == 1:
+                reste.append((rang if rang is not None else PIECE, " ".join(mots[i:i + n])))
+                i += n
+                break
+    if len(reste) < 2:
+        return None
+    for rang in (PIEDS, STYLE, FORME, MATIERE, COULEUR, PIECE):
+        trouve = next((k for k, (r, _m) in enumerate(reste) if r == rang), None)
+        if trouve is not None:
+            del reste[trouve]
+            return " ".join(m for _r, m in reste)
+    return None
 
 
 def sorte_des_mots(anglais):
