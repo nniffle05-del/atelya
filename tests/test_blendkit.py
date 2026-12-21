@@ -5,6 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "outils" / "atelier"))
 import blendkit_avant as A  # noqa: E402
+import blendkit_mots as M  # noqa: E402
 import blendkit_regles as R  # noqa: E402
 
 
@@ -59,3 +60,20 @@ def test_les_statistiques_sont_coupees_avant_l_ouverture(tmp_path):
     assert A.couper(tmp_path) == 1 and A.couper(tmp_path) == 0
     s = json.loads((d / "bk_client-settings.json").read_text())["versions"]["1.2.3"]["shared"]
     assert s == {"usage_data_opt_out": True, "server": "s"}
+
+
+def test_les_mots_de_nt_partent_en_anglais():
+    for fr, en in {"chaise blanche bois": "white wooden chair", "Canapés bleus en velours": "blue velvet sofa", "table basse ronde en bois":
+                   "round wooden coffee table", "chaise de bureau noire": "black office chair", "canapé d’angle gris foncé": "dark grey corner sofa",
+                   "télé murale": "wall mounted tv", "canapé chesterfield marron": "brown chesterfield sofa", "bois": "wood"}.items():
+        assert M.en_anglais(fr) == en
+
+
+def test_des_mots_anglais_ou_inconnus_ne_changent_pas():
+    for t in ("table lamp", "white dining chair", "tv wall mounted", "double bed", "zorglub", ""):
+        assert M.en_anglais(t) == t
+
+
+def test_la_sorte_vient_des_mots():
+    assert [M.sorte_des_mots(t) for t in ("white wooden chair", "round coffee table", "tv", "table lamps", "wood tv stand", "blue vase")] == [
+        "chaise", "table_basse", "television", "lampe", "meuble_tv", None]

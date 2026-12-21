@@ -1507,7 +1507,7 @@ class ATELYA_PT_panneau(bpy.types.Panel):
         b.prop(wm, "atelya_sorte", text="")
         b.template_icon_view(wm, "atelya_modele", show_labels=True, scale=7.0, scale_popup=5.0)
         b.operator("atelya.poser", icon="ADD")
-        if not (wm.get("atelya_photo_vue") and objet_choisi()[1]):  # (sinon le bouton est sous les 3 suggestions)
+        if not (wm.get("atelya_photo_vue") and objet_choisi()[1]):  # (sinon le bouton est sous le meuble choisi)
             blendkit.bouton(b, depuis_la_liste=True)
         b = l.box()
         o = actif()
@@ -1560,6 +1560,7 @@ class ATELYA_PT_panneau(bpy.types.Panel):
             oui = est_important(vues, importants())
             b.operator("atelya.important", text="Meuble important" if oui else "Meuble pas important (cocher)",
                        icon="CHECKBOX_HLT" if oui else "CHECKBOX_DEHLT")
+            blendkit.bouton(b)  # (en haut, pour que NT écrive ses mots sans faire défiler : 21/12/2026)
             if len(vues) > 1:
                 b.label(text=f"Retrouvé sur {len(vues)} photos :", icon="CAMERA_DATA")
             grille = b.grid_flow(row_major=True, columns=min(3, len(vues)), even_columns=True, align=True)
@@ -1580,7 +1581,6 @@ class ATELYA_PT_panneau(bpy.types.Panel):
                 t = s.get("taille") or [0, 0, 0]
                 col.label(text=f"{t[0] * 100:.0f}×{t[2] * 100:.0f}")
                 col.operator("atelya.poser_suggestion", text=f"Poser n°{k + 1}").rang = k
-            blendkit.bouton(b)
             fab = fabrique_de(nom, objet)
             if any(c in a_fabriquer() for c in cles_de(nom, objet)):
                 b.operator("atelya.fabriquer", text="En attente de fabrication (annuler)", icon="CHECKBOX_HLT")

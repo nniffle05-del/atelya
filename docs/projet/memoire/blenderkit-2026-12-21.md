@@ -15,3 +15,14 @@
   couleur affichée dans une image avant l'export, comme le fait déjà « Modifier ».
 - **Fragile** : meubles sans contour net sur la photo (sens à corriger à la main) ; matières rangées dans un « groupe » : « Modifier » ne
   peut pas les recolorer.
+
+## La case « Mots à chercher » (demande de NT, 21/12/2026, 17 h 34)
+
+NT, après son premier essai : « il faudrait que quand je clique sur blender kit je puisse moi aussi écrire les mots recherchés ».
+- Case juste sous le meuble choisi, remplie avec les mots proposés ; Entrée = la recherche part. Français mis en anglais par
+  `outils/atelier/blendkit_mots.py` (dictionnaire à nous, rien en ligne ; mot inconnu envoyé tel quel) ; ligne « Envoyé ».
+- Ses mots sont gardés par meuble (`mots-blendkit.json`, à côté de `meubles-poses.json`) ; la flèche remet ceux de l'atelier.
+- Sans meuble cliqué (point 2) : le modèle arrive devant la vue, à la première place libre ; sa sorte vient des mots cherchés (avant,
+  tout devenait « canapé » : une télévision arrivait par terre). Suspension au plafond, télévision et miroir à hauteur d'yeux.
+- Meuble enlevé puis autre modèle cliqué dans la même recherche : il va à la place du vrai. S'il y en a déjà un, il s'ajoute.
+- La barre du module en haut de l'écran marche aussi à la main (en anglais seulement).

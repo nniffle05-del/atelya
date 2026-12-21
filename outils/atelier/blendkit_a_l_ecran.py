@@ -5,6 +5,9 @@ cliqué sur la photo). NT clique un modèle : le module le télécharge et le me
 devient le meuble choisi, à la place, au sens et (si besoin) à la taille du vrai, puis se modifie, s'enregistre et revient à la
 réouverture comme les autres. Un meuble à la fois, seulement sur un clic de NT : ce fichier ne télécharge rien lui-même.
 
+NT peut aussi écrire ses propres mots, en français (case « Mots à chercher », sa demande du 21/12/2026) : ils sont mis en anglais
+par blendkit_mots.py, et gardés pour chaque meuble dans mots-blendkit.json.
+
 Une fiche par logement, meubles-blendkit.json : nom, auteur, page, licence affichée, date, et le meuble de la photo remplacé.
 Sans le module, déconnecté ou hors ligne, l'atelier marche comme avant et le panneau le dit. Le compte est celui de NT, dans le
 module : jamais lu ici (on regarde seulement s'il y en a un). Chargé par panneau.py, qui lui prête ses outils (`brancher`).
@@ -24,7 +27,10 @@ from mathutils import Matrix, Vector
 from blendkit_regles import (AU_MUR, PAS_UN_SUPPORT, SUR_UN_MEUBLE, collection_a_prendre, debout, fiche_du_logement, largeur_corrigee, mots_blendkit,
                              tete_en_bas)
 
+from blendkit_mots import en_anglais, sorte_des_mots
+
 P = {}
+_CHAMP = {"pour": None, "nous": False}  # la case des mots : le meuble dont elle parle ; « nous » : c'est l'atelier qui l'écrit
 _ADOPTES = set()  # les objets déjà adoptés : revenus par « Revenir en arrière », ils sont seulement retirés
 _POUR = {}  # modèle en route → le meuble de la photo choisi au moment du clic
 _ESSAI = {}  # les fiches de l'essai de Claude (rien n'est écrit)
@@ -288,7 +294,11 @@ def adopter_le_fichier(donnees, fichier, cle):
     pièce si aucun meuble de la photo n'est choisi."""
     wm = bpy.context.window_manager
     nom, objet = objet_de(cle)
-    a_la_main = wm.atelya_sorte or "mes_meubles"
+    if objet is None and cle == "":  # le meuble de la recherche encore ouverte, si NT a enlevé celui qu'il y avait mis
+        nom, objet = place_libre_de_la_recherche()
+        cle = _RECHERCHE["cle"] if objet else ""
+    cherche = wm.blenderkitUI.search_keywords if nom_du_module() is not None else ""
+    a_la_main = sorte_des_mots(en_anglais(cherche)) or (wm.atelya_sorte if not cherche else None) or "mes_meubles"
     sorte = (objet.get("categorie") or objet.get("sorte") or "mes_meubles") if objet else a_la_main
     maintenant = time.strftime("%Y-%m-%d %H:%M")
     fiche = fiche_du_logement(donnees, chemin_court(fichier), sorte, maintenant)
@@ -312,10 +322,56 @@ def adopter_le_fichier(donnees, fichier, cle):
             P["noter"]("remplacé par un meuble BlenderKit", m)
             bpy.data.objects.remove(m, do_unlink=True)
     else:
-        racine = P["poser"](sorte, lue, P["piece_par_id"](wm.atelya_piece), geste=False)
+        racine = poser_devant_la_vue(sorte, lue)
+        haut = float(P["ATELIER"].get("hauteur_sous_plafond") or 2.5) - float(racine["hauteur"])
+        if sorte == "suspension":  # au plafond ; au mur, le milieu à hauteur des yeux (la hauteur ne se glisse pas à la souris)
+            racine.location.z += max(0.0, haut)
+        elif sorte in AU_MUR + ("television",):
+            racine.location.z += max(0.0, min(haut, 1.45 - float(racine["hauteur"]) / 2))
     racine.name = f"{fiche['nom'][:40]} {len(P['meubles']())}"
     P["noter"](f"meuble BlenderKit posé : {fiche['nom']} (de {fiche['auteur']})", racine)
     dire(f"Posé : {fiche['nom'][:34]}" + (f", à la place de « {enleves[0]} »" if enleves else ""))
+    return racine
+
+
+def place_libre_de_la_recherche():
+    """(photo, objet) de la dernière recherche si plus aucun meuble n'est posé pour lui. S'il y en a un, NT en ajoute un autre
+    (une deuxième chaise) : il ne remplace rien."""
+    if nom_du_module() is None or bpy.context.window_manager.blenderkitUI.search_keywords != _RECHERCHE.get("mots"):
+        return None, None
+    nom, objet = objet_de(_RECHERCHE.get("cle") or "")
+    if objet is None or any(m.get("objet_photo") in P["cles_de"](nom, objet) for m in P["meubles"]()):
+        return None, None
+    return nom, objet
+
+
+def poser_devant_la_vue(sorte, fiche):
+    """Sans meuble de la photo : au sol, devant ce que NT regarde ; sinon au milieu de la pièce choisie. NT le place lui-même."""
+    choisie = P["piece_par_id"](bpy.context.window_manager.atelya_piece)
+    sol = float((choisie or {}).get("niveau", 0.0))
+    a, places = next((a for f in bpy.context.window_manager.windows for a in f.screen.areas if a.type == "VIEW_3D"), None), []
+    if a is not None:
+        r3d, cam = a.spaces.active.region_3d, bpy.context.scene.camera
+        vue = cam.matrix_world if r3d.view_perspective == "CAMERA" and cam is not None else r3d.view_matrix.inverted()
+        depart, d = vue.translation, -vue.col[2].to_3d().normalized()
+        plat = Vector((d.x, d.y, 0.0))
+        loin = (sol - depart.z) / d.z * plat.length if d.z < -0.05 else 2.5  # (jusqu'où le milieu de la vue touche le sol)
+        if depart.z < sol + 2.6:  # (d'en haut, sans plafond : juste là où l'on regarde)
+            loin = min(loin, 2.5)
+        if plat.length > 1e-6:
+            devant = plat.normalized()
+            cote, milieu = Vector((devant.y, -devant.x, 0.0)), depart + devant * loin
+            places = [milieu + devant * (0.25 * i) + cote * (0.25 * k) for i in range(-6, 7) for k in range(-6, 7)]
+            places = sorted((p for p in places if P["piece_de"](p.x, p.y) is not None), key=lambda p: (p - milieu).length)
+    if not places:
+        return P["poser"](sorte, fiche, choisie, geste=False)
+    racine = P["poser"](sorte, fiche, P["piece_de"](places[0].x, places[0].y), places[0].x, places[0].y, geste=False)
+    for p in places:  # la première place libre ; s'il n'y en a pas, au milieu de la vue
+        racine.location.x, racine.location.y = p.x, p.y
+        if P["piece_de"](p.x, p.y) is P["piece_de"](places[0].x, places[0].y) and P["touche_un_meuble"](racine) is None \
+                and not P["dans_un_mur"](racine):
+            return racine
+    racine.location.x, racine.location.y = places[0].x, places[0].y
     return racine
 
 
@@ -601,6 +657,7 @@ def surveiller():
         if nom_du_module() is None:
             return
         pas_de_statistiques()
+        accorder_la_case()
         if P["modifier"].actif():  # (le logement n'est pas à l'écran : un meuble arrivé maintenant attend la fin)
             fermer_la_recherche()
             return
@@ -642,6 +699,82 @@ def poser_l_arrive(o):
 
 # --------------------------------------------------------------------------------------------------------- la recherche
 
+def cle_de_la_case():
+    """Le meuble dont parle la case : le même sur toutes ses photos, ou "" si aucun n'est choisi."""
+    nom, objet = P["objet_choisi"]()
+    return min(P["cles_de"](nom, objet)) if objet is not None else ""
+
+
+def mots_proposes():
+    """Les mots de l'atelier pour le meuble choisi sur la photo ; rien si aucun n'est choisi."""
+    _nom, objet = P["objet_choisi"]()
+    if objet is None:
+        return ""
+    return mots_blendkit(P["mots_de_recherche"](objet), P["MOTS_ANGLAIS"].get(objet.get("categorie") or "", ""))
+
+
+def fichier_des_mots():
+    f = fichier_des_fiches()
+    return f.with_name("mots-blendkit.json") if f is not None and P["CAPTURE"] is None and P["ESSAI"] is None else None
+
+
+def mots_gardes():
+    f = fichier_des_mots()
+    try:
+        return json.loads(f.read_text(encoding="utf-8")) if f is not None and f.is_file() else {}
+    except ValueError:
+        return {}
+
+
+def garder_les_mots(cle, mots):
+    """Les derniers mots de NT pour ce meuble ; ceux de l'atelier ne se gardent pas."""
+    f, tous = fichier_des_mots(), mots_gardes()
+    avant = tous.pop(cle, None)
+    if mots and mots != mots_proposes():
+        tous[cle] = mots
+    if f is not None and tous.get(cle) != avant:
+        f.write_text(json.dumps(tous, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def ecrire_la_case(mots):
+    _CHAMP["nous"] = True
+    try:
+        bpy.context.window_manager.atelya_mots = mots
+    finally:
+        _CHAMP["nous"] = False
+
+
+def accorder_la_case():
+    """Un autre meuble est choisi : la case montre ses mots (ceux que NT avait écrits pour lui, sinon ceux de l'atelier)."""
+    cle = cle_de_la_case()
+    if cle != _CHAMP["pour"]:
+        _CHAMP["pour"] = cle
+        ecrire_la_case((mots_gardes().get(cle) if cle else None) or mots_proposes())
+        redessiner()
+
+
+def case_changee(_self, _context):
+    """NT a validé la case (Entrée) : la recherche part, hors du dessin de l'écran."""
+    if _CHAMP["nous"] or P["modifier"].actif():
+        return
+    accorder = _CHAMP["pour"] != cle_de_la_case()  # (écrit juste après avoir choisi un autre meuble : ses mots à lui restent)
+    if accorder:
+        _CHAMP["pour"] = cle_de_la_case()
+    if bpy.context.window_manager.atelya_mots.strip():
+        bpy.app.timers.register(chercher_depuis_la_case, first_interval=0.05)
+
+
+def chercher_depuis_la_case():
+    try:
+        f = bpy.context.window_manager.windows[0]
+        a = next(a for a in f.screen.areas if a.type == "VIEW_3D")
+        with bpy.context.temp_override(window=f, area=a, region=next(r for r in a.regions if r.type == "WINDOW")):
+            bpy.ops.atelya.blendkit_chercher()
+    except Exception as e:
+        traceback.print_exc()
+        dire(f"BlenderKit : {type(e).__name__}, {str(e)[:60]}")
+
+
 def lancer_la_recherche(mots):
     ui, recherche = bpy.context.window_manager.blenderkitUI, partie("search")
     ui.search_lock = True  # (sinon chaque réglage lance sa propre recherche)
@@ -680,16 +813,38 @@ class ATELYA_OT_blendkit_chercher(bpy.types.Operator):
             return {"CANCELLED"}
         wm = context.window_manager
         _nom, objet = P["objet_choisi"]()
-        if self.depuis_la_liste or objet is None:  # la sorte choisie à la main, posée au milieu de la pièce
-            wm["atelya_objet"] = ""
-            objet = {"categorie": wm.atelya_sorte if wm.atelya_sorte != "mes_meubles" else "furniture"}
-        mots = mots_blendkit(P["mots_de_recherche"](objet), P["MOTS_ANGLAIS"].get(objet.get("categorie") or "", ""))
-        lancer_la_recherche(mots)
-        dire(f"Cherché : {mots}. Cliquez un modèle")
-        P["noter"](f"recherche BlenderKit ouverte : « {mots} »")
+        if self.depuis_la_liste:
+            wm["atelya_objet"], objet = "", None
+        accorder_la_case()
+        ecrits = wm.atelya_mots.strip()
+        if objet is None and not ecrits:  # rien d'écrit : la sorte choisie à la main
+            c = wm.atelya_sorte if wm.atelya_sorte != "mes_meubles" else "furniture"
+            mots = mots_blendkit(P["mots_de_recherche"]({"categorie": c}), P["MOTS_ANGLAIS"].get(c, ""))
+        else:
+            mots = en_anglais(ecrits or mots_proposes())
+        if objet is not None:
+            garder_les_mots(_CHAMP["pour"], ecrits)
+        if (mots, _CHAMP["pour"]) != (_RECHERCHE.get("mots"), _RECHERCHE.get("cle_case")) or time.time() - _RECHERCHE["a"] > 2:
+            # (Entrée puis un clic sur le bouton : une seule recherche)
+            lancer_la_recherche(mots)
+            P["noter"](f"recherche BlenderKit ouverte : « {mots} »" + (f" (écrit : « {ecrits} »)" if ecrits not in ("", mots) else ""))
+        _RECHERCHE.update(cle=wm.get("atelya_objet") or "", cle_case=_CHAMP["pour"])
+        dire("Cliquez un modèle en haut de l'écran")
         a = context.area if context.area and context.area.type == "VIEW_3D" else P["vue_3d"](context)[0]
         with context.temp_override(area=a, region=next(r for r in a.regions if r.type == "WINDOW")):
             bpy.ops.view3d.blenderkit_asset_bar_widget("INVOKE_REGION_WIN", do_search=False, keep_running=True)
+        return {"FINISHED"}
+
+
+class ATELYA_OT_blendkit_mots_proposes(bpy.types.Operator):
+    bl_idname = "atelya.blendkit_mots_proposes"
+    bl_label = "Remettre les mots proposés"
+    bl_description = "Remet dans la case les mots que l'atelier propose pour ce meuble (vide si aucun meuble n'est choisi)"
+
+    def execute(self, context):
+        _CHAMP["pour"] = cle_de_la_case()
+        ecrire_la_case(mots_proposes())
+        garder_les_mots(_CHAMP["pour"], "")
         return {"FINISHED"}
 
 
@@ -750,6 +905,16 @@ def bouton(b, depuis_la_liste=False):
         b.label(text=message, icon="INFO")
         b.label(text="(le reste de l'atelier marche sans)")
         return
+    wm = bpy.context.window_manager
+    b.label(text="Mots à chercher (français ou anglais) :")
+    ligne = b.row(align=True)
+    ligne.enabled = etat == "pret"
+    ligne.scale_y = 1.2
+    ligne.prop(wm, "atelya_mots", text="", placeholder="ex. chaise blanche bois")
+    ligne.operator("atelya.blendkit_mots_proposes", text="", icon="LOOP_BACK")
+    envoyes = en_anglais(wm.atelya_mots)
+    if envoyes and envoyes != wm.atelya_mots.strip():
+        b.label(text=f"Envoyé : {envoyes}", icon="FORWARD")
     ligne = b.row()
     ligne.scale_y = 1.3
     ligne.enabled = etat == "pret"
@@ -761,7 +926,6 @@ def bouton(b, depuis_la_liste=False):
         else:
             b.label(text="(le reste de l'atelier marche sans)")
         return
-    wm = bpy.context.window_manager
     for nom, avance in en_route():
         b.label(text=f"Téléchargement : {nom[:24]} {avance:.0f} %", icon="IMPORT")
     if wm.get("atelya_blendkit_message"):
@@ -779,9 +943,12 @@ def redressement(b, o):
     ligne.operator("atelya.blendkit_redresser", text="Couché / debout").degres = 90
 
 
-CLASSES = (ATELYA_OT_blendkit_chercher, ATELYA_OT_blendkit_fermer, ATELYA_OT_blendkit_redresser)
+CLASSES = (ATELYA_OT_blendkit_chercher, ATELYA_OT_blendkit_mots_proposes, ATELYA_OT_blendkit_fermer, ATELYA_OT_blendkit_redresser)
 
 
 def enregistrer_les_classes():
+    bpy.types.WindowManager.atelya_mots = bpy.props.StringProperty(
+        name="Mots à chercher", description="Écrivez ce que vous cherchez, en français ou en anglais, puis Entrée", update=case_changee,
+        options={"SKIP_SAVE"})
     for c in CLASSES:
         bpy.utils.register_class(c)

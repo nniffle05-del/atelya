@@ -52,10 +52,13 @@ ATELIER DES MEUBLES - MODE D'EMPLOI (premiere version, 18/12/2026)
    preference au format glTF / .glb (pas .skp). Puis « Importer » : choisissez le fichier telecharge (vous pouvez coller
    l'adresse de sa page et le nom de son auteur) ; il est pose a sa place et garde dans « Mes meubles » pour les logements
    suivants (liste du point 3, tout en haut).
-   BLENDERKIT (21/12) : apres avoir clique un meuble sur la photo, « Chercher dans BlenderKit » (sous les 3 modeles proches). La
-   recherche s'ouvre en haut de l'ecran avec les mots deja ecrits (en anglais ; vous pouvez les changer). Cliquez UNE fois un modele :
+   BLENDERKIT (21/12) : apres avoir clique un meuble sur la photo, « Chercher dans BlenderKit » (juste sous le meuble choisi). La
+   recherche s'ouvre en haut de l'ecran. Vos propres mots : ecrivez-les dans la case juste au-dessus du bouton, en francais
+   (« chaise blanche bois »), puis Entree ; ils partent en anglais, et la ligne « Envoye » les montre. Pour revenir aux mots
+   proposes : la petite fleche a cote de la case. Cliquez UNE fois un modele :
    il se telecharge puis se pose tout seul a la place du vrai meuble, et remplace celui que vous aviez pose pour ce meuble-la
-   (« Revenir en arriere » le rend). Sans meuble choisi sur la photo, le bouton du point 2 le pose au milieu de la piece.
+   (« Revenir en arriere » le rend). Sans meuble choisi sur la photo, la case du point 2 cherche ce que vous voulez, et le modele
+   arrive devant vous : a vous de le placer.
    Arrive a l'envers ou couche : « Tete en bas » ou « Couche / debout » (point 3). BlenderKit absent, deconnecte ou sans internet :
    le reste de l'atelier marche pareil, et le panneau le dit. Chaque modele garde son nom, son auteur, sa page et sa licence dans
    meubles-blendkit.json. Ne supprimez pas le dossier « essai-blendkit » : le module et les meubles telecharges y sont.
