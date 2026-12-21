@@ -10,8 +10,8 @@ ATELIER DES MEUBLES - MODE D'EMPLOI (premiere version, 18/12/2026)
    Les fleches tournent de 90° ou 15° ; « Coller au mur » le met dos au mur le plus proche ; « Enlever » le retire.
 5. « Revenir en arriere » (ou Ctrl+Z) annule le dernier geste. Un message rouge dit si le meuble depasse de la piece
    ou touche un autre meuble.
-   MODIFIER UN MEUBLE (19/12) : choisissez un meuble pose, puis « Modifier (taille, couleur, matiere) ». Il s'affiche seul, en grand,
-   sur fond clair ; tournez autour avec la molette enfoncee.
+   MODIFIER UN MEUBLE (19/12) : choisissez un meuble pose, puis « Modifier sur place ». Il reste dans la piece :
+   chaque changement se voit tout de suite. La petite loupe a cote du bouton l'affiche seul, en grand, sur fond clair.
    Couleur : « Cliquer la partie a changer », puis cliquez le tissu ou un pied : la partie s'allume en orange un instant. Cliquez
    la barre de couleur pour en choisir une autre, ou « Reprendre cette couleur » (celle lue sur la photo du client). Si la
    partie prend trop ou pas assez du meuble : « Prend trop » / « Pas assez ».
@@ -31,8 +31,9 @@ ATELIER DES MEUBLES - MODE D'EMPLOI (premiere version, 18/12/2026)
    rangee commence, puis ou elle finit : elle se colle au mur, aux angles et aux rangees deja la. Echap annule. Cliquez-la ensuite
    (point 3) : longueur, profondeur, hauteur ; « Combien » d'elements ; un clic sur un element le change (porte, tiroirs, etageres,
    vide pour un appareil ; pour une colonne : portes, place d'un four, etageres) ; facades, couleur, poignees, plan de travail.
-   Evier, plaque, micro-ondes : choisissez-les dans BlenderKit, amenez-les au-dessus du meuble, puis « Poser sur le plan de travail »
-   ou « Decouper le plan sous cet evier » (il s'ouvre a la taille de l'evier) ; les fleches de hauteur font le reste.
+   Evier, plaque, micro-ondes : choisissez-les dans BlenderKit, amenez-les au-dessus du meuble, puis « Encastrer dans le plan de
+   travail » : la bonne hauteur et la decoupe se font seules ; deplacez l'evier ensuite, la decoupe le suit. « Seulement pose dessus »
+   pour une vasque ou un micro-ondes.
 6. « Voir depuis la photo » montre la piece depuis l'endroit de la photo du client, la photo par-dessus ; la reglette
    « Photo » la rend plus ou moins visible. « Photo dans une fenetre a cote » l'ouvre a part.
    NOUVEAU : depuis la photo, « Cliquer un meuble sur la photo », puis cliquez le meuble (canape, lit, table, lampe...).

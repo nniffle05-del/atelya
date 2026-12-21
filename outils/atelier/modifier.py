@@ -24,6 +24,7 @@ P = {}  # les outils de panneau.py
 ETAT = {}  # la modification en cours (vide : aucune)
 PERDUE = {}  # la vue du logement à remettre, quand un Ctrl+Z a quitté la modification
 SCENE = "Atelya - modifier un meuble"
+APERCU = "Atelya aperçu"
 COTE_TRAVAIL, COTE_FINAL = 1024, 2048  # la taille de l'image du meuble pendant la modification, puis une fois gardée
 CLAIR = 0.86
 
@@ -34,8 +35,9 @@ def brancher(outils):
 
 def actif():
     """Une modification est-elle en cours ? (une « marche arrière » de Blender peut avoir fait disparaître sa scène)"""
-    if ETAT and (SCENE not in bpy.data.scenes or ETAT["racine"] not in bpy.data.objects):
-        PERDUE.update(vue=ETAT.get("vue"))
+    if ETAT and (ETAT.get("apercu") and ETAT["apercu"] not in bpy.data.objects or ETAT["racine"] not in bpy.data.objects):
+        if ETAT.get("isole"):
+            PERDUE.update(vue=ETAT.get("vue"))
         ETAT.clear()
     return bool(ETAT)
 
@@ -461,21 +463,8 @@ def couleurs_de_la_photo(racine):
 
 # ------------------------------------------------------------------------------------------------ la modification en cours
 
-def ouvrir(racine):
-    _sorte, fiche = P["fiche_du_modele"](racine["modele"])
-    coll, base = P["modele"](fiche)
-    r = retouche_de(racine)
-    wm = bpy.context.window_manager
-    ETAT.clear()
-    ETAT.update(racine=racine.name, ident=racine["modele"], zones=[dict(z) for z in r.get("zones") or []], base=list(base),
-                retour=bpy.context.window.scene.name if bpy.context.window else bpy.context.scene.name, combien=None, partie=None,
-                originaux={}, images={}, types={}, cartes={}, muet=True)
-    for m in matieres_de(coll):
-        p = pixels_de(m, COTE_TRAVAIL)
-        ETAT["originaux"][m.name] = p
-        ETAT["images"][m.name] = _image(f"En cours {m.name}", p).name
-    travail = _copier_la_collection(coll, "Atelya en cours", {m: {"couleur": bpy.data.images[i]} for m, i in ETAT["images"].items()})
-    ETAT["collection"] = travail.name
+def _scene_claire():
+    """Le fond clair de la vue « meuble seul »."""
     s = bpy.data.scenes.new(SCENE)
     s.render.engine = bpy.data.scenes[ETAT["retour"]].render.engine
     s.view_settings.view_transform = "Standard"  # une couleur choisie s'affiche telle quelle
@@ -489,9 +478,36 @@ def ouvrir(racine):
     soleil.data.energy, soleil.data.angle = 0.45, 0.4
     soleil.rotation_euler = (math.radians(40), math.radians(-20), math.radians(-25))
     s.collection.objects.link(soleil)
-    apercu = bpy.data.objects.new("Atelya aperçu", None)
+    return s
+
+
+def ouvrir(racine, isole=False):
+    """`isole` : seul sur fond clair ; sinon SUR PLACE, dans la pièce (demande de NT du 21/12 : voir tout de suite ce que ça donne)."""
+    _sorte, fiche = P["fiche_du_modele"](racine["modele"])
+    coll, base = P["modele"](fiche)
+    r = retouche_de(racine)
+    wm = bpy.context.window_manager
+    ETAT.clear()
+    ETAT.update(racine=racine.name, ident=racine["modele"], zones=[dict(z) for z in r.get("zones") or []], base=list(base),
+                retour=bpy.context.window.scene.name if bpy.context.window else bpy.context.scene.name, combien=None, partie=None, isole=isole,
+                originaux={}, images={}, types={}, cartes={}, muet=True)
+    for m in matieres_de(coll):
+        p = pixels_de(m, COTE_TRAVAIL)
+        ETAT["originaux"][m.name] = p
+        ETAT["images"][m.name] = _image(f"En cours {m.name}", p).name
+    travail = _copier_la_collection(coll, "Atelya en cours", {m: {"couleur": bpy.data.images[i]} for m, i in ETAT["images"].items()})
+    ETAT["collection"] = travail.name
+    s = _scene_claire() if isole else None
+    apercu = bpy.data.objects.new(APERCU, None)
     apercu.instance_type, apercu.instance_collection, apercu.empty_display_size = "COLLECTION", travail, 0.01
-    s.collection.objects.link(apercu)
+    if isole:
+        s.collection.objects.link(apercu)
+    else:  # à la place du meuble, qui se cache le temps de la modification
+        apercu.location, apercu.rotation_mode, apercu.rotation_euler = racine.location, racine.rotation_mode, racine.rotation_euler
+        (racine.users_collection[0] if racine.users_collection else bpy.context.scene.collection).objects.link(apercu)
+        apercu.hide_select = True
+        racine.select_set(False)
+        racine.hide_set(True)
     ETAT["apercu"] = apercu.name
     taille = r.get("taille") or list(base)
     ETAT["taille"] = list(taille)
@@ -700,11 +716,12 @@ def fermer(garder):
     travail = bpy.data.collections[ETAT["collection"]]
     images = [bpy.data.images[i] for i in ETAT["images"].values() if i in bpy.data.images]
     images += [i for i in bpy.data.images if i.name.startswith(("En cours brillance", "En cours relief"))]
-    apercu, s = bpy.data.objects[ETAT["apercu"]], bpy.data.scenes[SCENE]
-    monde, lampe = s.world, bpy.data.lights.get("Atelya lumière")
+    apercu, s = bpy.data.objects[ETAT["apercu"]], bpy.data.scenes.get(SCENE)
+    monde, lampe = s.world if s is not None else None, bpy.data.lights.get("Atelya lumière")
     mats = {sl.material for o in travail.objects for sl in getattr(o, "material_slots", []) if sl.link == "OBJECT" and sl.material}
     ETAT.clear()
-    bpy.data.scenes.remove(s)
+    if s is not None:
+        bpy.data.scenes.remove(s)
     bpy.data.objects.remove(apercu)
     for o in list(travail.objects):
         bpy.data.objects.remove(o)
@@ -717,7 +734,25 @@ def fermer(garder):
     if garder:
         for o in [racine] + autres:
             appliquer(o, r)
+    _remontrer(racine)
     return racine
+
+
+def _remontrer(racine):
+    if racine.name in bpy.context.view_layer.objects:
+        racine.hide_set(False)
+        racine.select_set(True)
+        bpy.context.view_layer.objects.active = racine
+
+
+def reparer():
+    """Un Ctrl+Z a pu ramener le milieu d'une modification (le meuble caché, sa copie de travail à sa place) : le meuble revient."""
+    if ETAT or APERCU not in bpy.data.objects:
+        return
+    bpy.data.objects.remove(bpy.data.objects[APERCU])
+    for o in bpy.context.view_layer.objects:
+        if o.get("atelya_meuble") and o.hide_get():
+            o.hide_set(False)
 
 
 # ------------------------------------------------------------------------------------------------ les boutons
@@ -725,7 +760,8 @@ def fermer(garder):
 class ATELYA_OT_modifier(bpy.types.Operator):
     bl_idname = "atelya.modifier"
     bl_label = "Modifier"
-    bl_description = "Le meuble seul, en grand, sur fond clair : changer sa taille et ses couleurs. Le modèle d'origine ne change jamais"
+    bl_description = "Changer sa taille, ses couleurs et ses matières, là où il est. Le modèle d'origine ne change jamais"
+    isole: bpy.props.BoolProperty(name="Seul, sur fond clair", default=False)
 
     def execute(self, context):
         o = P["actif"]()
@@ -733,22 +769,24 @@ class ATELYA_OT_modifier(bpy.types.Operator):
             return {"CANCELLED"}
         _a, sp = P["vue_3d"](context)
         vue = None
-        if sp is not None:
+        if sp is not None and self.isole:
             r3, sh = sp.region_3d, sp.shading
             vue = {"p": r3.view_perspective, "l": r3.view_location.copy(), "q": r3.view_rotation.copy(), "d": r3.view_distance,
                    "type": sh.type, "monde": sh.use_scene_world, "lampes": sh.use_scene_lights}
         try:
-            s = ouvrir(o)
+            s = ouvrir(o, self.isole)
         except Exception as e:
             print("atelier : modification impossible :", type(e).__name__, e)
             nettoyer()
+            _remontrer(o)
             self.report({"ERROR"}, "Ce meuble ne peut pas être modifié (ses images sont illisibles)")
             return {"CANCELLED"}
         ETAT["vue"] = vue
-        if context.window is not None:
-            context.window.scene = s
-        if sp is not None:
-            cadrer(sp)
+        if self.isole:
+            if context.window is not None:
+                context.window.scene = s
+            if sp is not None:
+                cadrer(sp)
         return {"FINISHED"}
 
 
@@ -757,6 +795,8 @@ def nettoyer():
     ETAT.clear()
     if SCENE in bpy.data.scenes:
         bpy.data.scenes.remove(bpy.data.scenes[SCENE])
+    if APERCU in bpy.data.objects:
+        bpy.data.objects.remove(bpy.data.objects[APERCU])
 
 
 def cadrer(sp):
@@ -798,12 +838,16 @@ class ATELYA_OT_modifier_garder(bpy.types.Operator):
         vue, n = ETAT.get("vue"), 1 + (len(identiques()) if context.window_manager.atelya_tous else 0)
         if context.window is not None:
             context.window.cursor_set("WAIT")  # (une matière se dessine en pleine finesse : 5 à 15 secondes)
+        encastres = [o for o in [bpy.data.objects[ETAT["racine"]]] + (identiques() if context.window_manager.atelya_tous else [])
+                     if P["cuisines"].reboucher_pour(o)]  # (un évier encastré : le plan suivra sa nouvelle taille)
         try:
             racine = fermer(True)
         finally:
             if context.window is not None:
                 context.window.cursor_set("DEFAULT")
         _remettre_la_vue(context, vue)
+        for o in encastres:
+            P["cuisines"].encastrer(o)
         P["noter"](f"modifié ({n} meuble(s))" if retouche_de(racine) else f"revenu à l'original ({n} meuble(s))", racine)
         return {"FINISHED"}
 
@@ -844,8 +888,15 @@ class ATELYA_OT_modifier_original(bpy.types.Operator):
 def partie_sous(scene, depsgraph, origine, direction):
     """La partie du meuble touchée par ce rayon : (matière, numéro de partie) ou None."""
     from mathutils.geometry import barycentric_transform, intersect_point_tri
-    ok, lieu, _n, face, o, matrice = scene.ray_cast(depsgraph, origine, direction)
-    if not ok or o.type != "MESH":
+    miens, direction = {x.name for x in bpy.data.collections[ETAT["collection"]].objects}, Vector(direction).normalized()
+    for _essai in range(60):  # dans la pièce : ce qui est devant le meuble choisi (un autre meuble, un mur) est traversé
+        ok, lieu, _n, face, o, matrice = scene.ray_cast(depsgraph, origine, direction)
+        if not ok:
+            return None
+        if o.name in miens and o.type == "MESH":
+            break
+        origine = lieu + direction * 0.001
+    else:
         return None
     o = o.evaluated_get(depsgraph)  # (la face touchée est celle de la forme affichée, arrondis compris)
     m, poly = o.data, o.data.polygons[face]

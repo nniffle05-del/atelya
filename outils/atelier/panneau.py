@@ -456,6 +456,8 @@ def enlever(objet, geste=True):
     if geste:
         noter("enlevé", objet)
     cuisine = cuisines.est_une_cuisine(objet)
+    if not cuisine:
+        cuisines.reboucher_pour(objet)  # (le plan de travail se referme là où un évier était encastré)
     bpy.data.objects.remove(objet, do_unlink=True)
     if cuisine:
         cuisines.revoir_les_angles()
@@ -1580,7 +1582,9 @@ class ATELYA_PT_panneau(bpy.types.Panel):
             col = b.column(align=True)
             col.enabled = o is not None
             if not cuisine:
-                col.operator("atelya.modifier", text="Modifier (taille, couleur, matière)", icon="GREASEPENCIL")
+                ligne = col.row(align=True)
+                ligne.operator("atelya.modifier", text="Modifier sur place", icon="GREASEPENCIL").isole = False
+                ligne.operator("atelya.modifier", text="", icon="ZOOM_SELECTED").isole = True
             col.operator("atelya.enlever", icon="TRASH")
         blendkit.redressement(b, o)
         if o is not None and not cloison and not cuisine and dans_un_mur(o):
@@ -1693,8 +1697,9 @@ def surveiller():
     """Toutes les secondes : un meuble glissé ou tourné à la souris (touche G, R ou boutons) est noté dans les gestes, une fois
     qu'il s'est arrêté ; l'écran du panneau se redessine."""
     blendkit.surveiller()  # (un meuble BlenderKit arrivé est posé)
-    if modifier.actif():  # (pendant une modification, le logement n'est pas à l'écran : rien à noter ni à enregistrer)
+    if modifier.actif():  # (pendant une modification, le meuble est remplacé par sa copie de travail : rien à noter ni à enregistrer)
         return 1.0
+    modifier.reparer()
     modifier.remettre_la_vue_perdue()
     for o in meubles():
         maintenant = (tuple(round(v, 3) for v in o.location), round(o.rotation_euler.z, 4))
@@ -1703,6 +1708,9 @@ def surveiller():
             _DERNIER[o.name] = maintenant
         elif (tuple(round(v, 3) for v in avant[0]), round(avant[1], 4)) != maintenant:
             if o.get("_bouge") == str(maintenant):
+                if not cuisines.est_une_cuisine(o) and (avant[0][:2], avant[1]) != (maintenant[0][:2], maintenant[1]) \
+                        and cuisines.trous_de(o, avant[0]):
+                    cuisines.encastrer(o, avant[0])  # un évier déplacé : la découpe du plan le suit
                 noter("glissé ou tourné", o)
                 o["_bouge"] = ""
             else:

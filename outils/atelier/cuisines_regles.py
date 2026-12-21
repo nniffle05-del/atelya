@@ -121,13 +121,66 @@ def lire(ident):
     return json.loads(ident[8:]) if str(ident).startswith("cuisine-{") else None
 
 
-def morceaux_du_plan(l, p, trou):
-    """Le plan de travail (centré, l × p) en rectangles (cx, cy, l, p) autour du trou de l'évier (x, y, l, p)."""
-    if not trou:
+def les_trous(tr):
+    """Les découpes d'un plan : chacune (x, y, l, p, profondeur de la cuve, arrondi des coins). (Avant le 21/12 au soir : une seule, à plat.)"""
+    if not tr:
+        return []
+    return [list(t) + [0.0] * (6 - len(t)) for t in (tr if isinstance(tr[0], (list, tuple)) else [tr])]
+
+
+def morceaux_du_plan(l, p, tr):
+    """Le plan de travail (centré, l × p) en rectangles (cx, cy, l, p) autour des découpes ; des coins ronds se suivent par petites tranches
+    (le rebord de l'évier les cache)."""
+    tranches = []  # (x0, x1, y0, y1) : les vides, de gauche à droite
+    fin = -l / 2 + 0.005
+    for x, y, tl, tp, _prof, r in sorted(les_trous(tr)):
+        r = min(max(r, 0.0), tl / 2, tp / 2)
+        pas = [r * (1 - math.cos(math.pi / 2 * k / 7)) for k in range(8)] if r > 0.015 else [0.0]
+        xs = [x - tl / 2 + d for d in pas] + [x + tl / 2 - d for d in reversed(pas)]
+        for k, (a, b) in enumerate(zip(xs, xs[1:])):
+            d = min(r, max(b - (x - tl / 2) if k < len(pas) - 1 else 0.0, (x + tl / 2) - a if k >= len(pas) else 0.0) or r)
+            demi = tp / 2 - r + math.sqrt(max(r * r - (r - d) ** 2, 0.0))
+            a, b = max(a, fin), min(b, l / 2 - 0.005)
+            y0, y1 = max(-p / 2 + 0.01, y - demi), min(p / 2 - 0.002, y + demi)
+            if b - a > 1e-4 and y1 - y0 > 1e-3:
+                tranches.append((a, b, y0, y1))
+                fin = b
+    if not tranches:
         return [(0.0, 0.0, l, p)]
-    x0, x1 = max(-l / 2 + 0.02, trou[0] - trou[2] / 2), min(l / 2 - 0.02, trou[0] + trou[2] / 2)
-    y0, y1 = max(-p / 2 + 0.03, trou[1] - trou[3] / 2), min(p / 2 - 0.02, trou[1] + trou[3] / 2)
-    if x1 - x0 < 0.05 or y1 - y0 < 0.05:
-        return [(0.0, 0.0, l, p)]
-    rects = [(-l / 2, x0, -p / 2, p / 2), (x1, l / 2, -p / 2, p / 2), (x0, x1, -p / 2, y0), (x0, x1, y1, p / 2)]
+    rects, x = [], -l / 2
+    for a, b, y0, y1 in tranches:
+        if a - x > 1e-4:
+            rects.append((x, a, -p / 2, p / 2))
+        rects += [(a, b, -p / 2, y0), (a, b, y1, p / 2)]
+        x = b
+    rects.append((x, l / 2, -p / 2, p / 2))
     return [((a + b) / 2, (c + d) / 2, b - a, d - c) for a, b, c, d in rects]
+
+
+def rebord(points):
+    """D'un évier ou d'une plaque (points (x, y, z) vus de dessus), la hauteur où il s'appuie sur le plan : le dessous de sa partie la plus large.
+    Un appareil aux côtés droits (cuve sans rebord) descend jusqu'à son dessus. Rend (hauteur, sans rebord ?)."""
+    (x0, y0, bas), (x1, y1, _h) = points.min(0), points.max(0)
+    ex, ey = 0.04 * (x1 - x0), 0.04 * (y1 - y0)
+    cotes = [points[points[:, 0] < x0 + ex], points[points[:, 0] > x1 - ex], points[points[:, 1] < y0 + ey], points[points[:, 1] > y1 - ey]]
+    dessous, dessus = max(float(c[:, 2].min()) for c in cotes), min(float(c[:, 2].max()) for c in cotes)
+    if dessous - bas < 0.02 and dessus - dessous > 0.05:
+        return dessus - 0.002, True
+    return dessous, False
+
+
+def trou_de_la_cuve(points, z, droit=False):
+    """La découpe (x0, x1, y0, y1, profondeur, arrondi) pour laisser passer ce qui descend sous le rebord, ou None (une plaque plate)."""
+    cuve = points[points[:, 2] < z - 0.0005]  # (la gorge d'un rebord descend parfois à peine sous son bord)
+    if len(cuve) < 3 or z - float(points[:, 2].min()) < 0.015:
+        return None
+    (x0, y0), (x1, y1) = cuve[:, :2].min(0), cuve[:, :2].max(0)
+    if droit:
+        x0, y0, x1, y1 = x0 + 0.002, y0 + 0.002, x1 - 0.002, y1 - 0.002
+    else:  # (un peu de jeu, sans jamais dépasser du rebord)
+        (bx0, by0), (bx1, by1) = points[:, :2].min(0), points[:, :2].max(0)
+        x0, y0, x1, y1 = max(x0 - 0.003, bx0 + 0.005), max(y0 - 0.003, by0 + 0.005), min(x1 + 0.003, bx1 - 0.005), min(y1 + 0.003, by1 - 0.005)
+    a, b = (x1 - x0) / 2, (y1 - y0) / 2
+    dx, dy = cuve[:, 0] - (x0 + x1) / 2, cuve[:, 1] - (y0 + y1) / 2
+    coin = min(a + b - float((sx * dx + sy * dy).max()) for sx in (-1, 1) for sy in (-1, 1)) / (2 - math.sqrt(2))
+    return float(x0), float(x1), float(y0), float(y1), z - float(points[:, 2].min()), float(min(max(coin - 0.01, 0.0), a, b))

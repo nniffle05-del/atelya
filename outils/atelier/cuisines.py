@@ -11,11 +11,12 @@ import time
 from pathlib import Path
 
 import bpy
+import numpy as np
 from mathutils import Vector
 
 import cloisons as murs
-from cuisines_regles import (DEBORD, ELEMENTS, GENRES, caches, coins, droite, elements, etendue, fusionner, identifiant, lire,
-                             morceaux_du_plan, point, suivant, tracer, ts)
+from cuisines_regles import (DEBORD, ELEMENTS, GENRES, caches, coins, droite, elements, etendue, fusionner, identifiant, les_trous,
+                             lire, morceaux_du_plan, point, rebord, suivant, tracer, trou_de_la_cuve, ts)
 
 sys.path.append(str(Path(__file__).resolve().parents[2] / "moteur" / "blender"))
 from sur_mesure import boite as bloc, lineaire, materiau  # noqa: E402  (avant cuisine.py, qui s'en sert)
@@ -140,6 +141,11 @@ def construire(ident):
         if not muette:
             _poignee(p.get("po", "aucune"), cx, z0, ll, hh, -prof / 2, poignee_haute, tiroir, coll)
 
+    vides = les_trous(p.get("tr"))
+
+    def sous_la_cuve(x):  # (le haut libre du caisson à cet endroit : rien ne traverse la cuve d'un évier)
+        return min([haut] + [h - t[4] - 0.01 for t in vides if abs(x - t[0]) < t[2] / 2 + EP])
+
     cg, cd, suite = p.get("cg", 0.0), p.get("cd", 0.0), p["e"]
     pas = (l - cg - cd) / len(suite)
     for x in (-l / 2 + EP / 2, l / 2 - EP / 2):  # les deux joues
@@ -153,7 +159,7 @@ def construire(ident):
         cx = -l / 2 + cg + (i + 0.5) * pas
         ouvert_dessous = g == "bas" and e == "v"  # la place d'un lave-vaisselle : jusqu'au sol
         if i:
-            boite("Separation", (cx - pas / 2, yc, bas), (EP, pc - 0.002, haut - bas), interieur)
+            boite("Separation", (cx - pas / 2, yc, bas), (EP, pc - 0.002, max(sous_la_cuve(cx - pas / 2) - bas, 0.05)), interieur)
         dedans = pas - EP - 0.002
         if not ouvert_dessous:
             boite("Fond", (cx, prof / 2 - 0.004, bas), (dedans, 0.008, haut - bas), interieur)
@@ -162,8 +168,10 @@ def construire(ident):
             boite("Dessus", (cx, yc, haut - EP), (dedans, pc - 0.010, EP), interieur)
         if e == "o":
             n = max(1, round((haut - bas) / 0.38) - 1)
-            for j in range(n):
-                boite("Etagere", (cx, yc, bas + (haut - bas) * (j + 1) / (n + 1)), (dedans, pc - 0.03, EP), interieur)
+            libre = min([haut] + [h - t[4] - 0.01 for t in vides if abs(cx - t[0]) < (t[2] + pas) / 2])
+            for z in (bas + (haut - bas) * (j + 1) / (n + 1) for j in range(n)):
+                if z + EP < libre:
+                    boite("Etagere", (cx, yc, z), (dedans, pc - 0.03, EP), interieur)
         elif e == "t":
             z = bas
             for part in (0.44, 0.34, 0.22):
@@ -329,6 +337,7 @@ def _mesure(cle):
         o = _choisie()
         if o is None or cm <= 0 or cm == lecture(None):
             return
+        dedans = [m for m in P["meubles"]() if not est_une_cuisine(m) and any(r is o for r, _k in trous_de(m))]  # (l'évier suit)
         if cle == "l":
             changer_la_longueur(o, cm / 100)
         elif cle == "p":  # le dos reste contre le mur
@@ -338,6 +347,8 @@ def _mesure(cle):
             refaire(o, p=max(0.15, cm / 100))
         else:
             refaire(o, h=max(0.30, min(cm / 100, murs.plafond() - (o.location.z - murs.niveau(o)))))
+        for m in dedans:
+            encastrer(m)
         revoir_les_angles()
         murs._retenir()
     return lecture, ecriture
@@ -423,26 +434,108 @@ class ATELYA_OT_sur_le_plan(bpy.types.Operator):
         r = dessous(o) if o else None
         if r is None:
             return {"CANCELLED"}
+        reboucher_pour(o)
         o.location.z = r.location.z + float(r["hauteur"])
         return {"FINISHED"}
 
 
-class ATELYA_OT_decouper(bpy.types.Operator):
-    bl_idname = "atelya.decouper"
-    bl_label = "Découper le plan sous cet évier"
-    bl_description = "Ouvre le plan de travail à la taille de l'objet choisi, pour que la cuve se voie"
+def points_de(o, repere):
+    """Les points de l'objet posé, tel qu'il se voit, dans le repère donné (n × 3)."""
+    bpy.context.view_layer.update()
+    dg, sortie = bpy.context.evaluated_depsgraph_get(), []
+    for i in dg.object_instances:
+        if i.parent is None or i.parent.original != o or i.object.type != "MESH" or i.object.hide_render or i.object.display_type in {"WIRE", "BOUNDS"}:
+            continue
+        m = i.object.data
+        v = np.empty(len(m.vertices) * 3, np.float32)
+        m.vertices.foreach_get("co", v)
+        t = np.array(repere @ i.matrix_world)
+        sortie.append(v.reshape(-1, 3) @ t[:3, :3].T + t[:3, 3])
+    return np.concatenate(sortie) if sortie else np.zeros((0, 3))
+
+
+def la_plus_proche(o):
+    """La rangée de meubles bas sous l'objet, sinon celle qui est tout près."""
+    if dessous(o) is not None:
+        return dessous(o)
+    def loin(r):
+        q = r.matrix_world.inverted() @ o.location
+        return max(abs(q.x) - float(r["largeur"]) / 2, abs(q.y) - float(r["profondeur"]) / 2)
+    r = min((r for r in rangees() if lire(r["modele"])["g"] == "bas"), key=loin, default=None)
+    return r if r is not None and loin(r) < 0.8 else None
+
+
+def trous_de(o, lieu=None):
+    """Les découpes faites pour cet objet (à sa place, ou à celle qu'il vient de quitter) : [(rangée, rang)]."""
+    lieu, sortie = Vector(lieu or o.location), []
+    portee = min(float(o["largeur"]), float(o["profondeur"])) / 2
+    for r in rangees():
+        for k, t in enumerate(les_trous(lire(r["modele"]).get("tr"))):
+            c = r.matrix_world @ Vector((t[0], t[1] - DEBORD / 2, 0.0))
+            if (c.xy - lieu.xy).length < max(portee, 0.05) and t[2] < max(float(o["largeur"]), float(o["profondeur"])) + 0.01:
+                sortie.append((r, k))
+    return sortie
+
+
+def reboucher_pour(o, lieu=None):
+    """Le plan se referme là où l'objet était encastré. Rend vrai s'il l'était."""
+    vus = trous_de(o, lieu)
+    for r in {v for v, _k in vus}:
+        otes = {k for v, k in vus if v is r}
+        refaire(r, tr=[t for k, t in enumerate(les_trous(lire(r["modele"]).get("tr"))) if k not in otes] or None)
+    return bool(vus)
+
+
+def encastrer(o, lieu=None):
+    """Un évier ou une plaque, d'un seul geste : tenu dans la largeur du plan, son rebord posé dessus, le plan ouvert sous sa cuve. Rend un mot pour
+    NT, ou None s'il n'y a pas de meuble bas tout près."""
+    r = la_plus_proche(o)
+    if r is None:
+        return None
+    if dessous(o) is not r:
+        o.rotation_euler.z = r.rotation_euler.z
+    reboucher_pour(o, lieu)
+    vers = r.matrix_world.inverted()
+    pts, mot = points_de(o, vers), "Encastré dans le plan de travail"
+    if not len(pts):
+        return None
+    l, p, h = float(r["largeur"]), float(r["profondeur"]), float(r["hauteur"])
+    x0, x1, y0, y1 = -l / 2 + 0.01, l / 2 - 0.01, -p / 2 + gamme.EP_FACADE + 0.012, p / 2 - 0.005
+    larg, prof = pts[:, 0].max() - pts[:, 0].min(), pts[:, 1].max() - pts[:, 1].min()
+    k = min((x1 - x0) / larg, (y1 - y0) / prof)
+    if k < 0.999:  # trop grand pour ce meuble : réduit, ses proportions gardées
+        ret = P["modifier"].retouche_de(o)
+        P["modifier"].appliquer(o, {**ret, "taille": [round(float(o[c]) * k, 4) for c in ("largeur", "profondeur", "hauteur")]})
+        pts, mot = points_de(o, vers), f"Encastré, et réduit à {k * 100:.0f} % pour tenir dans le meuble"
+    dx = max(x0 - pts[:, 0].min(), 0.0) + min(x1 - pts[:, 0].max(), 0.0)
+    dy = max(y0 - pts[:, 1].min(), 0.0) + min(y1 - pts[:, 1].max(), 0.0)
+    z, droit = rebord(pts)
+    pts = pts + np.array([dx, dy, 0.0])
+    q = vers @ o.location
+    o.location = r.matrix_world @ Vector((q.x + dx, q.y + dy, q.z + h - z))
+    t = trou_de_la_cuve(pts, z, droit)
+    if t is None:
+        return "Posé sur le plan de travail (rien à découper)"
+    a, b, c, d, creux, coin = t
+    neuf = [round(v, 3) for v in ((a + b) / 2, (c + d) / 2 + DEBORD / 2, b - a, d - c, creux, coin)]
+    refaire(r, tr=les_trous(lire(r["modele"]).get("tr")) + [neuf])
+    bpy.context.view_layer.update()
+    return mot
+
+
+class ATELYA_OT_encastrer(bpy.types.Operator):
+    bl_idname = "atelya.encastrer"
+    bl_label = "Encastrer dans le plan de travail"
+    bl_description = "Un évier, une plaque : il descend à la bonne hauteur et le plan s'ouvre autour de sa cuve. Déplacez-le ensuite : le plan suit"
     bl_options = {"REGISTER", "UNDO"}
 
     def execute(self, context):
         o = P["actif"]()
-        r = dessous(o) if o else None
-        if r is None:
+        mot = encastrer(o) if o is not None else None
+        if mot is None:
             return {"CANCELLED"}
-        q = r.matrix_world.inverted() @ o.location
-        a, l, p = o.rotation_euler.z - r.rotation_euler.z, float(o["largeur"]), float(o["profondeur"])
-        lx, ly = abs(math.cos(a)) * l + abs(math.sin(a)) * p, abs(math.sin(a)) * l + abs(math.cos(a)) * p
-        # (le plan est centré 1 cm plus en avant que la rangée)
-        refaire(r, tr=[round(q.x, 3), round(q.y + DEBORD / 2, 3), round(lx - 0.03, 3), round(ly - 0.03, 3)])
+        P["noter"](mot.lower(), o)
+        self.report({"INFO"}, mot)
         return {"FINISHED"}
 
 
@@ -487,10 +580,14 @@ def dessiner_la_cuisine(b, o):
 
 def dessiner_pour_un_objet(b, o):
     """Un objet au-dessus d'un meuble bas : le poser dessus, ou découper le plan sous un évier."""
-    if o is not None and not est_une_cuisine(o) and dessous(o) is not None:
-        col = b.column(align=True)
-        col.operator("atelya.sur_le_plan", icon="TRIA_UP_BAR")
-        col.operator("atelya.decouper", icon="SELECT_SUBTRACT")
+    if o is None or est_une_cuisine(o) or murs.est_une_cloison(o) or o.get("sorte") == "tapis" or float(o["largeur"]) > 1.6 or la_plus_proche(o) is None:
+        return
+    col = b.column(align=True)
+    ligne = col.row(align=True)
+    ligne.scale_y = 1.3
+    ligne.operator("atelya.encastrer", icon="SELECT_SUBTRACT")
+    if dessous(o) is not None:
+        col.operator("atelya.sur_le_plan", text="Seulement posé dessus", icon="TRIA_UP_BAR")
 
 
 # ------------------------------------------------------------------------------------------------------------ l'enregistrement
@@ -591,7 +688,7 @@ class ATELYA_OT_cuisine(bpy.types.Operator):
         return {"RUNNING_MODAL"}
 
 
-CLASSES = (ATELYA_OT_cuisine, ATELYA_OT_cuisine_element, ATELYA_OT_sur_le_plan, ATELYA_OT_decouper, ATELYA_OT_reboucher)
+CLASSES = (ATELYA_OT_cuisine, ATELYA_OT_cuisine_element, ATELYA_OT_sur_le_plan, ATELYA_OT_encastrer, ATELYA_OT_reboucher)
 
 
 def enregistrer_les_classes():

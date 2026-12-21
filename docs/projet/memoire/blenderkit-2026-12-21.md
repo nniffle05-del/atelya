@@ -78,3 +78,15 @@ NT, après son premier essai : « il faudrait que quand je clique sur blender ki
   évier, robinet, micro-ondes, plaque, chauffe-eau laissés à NT.
 - Essayé sur la copie : deux rangées tracées à la souris, réglages, évier (avec une lampe à la place), Ctrl+Z, suppression, réouverture
   (identique). Pas fait : îlot, éléments de largeurs différentes dans une rangée, ouverture à gauche, meuble d'angle ouvrant.
+
+## « Modifier » sur place et « Encastrer » (demandes de NT du 21/12/2026, 20 h 35)
+
+- « Modifier » se fait DANS LA PIÈCE par défaut (à l'usage, la page blanche ne montrait pas le résultat) ; la vue seule reste derrière la
+  petite loupe. Le meuble se cache, une copie de travail prend sa place ; `modifier.reparer()` le ramène si un Ctrl+Z tombe au milieu. Le clic
+  sur une partie ne touche que le meuble choisi, même derrière un mur ou un autre meuble.
+- Évier : le défaut n'était pas la découpe (elle marchait avec son évier) mais les TROIS gestes, que rien n'indiquait ; NT ne les avait pas
+  faits. « Encastrer dans le plan de travail » fait tout : hauteur du rebord lue sur la forme (`cuisines_regles.rebord`), découpe aux coins
+  arrondis (`trou_de_la_cuve`), étagères et séparations raccourcies sous la cuve, objet trop grand réduit. La découpe suit l'évier déplacé,
+  redimensionné ou enlevé, et le meuble dont on change les mesures. Plusieurs découpes par plan. Une plaque plate est posée, sans découpe.
+- Limites : glisser le MEUBLE n'emmène pas l'évier ; essayé avec un seul vrai évier (rebord rectangulaire), les formes rondes et sans rebord
+  seulement par le calcul ; pendant « Modifier », la découpe ne s'ajuste qu'à « Garder ».
