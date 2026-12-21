@@ -21,7 +21,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
-from blendkit_regles import (AU_MUR, SUR_UN_MEUBLE, collection_a_prendre, debout, fiche_du_logement, largeur_corrigee, mots_blendkit,
+from blendkit_regles import (AU_MUR, PAS_UN_SUPPORT, SUR_UN_MEUBLE, collection_a_prendre, debout, fiche_du_logement, largeur_corrigee, mots_blendkit,
                              tete_en_bas)
 
 P = {}
@@ -361,7 +361,116 @@ def poser_a_sa_place(nom, objet, fiche, sorte):
         accrocher(racine, nom, objet)
     if sorte == "tapis":
         taille_du_tapis(racine, nom, objet)
+    elif sorte not in AU_MUR + ("television", "suspension") + tuple(P["CONTRE_LE_MUR"]):
+        # (pas un meuble contre un mur : son dos au mur est plus sûr ; un lit se retournait, 21/12/2026)
+        sens_d_apres_le_contour(racine, nom, objet)
     return racine
+
+
+def surface(coll, combien=6000):
+    """Des points répartis sur toute la peau d'un modèle rangé hors de la scène (ses sommets seuls laisseraient de grands trous)."""
+    s, vue, tri = bpy.context.scene, None, []
+    s.collection.children.link(coll)
+    bpy.context.view_layer.update()
+    vue = bpy.context.evaluated_depsgraph_get()
+    for o in coll.all_objects:
+        if o.type not in VISIBLES or o.hide_viewport:
+            continue
+        e = o.evaluated_get(vue)
+        try:
+            m = e.to_mesh()
+        except RuntimeError:
+            continue
+        if m is not None and len(m.vertices):
+            m.calc_loop_triangles()
+            co, qui = np.empty(len(m.vertices) * 3, np.float32), np.empty(len(m.loop_triangles) * 3, np.int32)
+            m.vertices.foreach_get("co", co)
+            m.loop_triangles.foreach_get("vertices", qui)
+            mw = np.array(e.matrix_world, np.float64)
+            if len(qui):
+                tri.append((co.reshape(-1, 3) @ mw[:3, :3].T + mw[:3, 3])[qui.reshape(-1, 3)])
+        e.to_mesh_clear()
+    s.collection.children.unlink(coll)
+    if not tri:
+        return np.zeros((0, 3))
+    tri, hasard = np.concatenate(tri), np.random.default_rng(1)
+    aires = np.linalg.norm(np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]), axis=1)
+    if aires.sum() <= 0:
+        return np.zeros((0, 3))
+    choisis = tri[hasard.choice(len(tri), combien, p=aires / aires.sum())]
+    a, b = np.sqrt(hasard.random(combien))[:, None], hasard.random(combien)[:, None]
+    return (1 - a) * choisis[:, 0] + a * (1 - b) * choisis[:, 1] + a * b * choisis[:, 2]
+
+
+def sens_d_apres_le_contour(racine, nom, objet):
+    """Tourne (et glisse un peu) le meuble pour que sa silhouette couvre au mieux le contour du vrai sur la photo. Ce qu'un autre
+    meuble cache ne compte pas. Rien ne bouge si le gain n'est pas net."""
+    from contours_a_l_ecran import contours_de
+    tous = contours_de(nom)
+    mien = next((c for c in tous if c.get("numero") == objet.get("numero") and c.get("etat") != "rectangle"), None)
+    if mien is None or racine.instance_collection is None:
+        return
+    pts = surface(racine.instance_collection)
+    if not len(pts):
+        return
+    cam, _i = P["camera_photo"](nom)
+    w, h = P["ATELIER"]["photos"][nom]["camera"]["format"]
+    b = [float(v) for v in objet["boite"]]
+    mx, my = 0.6 * (b[2] - b[0]), 0.6 * (b[3] - b[1])
+    x0, y0, x1, y1 = max(0, b[0] - mx), max(0, b[1] - my), min(w, b[2] + mx), min(h, b[3] + my)
+    cote = max(x1 - x0, y1 - y0) / 64
+    nx, ny = int((x1 - x0) / cote) + 1, int((y1 - y0) / cote) + 1
+    cadre = (x0, y0, cote, nx, ny)
+    vrai = dessin(mien["lignes"], cadre)
+    cache = np.zeros_like(vrai)
+    for c in tous:
+        if c is not mien and c.get("etat") != "rectangle":
+            cache |= dessin(c["lignes"], cadre)
+    compte = vrai | ~cache
+    m = np.array(cam.calc_matrix_camera(bpy.context.evaluated_depsgraph_get(), x=int(w), y=int(h)) @ cam.matrix_world.inverted())
+    depart, a0, essais = tuple(racine.location), racine.rotation_euler.z, []
+    glisse = [k * 0.1 for k in range(-4, 5)]
+    for k in range(8):
+        a = a0 + k * 2 * math.pi / 8
+        c, s = math.cos(a), math.sin(a)
+        tourne = pts @ np.array([[c, s, 0], [-s, c, 0], [0, 0, 1]])
+        for dx in glisse:
+            for dy in glisse:
+                q = np.c_[tourne + (depart[0] + dx, depart[1] + dy, depart[2]), np.ones(len(pts))] @ m.T
+                q = q[q[:, 3] > 0.05]
+                u = ((q[:, 0] / q[:, 3] + 1) / 2 * w - x0) / cote
+                v = ((1 - q[:, 1] / q[:, 3]) / 2 * h - y0) / cote
+                dehors = 1 - (((u >= 0) & (u < nx) & (v >= 0) & (v < ny)) | (u * cote + x0 < 0) | (u * cote + x0 > w)
+                              | (v * cote + y0 < 0) | (v * cote + y0 > h)).mean() if len(u) else 1.0
+                ok = (u >= 0) & (u < nx) & (v >= 0) & (v < ny)
+                sien = np.zeros((ny, nx), bool)
+                sien[v[ok].astype(int), u[ok].astype(int)] = True
+                note = (sien & vrai).sum() / max(1, ((sien | vrai) & compte).sum()) - 0.5 * dehors
+                essais.append((float(note) - 0.02 * math.hypot(dx, dy), k, dx, dy, a))
+    sur_place = max(e for e in essais if e[1] == 0)
+    for e in sorted(essais, reverse=True)[:200]:
+        if e[1] and e[0] < sur_place[0] + 0.02:  # (à égalité, on garde le sens trouvé d'abord)
+            continue
+        racine.location, racine.rotation_euler.z = (depart[0] + e[2], depart[1] + e[3], depart[2]), e[4]
+        if P["piece_de"](racine.location.x, racine.location.y) is not None and not P["dans_un_mur"](racine):
+            racine.rotation_euler.z = math.remainder(e[4], 2 * math.pi)
+            racine["recouvrement_contour"] = round(e[0], 2)
+            return
+    racine.location, racine.rotation_euler.z = depart, a0
+
+
+def dessin(lignes, cadre):
+    """Le contour rempli, en petits carreaux."""
+    x0, y0, cote, nx, ny = cadre
+    gx, gy = np.meshgrid(x0 + (np.arange(nx) + 0.5) * cote, y0 + (np.arange(ny) + 0.5) * cote)
+    plein = np.zeros((ny, nx), bool)
+    for ligne in lignes:
+        p, dans = np.array(ligne, float), np.zeros((ny, nx), bool)
+        for (ax, ay), (bx, by) in zip(p, np.roll(p, -1, axis=0)):
+            if ay != by:
+                dans ^= ((ay > gy) != (by > gy)) & (gx < (bx - ax) * (gy - ay) / (by - ay) + ax)
+        plein |= dans
+    return plein
 
 
 def reprendre_la_place(racine, ancien):
@@ -388,29 +497,37 @@ def premier_touche(nom, u, v, caches):
 
 
 def sur_le_meuble(racine, nom, objet):
-    """Le rayon qui passe par le bas du vrai objet touche-t-il un meuble posé ? Il est mis dessus."""
+    """Le regard qui passe par le bas du vrai objet arrive-t-il sur le dessus d'un meuble posé, ou tout près ? Il est mis dessus.
+    (Le premier meuble touché ne suffit pas : une tête de lit passe devant le chevet.)"""
     b = objet["boite"]
-    touche = premier_touche(nom, (b[0] + b[2]) / 2, b[3] - 0.04 * (b[3] - b[1]), [racine])
-    if touche is None:
-        return False
-    lieu = touche[0]
+    depart, d = P["rayon_de_la_photo"](nom, (b[0] + b[2]) / 2, b[3] - 0.04 * (b[3] - b[1]))
+    pres = 0.06 if racine.get("sorte") == "television" else 0.30  # (une télévision au mur ne descend pas sur le meuble d'en dessous)
+    trouves = []
     for m in P["meubles"]():
-        if m is racine or not (0.1 < lieu.z - m.location.z <= float(m.get("hauteur", 0)) + 0.03):
+        haut = float(m.get("hauteur", 0))
+        if m is racine or haut < 0.2 or m.get("sorte") in PAS_UN_SUPPORT:
             continue
-        r, dx, dy = m.rotation_euler.z, lieu.x - m.location.x, lieu.y - m.location.y
-        x, y = dx * math.cos(r) + dy * math.sin(r), -dx * math.sin(r) + dy * math.cos(r)
-        l, pr = float(m["largeur"]) / 2, float(m["profondeur"]) / 2
-        if abs(x) > l + 0.05 or abs(y) > pr + 0.05:
-            continue
-        # tout l'objet tient sur le dessus (au milieu s'il est plus grand que lui)
-        lx, ly = max(0.0, l - float(racine["largeur"]) / 2), max(0.0, pr - float(racine["profondeur"]) / 2)
-        x, y = max(-lx, min(lx, x)), max(-ly, min(ly, y))
-        racine.location = (m.location.x + x * math.cos(r) - y * math.sin(r), m.location.y + x * math.sin(r) + y * math.cos(r),
-                           m.location.z + float(m["hauteur"]))
-        if racine.get("sorte") == "television":
-            racine.rotation_euler.z = r
-        return True
-    return False
+        c, s, l, pr = math.cos(m.rotation_euler.z), math.sin(m.rotation_euler.z), float(m["largeur"]) / 2, float(m["profondeur"]) / 2
+        for i in range(-6, 7):  # l'écart entre le regard et chaque point du dessus (de biais, il vaut bien mieux que l'écart au sol)
+            for k in range(-6, 7):
+                x, y = l * i / 6, pr * k / 6
+                v = Vector((m.location.x + x * c - y * s, m.location.y + x * s + y * c, m.location.z + haut)) - depart
+                if v.dot(d) > 0.2:
+                    trouves.append((round((v - d * v.dot(d)).length, 3), v.length, m.name, x, y))
+    trouves = [q for q in trouves if q[0] <= pres]
+    if not trouves:
+        return False
+    _e, _d, qui, x, y = min(trouves)
+    m = bpy.data.objects[qui]
+    r, l, pr = m.rotation_euler.z, float(m["largeur"]) / 2, float(m["profondeur"]) / 2
+    # tout l'objet tient sur le dessus (au milieu s'il est plus grand que lui)
+    lx, ly = max(0.0, l - float(racine["largeur"]) / 2), max(0.0, pr - float(racine["profondeur"]) / 2)
+    x, y = max(-lx, min(lx, x)), max(-ly, min(ly, y))
+    racine.location = (m.location.x + x * math.cos(r) - y * math.sin(r), m.location.y + x * math.sin(r) + y * math.cos(r),
+                       m.location.z + float(m["hauteur"]))
+    if racine.get("sorte") == "television":
+        racine.rotation_euler.z = r
+    return True
 
 
 def accrocher(racine, nom, objet):
@@ -430,7 +547,7 @@ def accrocher(racine, nom, objet):
 
 
 def taille_du_tapis(racine, nom, objet):
-    """Un tapis de 3 × 2 m là où le vrai fait 1,50 m : la taille (30 à 150 %), le sens et la place dont le dessin couvre le mieux
+    """Un tapis de 3 × 2 m là où le vrai fait 1,50 m : la taille (15 à 150 %), le sens et la place dont le dessin couvre le mieux
     celui de la photo, sans sortir de la pièce. Gardée comme une taille choisie dans « Modifier »."""
     cam, _i = P["camera_photo"](nom)
     w, h = P["ATELIER"]["photos"][nom]["camera"]["format"]
@@ -442,7 +559,7 @@ def taille_du_tapis(racine, nom, objet):
         return
     avant = (tuple(racine.location), racine.rotation_euler.z)
     pas, meilleur = Vector((d.x, d.y, 0)).normalized() * 0.1, None
-    for e in [k * 0.05 for k in range(6, 31)]:
+    for e in [k * 0.05 for k in range(3, 31)]:
         for quart in (0, 1):
             racine["largeur"], racine["profondeur"] = base[0] * e, base[1] * e
             racine.rotation_euler.z = avant[1] + quart * math.pi / 2

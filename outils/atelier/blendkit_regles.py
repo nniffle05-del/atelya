@@ -13,6 +13,8 @@ LARGEURS = {"canape": (1.0, 5.0), "fauteuil": (0.45, 1.6), "chaise": (0.3, 1.0),
             "suspension": (0.08, 2.5), "miroir": (0.15, 2.5), "plante": (0.08, 2.5), "television": (0.4, 2.6)}
 AU_MUR = ("miroir", "tableau")  # accrochés, dos au mur
 SUR_UN_MEUBLE = ("lampe", "television", "plante")  # posés sur le meuble qui est dessous, s'il y en a un
+PAS_UN_SUPPORT = ("canape", "fauteuil", "chaise", "chaise_de_bureau", "tabouret_haut", "lit", "tapis", "suspension", "lampadaire", "lampe",
+                  "miroir", "tableau", "television", "plante")
 UNITES = (0.001, 0.01, 0.0254, 0.1, 0.3048, 3.28084, 10.0, 39.3701, 100.0, 1000.0)
 
 
@@ -20,7 +22,7 @@ def largeur_corrigee(sorte, taille, largeur_attendue=None):
     """La largeur (x) à donner au modèle si sa taille est invraisemblable, sinon None. taille : (x, y, z) en mètres."""
     mini, maxi = LARGEURS.get(sorte, (0.03, 8.0))
     grande = max(taille[0], taille[1])
-    if grande <= 0 or mini <= grande <= maxi:
+    if grande <= 0 or mini / 2 <= grande <= maxi * 2:  # (un peu grand ou petit : le choix de NT, pas une erreur)
         return None
     bonnes = [u for u in UNITES if mini <= grande * u <= maxi]
     if bonnes:  # une erreur d'unité (centimètres lus comme des mètres…) : la plus proche de ce qu'on attend

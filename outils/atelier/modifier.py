@@ -8,6 +8,8 @@ matières à chaque ouverture. Chargé par panneau.py, qui lui prête ses outils
 import hashlib
 import json
 import math
+import os
+import tempfile
 import time
 from pathlib import Path
 
@@ -80,11 +82,100 @@ def pixels_de(mat, cote):
     """L'image de couleur de la matière : h × l × 4, jamais plus grande que `cote` (une couleur unie : une image de 4 points)."""
     prise = _entree_couleur(mat)
     n = _noeud_image(prise)
+    if _couleur_calculee(mat):
+        return _couleur_rendue(mat, cote)
     if n is None:
         lin = np.array(prise.default_value[:3], np.float32)
         s = np.where(lin <= 0.0031308, lin * 12.92, 1.055 * np.maximum(lin, 1e-9) ** (1 / 2.4) - 0.055)
         return np.broadcast_to(np.append(s, 1.0).astype(np.float32), (4, 4, 4)).copy()
     return _pixels_image(n.image, cote)
+
+
+def _couleur_calculee(mat):
+    """Une matière BlenderKit dont la couleur passe par des réglages (négatif, contraste, mélange…) avant la lumière : son image seule
+    mentirait. (Les modèles du catalogue et ceux fabriqués n'en ont pas.)"""
+    prise = _entree_couleur(mat)
+    return mat.name.startswith("bk-") and bool(prise.links) and prise.links[0].from_node.type != "TEX_IMAGE"
+
+
+_RENDUES = {}
+
+
+def _couleur_rendue(mat, cote):
+    """La couleur que la matière montre vraiment, sur le carré de son image : Blender la calcule sur une feuille plate, sans lumière."""
+    n = _noeud_image(_entree_couleur(mat))
+    cote = min(cote, max(n.image.size) or 512) if n else 512
+    cle = (mat.name, mat.as_pointer(), cote)
+    if cle in _RENDUES:
+        return _RENDUES[cle].copy()
+    s = bpy.data.scenes.new("Atelya couleur")
+    m = mat.copy()
+    feuille = bpy.data.meshes.new("Atelya couleur")
+    feuille.from_pydata([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)], [], [(0, 1, 2, 3)])
+    for boucle, uv in zip(feuille.uv_layers.new(name="UVMap").data, ((0, 0), (1, 0), (1, 1), (0, 1))):
+        boucle.uv = uv
+    feuille.materials.append(m)
+    o = bpy.data.objects.new("Atelya couleur", feuille)
+    appareil = bpy.data.cameras.new("Atelya couleur")
+    oeil = bpy.data.objects.new("Atelya couleur oeil", appareil)
+    fichier = Path(tempfile.gettempdir()) / f"atelya-couleur-{os.getpid()}.exr"
+    im = None
+    try:
+        s.collection.objects.link(o)
+        s.collection.objects.link(oeil)
+        appareil.type, appareil.ortho_scale, oeil.location, s.camera = "ORTHO", 1.0, (0.5, 0.5, 1.0), oeil
+        a = m.node_tree
+        prise = _entree_couleur(m)
+        lumiere, uv = a.nodes.new("ShaderNodeEmission"), a.nodes.new("ShaderNodeUVMap")
+        uv.uv_map = "UVMap"
+        n = _noeud_image(prise)
+        if n is not None:  # l'image entière, à plat (sa place sur le meuble ne change pas)
+            a.links.new(uv.outputs["UV"], n.inputs["Vector"])
+        a.links.new(prise.links[0].from_socket, lumiere.inputs["Color"])
+        for x in a.nodes:
+            if x.type == "OUTPUT_MATERIAL":
+                a.links.new(lumiere.outputs["Emission"], x.inputs["Surface"])
+        s.render.engine, s.cycles.samples, s.cycles.device = "CYCLES", 1, "CPU"
+        s.cycles.use_denoising = False
+        s.cycles.pixel_filter_type = "BOX"
+        s.render.resolution_x, s.render.resolution_y = (max(1, round(cote * v / max(n.image.size))) for v in n.image.size) if n else (cote, cote)
+        s.render.resolution_percentage = 100
+        s.render.image_settings.file_format, s.render.filepath = "OPEN_EXR", str(fichier)
+        bpy.ops.render.render(write_still=True, scene=s.name)
+        im = bpy.data.images.load(str(fichier))
+        p = np.empty(len(im.pixels), np.float32)
+        im.pixels.foreach_get(p)
+        p = p.reshape(im.size[1], im.size[0], im.channels)[..., :3]
+    finally:
+        if im is not None:
+            bpy.data.images.remove(im)
+        bpy.data.scenes.remove(s)
+        bpy.data.objects.remove(o)
+        bpy.data.objects.remove(oeil)
+        bpy.data.meshes.remove(feuille)
+        bpy.data.cameras.remove(appareil)
+        bpy.data.materials.remove(m)
+        fichier.unlink(missing_ok=True)
+    p = np.clip(p, 0.0, 1.0)
+    p = np.where(p <= 0.0031308, p * 12.92, 1.055 * np.maximum(p, 1e-9) ** (1 / 2.4) - 0.055)
+    _RENDUES[cle] = np.dstack([p, np.ones(p.shape[:2], np.float32)]).astype(np.float32)
+    while len(_RENDUES) > 6:
+        _RENDUES.pop(next(iter(_RENDUES)))
+    return _RENDUES[cle].copy()
+
+
+def _sur_l_image(mat, uv):
+    """Les places (… × 2) d'un meuble déplié, telles que l'image les voit : une matière BlenderKit répète ou tourne souvent son image."""
+    n = _noeud_image(_entree_couleur(mat))
+    lien = n.inputs["Vector"].links[0] if n is not None and n.inputs["Vector"].links else None
+    if lien is None or lien.from_node.type != "MAPPING" or lien.from_node.vector_type != "POINT":
+        return uv
+    e = lien.from_node.inputs
+    if any(e[k].links for k in ("Location", "Rotation", "Scale")):
+        return uv
+    a, (sx, sy), (lx, ly) = e["Rotation"].default_value[2], e["Scale"].default_value[:2], e["Location"].default_value[:2]
+    x, y = uv[..., 0] * sx, uv[..., 1] * sy
+    return np.stack([x * math.cos(a) - y * math.sin(a) + lx, x * math.sin(a) + y * math.cos(a) + ly], -1)
 
 
 def _pixels_image(im, cote):
@@ -121,6 +212,8 @@ def _valeur(prise, cote):
 def _relief_de(mat, cote):
     n = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
     im = _noeud_image(n.inputs["Normal"])
+    if n.inputs["Normal"].links and n.inputs["Normal"].links[0].from_node.type != "NORMAL_MAP":
+        return None  # (un « bump » : son image dit des hauteurs, pas des pentes)
     return None if im is None else _pixels_image(im.image, cote)[..., :3]
 
 
@@ -151,7 +244,7 @@ def carte_de(coll, mat, cote, echelle):
         co = (co.reshape(-1, 3) @ mw[:3, :3].T + mw[:3, 3]) * np.array(echelle, np.float32)
         bons = np.isin(quoi, [i for i, s in enumerate(o.material_slots) if s.material == mat])
         coins = coins.reshape(-1, 3)[bons]
-        uvs.append(uv.reshape(-1, 2)[coins])
+        uvs.append(_sur_l_image(mat, uv.reshape(-1, 2)[coins]).astype(np.float32))
         pts.append(co[sommet[coins]])
     return T.etaler(np.concatenate(uvs), np.concatenate(pts), cote) if uvs else None
 
@@ -250,9 +343,12 @@ def poser_les_images(m, images):
     arbre = m.node_tree
     prise = _entree_couleur(m)
     n = _noeud_image(prise)
-    if n is None:
+    if n is None or _couleur_calculee(m):  # (la nouvelle image porte déjà les réglages : elle va droit à la lumière)
+        place = n.inputs["Vector"].links[0].from_socket if n is not None and n.inputs["Vector"].links else None
         n = arbre.nodes.new("ShaderNodeTexImage")
         arbre.links.new(n.outputs["Color"], prise)
+        if place is not None:
+            arbre.links.new(place, n.inputs["Vector"])
     n.image = images["couleur"]
     if "brillance" in images:
         b, s = arbre.nodes.new("ShaderNodeTexImage"), arbre.nodes.new("ShaderNodeSeparateColor")
@@ -751,6 +847,7 @@ def partie_sous(scene, depsgraph, origine, direction):
     ok, lieu, _n, face, o, matrice = scene.ray_cast(depsgraph, origine, direction)
     if not ok or o.type != "MESH":
         return None
+    o = o.evaluated_get(depsgraph)  # (la face touchée est celle de la forme affichée, arrondis compris)
     m, poly = o.data, o.data.polygons[face]
     mat = o.material_slots[poly.material_index].material if poly.material_index < len(o.material_slots) else None
     noms = {i: n for n, i in ETAT["images"].items()}
@@ -770,6 +867,7 @@ def partie_sous(scene, depsgraph, origine, direction):
                 q = barycentric_transform(l, a, b, c, *(uv[i].uv.to_3d() for i in t))
                 u, v = q.x, q.y
                 break
+    u, v = _sur_l_image(mat, np.array([u, v]))
     h, w = p.shape[:2]
     x, y = int((u % 1.0) * w) % w, int((v % 1.0) * h) % h
     autour = p[max(0, y - 1):y + 2, max(0, x - 1):x + 2, :3].reshape(-1, 3)

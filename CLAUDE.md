@@ -521,6 +521,7 @@ sert à l'atelier depuis le 18/12 ; réserve « Mes meubles » de 3D Warehouse d
 | **Unreal Engine 5.9 (sorti le 10/12/2026)** : ce qu'il apporterait, nouveau CLUF pas encore lu ; rien d'installé | `unreal-5-9-2026-12-11.md` |
 | **MISSION PRIORITAIRE (NT, 9/12/2026 au soir) : la meilleure base architecturale 3D** (tout le bâti sauf les meubles mobiles ; audit intégral puis refonte profonde) | `mission-base-architecturale-2026-12-09.md` |
 | **Reprise dans Claude Desktop, chef de projet qui discute (16/12/2026)** | `../REPRISE-CLAUDE-DESKTOP.md` |
+| **BlenderKit dans l'atelier des meubles (décision de NT, 21/12/2026)** | `blenderkit-2026-12-21.md` |
 | Façon de parler à NT, note /100 | `preference-explications-simples.md`, `preference-note-realiste.md` |
 
 Règle inchangée : tout ce que tu apprends d'important (décision de NT, règle, chiffre, piège, état d'une étape) s'écrit dans le fichier de `docs/projet/memoire/` qui couvre le sujet (ou un nouveau, ajouté à ce tableau et à `MEMORY.md`), dans le même tour, puis se pousse sur GitHub avec le reste.

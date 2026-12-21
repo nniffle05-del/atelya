@@ -25,6 +25,7 @@ def test_un_abat_jour_seul_ne_se_retourne_pas():
 def test_une_taille_de_meuble_ne_bouge_pas():
     assert R.largeur_corrigee("canape", (1.6, 0.7, 0.88), 1.65) is None
     assert R.largeur_corrigee("tapis", (3.0, 2.0, 0.01)) is None
+    assert R.largeur_corrigee("table_de_chevet", (1.2, 0.4, 0.34), 0.5) is None  # un meuble TV pris comme chevet
 
 
 def test_des_centimetres_lus_comme_des_metres():

@@ -3324,3 +3324,6 @@ l'écran par des clics simulés sur une copie, vue zoomée comprise ; dessin de 
 **19/12, 14 h 58 : cacher les contours (NT, 14 h 56 : « C'est très bien » pour les contours ; il veut une petite coche pour les cacher).**
 La case existait mais il ne l'avait pas vue : elle est maintenant juste sous « Voir depuis la photo », seulement dans la vue photo, et la touche C fait
 pareil (ailleurs, C garde son usage dans Blender). Cachés, plus rien n'est dessiné (traits, noms) et le clic sur un meuble marche encore.
+
+**21/12 : BlenderKit branché dans l'atelier (NT, 12 h 44 : « On branche Blender Kit dans l'atelier »).** Installé à 14 h 10. Un modèle cliqué se pose à la
+place du vrai meuble. Trouvé en route : la télévision enregistrée ne revenait plus à l'ouverture (corrigé). Détail : `memoire/blenderkit-2026-12-21.md`.
