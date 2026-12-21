@@ -102,3 +102,8 @@ NT, après son premier essai : « il faudrait que quand je clique sur blender ki
   (« sheen »), relief en déplacement, relief du vernis.
 - PIÈGE : `blenderkit_download` avec un identifiant VIDE télécharge le modèle d'une autre liste (un bureau complet, le 21/12, par erreur
   de Claude). Toujours contrôler l'identifiant avant l'ordre.
+- 21/12 au soir, app-004 meublé entré dans Unreal (niveau `app004meuble1`, images fixes : `..\atelya\b2\unreal\app004meuble1\vues\`) :
+  formes, bois, tissus, rotin, marbre, fenêtres et vue dehors passent. À revoir avec la lumière du film : plaque et micro-ondes grisés par
+  les reflets (matières noires dans le paquet), cuve de l'évier trop noire, porte de douche « gouttes » blanchâtre. Lenteur : Unreal et le
+  studio sont sur le disque dur (D:), pas le SSD : 12 min pour la première ouverture à froid, 25 min pour la première vue, puis 3 min.
+- Sortie de NT, 21/12 21 h 27 : retouches reportées dans son vrai app-004 (sauvegarde `sauvegarde-2026-12-21-avant-retouches`).
