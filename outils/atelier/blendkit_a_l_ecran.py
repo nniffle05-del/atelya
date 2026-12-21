@@ -27,7 +27,7 @@ from mathutils import Matrix, Vector
 from blendkit_regles import (AU_MUR, PAS_UN_SUPPORT, SUR_UN_MEUBLE, collection_a_prendre, debout, fiche_du_logement, largeur_corrigee, mots_blendkit,
                              tete_en_bas)
 
-from blendkit_mots import en_anglais, moins_de_mots, phrase, precisions, sorte_des_mots
+from blendkit_mots import en_anglais, moins_de_mots, non_traduits, phrase, precisions, rayon, sorte_des_mots
 
 P = {}
 _CHAMP = {"pour": None, "nous": False}  # la case des mots : le meuble dont elle parle ; « nous » : c'est l'atelier qui l'écrit
@@ -776,7 +776,22 @@ def chercher_depuis_la_case():
         dire(f"BlenderKit : {type(e).__name__}, {str(e)[:60]}")
 
 
-def lancer_la_recherche(mots):
+def plusieurs_rangees():
+    """La barre du module s'ouvre sur une seule rangée de 14 images, et ce que NT cherche est souvent plus loin (« douche » montre
+    d'abord des pommeaux) : trois rangées, une fois par ouverture de l'atelier. NT peut la replier (▲), elle reste repliée."""
+    if _RECHERCHE.get("rangees"):
+        return
+    _RECHERCHE["rangees"] = True
+    r = reglages()
+    if hasattr(r, "assetbar_expanded"):
+        r.maximized_assetbar_rows, r.assetbar_expanded = 3, True
+
+
+def lancer_la_recherche(mots, partout=False):
+    """La recherche du module, dans le rayon du meuble quand on le connaît (`partout` : sans rayon). Le rayon n'est donné qu'à cette
+    recherche : rien ne reste réglé dans la barre du module, où NT peut écrire aussi."""
+    plusieurs_rangees()
+    ou = None if partout else rayon(mots)
     ui, recherche = bpy.context.window_manager.blenderkitUI, partie("search")
     ui.search_lock = True  # (sinon chaque réglage lance sa propre recherche)
     try:
@@ -786,8 +801,12 @@ def lancer_la_recherche(mots):
     finally:
         ui.search_lock = False
     recherche.create_history_step(recherche.get_active_tab())
-    recherche.search()
-    _RECHERCHE.update(mots=mots, a=time.time(), encore=True)
+    demande = None
+    if ou is not None:
+        demande = recherche.build_query_model(bpy.context.window_manager.blenderkit_models, ui, reglages())
+        demande.update(category_subtree=ou, free_first=False, search_order_by="_score")  # (les plus proches des mots d'abord)
+    recherche.search(query=demande)
+    _RECHERCHE.update(mots=mots, a=time.time(), encore=True, rayon=ou)
 
 
 def reponse():
@@ -801,19 +820,24 @@ def reponse():
 
 def chercher_avec_moins_de_mots():
     """Trop peu de modèles : la recherche repart d'elle-même sans le mot le moins sûr. Les mots écrits par NT ne sont raccourcis que
-    s'ils ne donnent rien du tout. Vrai si une nouvelle recherche est partie."""
+    s'ils donnent moins de 3 modèles. Vrai si une nouvelle recherche est partie."""
     if not _RECHERCHE.get("raccourcir") or bpy.context.window_manager.blenderkitUI.search_keywords != _RECHERCHE["mots"]:
         return False
     combien = reponse()
     if combien is None:
         return False
     _RECHERCHE["raccourcir"] = False
-    court = moins_de_mots(_RECHERCHE["mots"]) if combien < (1 if _RECHERCHE["ecrits"] else ASSEZ) else None
-    if court is None:
+    if combien >= (3 if _RECHERCHE["ecrits"] else ASSEZ):
+        return False
+    court = moins_de_mots(_RECHERCHE["mots"])
+    if court is None and not _RECHERCHE.get("rayon"):
         return False
     avant = {k: _RECHERCHE.get(k) for k in ("cle", "cle_case", "ecrits", "demande")}
-    lancer_la_recherche(court)
+    lancer_la_recherche(court or _RECHERCHE["mots"], partout=court is None)  # (plus rien à enlever : les mêmes mots, dans tous les rayons)
     _RECHERCHE.update(avant, raccourcir=True)
+    if court is None:
+        P["noter"](f"recherche BlenderKit élargie à tous les rayons ({combien} modèle(s) avant)")
+        return True
     dire(f"Trop peu de modèles. Cherché : {court}")
     P["noter"](f"recherche BlenderKit raccourcie : « {court} » ({combien} modèle(s) avant)")
     return True
@@ -828,7 +852,8 @@ def verifier_la_recherche():
     _RECHERCHE["encore"] = False
     recherche = partie("search")
     if bpy.context.window_manager.blenderkitUI.search_keywords == _RECHERCHE["mots"] and not recherche.get_search_results():
-        recherche.search()
+        lancer_la_recherche(_RECHERCHE["mots"], partout=True)
+        _RECHERCHE["encore"] = False
 
 
 class ATELYA_OT_blendkit_chercher(bpy.types.Operator):
@@ -856,6 +881,11 @@ class ATELYA_OT_blendkit_chercher(bpy.types.Operator):
             mots = en_anglais(ecrits or mots_proposes())
         if objet is not None:
             garder_les_mots(_CHAMP["pour"], ecrits)
+        plusieurs_rangees()
+        # la barre AVANT la recherche : ouverte pendant qu'on attend la réponse, elle relance la sienne, sans le rayon
+        a = context.area if context.area and context.area.type == "VIEW_3D" else P["vue_3d"](context)[0]
+        with context.temp_override(area=a, region=next(r for r in a.regions if r.type == "WINDOW")):
+            bpy.ops.view3d.blenderkit_asset_bar_widget("INVOKE_REGION_WIN", do_search=False, keep_running=True)
         if (mots, _CHAMP["pour"]) != (_RECHERCHE.get("demande"), _RECHERCHE.get("cle_case")) or time.time() - _RECHERCHE["a"] > 2:
             # (Entrée puis un clic sur le bouton : une seule recherche)
             lancer_la_recherche(mots)
@@ -863,9 +893,6 @@ class ATELYA_OT_blendkit_chercher(bpy.types.Operator):
             _RECHERCHE.update(demande=mots, raccourcir=True, ecrits=bool(ecrits) and ecrits != mots_proposes())
         _RECHERCHE.update(cle=wm.get("atelya_objet") or "", cle_case=_CHAMP["pour"])
         dire("Cliquez un modèle en haut de l'écran")
-        a = context.area if context.area and context.area.type == "VIEW_3D" else P["vue_3d"](context)[0]
-        with context.temp_override(area=a, region=next(r for r in a.regions if r.type == "WINDOW")):
-            bpy.ops.view3d.blenderkit_asset_bar_widget("INVOKE_REGION_WIN", do_search=False, keep_running=True)
         return {"FINISHED"}
 
 
@@ -948,6 +975,9 @@ def bouton(b, depuis_la_liste=False):
     envoyes = en_anglais(wm.atelya_mots)
     if envoyes and envoyes != wm.atelya_mots.strip():
         b.label(text=f"Envoyé : {envoyes}", icon="FORWARD")
+    inconnus = non_traduits(wm.atelya_mots)
+    if inconnus:
+        b.label(text=f"Mot non traduit : {', '.join(inconnus)}", icon="ERROR")
     ligne = b.row()
     ligne.scale_y = 1.3
     ligne.enabled = etat == "pret"

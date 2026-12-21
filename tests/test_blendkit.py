@@ -81,8 +81,8 @@ def test_la_sorte_vient_des_mots():
 
 def test_les_mots_proposes_viennent_de_la_lecture_des_photos():
     dit = lambda c, *t: M.en_anglais(M.phrase(*M.precisions(c, [{"dit": x} for x in t])))  # noqa: E731
-    assert dit("chaise", "blanche, scandinave, pieds bois clair") == "white scandinavian dining chair wooden legs"
-    assert dit("table", "ronde, bois, pieds métal noirs", "ronde, celle du séjour") == "round wooden dining table metal legs"
+    assert dit("chaise", "blanche, scandinave, pieds bois clair") == "white dining chair"
+    assert dit("table", "ronde, bois, pieds métal noirs", "ronde, celle du séjour") == "round dining table"
     assert dit("suspension", None, "rotin", "dans la chambre") == "rattan pendant light"
     assert dit("lit", "double, bois clair, à tiroirs") == "light wood storage bed"
     assert dit("rangement", "meuble vasque bleu marine, à tiroirs") == "navy blue bathroom vanity"
@@ -102,3 +102,15 @@ def test_moins_de_mots_le_moins_sur_d_abord():
         suite.append(mots)
         mots = M.moins_de_mots(mots)
     assert suite[1:] == ["white scandinavian dining chair", "white dining chair", "dining chair"]
+
+
+def test_salle_de_bains_et_mots_inconnus():
+    for fr, en in (("douche complète", "shower cabin"), ("douche complet vitre baignoire", "glass shower cabin bathtub"), ("vasque", "washbasin"),
+                   ("sèche-serviettes", "towel radiator"), ("armoir blanche", "white wardrobe"), ("lit sans tete", "bed"), ("îlot de cuisine", "kitchen island")):
+        assert (M.en_anglais(fr), M.non_traduits(fr)) == (en, [])
+    assert M.non_traduits("fauteuil zorglub") == ["zorglub"] and M.non_traduits("lounge chair") == []
+
+
+def test_le_rayon_ou_chercher():
+    assert [M.rayon(t) for t in ("black shower cabin", "white nightstand", "rattan pendant light", "shower", "zorglub red")] \
+        == ["shower", "interior", "lighting", None, None]

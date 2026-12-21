@@ -32,8 +32,21 @@ NT, après son premier essai : « il faudrait que quand je clique sur blender ki
 - BlenderKit ne cherche que par mots. Le TRI de ses résultats par ressemblance avec la photo n'est PAS à coder avant leur accord écrit
   ou une décision explicite de NT. Essai du 21/12 (DINOv2, 900 vignettes déjà dans le dossier du module) : bon sur un canapé, moyen sur
   une suspension, mauvais sur une chaise dont la photo montre aussi la table.
-- Mots proposés plus précis (`blendkit_mots.precisions`) : le nom exact et 3 précisions au plus, tirées de la lecture des photos sur
+- Mots proposés plus précis (`blendkit_mots.precisions`) : le nom exact et UNE précision (3 au début : c'était pire, voir plus bas), tirées de la lecture des photos sur
   toutes les vues ; couleur mesurée seulement si la lecture n'en dit aucune et qu'elle est nette. Rien d'inventé.
 - Moins de 12 modèles : la recherche repart sans le mot le moins sûr (`moins_de_mots`) ; pour les mots écrits par NT, seulement si rien.
 - Descriptions manquantes d'app-004 ajoutées : `lectures-photos/app-004/precisions-des-meubles.json` (lu par `suggestions.py`).
-- PAS MESURÉ : la qualité des résultats avant / après. Pas de recherches en série sur leur service : à juger par NT à l'usage.
+- (avant la correction de 19 h ci-dessous) PAS MESURÉ : la qualité des résultats avant / après. Pas de recherches en série sur leur service : à juger par NT à l'usage.
+
+## « Je cherche une douche complète, je ne trouve pas » (NT, 21/12/2026, 19 h 03) : la cause et la correction
+
+- Aucun filtre n'était en cause (« shower » = 239 modèles, « bathtub » = 525). BlenderKit garde tout ce qui a UN des mots :
+  « complete shower » ramenait des lits et des bureaux « complete », « black shower cabin » des chiens et des valises noires, et nos
+  mots proposés de 18 h (« white nightstand metal legs ») des tigres blancs. Au-delà de 4 ou 5 mots, il devient au contraire sévère.
+- Corrigé : la recherche part dans le RAYON du meuble (`blendkit_mots.rayon`, paramètre `category_subtree` du module, tri `_score`),
+  donné à cette recherche seulement (rien ne reste réglé dans la barre du module) ; une seule précision proposée ; « complet » ignoré ;
+  vocabulaire de salle de bains, cuisine, entrée, buanderie, balcon, déco ; fautes de frappe proches corrigées ; « sans … » ignoré ;
+  « Mot non traduit : … » sous la case ; trois rangées d'images au lieu d'une. Trop peu de modèles : un mot de moins, puis tous rayons.
+- Piège : la barre du module, ouverte sans résultats, lance SA recherche sans rayon et écrase la nôtre : on l'ouvre AVANT de chercher.
+- Vu à l'écran sur la copie : douche complète, baignoire, vasque, chevet blanc, canapé bleu, lit à tiroirs, buffet blanc = bonnes pages.
+- Boutons « Parcourir par rayon » : faisables (rayons lus dans `categories.json` du module), pas faits, attendent NT.
