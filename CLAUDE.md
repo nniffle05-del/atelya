@@ -90,6 +90,10 @@ r. 18) ; netteté variable ; meubles inventés par règles. L'examen sur 10 à 2
   trop blanc. **Lumière et matières (22/12, choix de NT)** : dehors mesuré MOINS blanc que sur les photos (83 contre 89) :
   pas touché ; verre des meubles sans voile blanc et métal clair des meubles satiné (`preparer_cinematique`, meubles « bk- »
   seulement) : gain léger, pas de film 3 ; restent la cuve de l'évier sombre et le gris de la plaque et du micro-ondes.
+- **Ordre décidé par NT (22/12, soir)** : la vue par les fenêtres d'app-004 (essai 5 en cours ; méthode IA, chantier dans
+  `produit-livre-client.md`), puis les petites pièces montrées depuis la porte, puis le film 3 ; ENSUITE une nouvelle
+  discussion sur la LUMIÈRE (chantier 111 : « juste milieu entre temps de calcul et qualité ») ; puis le PAPIER PEINT à
+  motif recopié des photos (chantier 112, d'après `moteur/motif_photo.py`, premier essai app-006). Rien de lancé avant.
 - **Branche de travail** : `atelier-blendkit`, dans `D:\Modélisation immobilière\atelya-code-modifier` (la version que NT
   lance, `atelya-code`, est à 4f49ad9). `main` date du 16/11. Tests au 21/12 : 1 628 réussis, 0 échec.
 - **Logements de travail** : app-001, app-002, app-004, app-005, app-006. app-003 : plan partiel, calage des photos seulement.
