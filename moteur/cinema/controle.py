@@ -23,8 +23,8 @@ from __future__ import annotations
 import numpy as np
 
 from moteur import realisateur as rz
-from moteur.cinema.navigation import Carte, battants_vus, portes_ouvertes
-from moteur.cinema.reglages import IPS, MARGE_M, PETITE_PIECE_M2, VOL_HAUTEUR_M
+from moteur.cinema.navigation import Carte, battants_du_vol, battants_vus
+from moteur.cinema.reglages import IPS, MARGE_M, PETITE_PIECE_M2, VOL_HAUTEUR_M, VOL_HAUTEUR_MAX_M
 from moteur.cinema.vu import PiecesVues, pieces_a_montrer
 
 # ce qu'on accepte (seuils réglés sur le survol de 50 s d'app-002, défauts vus à l'œil le 12/11/2026)
@@ -126,11 +126,15 @@ def controler(logement: dict, vol: dict, budget_s: float | None = None) -> dict:
     n = len(f["x"])
     xy = np.stack([f["x"], f["y"]], 1)
     ids_ouvertes = {p["id"] for p in vol.get("portes_ouvertes", [])}
-    portes = [p for p in portes_ouvertes(logement) if p["id"] in ids_ouvertes]
+    portes = [p for p in battants_du_vol(logement, vol.get("portes_ouvertes", [])) if "battant" in p]  # là où CE film les met
     voir = rz.Scene2D({**logement, "ouvertures": [o for o in logement.get("ouvertures", [])
                                                   if o["type"] != "porte" or o["id"] in ids_ouvertes],
                           "meubles": logement.get("meubles", []) + battants_vus(portes)}, portes_fermees=False)
+    # la carte des obstacles, à la hauteur du vol ; un vol ordinaire monte un peu dans les grands espaces et redescend sous ce qui
+    # pend : c'est « traverse » (à la hauteur vraie, image par image) qui juge ce qu'il survole et ce sous quoi il passe
     hauteur_type = float(np.median(f["z"]))
+    if VOL_HAUTEUR_M <= hauteur_type <= VOL_HAUTEUR_MAX_M:
+        hauteur_type = VOL_HAUTEUR_M
     carte = Carte(logement, portes, hauteur_camera=hauteur_type)
 
     # 1. ce que la caméra a devant elle (une mesure toutes les 2 images, les rayons coûtent), et ce qu'elle montre des pièces
@@ -143,10 +147,11 @@ def controler(logement: dict, vol: dict, budget_s: float | None = None) -> dict:
     for k in range(0, n, 2):
         r = voir.rayons((float(xy[k, 0]), float(xy[k, 1])))
         ecart = np.abs((r["angles"] - f["cap"][k] + 180) % 360 - 180)
-        champ = r["distance"][ecart <= CHAMP_DEMI_DEG]
+        vue = rz.distance_vue(r)
+        champ = vue[ecart <= CHAMP_DEMI_DEG]
         part_bouchee[k:k + 2] = float(np.mean(champ < MUR_BOUCHE_M)) if len(champ) else 1.0
         part_nue[k:k + 2] = mur_nu(r, f["cap"][k], voir)
-        milieu = r["distance"][ecart <= CENTRE_DEMI_DEG]
+        milieu = vue[ecart <= CENTRE_DEMI_DEG]
         centre[k:k + 2] = float(np.min(milieu)) if len(milieu) else 0.0
         profondeur[k:k + 2] = float(np.median(np.minimum(champ, 8.0))) if len(champ) else 0.0
         vues.ajouter(r, xy[k], float(f["cap"][k]), min(2, n - k) / IPS, float(f["z"][k]), float(f["tangage"][k]))

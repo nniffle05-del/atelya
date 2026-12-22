@@ -15,7 +15,7 @@ import math
 import numpy as np
 
 from moteur import realisateur as rz
-from moteur.cinema.navigation import BATTANT_EP, etendue, portes_ouvertes
+from moteur.cinema.navigation import BATTANT_EP, battants_du_vol, etendue, portes_ouvertes
 
 HAUT_PORTE_M = 2.05
 MUR, VITRE, PORTE, PLAFOND = (222, 220, 216), (150, 190, 230), (196, 178, 150), (240, 240, 238)
@@ -37,7 +37,7 @@ def _couleur(nom: str) -> tuple[int, int, int]:
     return tuple(int(255 * v) for v in colorsys.hsv_to_rgb(teinte, 0.45, 0.78))
 
 
-def boites(logement: dict, ids_ouvertes: set) -> list[dict]:
+def boites(logement: dict, ids_ouvertes: set, portes: list[dict] | None = None) -> list[dict]:
     """Le logement en boîtes : murs coupés par leurs ouvertures, allèges et linteaux, vitres, portes fermées, battants, meubles."""
     hsp = float(logement.get("hauteur_sous_plafond") or 2.5)
     par_mur: dict = {}
@@ -70,8 +70,8 @@ def boites(logement: dict, ids_ouvertes: set) -> list[dict]:
             debut = max(debut, e)
         if debut < long:
             sortie.append(_boite(a + d * debut, b, ep, 0.0, hsp, MUR))
-    for p in portes_ouvertes(logement):
-        if p["id"] in ids_ouvertes:
+    for p in portes_ouvertes(logement) if portes is None else battants_du_vol(logement, portes):
+        if p["id"] in ids_ouvertes and "battant" in p:
             coins = np.asarray(p["battant"], float)
             sortie.append(_boite((coins[0] + coins[3]) / 2, (coins[1] + coins[2]) / 2, BATTANT_EP, 0.0, HAUT_PORTE_M, PORTE))
     for m in rz.meubles_du_logement(logement):
@@ -143,7 +143,8 @@ def planche(logement: dict, vol: dict, chemin, pas_s: float = 0.5, colonnes: int
     from moteur.images import ecrire_image
 
     f = par_image(vol["trajet"])
-    liste = boites(logement, {p["id"] for p in vol.get("portes_ouvertes", [])})
+    portes = vol.get("portes_ouvertes", [])
+    liste = boites(logement, {p["id"] for p in portes}, portes)
     instants = list(range(0, len(f["x"]), max(1, int(round(pas_s * IPS)))))
     hauteur, bandeau = int(round(largeur * 9 / 16)), 18
     lignes = (len(instants) + colonnes - 1) // colonnes

@@ -36,7 +36,9 @@ def test_portes_ouvertes_comme_un_agent():
     portes = {p["id"]: p for p in pm.portes_ouvertes(log, {"sejour_1", "chambre_1"})}
     assert set(portes) == {"P1", "P2"}  # ni la porte palière, ni le placard
     assert portes["P1"]["vers"] == "sejour_1"  # le battant s'ouvre dans la pièce, pas dans l'entrée (circulation)
-    assert abs(abs(portes["P1"]["angle_deg"]) - 90) < 1e-6
+    assert abs(portes["P1"]["angle_deg"]) > 100  # (22/12/2026) dans le film, ouverte en grand : d'équerre, elle cachait la pièce
+    vues = {p["id"]: p for p in pm.portes_ouvertes(log, {"sejour_1", "chambre_1"}, film=False)}
+    assert abs(abs(vues["P1"]["angle_deg"]) - 90) < 1e-6  # d'équerre dans les vues prises à la place des photos (la note de la base)
 
 
 def test_la_porte_du_seuil_d_une_photo_est_ouverte():
@@ -56,8 +58,9 @@ def test_les_vues_des_photos_ouvrent_les_portes_du_film():
     from moteur.cinema import navigation as nav
 
     log = _logement()
-    film = nav.portes_ouvertes(log)
+    film = nav.portes_ouvertes(log, film=False)  # (les mêmes portes, d'équerre : dans le film, elles sont poussées contre le mur)
     p2 = next(p for p in film if p["id"] == "P2")
+    assert {p["id"] for p in film} == {p["id"] for p in nav.portes_ouvertes(log)}
     # au milieu du séjour, loin de tout battant : les mêmes portes que le film, sans le rectangle du battant
     vues = nav.portes_pour_une_photo(log, 3.0, 2.0)
     assert "P2" in {p["id"] for p in vues} and {p["id"] for p in vues} <= {p["id"] for p in film}

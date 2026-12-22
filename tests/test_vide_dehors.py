@@ -47,8 +47,8 @@ def test_cout_du_regard_vers_le_vide():
 
 def test_le_vol_evite_le_vide_sauf_aux_cadrages(monkeypatch):
     """Avec le décor de la vraie vue (13/11/2026) : le regard fuit le vide en chemin, mais pas au moment où il MONTRE une
-    pièce (NT : « il ne regarde vraiment pas la première chambre »). Dans ce logement, le vide n'est cadré qu'aux cadrages
-    des pièces : la règle par défaut ne change donc rien au vol ; sans cette exception, les fenêtres seraient évitées."""
+    pièce (NT : « il ne regarde vraiment pas la première chambre ») ; sans cette exception, les fenêtres seraient évitées. Et le
+    film ne finit pas devant une fenêtre qui ne donne que sur du vide."""
     from moteur import promeneur as pm
     from moteur.cinema import regard
     from tests.test_promeneur import _logement as logement_du_vol
@@ -64,11 +64,15 @@ def test_le_vol_evite_le_vide_sauf_aux_cadrages(monkeypatch):
     sans = pm.vol(log)
     v_sans = vv.mesurer(sans["trajet"], log, decor)
     assert v_sans.max() > vv.VIDE_PLEIN  # ce vol montre ses fenêtres de près
-    assert pm.vol(log, decor=decor)["trajet"]["points"] == sans["trajet"]["points"]  # … et continue de les montrer
+    # (22/12/2026) le film finit devant la plus grande fenêtre : pas devant une vue qui n'existe pas (ici, tout est du vide)…
+    avec = pm.vol(log, decor=decor)
+    assert "fenetre" in sans["etapes"][-1] and "fenetre" not in avec["etapes"][-1]
+    v_avec = vv.mesurer(avec["trajet"], log, decor)
+    assert v_avec.max() > vv.VIDE_PLEIN  # … mais les pièces se montrent toujours avec leur fenêtre
     monkeypatch.setattr(regard, "VIDE_CADRAGE", 0.0)  # sans l'exception des cadrages : le regard se détourne partout
     strict = pm.vol(log, decor=decor)
     v_strict = vv.mesurer(strict["trajet"], log, decor)
-    assert strict["trajet"]["points"] != sans["trajet"]["points"]
+    assert strict["trajet"]["points"] != avec["trajet"]["points"]
     # le vide vu EN CHEMIN disparaît (22/12/2026 : on comparait aussi le total ; depuis que la caméra arrêtée pivote où elle
     # veut sauf par un mur vide, ce vol sans exception passe par la fenêtre pendant son pivot : un cas d'essai, pas un réglage)
     en_chemin = np.nonzero(v_sans > vv.VIDE_PLEIN)[0]

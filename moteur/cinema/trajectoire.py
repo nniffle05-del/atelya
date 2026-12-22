@@ -19,6 +19,12 @@ from moteur.cinema.reglages import (IPS, MARGE_M, VOL_ACCEL_LATERALE, VOL_BOUCLE
 # Avant le 22/12/2026, la vitesse montait par pas de 10 cm de chemin à partir de presque rien : 1,5 s perdue à chaque arrêt, face au
 # mur (salle de bains -> cuisine d'app-004 : 6 s pour 1,3 m).
 ARRET_ACCEL = 0.5
+# LA FIN DEVANT LA FENÊTRE (22/12/2026, NT : « une belle vue, bien mise en avant ») : la dernière pièce se traverse sans se presser,
+# la caméra se pose tout en douceur devant la vitre et y reste le temps de regarder dehors.
+FIN_VITESSE = 0.45  # m/s au moins…
+FIN_TRAVERSEE_S = 6.0  # … et une longue pièce se traverse en à peu près ce temps (chambre d'app-002, 4,3 m : 10 s à 0,45 m/s)
+FIN_ACCEL = 0.15  # m/s²
+FIN_POSE_S = 1.5
 VIRAGE_PART_ROTATION = 0.8  # dans un virage, la direction du mouvement tourne au plus à 80 % de la rotation permise au regard
 
 
@@ -215,6 +221,12 @@ def allure_du_vol(courbe: np.ndarray, jonctions: list[int], etapes: list[dict], 
     for j in jonctions if not virages_suivis else []:  # ralentir jusqu'au demi-tour (presque à l'arrêt), puis repartir
         d_arret = np.abs(abscisse - abscisse[min(j, len(abscisse) - 1)])
         vitesse = np.where(d_arret < 1.0, 0.04 + (vitesse - 0.04) * np.sqrt(np.clip(d_arret, 0, 1.0)), vitesse)
+    devant_la_vue = bool(etapes) and "fenetre" in etapes[-1]  # (planificateur) le film finit devant une fenêtre
+    if devant_la_vue:
+        depuis = max([min(j, len(courbe) - 1) for j in jonctions], default=0)
+        ici = depuis + int(np.argmin(np.linalg.norm(courbe[depuis:] - np.asarray(etapes[-2]["xy"]), axis=1)))
+        allure = min(max(FIN_VITESSE, (longueur - abscisse[ici]) / FIN_TRAVERSEE_S), VOL_VITESSE)
+        vitesse = np.minimum(vitesse, allure + (VOL_VITESSE - allure) * lissee(abscisse[ici] - abscisse, 0.0, 1.0))
     vitesse = np.maximum(vitesse, 0.04)
     # au bout d'une impasse : arrêt complet en vol stationnaire VOL_PIVOT_S secondes (la caméra pivote vers la sortie), puis on repart
     durees = list(durees) if durees is not None else [VOL_PIVOT_S] * len(jonctions)
@@ -226,6 +238,8 @@ def allure_du_vol(courbe: np.ndarray, jonctions: list[int], etapes: list[dict], 
         v = float(np.interp(s_courant, abscisse, vitesse))
         if len(s_arrets):  # planificateur : freiner et repartir à accélération constante (NT : des demi-tours vifs)
             v = min(v, math.sqrt(0.04 ** 2 + 2 * ARRET_ACCEL * float(np.abs(s_arrets - s_courant).min())))
+        if devant_la_vue:
+            v = min(v, math.sqrt(0.04 ** 2 + 2 * FIN_ACCEL * (longueur - s_courant)))
         q = np.array([np.interp(s_courant, abscisse, courbe[:, 0]), np.interp(s_courant, abscisse, courbe[:, 1])])
         positions.append(q)
         suivant = s_courant + max(v, 0.04) / IPS
@@ -234,5 +248,7 @@ def allure_du_vol(courbe: np.ndarray, jonctions: list[int], etapes: list[dict], 
             positions += [q] * int(arrets[0][1] * IPS)
             arrets.pop(0)
         s_courant = suivant
+    if devant_la_vue:
+        positions += [positions[-1]] * int(FIN_POSE_S * IPS)
     # finition dans le temps (0,2 s) : gomme les petits crochets restants, la caméra ne bouge que de quelques centimètres
     return gauss(np.array(positions), VOL_FINITION_S * IPS), longueur, immobiles

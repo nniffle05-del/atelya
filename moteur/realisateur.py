@@ -44,6 +44,7 @@ PORTEE_M = 12.0
 ORDRE = ["entree", "sejour", "salon", "salle_a_manger", "cuisine", "bureau", "chambre", "salle_de_bain", "salle_d_eau"]
 SANS_INTERET = {"placard", "wc", "degagement", "dressing", "cellier", "couloir", "buanderie", "local", "debarras"}
 NB_RAYONS = 180
+VITRE_DE_FACE = 0.5  # un rayon à plus de 30° du plan de la vitre voit dehors ; plus rasant, il ne voit que le tableau de la fenêtre
 # Les portes intérieures sont FERMÉES dans la maquette 3D (vu le 11/11/2026 : le plan de l'entrée d'app-002 visait le séjour « à
 # travers » deux portes fermées et ne filmait qu'un coin sombre) : elles cachent la vue comme un mur.
 PORTES_FERMEES = True
@@ -241,7 +242,8 @@ class Scene2D:
         return mini(murs), mini(~murs)
 
     def rayons(self, p) -> dict:
-        """180 rayons depuis p : distance au premier obstacle qui cache (mur, fenêtre, meuble haut), genre touché, meubles vus."""
+        """180 rayons depuis p : distance au premier obstacle qui cache (mur, fenêtre, meuble haut), genre touché, meubles vus ;
+        `vue` : le rayon sort par une vitre, assez de face pour voir dehors (de biais, on ne voit que le tableau de la fenêtre)."""
         angles = np.radians(np.arange(NB_RAYONS) * (360.0 / NB_RAYONS))
         d = np.stack([np.cos(angles), np.sin(angles)], 1)
         a, b = self.cotes[:, :2], self.cotes[:, 2:]
@@ -258,10 +260,18 @@ class Scene2D:
         i = np.argmin(tc, 1)
         dist = np.minimum(tc[np.arange(len(i)), i], PORTEE_M)
         genre = np.where(np.isfinite(tc[np.arange(len(i)), i]), self.genres[i], -1)
+        de_face = np.abs(denom[np.arange(len(i)), i]) >= VITRE_DE_FACE * np.linalg.norm(e[i], axis=1)
         bas = (self.genres == 3)[None, :] & (t < dist[:, None])
         meubles_vus = [set(self.numeros[bas[k]]) | ({int(self.numeros[i[k]])} if genre[k] == 2 else set())
                        for k in range(len(i))]
-        return {"angles": np.degrees(angles), "distance": dist, "genre": genre, "meubles": meubles_vus}
+        return {"angles": np.degrees(angles), "distance": dist, "genre": genre, "meubles": meubles_vus,
+                "vue": (genre == 1) & de_face}
+
+
+def distance_vue(r: dict) -> np.ndarray:
+    """Jusqu'où porte la VUE de chaque rayon (22/12/2026) : par une vitre, elle continue dehors. Une fenêtre à 1,5 m, c'est une belle
+    vue, pas un mur ; la caméra du film et son contrôleur la prenaient pour un obstacle qui bouche l'image."""
+    return np.where(r["vue"], PORTEE_M, r["distance"]) if "vue" in r else r["distance"]
 
 
 def _note_cadrage(r: dict, centre_deg: float, piece_aire: float, s: dict | None = None) -> tuple[float, dict]:

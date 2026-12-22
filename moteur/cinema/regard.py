@@ -11,11 +11,13 @@ from moteur import realisateur as rz
 from moteur.cinema.reglages import (CLE_IMAGES, IPS, PROFONDEUR_MIN_M, REGARD_CHAMP_DEG, REGARD_LIBERTE_DEG,
                                     REGARD_LIBERTE_LARGE_DEG, REGARD_RAPPEL, VOL_MUR_MIN_M, VOL_RAYON_VUE_M,
                                     VOL_REGARD_MAX_DEG, VOL_ROTATION_MAX, VOL_ROTATION_PIVOT)
-from moteur.cinema.trajectoire import gauss, lissee
+from moteur.cinema.trajectoire import FIN_POSE_S, gauss, lissee
 
 CENTRE_DEMI_DEG = 15.0  # le centre de l'image (comme le contrôleur)
 CENTRE_MUR_M = 1.0  # un obstacle plus près que ça au centre de l'image coûte jusqu'à CENTRE_POIDS
 CENTRE_POIDS = 4.0
+CENTRE_LOIN_POIDS = 0.5  # … et chaque mètre vu au centre rapporte ça : en sortant d'une chambre, on vise l'ouverture de la porte, pas le
+# mur d'à côté (22/12/2026, app-004 : 2 s de mur vide ; 1,0 ESSAYÉ : la caméra recule dans app-003)
 MUR_NU_POIDS = 4.0  # un MUR VIDE qui remplit le champ (moteur/cinema/controle.mur_nu ; 22/12/2026, séjour d'app-004, 0:29-0:31)
 VIDE_CADRAGE = 1.0  # part de ce coût levée quand la caméra est au cadrage d'une pièce (NT : la 1re chambre ne montrait plus sa fenêtre)
 VIDE_POIDS = 8.0  # regarder du vide par une fenêtre (plus que le cadrage d'une pièce : 2,5, et qu'un mur au centre : 4)
@@ -36,7 +38,7 @@ AU_LOIN = os.environ.get("ATELYA_REGARD_AU_LOIN", "1") != "0"  # (0 : comme avan
 def profondeur(rayons: dict, cap: float) -> float:
     """La profondeur vue dans une direction : médiane des distances des rayons à ±REGARD_CHAMP_DEG (plafonnée à 8 m)."""
     ecart = np.abs((rayons["angles"] - cap + 180) % 360 - 180)
-    d = rayons["distance"][ecart <= REGARD_CHAMP_DEG]
+    d = rz.distance_vue(rayons)[ecart <= REGARD_CHAMP_DEG]
     return float(np.median(np.minimum(d, 8.0))) if len(d) else 0.0
 
 
@@ -99,6 +101,7 @@ def regard_du_vol(positions: np.ndarray, courbe: np.ndarray, jonctions: list[int
     regarde ailleurs à cet endroit-là."""
     pieces_par_id = {p["id"]: p for p in logement["pieces"]}
     panoramiques = panoramiques or []
+    fin_s = FIN_S + (FIN_POSE_S if etapes and "fenetre" in etapes[-1] else 0.0)
     from moteur.cinema.navigation import _cotes  # (import tardif : navigation dépend de ce module par trajectoire)
     centres_portes = []
     if REGARD_MAX_PORTE_DEG > VOL_REGARD_MAX_DEG:
@@ -153,16 +156,18 @@ def regard_du_vol(positions: np.ndarray, courbe: np.ndarray, jonctions: list[int
                 but, poids = cap_pano, 1.0  # d'abord le plus beau cadrage…
             elif debut + part * (fin - debut) < k <= fin:
                 but, poids = None, 0.0  # … puis on se tourne vers là où l'on va repartir
-        if fin_cap is not None and k >= len(positions) - FIN_S * IPS:
-            w = float(lissee(k - (len(positions) - FIN_S * IPS), 0, IPS))
+        if fin_cap is not None and k >= len(positions) - fin_s * IPS:
+            w = float(lissee(k - (len(positions) - fin_s * IPS), 0, IPS))
             if w >= poids:
                 but, poids = fin_cap, w
         vers_but = np.cos(np.radians(angles - but)) if but is not None else np.zeros(len(angles))
         notes[n] = profondeurs + 1.6 * avant * (1 - poids) + 2.5 * poids * vers_but - 3.0 * (profondeurs < VOL_MUR_MIN_M)
         if avance_m is not None:  # planificateur : la même règle que le contrôleur, un obstacle proche AU CENTRE de l'image
             ecarts_rayons = np.abs((rayons["angles"][None, :] - angles[:, None] + 180) % 360 - 180)
-            centre = np.where(ecarts_rayons <= CENTRE_DEMI_DEG, rayons["distance"][None, :], np.inf).min(1)
+            centre = np.where(ecarts_rayons <= CENTRE_DEMI_DEG, rz.distance_vue(rayons)[None, :], np.inf).min(1)
             notes[n] -= CENTRE_POIDS * np.clip((CENTRE_MUR_M - centre) / 0.5, 0, 1)
+            au_centre = np.where(ecarts_rayons <= CENTRE_DEMI_DEG, rz.distance_vue(rayons)[None, :], np.nan)
+            notes[n] += CENTRE_LOIN_POIDS * np.minimum(np.nanmedian(au_centre, 1), 6.0)
         if vide is not None:
             # … sauf là où la caméra MONTRE une pièce (son cadrage, la conclusion) : la vue fait partie de ce qu'on montre
             notes[n] -= VIDE_POIDS * (1.0 - VIDE_CADRAGE * poids) * np.array([vide(p, a) for a in angles])
