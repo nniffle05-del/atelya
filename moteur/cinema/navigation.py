@@ -81,7 +81,7 @@ def _battant(o: dict, a, d, n_gauche, gauche: bool, au_debut: bool, vers_id: str
 
 
 GONDS_CONTRE_LE_MUR = os.environ.get("ATELYA_GONDS_CONTRE_LE_MUR", "1") != "0"  # (0 : gonds au début du mur, comme avant)
-CONTRE_LE_MUR_M = 0.6  # un mur à moins de ça du bord de la porte : le battant ouvert se range devant lui
+PLUS_PRES_M = 0.1  # le battant se range du côté dont le mur est plus proche d'au moins ça : il cache le plus petit bout de la pièce
 COTE_DU_BATTANT_M = 0.4  # mesuré au milieu du battant ouvert
 
 
@@ -103,7 +103,7 @@ def _gonds_au_debut(logement: dict, o: dict, piece: dict | None, a, d, vers) -> 
     (debut_m, debut_pris), (fin_m, fin_pris) = cote(True), cote(False)
     if debut_pris != fin_pris:
         return fin_pris
-    return not (fin_m <= CONTRE_LE_MUR_M and fin_m < debut_m - 0.15)
+    return not fin_m < debut_m - PLUS_PRES_M
 
 
 def _jusqu_au_contour(p, direction, contour: np.ndarray) -> float:
