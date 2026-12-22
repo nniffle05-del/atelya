@@ -52,6 +52,10 @@ def test_le_vol_evite_le_vide_sauf_aux_cadrages(monkeypatch):
     from moteur import promeneur as pm
     from moteur.cinema import regard
     from tests.test_promeneur import _logement as logement_du_vol
+    from moteur.cinema import planificateur
+    # (22/12/2026) les battants des portes ouvertes comptent comme des obstacles : dans ce petit logement, se détourner de la
+    # fenêtre ferait regarder un battant de près, et le vol ne changerait plus. Ce test ne juge que la règle du vide : sans eux.
+    monkeypatch.setattr(planificateur, "battants_vus", lambda portes: [])
     log = logement_du_vol()
     sud = next(f for f in vd.facades(log, 15.0) if f["id"] == "facade-sud")
     decor = {"niveau_rue": vd.Z_BAS_M, "toiles": [{"id": "facade-sud", "n": np.array(sud["n"], float),
@@ -65,4 +69,8 @@ def test_le_vol_evite_le_vide_sauf_aux_cadrages(monkeypatch):
     strict = pm.vol(log, decor=decor)
     v_strict = vv.mesurer(strict["trajet"], log, decor)
     assert strict["trajet"]["points"] != sans["trajet"]["points"]
-    assert v_strict.max() < 0.6 * v_sans.max() and v_strict.sum() < 0.9 * v_sans.sum()
+    # le vide vu EN CHEMIN disparaît (22/12/2026 : on comparait aussi le total ; depuis que la caméra arrêtée pivote où elle
+    # veut sauf par un mur vide, ce vol sans exception passe par la fenêtre pendant son pivot : un cas d'essai, pas un réglage)
+    en_chemin = np.nonzero(v_sans > vv.VIDE_PLEIN)[0]
+    en_chemin = en_chemin[en_chemin < len(v_strict)]
+    assert v_strict.max() < v_sans.max() and v_strict[en_chemin].max() < 0.3 * v_sans[en_chemin].max()

@@ -15,6 +15,7 @@ from moteur.cinema.trajectoire import gauss, lissee
 CENTRE_DEMI_DEG = 15.0  # le centre de l'image (comme le contrôleur)
 CENTRE_MUR_M = 1.0  # un obstacle plus près que ça au centre de l'image coûte jusqu'à CENTRE_POIDS
 CENTRE_POIDS = 4.0
+MUR_NU_POIDS = 4.0  # un MUR VIDE qui remplit le champ (moteur/cinema/controle.mur_nu ; 22/12/2026, séjour d'app-004, 0:29-0:31)
 VIDE_CADRAGE = 1.0  # part de ce coût levée quand la caméra est au cadrage d'une pièce (NT : la 1re chambre ne montrait plus sa fenêtre)
 VIDE_POIDS = 8.0  # regarder du vide par une fenêtre (plus que le cadrage d'une pièce : 2,5, et qu'un mur au centre : 4)
 FIN_S = 2.5  # la conclusion : les dernières secondes regardent le plus beau cadrage de la dernière pièce
@@ -143,7 +144,16 @@ def regard_du_vol(positions: np.ndarray, courbe: np.ndarray, jonctions: list[int
         if vide is not None:
             # … sauf là où la caméra MONTRE une pièce (son cadrage, la conclusion) : la vue fait partie de ce qu'on montre
             notes[n] -= VIDE_POIDS * (1.0 - VIDE_CADRAGE * poids) * np.array([vide(p, a) for a in angles])
-        if marche is not None:  # un travelling regarde là où il va : au-delà de VOL_REGARD_MAX_DEG, fortement pénalisé
+        # un travelling regarde là où il va : au-delà de VOL_REGARD_MAX_DEG, fortement pénalisé ; PAS pendant le cadrage d'un
+        # arrêt (22/12/2026 : la caméra arrêtée au cœur du séjour d'app-004 ne pouvait pas regarder son cadrage, qui tournait le
+        # dos à la sortie, et pivotait vers la sortie par le mur vide)
+        arretee = bool(panoramiques) and any(debut <= k <= fin for debut, fin, _, _ in panoramiques)
+        if arretee:  # arrêtée, elle pivote où elle veut : jamais par un mur vide (en marche, elle regarde où elle va)
+            from moteur.cinema.controle import MUR_NU_PART, mur_nu
+            nus = np.array([mur_nu(rayons, a, voir) for a in angles])
+            notes[n] -= MUR_NU_POIDS * np.clip((nus - (MUR_NU_PART - 0.25)) / 0.25, 0, 1)
+        au_cadrage = any(debut <= k <= debut + part * (fin - debut) for debut, fin, _, part in panoramiques)
+        if marche is not None and not au_cadrage:
             ecart_marche = np.abs((angles - marche + 180) % 360 - 180)
             pres_porte = len(centres_portes) and float(np.linalg.norm(centres_portes - p, axis=1).min()) < PORTE_LIBERTE_M
             dans_passage = passages is not None and bool(passages[k])

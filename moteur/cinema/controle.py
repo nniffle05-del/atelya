@@ -4,6 +4,7 @@ réalisateur relit son plan de tournage, et dit où sont les défauts, image par
 Il ne corrige rien (les corrections viendront avec le planificateur) : il MESURE. Ce qu'il regarde :
 
     nez_au_mur      la caméra a un mur (ou un meuble haut) juste devant elle : l'image est bouchée
+    mur_nu          l'image n'est presque qu'un mur vide, même à 1,5 ou 2 m (22/12/2026 : séjour d'app-004, 0:29-0:31)
     recul           la caméra avance dans un sens et regarde dans l'autre (elle recule)
     rotation        elle tourne trop vite pour un film (le décor « glisse »)
     a_coup          sa vitesse change brusquement (secousse)
@@ -20,8 +21,8 @@ from __future__ import annotations
 import numpy as np
 
 from moteur import realisateur as rz
-from moteur.cinema.navigation import Carte, portes_ouvertes
-from moteur.cinema.reglages import IPS, MARGE_M
+from moteur.cinema.navigation import Carte, battants_vus, portes_ouvertes
+from moteur.cinema.reglages import IPS, MARGE_M, VOL_HAUTEUR_M
 
 # ce qu'on accepte (seuils réglés sur le survol de 50 s d'app-002, défauts vus à l'œil le 12/11/2026)
 CHAMP_DEMI_DEG = 45.0  # demi-champ horizontal d'un 18 mm sur un capteur de 36 mm
@@ -29,6 +30,10 @@ CENTRE_DEMI_DEG = 15.0  # le centre de l'image, là où l'œil regarde
 MUR_BOUCHE_M = 1.2  # un rayon qui touche un obstacle à moins de ça « bouche » l'image
 MUR_PART_MAX = 0.55  # au-delà de cette part du champ bouchée, l'image est un mur
 MUR_CENTRE_MIN_M = 1.0  # … ou si le centre de l'image est à moins de ça d'un obstacle
+MUR_NU_M = 2.0  # un mur (ni fenêtre, ni meuble, ni ouverture) à moins de ça…
+MUR_NU_PART = 0.75  # … sur plus de cette part du champ : l'image n'est qu'un mur vide
+MUR_NU_OBJET_HAUT_M = 1.0  # un objet devant le mur qui monte jusque-là (cheminée, armoire)…
+MUR_NU_OBJET_BAS_M = 0.5  # … ou accroché au-dessus de ça (télévision, tableau, meuble haut) : le mur n'est plus vide
 RECUL_DEG = 100.0  # regard à plus de ça de la direction du mouvement = la caméra recule
 VITESSE_EN_VOL = 0.15  # m/s : au-dessous, la caméra est (presque) à l'arrêt
 ROTATION_MAX_VOL = 50.0  # °/s en vol (40 avant le 12/11 : NT veut des demi-tours et des virages de couloir plus vifs ; le décor saute vers 80)
@@ -41,12 +46,12 @@ PIECE_MIN_S = 3.0  # une pièce montrée doit être vue au moins ça
 FIN_PROFONDEUR_MIN_M = 2.0  # la dernière seconde doit regarder au moins aussi loin
 DUREE_PAR_PIECE_S = 10.0  # budget par défaut : 10 s par pièce montrée, +10 s (app-002 : 4 pièces → 50 s, la durée validée par NT)
 DUREE_FIXE_S = 10.0
-EPISODE_MIN_S = {"nez_au_mur": 0.4, "recul": 0.3, "rotation": 0.25, "a_coup": 0.2, "frole": 0.2, "traverse": 0.0}
+EPISODE_MIN_S = {"nez_au_mur": 0.4, "mur_nu": 0.4, "recul": 0.3, "rotation": 0.25, "a_coup": 0.2, "frole": 0.2, "traverse": 0.0}
 # ce que coûte chaque défaut sur la note /100 : par seconde pour les défauts qui durent, par occurrence sinon
-COUT_PAR_S = {"nez_au_mur": 4.0, "recul": 6.0, "rotation": 3.0, "a_coup": 3.0, "frole": 1.5}
+COUT_PAR_S = {"nez_au_mur": 4.0, "mur_nu": 3.0, "recul": 6.0, "rotation": 3.0, "a_coup": 3.0, "frole": 1.5}
 COUT_FIXE = {"traverse": 15.0, "piece_trop_vite": 4.0, "fin_ratee": 10.0}
 COUT_DUREE_PAR_S = 0.5
-TEXTES = {"nez_au_mur": "nez sur un mur", "recul": "la caméra recule", "rotation": "rotation trop rapide",
+TEXTES = {"nez_au_mur": "nez sur un mur", "mur_nu": "mur vide plein cadre", "recul": "la caméra recule", "rotation": "rotation trop rapide",
           "a_coup": "secousse (changement de vitesse brusque)", "frole": "frôle un obstacle",
           "traverse": "traverse un meuble ou touche le plafond", "piece_trop_vite": "pièce vue trop vite",
           "fin_ratee": "fin sur un mur", "duree": "film trop long"}
@@ -77,6 +82,32 @@ def _episodes(drapeau: np.ndarray, min_images: int, trou: int = 6) -> list[tuple
     return [(a, b) for a, b in sortie if b - a + 1 >= max(1, min_images)]
 
 
+def mur_nu(rayons: dict, cap: float, scene: rz.Scene2D | None = None, champ_deg: float = CHAMP_DEMI_DEG) -> float:
+    """La part du champ qui n'est qu'un MUR VIDE proche : un mur (genre 0 : ni fenêtre, ni meuble qui cache, ni ouverture vers
+    plus loin) à moins de MUR_NU_M, sans rien d'accroché ou de haut devant lui (télévision, cheminée, tableau : un objet dont le
+    haut dépasse MUR_NU_OBJET_HAUT_M ou posé à plus de MUR_NU_OBJET_BAS_M, `scene` donnée). Un meuble bas (canapé, tapis) ne
+    sauve pas l'image : on n'en voit que le haut."""
+    ecart = np.abs((rayons["angles"] - cap + 180) % 360 - 180)
+    champ = ecart <= champ_deg
+    if not champ.any():
+        return 1.0
+    nu = (rayons["genre"][champ] == 0) & (rayons["distance"][champ] < MUR_NU_M)
+    if scene is not None and scene.meubles:
+        vus = _objets_au_mur(scene)
+        nu &= np.array([not (rayons["meubles"][i] & vus) for i in np.nonzero(champ)[0]])
+    return float(np.mean(nu))
+
+
+def _objets_au_mur(scene: rz.Scene2D) -> set:
+    if not hasattr(scene, "_objets_au_mur"):
+        from moteur.cinema.navigation import etendue
+        # (une suspension, plus haute que la caméra, se voit en haut de l'image, pas sur le mur)
+        scene._objets_au_mur = {k for k, (m, _) in enumerate(scene.meubles)
+                                if (etendue(m)[1] >= MUR_NU_OBJET_HAUT_M or etendue(m)[0] >= MUR_NU_OBJET_BAS_M)
+                                and etendue(m)[0] < VOL_HAUTEUR_M}
+    return scene._objets_au_mur
+
+
 def _piece_de(logement: dict, xy) -> str | None:
     return next((p["id"] for p in logement["pieces"] if len(p.get("contour") or []) >= 3 and rz._dedans(tuple(xy), p["contour"])),
                 None)
@@ -91,12 +122,14 @@ def controler(logement: dict, vol: dict, budget_s: float | None = None) -> dict:
     ids_ouvertes = {p["id"] for p in vol.get("portes_ouvertes", [])}
     portes = [p for p in portes_ouvertes(logement) if p["id"] in ids_ouvertes]
     voir = rz.Scene2D({**logement, "ouvertures": [o for o in logement.get("ouvertures", [])
-                                                  if o["type"] != "porte" or o["id"] in ids_ouvertes]}, portes_fermees=False)
+                                                  if o["type"] != "porte" or o["id"] in ids_ouvertes],
+                          "meubles": logement.get("meubles", []) + battants_vus(portes)}, portes_fermees=False)
     hauteur_type = float(np.median(f["z"]))
     carte = Carte(logement, portes, hauteur_camera=hauteur_type)
 
     # 1. ce que la caméra a devant elle (une mesure toutes les 2 images, les rayons coûtent)
     part_bouchee = np.zeros(n)
+    part_nue = np.zeros(n)
     centre = np.full(n, 99.0)
     profondeur = np.zeros(n)
     for k in range(0, n, 2):
@@ -104,10 +137,12 @@ def controler(logement: dict, vol: dict, budget_s: float | None = None) -> dict:
         ecart = np.abs((r["angles"] - f["cap"][k] + 180) % 360 - 180)
         champ = r["distance"][ecart <= CHAMP_DEMI_DEG]
         part_bouchee[k:k + 2] = float(np.mean(champ < MUR_BOUCHE_M)) if len(champ) else 1.0
+        part_nue[k:k + 2] = mur_nu(r, f["cap"][k], voir)
         milieu = r["distance"][ecart <= CENTRE_DEMI_DEG]
         centre[k:k + 2] = float(np.min(milieu)) if len(milieu) else 0.0
         profondeur[k:k + 2] = float(np.median(np.minimum(champ, 8.0))) if len(champ) else 0.0
     nez = (part_bouchee > MUR_PART_MAX) | (centre < MUR_CENTRE_MIN_M)
+    nu = (part_nue > MUR_NU_PART) & ~nez
 
     # 2. le mouvement : vitesse, accélération, sens, rotation
     lisse = max(1, int(0.25 * IPS))
@@ -137,7 +172,7 @@ def controler(logement: dict, vol: dict, budget_s: float | None = None) -> dict:
         traverse |= dessous & (f["z"] > bas - TRAVERSE_JEU_M) & (f["z"] < haut + TRAVERSE_JEU_M)
 
     defauts = []
-    for genre, drapeau in (("nez_au_mur", nez), ("recul", recul), ("rotation", trop_tourne), ("a_coup", a_coup),
+    for genre, drapeau in (("nez_au_mur", nez), ("mur_nu", nu), ("recul", recul), ("rotation", trop_tourne), ("a_coup", a_coup),
                            ("frole", frole), ("traverse", traverse)):
         for a, b in _episodes(drapeau, int(EPISODE_MIN_S[genre] * IPS)):
             milieu = (a + b) // 2
@@ -146,6 +181,8 @@ def controler(logement: dict, vol: dict, budget_s: float | None = None) -> dict:
             if genre == "nez_au_mur":
                 d["detail"] = {"part_bouchee": round(float(part_bouchee[a:b + 1].max()), 2),
                                "centre_m": round(float(centre[a:b + 1].min()), 2)}
+            elif genre == "mur_nu":
+                d["detail"] = {"part_nue": round(float(part_nue[a:b + 1].max()), 2)}
             elif genre == "rotation":
                 d["detail"] = {"deg_par_s": round(float(rotation[a:b + 1].max()), 1)}
             elif genre == "a_coup":

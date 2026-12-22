@@ -36,6 +36,21 @@ def bloque_le_vol(m: dict, hauteur_camera: float) -> bool:
     return etendue(m)[1] > hauteur_camera - SURVOL_MARGE_M and not au_dessus_du_vol(m, hauteur_camera)
 
 
+def battants_vus(portes: list) -> list[dict]:
+    """Les battants des portes ouvertes, au format des meubles (2,05 m de haut : ils cachent la vue) : la caméra et son contrôleur
+    les VOIENT comme dans le film (22/12/2026 : un battant cachait la moitié de l'image d'app-004, 0:31-0:34, sans être compté)."""
+    sortie = []
+    for p in portes:
+        if "battant" not in p:
+            continue
+        q = np.asarray(p["battant"], float)
+        long = q[1] - q[0]
+        sortie.append({"id": f"battant-{p['id']}", "position": [float(v) for v in q.mean(0)],
+                       "dimensions": [float(np.linalg.norm(long)), BATTANT_EP, 2.05],
+                       "face": math.degrees(math.atan2(long[1], long[0]))})
+    return sortie
+
+
 def _rect(centre_a, centre_b, ep):
     return rz._rectangle(centre_a, centre_b, ep)
 

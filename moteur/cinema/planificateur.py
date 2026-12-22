@@ -24,19 +24,24 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from moteur import realisateur as rz
-from moteur.cinema.navigation import (Carte, _cotes, depart_dans_l_entree, distances_depuis, portes_ouvertes,
-                                      redresser_aux_portes)
+from moteur.cinema.navigation import (Carte, _cotes, battants_vus, depart_dans_l_entree, distances_depuis,
+                                      portes_ouvertes, redresser_aux_portes)
 from moteur.cinema.reglages import CIRCULATION, PAS_M, VOL_HAUTEUR_M, VOL_VITESSE
 
 PORTES_DROITES = False  # portes franchies droit (navigation.redresser_aux_portes) : ESSAYÉ le 12/11/2026, sans gain (app-002 6,8 -> 7,0 s face aux murs, app-001 note 74 -> 65) : écarté
 DEGAGE_PART = 0.9
-DEGAGE_MAX_M = 1.4  # au-delà, assez dégagé pour tourner sans voir un mur de près (le contrôleur : mur « proche » < 1,2 m)
+DEGAGE_MAX_M = 1.4  # au-delà, assez dégagé pour tourner sans voir un mur de près (le contrôleur : mur « proche » < 1,2 m ;
+# 2 m ESSAYÉ le 22/12/2026, avec le mur vide compté jusqu'à 2 m : moins bon sur 4 logements sur 6, écarté)
 GRANDE_PIECE_M2 = 20.0  # au-delà, la pièce a un second cœur
 COEUR_ECART_M = 3.0  # … à au moins ça du premier
 PANORAMIQUE_DEG_S = 70.0  # vitesse de rotation du panoramique au cœur d'une pièce en cul-de-sac (45 avant l'avis de NT :
 # « dès qu'il se retourne, il prend un peu de temps » ; pas plus de ~70 °/s : au-delà, à 24 images/s, le décor saute)
 PANORAMIQUE_MIN_S = 1.2
-PAUSE_CADRAGE_S = 0.4  # le temps de regarder le plus beau cadrage
+PAUSE_CADRAGE_S = 0.4  # le temps de regarder le plus beau cadrage…
+PAUSE_PAR_M2 = 0.08  # … plus ça par m² au-delà de 10 m² : une grande pièce se regarde plus longtemps (22/12/2026 : le séjour
+PAUSE_MAX_S = 2.0  # d'app-004, la pièce principale, n'était montré que 3 s sur 40)
+PIECES_DE_VIE = {"sejour", "salon", "salle_a_manger"}  # la pièce principale se regarde plus longtemps…
+PAUSE_PIECE_DE_VIE_S = 1.2  # … de ça
 SORTIE_DEG_S = 70.0  # puis on se tourne vers la sortie…
 SORTIE_EN_VOL = 0.5  # … et on repart quand la moitié de ce dernier virage est faite : la fin du virage se fait en accélérant
 DEMI_TOUR_DEG = 120.0  # au cœur d'une pièce, si le chemin repart à plus de ça de là où il arrivait : panoramique
@@ -102,8 +107,10 @@ def _portes_de(logement: dict, piece_id: str, ouvertes: set) -> list:
 
 def _meilleur_cap(scene: rz.Scene2D, xy, aire: float, s: dict) -> float:
     """Le plus beau cadrage DEPUIS cet endroit (la note du réalisateur : part de la pièce vue, fenêtre, meubles, profondeur)."""
+    from moteur.cinema.controle import MUR_NU_PART, mur_nu
     r = scene.rayons(tuple(xy))
-    return float(max(range(0, 360, 10), key=lambda c: rz._note_cadrage(r, float(c), aire, s)[0]))
+    caps = [c for c in range(0, 360, 10) if mur_nu(r, float(c), scene) <= MUR_NU_PART]  # (22/12/2026) jamais un mur vide
+    return float(max(caps or range(0, 360, 10), key=lambda c: rz._note_cadrage(r, float(c), aire, s)[0]))
 
 
 def _cap(a, b) -> float:
@@ -137,7 +144,8 @@ def planifier(logement: dict, s: dict) -> list[Plan]:
     carte = Carte(logement, portes, hauteur_camera=VOL_HAUTEUR_M)
     ouvertes = {p["id"] for p in portes}
     voir = rz.Scene2D({**logement, "ouvertures": [o for o in logement.get("ouvertures", [])
-                                                  if o["type"] != "porte" or o["id"] in ouvertes]}, portes_fermees=False)
+                                                  if o["type"] != "porte" or o["id"] in ouvertes],
+                          "meubles": logement.get("meubles", []) + battants_vus(portes)}, portes_fermees=False)
     entree = next((p for p in pieces if rz._type(p) == "entree"), pieces[0])
     depart = depart_dans_l_entree(logement, carte, entree)
     atteignable = carte.zones == carte.zones[depart]
@@ -215,7 +223,10 @@ def planifier(logement: dict, s: dict) -> list[Plan]:
             # le panoramique : de là où l'on arrive vers le plus beau cadrage, puis vers la sortie
             # le temps se partage selon les angles : tourner jusqu'au cadrage, s'y poser, puis tourner vers la sortie et repartir
             # aussitôt (avant : moitié-moitié, et la caméra attendait parfois 2 s face à la porte)
-            vers_cadrage = abs(_ecart(arrive, cap)) / PANORAMIQUE_DEG_S + PAUSE_CADRAGE_S
+            aire = rz._aire(a_montrer[ident][0]["contour"])
+            pause = min(PAUSE_MAX_S, PAUSE_CADRAGE_S + PAUSE_PAR_M2 * max(0.0, aire - 10.0)
+                        + (PAUSE_PIECE_DE_VIE_S if rz._type(a_montrer[ident][0]) in PIECES_DE_VIE else 0.0))
+            vers_cadrage = abs(_ecart(arrive, cap)) / PANORAMIQUE_DEG_S + pause
             vers_sortie = abs(_ecart(cap, repart)) / SORTIE_DEG_S
             duree = max(PANORAMIQUE_MIN_S, vers_cadrage + SORTIE_EN_VOL * vers_sortie)
             pivots.append({"xy": carte.xy(chemin[i]), "piece": ident, "cap": cap, "duree_s": round(duree, 2),
