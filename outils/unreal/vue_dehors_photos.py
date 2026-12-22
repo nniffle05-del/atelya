@@ -18,6 +18,7 @@ force ; moteur/unreal/preparer_cinematique.poser_vues_dehors) + une planche toil
 import argparse
 import hashlib
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -133,16 +134,43 @@ def preparer(logement_json: Path, cameras_json: Path, sortie: Path, distance: fl
     murs = vue_dehors.murs_et_trous(logement)
     photos = []
     pour_mesure = []
+    # ESSAI (22/12/2026, FLUX.2, décision de NT : l'IA repeint la vue en gardant le même immeuble) : un dossier de PHOTOS
+    # REPEINTES (<nom>.png, même taille que la photo, la vue par la fenêtre refaite). Une photo repeinte voit dehors par tout le
+    # vitrage de ses fenêtres (plus de montants, de rideau ni de garde-corps) ; les autres photos ne peignent plus ces fenêtres.
+    dossier_ia = os.environ.get("ATELYA_VUE_PHOTOS_IA")
+    repeintes = {n: Path(dossier_ia) / f"{n}.png" for n in fichiers} if dossier_ia else {}
+    repeintes = {n: c for n, c in repeintes.items() if c.is_file()}
+    fenetres_ia = set()
+    for n in repeintes:
+        c = cameras["cameras"][n]
+        fenetres_ia |= {i for i, v in dessin_des_fenetres.d_une_photo(lecture, n, (c["largeur"], c["hauteur"])).items()
+                        if v["vue"] == "oui"}
+
+    def vitrages_de(nom, taille):
+        lu = dessin_des_fenetres.d_une_photo(lecture, nom, taille)
+        if not repeintes:
+            return lu
+        res = {}
+        for i, v in lu.items():
+            if nom in repeintes and v["vue"] == "oui":
+                vide = np.zeros_like(v["vitrage"])
+                res[i] = {**v, "vitres": v["vitrage"].copy(), "debout": vide, "couchees": vide, "garde_corps": vide}
+            elif nom not in repeintes and i in fenetres_ia:
+                res[i] = {**v, "vue": "non"}
+            else:
+                res[i] = v
+        return res
+
     for nom, chemin in fichiers.items():
         c = cameras["cameras"][nom]
-        rvb = cv2.cvtColor(lire_image(str(chemin)), cv2.COLOR_BGR2RGB)
+        rvb = cv2.cvtColor(lire_image(str(repeintes.get(nom, chemin))), cv2.COLOR_BGR2RGB)
         pour_mesure.append({"nom": nom, "image": rvb, "cam": camera_photo.camera_depuis_dict(c["camera"]),
                             "qualite": c.get("qualite", "bonne"), "caches": caches.get(nom, []),
                             "ecart_px": float(c.get("ecart_moyen_px", 3.0))})
         ph = vue_dehors.preparer_photo(rvb, camera_photo.camera_depuis_dict(c["camera"]), ouvertures, c.get("qualite", "bonne"),
                                        murs, caches.get(nom, []), ecart_px=float(c.get("ecart_moyen_px", 3.0)),
                                        balcons=logement.get("balcons"),
-                                       vitrages=dessin_des_fenetres.d_une_photo(lecture, nom, (rvb.shape[1], rvb.shape[0])))
+                                       vitrages=vitrages_de(nom, (rvb.shape[1], rvb.shape[0])))
         if ph is not None:
             ph["nom"] = nom
             photos.append(ph)

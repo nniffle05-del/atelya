@@ -53,7 +53,17 @@ def vues_par_les_fenetres(logement_json: Path, photos_json: Path | None, ambianc
         return []
     import vue_dehors_photos
 
-    return vue_dehors_photos.preparer(Path(logement_json), Path(photos_json), Path(dossier_vues))
+    vues = vue_dehors_photos.preparer(Path(logement_json), Path(photos_json), Path(dossier_vues))
+    # ESSAI (22/12/2026, FLUX.2) : des toiles refaites à part (même nom, même taille) remplacent celles qu'on vient de faire
+    import os
+    import shutil
+    dossier_ia = os.environ.get("ATELYA_VUE_TOILES_IA")
+    if dossier_ia:
+        for v in vues:
+            ia = Path(dossier_ia) / Path(v["image"]).name
+            if ia.is_file():
+                shutil.copyfile(ia, v["image"])
+    return vues
 
 
 def reglage_du_decor(logement: dict, vues: list[dict], ambiance_id: str) -> dict:
