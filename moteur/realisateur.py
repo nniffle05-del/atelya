@@ -224,20 +224,21 @@ class Scene2D:
         return False
 
     def distance_aux_obstacles(self, p) -> tuple[float, float]:
-        """(distance aux murs pleins et fenêtres, distance aux meubles), en mètres (négative si dedans)."""
-        p = np.asarray(p, float)
+        """(distance aux murs pleins et fenêtres, distance aux meubles), en mètres (négative si dedans). Tous les côtés d'un seul
+        calcul (22/12/2026 : c'était, côté par côté, les trois quarts du temps du planificateur ; mêmes distances)."""
+        a, e = self.cotes[:, :2], self.cotes[:, 2:] - self.cotes[:, :2]
+        w = np.asarray(p, float) - a
+        t = np.clip((w * e).sum(1) / np.maximum((e * e).sum(1), 1e-12), 0, 1)
+        d = np.linalg.norm(w - t[:, None] * e, axis=1)
+        cote = (e[:, 0] * w[:, 1] - e[:, 1] * w[:, 0]).reshape(-1, 4)  # quatre côtés par rectangle, dans l'ordre
+        dedans = np.repeat((cote > 0).all(1) | (cote < 0).all(1), 4)
+        murs = self.genres <= 1
 
-        def dist(polys):
-            best = 1e9
-            for poly in polys:
-                if _dedans(p, poly):
-                    return -1.0
-                for i in range(4):
-                    a, b = poly[i], poly[(i + 1) % 4]
-                    t = np.clip(np.dot(p - a, b - a) / max(np.dot(b - a, b - a), 1e-12), 0, 1)
-                    best = min(best, float(np.linalg.norm(p - (a + t * (b - a)))))
-            return best
-        return dist(self.pleins + self.fenetres), dist([poly for _, poly in self.meubles])
+        def mini(quels):
+            if not quels.any():
+                return 1e9
+            return -1.0 if (dedans & quels).any() else float(d[quels].min())
+        return mini(murs), mini(~murs)
 
     def rayons(self, p) -> dict:
         """180 rayons depuis p : distance au premier obstacle qui cache (mur, fenêtre, meuble haut), genre touché, meubles vus."""

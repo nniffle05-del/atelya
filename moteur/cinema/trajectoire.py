@@ -15,7 +15,8 @@ from moteur.cinema.reglages import (IPS, MARGE_M, VOL_ACCEL_LATERALE, VOL_BOUCLE
                                     ROTATION_PASSAGE)
 
 
-ARRET_PLANIFIE_M = 0.7  # planificateur : on freine sur 70 cm avant un panoramique, on réaccélère sur 70 cm après
+ARRET_PLANIFIE_M = 0.45  # planificateur : on freine sur 45 cm avant un arrêt, on réaccélère sur 45 cm après (0,7 avant le
+# 22/12/2026 : une seconde perdue à chaque départ, face au mur ; l'accélération reste sous 0,5 m/s²)
 VIRAGE_PART_ROTATION = 0.8  # dans un virage, la direction du mouvement tourne au plus à 80 % de la rotation permise au regard
 
 

@@ -121,8 +121,8 @@ def regard_du_vol(positions: np.ndarray, courbe: np.ndarray, jonctions: list[int
             if w > poids:
                 but, poids = but_j, w
         for e in etapes[1:]:
-            if e["genre"] != "point_de_vue" or not rz._dedans(tuple(p), pieces_par_id[e["piece"]]["contour"]):
-                continue
+            if e["genre"] != "point_de_vue" or not (e.get("seuil") or rz._dedans(tuple(p), pieces_par_id[e["piece"]]["contour"])):
+                continue  # (une petite pièce se regarde depuis sa porte, donc du dehors)
             w = 1.0 - float(lissee(float(np.linalg.norm(p - np.asarray(e["xy"]))), 0.5, VOL_RAYON_VUE_M))
             if w > poids:
                 but, poids = e["cap"], w

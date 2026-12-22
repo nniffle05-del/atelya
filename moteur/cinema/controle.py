@@ -10,7 +10,9 @@ Il ne corrige rien (les corrections viendront avec le planificateur) : il MESURE
     a_coup          sa vitesse change brusquement (secousse)
     frole           elle passe trop près d'un obstacle
     traverse        elle passe À TRAVERS un meuble (un meuble haut de cuisine, une suspension) ou touche le plafond
-    piece_trop_vite une pièce qu'on voulait montrer n'est vue que quelques secondes
+    piece_trop_vite une pièce à montrer n'est à l'écran que quelques secondes
+    piece_mal_montree le film ne montre qu'un bout de son sol et de ses meubles (22/12/2026 : on compte ce qui est VU à l'écran,
+                    moteur/cinema/vu.py, et plus le temps que la caméra passe dedans)
     fin_ratee       le film se termine sur un mur au lieu d'une belle vue
     duree           le film dépasse le budget de durée (NT trouve 1 min 50 trop long ; le survol de 50 s lui plaît)
 
@@ -22,7 +24,8 @@ import numpy as np
 
 from moteur import realisateur as rz
 from moteur.cinema.navigation import Carte, battants_vus, portes_ouvertes
-from moteur.cinema.reglages import IPS, MARGE_M, VOL_HAUTEUR_M
+from moteur.cinema.reglages import IPS, MARGE_M, PETITE_PIECE_M2, VOL_HAUTEUR_M
+from moteur.cinema.vu import PiecesVues, pieces_a_montrer
 
 # ce qu'on accepte (seuils réglés sur le survol de 50 s d'app-002, défauts vus à l'œil le 12/11/2026)
 CHAMP_DEMI_DEG = 45.0  # demi-champ horizontal d'un 18 mm sur un capteur de 36 mm
@@ -42,7 +45,10 @@ ACCELERATION_MAX = 1.2  # m/s² (vitesse lissée sur 0,25 s)
 FROLE_M = MARGE_M * 0.9
 TRAVERSE_JEU_M = 0.1  # la caméra doit passer au moins à ça au-dessus / au-dessous d'un meuble
 PLAFOND_JEU_M = 0.25
-PIECE_MIN_S = 3.0  # une pièce montrée doit être vue au moins ça
+PIECE_MIN_S = 3.0  # une pièce montrée doit être à l'écran au moins ça…
+PETITE_PIECE_MIN_S = 2.0  # … une petite pièce (≤ PETITE_PIECE_M2) se comprend plus vite
+MONTREE_MIN = 0.6  # … et le film doit montrer au moins cette part de son sol et de ses meubles
+COUT_MAL_MONTREE = 12.0  # ce que coûte une pièce à montrer qu'on ne voit jamais (en proportion de ce qui manque)
 FIN_PROFONDEUR_MIN_M = 2.0  # la dernière seconde doit regarder au moins aussi loin
 DUREE_PAR_PIECE_S = 10.0  # budget par défaut : 10 s par pièce montrée, +10 s (app-002 : 4 pièces → 50 s, la durée validée par NT)
 DUREE_FIXE_S = 10.0
@@ -53,7 +59,7 @@ COUT_FIXE = {"traverse": 15.0, "piece_trop_vite": 4.0, "fin_ratee": 10.0}
 COUT_DUREE_PAR_S = 0.5
 TEXTES = {"nez_au_mur": "nez sur un mur", "mur_nu": "mur vide plein cadre", "recul": "la caméra recule", "rotation": "rotation trop rapide",
           "a_coup": "secousse (changement de vitesse brusque)", "frole": "frôle un obstacle",
-          "traverse": "traverse un meuble ou touche le plafond", "piece_trop_vite": "pièce vue trop vite",
+          "traverse": "traverse un meuble ou touche le plafond", "piece_trop_vite": "pièce vue trop vite", "piece_mal_montree": "pièce mal montrée",
           "fin_ratee": "fin sur un mur", "duree": "film trop long"}
 
 
@@ -127,7 +133,9 @@ def controler(logement: dict, vol: dict, budget_s: float | None = None) -> dict:
     hauteur_type = float(np.median(f["z"]))
     carte = Carte(logement, portes, hauteur_camera=hauteur_type)
 
-    # 1. ce que la caméra a devant elle (une mesure toutes les 2 images, les rayons coûtent)
+    # 1. ce que la caméra a devant elle (une mesure toutes les 2 images, les rayons coûtent), et ce qu'elle montre des pièces
+    montrees = [e["piece"] for e in vol.get("etapes", []) if e["genre"] in ("point_de_vue", "coeur", "conclusion")]
+    vues = PiecesVues(logement, voir, [*montrees, *pieces_a_montrer(logement)])
     part_bouchee = np.zeros(n)
     part_nue = np.zeros(n)
     centre = np.full(n, 99.0)
@@ -141,6 +149,7 @@ def controler(logement: dict, vol: dict, budget_s: float | None = None) -> dict:
         milieu = r["distance"][ecart <= CENTRE_DEMI_DEG]
         centre[k:k + 2] = float(np.min(milieu)) if len(milieu) else 0.0
         profondeur[k:k + 2] = float(np.median(np.minimum(champ, 8.0))) if len(champ) else 0.0
+        vues.ajouter(r, xy[k], float(f["cap"][k]), min(2, n - k) / IPS, float(f["z"][k]), float(f["tangage"][k]))
     nez = (part_bouchee > MUR_PART_MAX) | (centre < MUR_CENTRE_MIN_M)
     nu = (part_nue > MUR_NU_PART) & ~nez
 
@@ -191,14 +200,19 @@ def controler(logement: dict, vol: dict, budget_s: float | None = None) -> dict:
                 d["detail"] = {"distance_m": round(float(degagement[a:b + 1].min()), 2)}
             defauts.append(d)
 
-    # 4. le temps passé dans chaque pièce qu'on voulait montrer
+    # 4. ce que le film montre de chaque pièce qui a quelque chose à montrer : combien de temps, et quelle part
     pieces_images = [_piece_de(logement, q) for q in xy]
-    montrees = [e["piece"] for e in vol.get("etapes", []) if e["genre"] in ("point_de_vue", "coeur", "conclusion")]
-    temps = {pid: round(pieces_images.count(pid) / IPS, 1) for pid in dict.fromkeys(montrees)}
-    for pid, t in temps.items():
-        if t < PIECE_MIN_S:
+    aires = {p["id"]: rz._aire(p["contour"]) for p in logement["pieces"] if len(p.get("contour") or []) >= 3}
+    vu = vues.bilan()
+    temps = {pid: v["secondes"] for pid, v in vu.items()}
+    for pid, v in vu.items():
+        if v["secondes"] < (PETITE_PIECE_MIN_S if aires[pid] <= PETITE_PIECE_M2 else PIECE_MIN_S):
             defauts.append({"genre": "piece_trop_vite", "debut_s": None, "fin_s": None, "piece": pid,
-                            "texte": TEXTES["piece_trop_vite"], "detail": {"secondes": t}})
+                            "texte": TEXTES["piece_trop_vite"], "detail": {"secondes": v["secondes"]}})
+        if v["montree"] < MONTREE_MIN:
+            defauts.append({"genre": "piece_mal_montree", "debut_s": None, "fin_s": None, "piece": pid,
+                            "texte": TEXTES["piece_mal_montree"], "detail": {"sol_vu": v["sol"], "meubles_vus": v["objets"]},
+                            "manque": round((MONTREE_MIN - v["montree"]) / MONTREE_MIN, 3)})
 
     # 5. la fin et la durée
     derniere = slice(max(0, n - IPS), n)
@@ -221,6 +235,8 @@ def controler(logement: dict, vol: dict, budget_s: float | None = None) -> dict:
             perte += COUT_PAR_S[d["genre"]] * (d["fin_s"] - d["debut_s"])
         elif d["genre"] in COUT_FIXE:
             perte += COUT_FIXE[d["genre"]]
+        elif d["genre"] == "piece_mal_montree":
+            perte += COUT_MAL_MONTREE * d["manque"]
         elif d["genre"] == "duree":
             perte += COUT_DUREE_PAR_S * (duree - budget_s)
     defauts.sort(key=lambda d: (d["debut_s"] is None, d["debut_s"] or 0.0))
@@ -231,7 +247,7 @@ def controler(logement: dict, vol: dict, budget_s: float | None = None) -> dict:
         if d["debut_s"] is not None and d["genre"] in COUT_PAR_S:
             r["secondes"] = round(r["secondes"] + d["fin_s"] - d["debut_s"], 2)
     return {"note": round(max(0.0, 100.0 - perte), 1), "duree_s": round(duree, 1), "budget_s": round(budget_s, 1),
-            "defauts": defauts, "resume": resume, "temps_par_piece_s": temps, "pieces_par_image": pieces_images,
+            "defauts": defauts, "resume": resume, "temps_par_piece_s": temps, "vu_par_piece": vu, "pieces_par_image": pieces_images,
             "mesures": {"vitesse_max_m_s": round(float(vitesse.max()), 2),
                         "acceleration_max_m_s2": round(float(acceleration.max()), 2),
                         "rotation_max_deg_s": round(float(rotation.max()), 1),
@@ -249,6 +265,7 @@ def rapport(c: dict) -> str:
         quand = f"{d['debut_s']:5.1f}-{d['fin_s']:5.1f} s" if d["debut_s"] is not None else "        —    "
         detail = ", ".join(f"{k} {v}" for k, v in (d.get("detail") or {}).items())
         lignes.append(f"  {quand}  {d['texte']:<40} {d['piece'] or '':<6} {detail}")
-    lignes.append("  temps par pièce montrée : " + ", ".join(f"{k} {v} s" for k, v in c["temps_par_piece_s"].items()))
+    lignes.append("  à l'écran : " + ", ".join(f"{k} {v['secondes']} s ({v['montree']:.0%} montrée)"
+                                               for k, v in c["vu_par_piece"].items()))
     return "\n".join(lignes)
 
