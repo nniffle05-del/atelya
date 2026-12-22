@@ -1759,3 +1759,20 @@ fin** : il ne voit que les 4 à 7 s de film en plus, et les virages de l'ordre q
 que l'aperçu est nettement meilleur à l'œil ; à confirmer sur le film 3. Pour comparer : ATELYA_FIN_FENETRE=0, ATELYA_PORTES_EN_GRAND=0.
 Écartés : s'arrêter à l'entrée du séjour pour le montrer (3 s d'image fixe, un battant dans le champ) ; 1,0 au lieu de 0,5 pour viser
 l'ouverture (la caméra recule dans app-003) ; portes toujours en grand (app-001 −2, logement simple −4).
+
+### Le film 3 d'app-004 (22/12/2026, 22 h 48)
+
+**Tourné** : 30,4 s, Full HD, Lumen, jour voilé, une prise, vraie vue de l'essai 7b ; 13,5 min de calcul (Unreal ouvert en 27 s) ;
+`..\atelya\b2\unreal\app004film1\film-3-app-004-jour-voile.mp4` (copie H.264 de 21 Mo : `film-3-app-004.mp4`). Aperçu au contrôleur 82,6
+(film 2 : 75,8 au même contrôleur). **Note honnête 65/100** (film 2 : 55). Avis de NT attendu.
+- **Mieux** : salle d'eau (0-4 s) et cuisine (8-9 s) montrées depuis leur porte ; fin de 6 s (24-30 s) face à la fenêtre du séjour, vue nette
+  (pots de fleurs, garde-corps), sans gris de rue ; plus de bande blanche autour des vitres ; porte de la chambre ouverte, poignée au bord libre.
+- **Reste** : ~8 s sur 30 trop près d'un mur ou d'un meuble (2-4 s chambranle flou ; 5-7 s colonne de cuisine ; 10-12 s mur et porte de
+  l'entrée ; 19-21 s mur de la chambre) ; le séjour n'arrive qu'à la fin ; fenêtre de la salle d'eau blanche (pas de vue de ce côté).
+- **La lumière saute d'une pièce à l'autre** (lecture des réglages, rien changé) : exposition de l'entrée −9,9 crans (médiane), séjour −5,6,
+  chambre −5,3 : **4,3 à 4,6 crans d'écart** (20 fois), contre 0,15 entre pièces dans le film 2 (`ecart_entre_pieces_crans` 1,03 dans le
+  film 3 ; saut de 1,97 cran à 13,5-15,5 s). Cause supposée : la caméra reste plus longtemps dans l'entrée, que son plafonnier éclaire
+  (`lampes_pieces` = entrée seule, 24,6 W × 683 = 16 800 lumens, très au-dessus d'un vrai plafonnier de 1 000 à 2 000 lumens) ; vues de
+  l'entrée, les pièces sans lampe sortent presque noires (13-14,5 s) et la cuisine brûlée vue de la chambre (20-23 s). Pour le chantier 111.
+- **Codage** : il n'y a pas de ffmpeg sur le PC ; la copie H.264 se fait avec le libx264 de PyAV présent dans ComfyUI (outil à part, rien
+  installé), en une passe à débit visé (la deuxième passe ne s'ouvre pas dans cette version).
