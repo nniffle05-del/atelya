@@ -27,7 +27,7 @@ def _logement():
               {"id": "sejour_1", "contour": [[0, 0], [6, 0], [6, 4], [0, 4]]},
               {"id": "chambre_1", "contour": [[6, 0], [10, 0], [10, 4.6], [8.8, 4.6], [8.8, 6], [6, 6]]},
               {"id": "placard_1", "contour": [[8.8, 4.6], [10, 4.6], [10, 6], [8.8, 6]]}]
-    meubles = [{"id": "canape", "position": [3.0, 2.0], "face": 0.0, "dimensions": [2.0, 0.9, 0.8]}]
+    meubles = [{"id": "canape", "position": [3.0, 2.0], "face": -90.0, "dimensions": [2.0, 0.9, 0.8]}]
     return {"murs": murs, "ouvertures": ouvertures, "pieces": pieces, "meubles": meubles}
 
 
@@ -179,7 +179,7 @@ def test_travelling_sans_recul_ni_secousse():
 def test_survol_des_meubles_bas():
     """La caméra volante survole un canapé (0,8 m) mais contourne une armoire (2 m) ; sa hauteur reste sous le plafond."""
     log = _logement()
-    log["meubles"].append({"id": "armoire", "position": [1.0, 1.0], "face": 0.0, "dimensions": [1.0, 0.6, 2.0]})
+    log["meubles"].append({"id": "armoire", "position": [1.0, 1.0], "face": 90.0, "dimensions": [1.0, 0.6, 2.0]})
     log["hauteur_sous_plafond"] = 2.5
     portes = pm.portes_ouvertes(log, {"sejour_1", "chambre_1"})
     a_pied, en_vol = pm.Carte(log, portes), pm.Carte(log, portes, hauteur_camera=pm.VOL_HAUTEUR_M)

@@ -46,7 +46,8 @@ def _coins(objets, matrice, profondeur=0):
 
 def boite(racine):
     """La boîte du meuble posé, dans le repère du logement, au format des meubles d'Atelya (position, dimensions, altitude,
-    face) : c'est elle que lisent la caméra et son contrôleur (moteur/cinema), comme les meubles du plan."""
+    face) : c'est elle que lisent la caméra et son contrôleur (moteur/cinema), comme les meubles du plan. `face` est la direction
+    que regarde l'avant (-y dans un modèle) ; `tourne`, la rotation de l'objet dans Blender (absent des boîtes d'avant le 23/12/2026)."""
     a = racine.matrix_world.to_euler().z
     co, si = math.cos(a), math.sin(a)
     pts = list(_coins([racine], Matrix.Identity(4)))
@@ -58,7 +59,8 @@ def boite(racine):
     u, v = (min(lx) + max(lx)) / 2, (min(ly) + max(ly)) / 2
     return {"meuble": racine.name, "position": [round(u * co - v * si, 4), round(u * si + v * co, 4)],
             "dimensions": [round(max(lx) - min(lx), 4), round(max(ly) - min(ly), 4), round(max(zs) - min(zs), 4)],
-            "altitude": round(min(zs), 4), "face": round(math.degrees(a), 2), "source": "atelier"}
+            "altitude": round(min(zs), 4), "face": round(math.degrees(a) - 90.0, 2), "tourne": round(math.degrees(a), 2),
+            "source": "atelier"}
 
 
 def main():

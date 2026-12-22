@@ -152,14 +152,20 @@ def meubles_du_logement(logement: dict) -> list[dict]:
     """Tous les meubles qui ont une place et une taille : ceux du plan, et ceux posés à la main dans l'atelier des meubles (la
     boîte de chacun, mesurée dans Blender au passage vers Unreal : rubrique « atelier », « boites », 22/12/2026). Les mêmes
     règles de hauteur valent pour tous (meuble haut, suspension : `altitude`)."""
-    boites = (logement.get("atelier") or {}).get("boites") or []
+    # une boîte sans « tourne » date d'avant le 23/12/2026 : sa « face » était la rotation de l'objet dans Blender, où l'avant d'un
+    # modèle regarde vers -y (moteur/blender/poser_meubles.py), donc un quart de tour de trop
+    boites = [b if "tourne" in b else {**b, "face": float(b.get("face") or 0.0) - 90.0}
+              for b in (logement.get("atelier") or {}).get("boites") or []]
     return [m for m in [*logement.get("meubles", []), *boites] if m.get("position") and m.get("dimensions")]
 
 
 def _rectangle_meuble(m: dict) -> np.ndarray:
+    """Le meuble vu de dessus. `face` est la direction que regarde son avant : la largeur est EN TRAVERS, la profondeur le long, comme
+    partout ailleurs (moteur/collisions.rect_du_meuble). Jusqu'au 22/12/2026, la caméra voyait les meubles du plan tournés d'un
+    quart de tour : le placard d'une chambre d'app-002 barrait son couloir, et quatre pièces n'étaient jamais filmées."""
     (cx, cy), (l, p) = m["position"], m["dimensions"][:2]
     a = math.radians(m.get("face") or 0.0)
-    u, v = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)])
+    u, v = np.array([-math.sin(a), math.cos(a)]), np.array([math.cos(a), math.sin(a)])
     c = np.array([cx, cy])
     return np.array([c + u * l / 2 + v * p / 2, c - u * l / 2 + v * p / 2, c - u * l / 2 - v * p / 2, c + u * l / 2 - v * p / 2])
 

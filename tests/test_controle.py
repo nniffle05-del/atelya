@@ -1,5 +1,8 @@
 """Le contrôleur du film (moteur/cinema/controle.py) : il repère seul, sur le plan, la caméra qui a le nez sur un mur, qui recule,
 qui traverse un meuble posé en hauteur, qui finit sur un mur ; et laisse tranquille un vol propre."""
+import numpy as np
+import pytest
+
 from moteur import promeneur as pm
 from moteur.cinema import controle as ct
 
@@ -48,10 +51,10 @@ def test_traverse_un_meuble_en_hauteur():
     """Un meuble haut de cuisine (bas à 1,40 m, 70 cm de haut) sur le chemin, caméra à 1,60 m : traversé. Une table basse
     (40 cm) au même endroit : survolée sans souci."""
     piece = _piece()
-    piece["meubles"] = [{"id": "haut", "position": [3.0, 2.0], "face": 0.0, "dimensions": [0.8, 0.4, 0.7], "altitude": 1.4}]
+    piece["meubles"] = [{"id": "haut", "position": [3.0, 2.0], "face": -90.0, "dimensions": [0.8, 0.4, 0.7], "altitude": 1.4}]
     vol = _vol(_glisse(1.0, 5.0, 2.0, 0.0))
     assert any(d["genre"] == "traverse" for d in ct.controler(piece, vol, budget_s=60)["defauts"])
-    piece["meubles"] = [{"id": "table", "position": [3.0, 2.0], "face": 0.0, "dimensions": [0.8, 0.4, 0.4]}]
+    piece["meubles"] = [{"id": "table", "position": [3.0, 2.0], "face": -90.0, "dimensions": [0.8, 0.4, 0.4]}]
     assert not any(d["genre"] == "traverse" for d in ct.controler(piece, vol, budget_s=60)["defauts"])
 
 
@@ -92,8 +95,8 @@ def test_collisions_en_hauteur():
     from tests.test_promeneur import _logement
     log = _logement()
     log["hauteur_sous_plafond"] = 2.5
-    haut = {"id": "haut", "position": [4.5, 3.5], "face": 0.0, "dimensions": [1.2, 0.4, 0.7], "altitude": 1.4}
-    table = {"id": "table", "position": [1.5, 2.5], "face": 0.0, "dimensions": [0.8, 0.5, 0.4]}
+    haut = {"id": "haut", "position": [4.5, 3.5], "face": -90.0, "dimensions": [1.2, 0.4, 0.7], "altitude": 1.4}
+    table = {"id": "table", "position": [1.5, 2.5], "face": -90.0, "dimensions": [0.8, 0.5, 0.4]}
     suspension = {"id": "lustre", "position": [3.0, 1.0], "face": 0.0, "dimensions": [0.6, 0.6, 0.5], "altitude": 1.95}
     log["meubles"] += [haut, table, suspension]
     assert navigation.bloque_le_vol(haut, VOL_HAUTEUR_M)
@@ -112,7 +115,8 @@ def test_un_meuble_pose_dans_l_atelier_compte_comme_les_autres():
     """Le meuble haut posé à la main dans l'atelier (sa boîte mesurée dans Blender, rubrique « atelier ») est vu traversé par le
     contrôleur, et contourné par le vol, exactement comme le même meuble du plan (22/12/2026)."""
     from moteur import realisateur as rz
-    haut = {"meuble": "Meubles hauts 1", "position": [3.0, 2.0], "face": 0.0, "dimensions": [0.8, 0.4, 0.7], "altitude": 1.4}
+    haut = {"meuble": "Meubles hauts 1", "position": [3.0, 2.0], "face": -90.0, "tourne": 0.0, "dimensions": [0.8, 0.4, 0.7],
+            "altitude": 1.4}
     piece = _piece()
     piece["atelier"] = {"meubles": [], "cuisine": [], "boites": [haut]}
     assert rz.meubles_du_logement(piece) == [haut]
@@ -122,6 +126,44 @@ def test_un_meuble_pose_dans_l_atelier_compte_comme_les_autres():
     sans = _piece()
     sans["atelier"] = {"meubles": [haut], "cuisine": []}  # sans boîte (pas encore passé par Blender) : rien ne change
     assert rz.meubles_du_logement(sans) == []
+    # une boîte écrite avant le 23/12/2026 (« face » : la rotation dans Blender) occupe la même place au sol
+    vieille = _piece()
+    vieille["atelier"] = {"boites": [{k: v for k, v in haut.items() if k != "tourne"} | {"face": 0.0}]}
+    assert np.allclose(rz.Scene2D(vieille).meubles[0][1], rz.Scene2D(piece).meubles[0][1])
+
+
+@pytest.mark.parametrize("face", [0.0, 90.0, -90.0, 180.0, 33.0])
+def test_la_camera_voit_les_meubles_dans_le_bon_sens(face):
+    """La largeur d'un meuble est en travers de sa face, pour la caméra comme pour le reste d'Atelya (23/12/2026 : elle les voyait
+    tournés d'un quart de tour ; un placard d'app-002 barrait un couloir et quatre pièces n'étaient jamais filmées)."""
+    from moteur import collisions
+    from moteur import realisateur as rz
+    placard = {"id": "placard", "position": [3.0, 0.4], "face": face, "dimensions": [1.8, 0.6, 2.5]}
+    r = collisions.rect_du_meuble(placard)
+    attendus = {tuple(np.round(r.c + r.e1 * i * r.h1 + r.e2 * j * r.h2, 6)) for i in (-1, 1) for j in (-1, 1)}
+    assert {tuple(np.round(c, 6)) for c in rz._rectangle_meuble(placard)} == attendus
+    if face == 90.0:  # contre le mur du sud, il regarde le nord : 1,8 m le long du mur, 0,6 m dans la pièce
+        coins = rz._rectangle_meuble(placard)
+        assert np.allclose(np.ptp(coins, axis=0), [1.8, 0.6])
+
+
+def test_un_passage_sans_porte_se_franchit():
+    """Deux pièces que ne sépare aucun mur sur 1,7 m (la lecture du plan l'écrit comme un trou, sans « ouverture ») : la caméra y
+    passe. Avec le mur, non (23/12/2026 : les deux séjours d'app-006 n'étaient jamais filmés)."""
+    from moteur.cinema import navigation
+    from moteur.cinema.reglages import VOL_HAUTEUR_M
+    def zones(murs_du_milieu):
+        log = _piece()
+        log["murs"] += [{"id": f"M{k}", "debut": [3.0, a], "fin": [3.0, b], "epaisseur": 0.14} for k, (a, b) in enumerate(murs_du_milieu)]
+        log["pieces"] = [{"id": "degagement_1", "contour": [[0.1, 0.1], [2.93, 0.1], [2.93, 3.9], [0.1, 3.9]]},
+                         {"id": "sejour_1", "contour": [[3.07, 0.1], [5.9, 0.1], [5.9, 3.9], [3.07, 3.9]]}]
+        carte = navigation.Carte(log, [], hauteur_camera=VOL_HAUTEUR_M)
+        return carte.zones[carte.case((1.5, 2.0))], carte.zones[carte.case((4.5, 2.0))], carte
+    ici, la, carte = zones([(0.0, 1.0), (2.7, 4.0)])
+    assert ici == la != 0
+    assert not carte.libre[carte.case((3.0, 0.5))] and not carte.libre[carte.case((3.0, 3.3))]  # le reste du mur est plein
+    ici, la, _ = zones([(0.0, 4.0)])
+    assert ici != la
 
 
 def test_mur_vide_plein_cadre():
@@ -130,10 +172,10 @@ def test_mur_vide_plein_cadre():
     vol = _vol(_glisse(4.6, 4.6, 2.0, 0.0, secondes=3.0))
     assert any(d["genre"] == "mur_nu" for d in ct.controler(_piece(), vol, budget_s=60)["defauts"])
     tele = _piece()
-    tele["meubles"] = [{"id": "tele", "position": [5.85, 2.0], "face": 90.0, "dimensions": [1.4, 0.1, 0.8], "altitude": 1.0}]
+    tele["meubles"] = [{"id": "tele", "position": [5.85, 2.0], "face": 180.0, "dimensions": [1.4, 0.1, 0.8], "altitude": 1.0}]
     assert not any(d["genre"] == "mur_nu" for d in ct.controler(tele, vol, budget_s=60)["defauts"])
     canape = _piece()
-    canape["meubles"] = [{"id": "canape", "position": [5.5, 2.0], "face": 90.0, "dimensions": [2.0, 0.9, 0.8]}]
+    canape["meubles"] = [{"id": "canape", "position": [5.5, 2.0], "face": 180.0, "dimensions": [2.0, 0.9, 0.8]}]
     assert any(d["genre"] == "mur_nu" for d in ct.controler(canape, vol, budget_s=60)["defauts"])
     # loin du mur (3 m), le même regard montre la pièce : pas de défaut
     assert not any(d["genre"] == "mur_nu" for d in ct.controler(_piece(), _vol(_glisse(3.0, 3.0, 2.0, 0.0, secondes=3.0)),

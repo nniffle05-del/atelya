@@ -48,7 +48,7 @@ def battants_vus(portes: list) -> list[dict]:
         long = q[1] - q[0]
         sortie.append({"id": f"battant-{p['id']}", "position": [float(v) for v in q.mean(0)],
                        "dimensions": [float(np.linalg.norm(long)), BATTANT_EP, 2.05],
-                       "face": math.degrees(math.atan2(long[1], long[0]))})
+                       "face": math.degrees(math.atan2(long[1], long[0])) - 90.0})  # sa largeur est en travers de sa face
     return sortie
 
 
@@ -392,6 +392,12 @@ def porte_palliere(logement: dict) -> str | None:
     return None
 
 
+# UN PASSAGE SANS PORTE N'EST PAS UN MUR (23/12/2026). La lecture du plan l'écrit parfois comme un trou entre deux murs, sans
+# « ouverture » (app-006 : 1,73 m entre le dégagement et la salle à manger). La bande entre les deux pièces, large comme le mur absent,
+# n'appartenait à aucune pièce : infranchissable, et les deux séjours n'étaient jamais filmés. Les murs, eux, restent des obstacles.
+TROU_M = 0.4  # deux pièces plus éloignées que ça ne se touchent pas
+
+
 class Carte:
     """La grille où l'on peut passer, et le plus court chemin (Dijkstra, 8 voisins, coût plus fort près des obstacles)."""
 
@@ -415,6 +421,10 @@ class Carte:
                 d = (b - a) / np.linalg.norm(b - a)
                 passage = _rect(a + d * o["position"], a + d * (o["position"] + o["largeur"]), m["epaisseur"] + 0.3)
                 cv2.fillPoly(dedans, [self._pixels(passage)], 1)
+        # un passage sans porte, écrit comme un simple trou entre deux murs : là où rien ne sépare deux pièces, on passe
+        a_cote = cv2.distanceTransform(1 - dedans, cv2.DIST_L2, 5) * PAS_M <= TROU_M / 2
+        entre_deux = (cv2.distanceTransform(a_cote.astype(np.uint8), cv2.DIST_L2, 5) * PAS_M > TROU_M / 2) & (dedans == 0)
+        dedans[entre_deux] = 1
         # un meuble assez bas pour être SURVOLÉ, ou suspendu assez haut pour passer dessous (caméra volante), n'est pas un
         # obstacle ; un meuble accroché à hauteur de caméra (meuble haut de cuisine) en est un
         meubles = [poly for m, poly in scene.meubles if hauteur_camera is None or bloque_le_vol(m, hauteur_camera)]
@@ -484,6 +494,10 @@ class Carte:
         m = np.zeros(self.forme, np.uint8)
         cv2.fillPoly(m, [self._pixels(piece["contour"])], 1)
         return m.astype(bool)
+
+    def loin_du_bord(self, piece) -> np.ndarray:
+        """La distance (m) de chaque case de la pièce à son contour, mur ou pas (0 dehors)."""
+        return cv2.distanceTransform(self.masque_piece(piece).astype(np.uint8), cv2.DIST_L2, 5) * PAS_M
 
     def degage(self, xy, marge: float) -> bool:
         """Le point est dans la grille et à au moins `marge` m de tout obstacle."""

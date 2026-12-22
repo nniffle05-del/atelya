@@ -6,7 +6,7 @@ import numpy as np
 
 from moteur import promeneur as pm
 from moteur import realisateur as rz
-from moteur.cinema import apercu, controle, navigation, regard, trajectoire, vu
+from moteur.cinema import apercu, controle, navigation, planificateur, regard, trajectoire, vu
 from moteur.cinema.reglages import PETITE_PIECE_M2
 
 
@@ -26,9 +26,9 @@ def _logement():
               {"id": "salle_de_bain_1", "contour": [[0.1, 0.1], [2.75, 0.1], [2.75, 1.75], [0.1, 1.75]]},
               {"id": "debarras_1", "contour": [[0.1, 1.85], [2.75, 1.85], [2.75, 3.9], [0.1, 3.9]]},
               {"id": "sejour_1", "contour": [[4.55, 0.1], [8.9, 0.1], [8.9, 3.9], [4.55, 3.9]]}]
-    meubles = [{"id": "baignoire", "position": [0.5, 0.95], "face": 90.0, "dimensions": [1.6, 0.75, 0.56]},
-               {"id": "vasque", "position": [1.9, 1.5], "face": 0.0, "dimensions": [0.7, 0.45, 0.86]},
-               {"id": "canape", "position": [6.7, 3.4], "face": 0.0, "dimensions": [2.0, 0.9, 0.8]}]
+    meubles = [{"id": "baignoire", "position": [0.5, 0.95], "face": 0.0, "dimensions": [1.6, 0.75, 0.56]},
+               {"id": "vasque", "position": [1.9, 1.5], "face": -90.0, "dimensions": [0.7, 0.45, 0.86]},
+               {"id": "canape", "position": [6.7, 3.4], "face": -90.0, "dimensions": [2.0, 0.9, 0.8]}]
     return {"murs": murs, "ouvertures": ouvertures, "pieces": pieces, "meubles": meubles, "hauteur_sous_plafond": 2.5}
 
 
@@ -80,6 +80,25 @@ def test_la_salle_de_bains_se_montre_depuis_sa_porte():
     assert not any(d["genre"] in ("piece_mal_montree", "traverse") for d in c["defauts"])
 
 
+def test_une_piece_ouverte_se_montre_de_dedans():
+    """Un séjour ouvert sur l'entrée par 2 m sans mur : son cœur est dedans (pas sur la limite, où la caméra regardait la pièce d'à
+    côté), et le film y va et le montre. Une pièce fermée par une porte n'est pas « ouverte »."""
+    log = _logement()
+    mur = next(m for m in log["murs"] if m["id"] == "Msej")
+    log["murs"].remove(mur)
+    log["murs"] += [{**mur, "id": "Msej1", "fin": [4.5, 1.0]}, {**mur, "id": "Msej2", "debut": [4.5, 3.0]}]
+    log["ouvertures"] = [o for o in log["ouvertures"] if o["id"] != "Psej"]
+    carte = navigation.Carte(log, navigation.portes_ouvertes(log), hauteur_camera=1.6)
+    bain, sejour = log["pieces"][1], log["pieces"][3]
+    assert planificateur._ouverte(carte, bain) is None
+    dedans = planificateur._ouverte(carte, sejour)
+    coeur = planificateur._coeurs(carte, carte.masque_piece(sejour), False, [(4.5, 2.0)], dedans)[0]
+    assert carte.xy(coeur)[0] > 4.55 + 0.4
+    c = controle.controler(log, pm.vol(log))
+    assert c["vu_par_piece"]["sejour_1"]["montree"] > 0.8 and c["vu_par_piece"]["sejour_1"]["secondes"] > 3
+    assert not any(d["genre"] in ("piece_mal_montree", "traverse", "fin_ratee") for d in c["defauts"])
+
+
 def test_une_piece_oubliee_est_un_defaut_du_film():
     """Un vol qui ne fait que traverser l'entrée : la salle de bains et le séjour manquent, et cela coûte."""
     log = _logement()
@@ -103,7 +122,7 @@ def test_la_porte_ouverte_se_range_contre_le_mur():
     dit["ouvertures"][1]["sens"] = {"charniere": "debut", "ouvre_vers": "droite"}
     assert battant(dit) > 0.9
     pris = _logement()
-    pris["meubles"].append({"id": "seche-linge", "position": [2.3, 0.35], "face": 0.0, "dimensions": [0.6, 0.5, 0.85]})
+    pris["meubles"].append({"id": "seche-linge", "position": [2.3, 0.35], "face": 90.0, "dimensions": [0.6, 0.5, 0.85]})
     assert battant(pris) > 0.9
 
 

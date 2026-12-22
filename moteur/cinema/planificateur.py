@@ -69,11 +69,13 @@ CONCLUSION_POIDS_S = 6.0  # finir dans la pièce au plus beau cadrage vaut jusqu
 # droit vers la plus grande fenêtre et se pose à cette distance de la vitre, d'où la fenêtre remplit le tiers de l'image. En chemin,
 # sans s'arrêter, elle découvre la pièce entière : de l'endroit du trajet, et dans la direction, qui en montrent le plus.
 FIN_FENETRE = os.environ.get("ATELYA_FIN_FENETRE", "1") != "0"  # (0 : finir au cœur de la pièce, comme avant)
-DEVANT_FENETRE_M = (1.5, 1.7, 1.9, 1.3, 2.1)  # la première place libre
+DEVANT_FENETRE_M = (1.5, 1.7, 1.9, 1.3, 2.1)  # la première place libre…
+FIN_FENETRE_PART = 0.35  # … d'où la fenêtre fait au moins cette part de la largeur de l'image : plus petite, on finirait sur un mur
 FENETRE_VIDE_TOLERE = 0.35  # part du coût du vide (vide_dehors) qui ne fait pas reculer : une frange de rue au bas de la vitre
 DECOUVERTE_M = 2.5  # la pièce se découvre dans les premiers mètres…
 DECOUVERTE_DEG = 75.0  # … sans tourner la tête à plus de ça de la marche (au-delà, la caméra recule)
 FIN_TRAJET_MIN_M = 0.8  # trop près de l'entrée de la pièce, on ne traverse rien : finir au cœur
+COTE_OUVERT_M = 1.1  # plus large qu'une porte : la pièce est ouverte sur sa voisine
 BATTANT_POIDS = 1.0  # un battant de porte ouvert dans l'image cache et n'est pas un sujet (part du champ)
 
 
@@ -92,11 +94,19 @@ class Plan:
     estimation_s: float = 0.0
 
 
-def _coeurs(carte: Carte, masque: np.ndarray, grande: bool, portes_xy: list) -> list[tuple[int, int]]:
+def _ouverte(carte: Carte, piece: dict) -> np.ndarray | None:
+    """Une pièce ouverte sur sa voisine (un côté sans mur sur plus de COTE_OUVERT_M : cuisine sur séjour, passage sans porte) : la
+    distance de chaque case à son contour, sinon None. Son cœur est DEDANS, pas sur la limite, et son cadrage montre CETTE pièce."""
+    dedans = carte.loin_du_bord(piece)
+    bord = (dedans > 0) & (dedans <= 1.5 * PAS_M)
+    return dedans if bord.any() and float(carte.distance[bord].max()) > COTE_OUVERT_M / 2 else None
+
+
+def _coeurs(carte: Carte, masque: np.ndarray, grande: bool, portes_xy: list, dedans: np.ndarray | None = None) -> list[tuple[int, int]]:
     """Le cœur d'une pièce : un endroit bien dégagé (à au moins DEGAGE_PART du dégagement le plus grand de la pièce, plafonné à
     DEGAGE_MAX_M) et, parmi ceux-là, le plus proche d'une porte : on montre la pièce sans aller au bout (une cuisine en
-    longueur se voit en entier depuis son entrée) ; une grande pièce a un second cœur, loin du premier."""
-    d = np.where(masque & carte.libre, carte.distance, 0.0)
+    longueur se voit en entier depuis son entrée) ; une grande pièce a un second cœur, loin du premier. `dedans` : _ouverte."""
+    d = np.where(masque & carte.libre, carte.distance if dedans is None else np.minimum(carte.distance, dedans), 0.0)
     if d.max() <= 0:
         return []
     assez = d >= DEGAGE_PART * min(float(d.max()), DEGAGE_MAX_M)
@@ -213,6 +223,8 @@ def _devant_la_fenetre(logement: dict, piece: dict, carte: Carte, libre: np.ndar
             continue
         places = []
         for recul in DEVANT_FENETRE_M:
+            if o["largeur"] < FIN_FENETRE_PART * 2 * recul * math.tan(math.radians(CHAMP_DEMI_DEG)):
+                continue
             p = vitre + dedans * (m["epaisseur"] / 2 + recul)
             case = carte.case(p)
             if not (0 <= case[0] < libre.shape[0] and 0 <= case[1] < libre.shape[1] and libre[case]):
@@ -289,7 +301,7 @@ def planifier(logement: dict, s: dict, vide=None, en_grand: bool | None = None) 
     entree = next((p for p in pieces if rz._type(p) == "entree"), pieces[0])
     depart = depart_dans_l_entree(logement, carte, entree)
     atteignable = carte.zones == carte.zones[depart]
-    a_montrer, seuils = {}, {}
+    a_montrer, seuils, ouvertes_sur = {}, {}, set()
     petites = [p for p in pieces if p["id"] in vues and rz._aire(p["contour"]) <= PETITE_PIECE_M2] if DEPUIS_LA_PORTE else []
     a_l_ecran = PiecesVues(logement, voir, list(vues))
     for piece in pieces:
@@ -303,8 +315,10 @@ def planifier(logement: dict, s: dict, vide=None, en_grand: bool | None = None) 
                 seuils[piece["id"]] = seuil
                 a_montrer[piece["id"]] = (piece, vue, [seuil["case"]])
                 continue
-        coeurs = _coeurs(carte, masque, rz._aire(piece["contour"]) > GRANDE_PIECE_M2, _portes_de(logement, piece["id"], ouvertes))
+        dedans = _ouverte(carte, piece)
+        coeurs = _coeurs(carte, masque, rz._aire(piece["contour"]) > GRANDE_PIECE_M2, _portes_de(logement, piece["id"], ouvertes), dedans)
         if coeurs:
+            ouvertes_sur |= {piece["id"]} if dedans is not None else set()
             a_montrer[piece["id"]] = (piece, vue, coeurs)
     if not a_montrer:
         return []
@@ -312,9 +326,12 @@ def planifier(logement: dict, s: dict, vide=None, en_grand: bool | None = None) 
     # la dernière pièce, quand elle a une fenêtre : devant laquelle finit le film
     fins = {i: _devant_la_fenetre(logement, a_montrer[i][0], carte, atteignable & carte.libre, voir, vide)
             for i in a_montrer if i not in seuils} if FIN_FENETRE else {}
-    # le plus beau cadrage depuis chaque cœur
-    caps = {(ident, c): seuils[ident]["cap"] if ident in seuils else _meilleur_cap(scene, carte.xy(c), rz._aire(piece["contour"]), s)
-            for ident, (piece, _, cs) in a_montrer.items() for c in cs}
+    # le plus beau cadrage depuis chaque cœur ; dans une pièce ouverte sur sa voisine, celui qui montre CETTE pièce
+    caps = {}
+    for ident, (piece, _, cs) in a_montrer.items():
+        for c in cs:
+            la = _meilleure_vue(piece, carte, voir, a_l_ecran, [c], [0.0], [True]) if ident in ouvertes_sur else seuils.get(ident)
+            caps[ident, c] = la["cap"] if la else _meilleur_cap(scene, carte.xy(c), rz._aire(piece["contour"]), s)
     # les distances (par le chemin) entre le départ et tous les cœurs : une fois pour toutes
     points = [depart] + [c for _, _, cs in a_montrer.values() for c in cs]
     distances = {p: distances_depuis(carte, p) for p in points}

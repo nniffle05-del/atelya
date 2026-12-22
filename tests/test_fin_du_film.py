@@ -33,6 +33,22 @@ def test_le_film_finit_devant_la_fenetre_du_sejour(film):
     assert "fin_ratee" not in genres and "recul" not in genres
 
 
+def test_le_film_ne_finit_pas_devant_une_petite_fenetre():
+    """Une fenêtre de 80 cm ne remplit pas le tiers de l'image : devant elle, on finirait sur du mur (cuisine d'app-006, 23/12/2026).
+    Le film finit alors au cœur de la pièce, comme avant."""
+    log = _logement()
+    fenetre = next(o for o in log["ouvertures"] if o["id"] == "Fsej")
+    fenetre.update(position=1.6, largeur=0.8)
+    sejour = next(p for p in log["pieces"] if p["id"] == "sejour_1")
+    portes = navigation.portes_ouvertes(log)
+    carte = navigation.Carte(log, portes, hauteur_camera=1.6)
+    voir = rz.Scene2D(log)
+    assert planificateur._devant_la_fenetre(log, sejour, carte, carte.libre, voir) is None
+    fenetre.update(position=1.2, largeur=1.6)
+    voir = rz.Scene2D(log)
+    assert planificateur._devant_la_fenetre(log, sejour, carte, carte.libre, voir)["fenetre"] == "Fsej"
+
+
 def test_la_derniere_piece_se_decouvre_sans_s_arreter(film):
     log, vol = film
     assert vol["controle"]["resume"].get("piece_mal_montree") is None
@@ -54,7 +70,7 @@ def test_dans_le_film_une_porte_est_ouverte_en_grand():
     assert voir.distance_aux_obstacles(bout)[0] > 0  # contre le mur, pas dedans
     # un meuble contre ce mur : la porte s'arrête avant lui
     x, y = bout
-    log["meubles"].append({"id": "buffet", "position": [float(x) + 0.12, float(y)], "face": 90.0, "dimensions": [0.6, 0.4, 0.9]})
+    log["meubles"].append({"id": "buffet", "position": [float(x) + 0.12, float(y)], "face": 0.0, "dimensions": [0.6, 0.4, 0.9]})
     moins = {p["id"]: p for p in navigation.portes_ouvertes(log)}["Psej"]
     assert 90.0 <= abs(moins["angle_deg"]) < 170.0
     buffet = [tuple(q) for q in rz._rectangle_meuble(log["meubles"][-1])]
