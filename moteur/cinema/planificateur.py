@@ -70,7 +70,7 @@ CONCLUSION_POIDS_S = 6.0  # finir dans la pièce au plus beau cadrage vaut jusqu
 # sans s'arrêter, elle découvre la pièce entière : de l'endroit du trajet, et dans la direction, qui en montrent le plus.
 FIN_FENETRE = os.environ.get("ATELYA_FIN_FENETRE", "1") != "0"  # (0 : finir au cœur de la pièce, comme avant)
 DEVANT_FENETRE_M = (1.5, 1.7, 1.9, 1.3, 2.1)  # la première place libre…
-FIN_FENETRE_PART = 0.35  # … d'où la fenêtre fait au moins cette part de la largeur de l'image : plus petite, on finirait sur un mur
+FIN_FENETRE_PART = 0.25  # … d'où la fenêtre fait au moins cette part de la largeur de l'image : une lucarne ne finit pas un film
 FENETRE_VIDE_TOLERE = 0.35  # part du coût du vide (vide_dehors) qui ne fait pas reculer : une frange de rue au bas de la vitre
 DECOUVERTE_M = 2.5  # la pièce se découvre dans les premiers mètres…
 DECOUVERTE_DEG = 75.0  # … sans tourner la tête à plus de ça de la marche (au-delà, la caméra recule)

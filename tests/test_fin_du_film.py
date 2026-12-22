@@ -34,19 +34,21 @@ def test_le_film_finit_devant_la_fenetre_du_sejour(film):
 
 
 def test_le_film_ne_finit_pas_devant_une_petite_fenetre():
-    """Une fenêtre de 80 cm ne remplit pas le tiers de l'image : devant elle, on finirait sur du mur (cuisine d'app-006, 23/12/2026).
-    Le film finit alors au cœur de la pièce, comme avant."""
+    """Une fenêtre de 60 cm ne fait pas le quart de la largeur de l'image : devant elle, on finirait sur du mur, et le film finit au cœur
+    de la pièce. Celle du séjour d'app-004 (1,18 m) reste une fin, même vue de 2,1 m : c'est la vue que NT a validée (23/12/2026)."""
     log = _logement()
     fenetre = next(o for o in log["ouvertures"] if o["id"] == "Fsej")
-    fenetre.update(position=1.6, largeur=0.8)
+    fenetre.update(position=1.7, largeur=0.6)
     sejour = next(p for p in log["pieces"] if p["id"] == "sejour_1")
     portes = navigation.portes_ouvertes(log)
     carte = navigation.Carte(log, portes, hauteur_camera=1.6)
     voir = rz.Scene2D(log)
     assert planificateur._devant_la_fenetre(log, sejour, carte, carte.libre, voir) is None
-    fenetre.update(position=1.2, largeur=1.6)
+    fenetre.update(position=1.4, largeur=1.18)
     voir = rz.Scene2D(log)
-    assert planificateur._devant_la_fenetre(log, sejour, carte, carte.libre, voir)["fenetre"] == "Fsej"
+    loin_seulement = lambda p, cap: 0.0 if 8.9 - p[0] > 2.0 else 1.0  # de plus près, on verrait ce que les photos ne montrent pas
+    fin = planificateur._devant_la_fenetre(log, sejour, carte, carte.libre, voir, loin_seulement)
+    assert fin["fenetre"] == "Fsej" and abs(8.9 - carte.xy(fin["case"])[0] - 2.1) < 0.05
 
 
 def test_la_derniere_piece_se_decouvre_sans_s_arreter(film):
