@@ -152,6 +152,9 @@ def _vues(ouvrir_la_seance) -> int:
     ap.add_argument("--logement", type=Path,
                     help="le logement.json de la maquette : les vues sont tournées avec le DÉCOR du film entier (vraie vue par "
                          "les fenêtres d'après les photos de la fiche, balcons, vitre claire, ciel ; outils/unreal/decor_film.py)")
+    ap.add_argument("--fiche-decor", type=Path,
+                    help="la fiche des PHOTOS DU CLIENT d'où tirer la vue par les fenêtres, quand `fiche` ne donne que des places de "
+                         "caméra (par exemple des instants d'un film) : sans elle, la vue serait tirée des images de `fiche`")
     a, pour_le_film = ap.parse_known_args()
     a.sortie.mkdir(parents=True, exist_ok=True)
     journal = a.sortie / "journal.txt"
@@ -169,7 +172,7 @@ def _vues(ouvrir_la_seance) -> int:
     if a.logement:
         # hors du dossier du paquet dans le studio : il est refait à chaque vue ; dans un processus à part (decor_a_part)
         a.sortie.mkdir(parents=True, exist_ok=True)
-        decor = decor_a_part(a.logement, a.fiche, a.eclairage, STUDIO / "Paquets" / "vues" / a.nom, a.sortie / "decor.json")
+        decor = decor_a_part(a.logement, a.fiche_decor or a.fiche, a.eclairage, STUDIO / "Paquets" / "vues" / a.nom, a.sortie / "decor.json")
         # pour le juge (outils/unreal/juger_lumiere.py, la vue par les fenêtres) : le logement de la maquette et les meubles
         # que les photos montrent devant les fenêtres
         boites = STUDIO / "Paquets" / "vues" / a.nom / "meubles-devant-fenetres.json"
