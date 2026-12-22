@@ -56,7 +56,8 @@ message écrit, un clic ne suffit pas (r. 3, 4). Les accords de la semaine du 30
   GitHub était PUBLIC le 19/12/2026. Vérifier avant tout envoi : `gh api repos/nniffle05-del/atelya --jq .visibility` ;
 - laisser une adresse, un nom ou une autre donnée personnelle dans ce qui est partagé (r. 17) ;
 - aspirer des annonces ou des sites, ou piloter 3D Warehouse ou BlenderKit en série ;
-- saisir, lire ou garder les mots de passe de NT ;
+- saisir, lire ou garder les mots de passe de NT ; recopier son profil BlenderKit (`essai-blendkit/profil/`) ;
+- coder le TRI des résultats de BlenderKit par ressemblance avec la photo avant son accord écrit (`blenderkit-2026-12-21.md`) ;
 - modifier le vrai logement de NT dans l'atelier sans sa demande, sans sauvegarde datée, ou pendant que l'atelier est ouvert.
 
 **Supprimer** : NT a permis le 1/12/2026 de libérer de la place en retirant ce qui est inutile et se refait sans perte, avec une
@@ -77,12 +78,21 @@ règles. L'examen sur 10 à 20 vrais plans se fera quand NT le dira (r. 16).
 - **L'atelier des meubles marche** : catalogue ABO, BlenderKit (abonnement de NT, fin vers le 20/01/2027), hauteur, cloisons,
   cuisine sur mesure, « Modifier sur place », « Encastrer ». **app-004 est le premier logement meublé par NT** (21/12).
 - **Le passage vers Unreal marche** en une commande (`outils/atelier/vers_unreal.py`), essayé sur une copie d'app-004.
-- **En cours : la cinématique d'app-004** (NT, 22/12) : un film d'essai rapide en jour voilé, puis on corrige. Cette décision
+- **La cinématique d'app-004** (NT, 22/12) : un film d'essai rapide en jour voilé, puis on corrige. Cette décision
   remplace « aucun film avant la fin de la maquette » (3/12 et 14/12). Ensuite, d'après son message du 21/12 : la visite libre.
-- **Branche de travail** : `atelier-blendkit`. `main` date du 16/11. Tests au 21/12 : 1 628 réussis, 0 échec.
+  **Film d'essai tourné le 22/12** (40 s, Full HD, Lumen, une prise ; 17 min de calcul ; copie fraîche de son app-004) :
+  `..\atelya\b2\unreal\app004film1\film-app-004-jour-voile.mp4`. La caméra connaît les meubles de l'atelier (boîte de chacun
+  mesurée au passage vers Unreal, rubrique « atelier » du logement) et n'en traverse aucun ; contrôleur 73/100, note honnête
+  45/100. Défauts : caméra trop près des murs et des portes (0:06-0:09, 0:15-0:22, 0:24-0:25, 0:31-0:34), mur blanc plein
+  cadre dans le séjour (0:29-0:31, non vu par le contrôleur), séjour montré 3 s, dehors trop blanc (31 %). Pas encore corrigés,
+  en attente de l'avis de NT : reflets de la plaque et du micro-ondes, cuve de l'évier, porte de douche.
+- **Branche de travail** : `atelier-blendkit`, dans `D:\Modélisation immobilière\atelya-code-modifier` (la version que NT
+  lance, `atelya-code`, est à 4f49ad9). `main` date du 16/11. Tests au 21/12 : 1 628 réussis, 0 échec.
 - **Logements de travail** : app-001, app-002, app-004, app-005, app-006. app-003 : plan partiel, calage des photos seulement.
 - **En attente de NT** : clé API ; dépôt GitHub à passer en privé ; dossier vide `C:\atelya` ; avis d'un juriste avant la vente
-  (réserve « Mes meubles », licences Meta, zones grises d'Unreal, modèles de marques) ; ville et orientation d'app-004.
+  (réserve « Mes meubles », licences Meta, zones grises d'Unreal, modèles de marques) ; ville et orientation d'app-004 ;
+  le modèle de bureau téléchargé par erreur le 21/12 (`essai-blendkit/modeles/models/complete-office-…`, gardé) ;
+  déplacer Unreal sur le disque C:.
 
 **La liste du travail** : `docs/projet/CHANTIERS.md`, une ligne par reste, défaut ou idée, dans le même tour.
 
@@ -107,7 +117,8 @@ règles. L'examen sur 10 à 20 vrais plans se fera quand NT le dira (r. 16).
 `docs/projet/memoire/licences.md`.
 - **Interdits** : CubiCasa5k, CVC-FP, RPLAN, 3D-FRONT, Structured3D, ZInD, Ultralytics YOLO, PyMuPDF, AlbumentationsX, nvdiffrast
   dans le produit, Hunyuan3D, Pixal3D, `DA3-LARGE` / `GIANT` / `NESTED`, tout poids CC BY-NC.
-- **ABO** : permis, créditer « Amazon.com ». **Blender et ComfyUI** (GPL) : outils à part, jamais mêlés au produit Unreal.
+- **ABO** : permis, créditer « Amazon.com ». **Blender et ComfyUI** (GPL) : outils à part. **Rien de GPL, de LGPL (sauf lien
+  dynamique) ni de CC BY-SA dans le produit Unreal** (contrat d'Unreal, § 6.c).
 - **BlenderKit** : un modèle à la fois ; tenir la fiche du logement (nom, auteur, lien) ; ne pas livrer de `.blend` au client ;
   ne pas recopier leurs images. NT accepte les modèles de marques (21/12), point juriste avant la vente.
 - **3D Warehouse** : téléchargement à la main par NT seulement.
@@ -123,9 +134,14 @@ règles. L'examen sur 10 à 20 vrais plans se fera quand NT le dira (r. 16).
 - **Calcul long** : couper la veille, annoncer la durée, contrôler toutes les 30 min, arrêter tôt une dérive. En cas de plantage,
   corriger et relancer sans attendre NT (accord permanent). Ne pas se fier au silence d'une veille (r. 5, 6). Entraînement :
   quelques essais de 20 à 30 min avant un seul long (r. 7), et rappeler à NT la page en direct (`en_direct.py`).
-- **Unreal** : éditeur et atelier fermés pendant un rendu, sinon la carte graphique plante. D: est un disque lent et presque
+- **Unreal** : éditeur et atelier fermés pendant un rendu, sinon la carte graphique plante. Unreal veut des chemins SANS
+  accent (`D:\Atelya-Unreal`, noms sans accent ni espace, ex. `app004film1`). D: est un disque lent et presque
   plein : contrôler la place avant un film.
 - **BlenderKit** : contrôler que l'identifiant n'est pas vide avant un téléchargement, sinon un autre modèle arrive.
+- **Blender** : `..\atelya\blender-5.2.2\blender.exe` (variable BLENDER) ; rendu par CUDA (OptiX échoue avec le pilote).
+  Ne jamais fermer le Blender de NT : n'arrêter que ce qu'on a lancé.
+- **Python** : `torch.hub` est refusé (code réécrit, poids seuls) ; entraînement : `--processus 1` pour un nouveau jeu
+  (sinon WinError 1455) et `OMP_NUM_THREADS=1` pour le générateur. Gros fichier à écrire : outil Write, pas un heredoc.
 - Ne pas modifier `moteur/` ni un script pendant qu'un essai tourne depuis le même dossier.
 - **Git** : une branche par étape, commits en français, envoi après chaque changement gardé. En fin d'étape : suite de tests
   complète une fois (`python -m pytest -q`), sauvegarde des modèles changés avec leur empreinte (r. 13), état du § 4, fichier du

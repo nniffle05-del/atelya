@@ -107,3 +107,14 @@ NT, après son premier essai : « il faudrait que quand je clique sur blender ki
   les reflets (matières noires dans le paquet), cuve de l'évier trop noire, porte de douche « gouttes » blanchâtre. Lenteur : Unreal et le
   studio sont sur le disque dur (D:), pas le SSD : 12 min pour la première ouverture à froid, 25 min pour la première vue, puis 3 min.
 - Sortie de NT, 21/12 21 h 27 : retouches reportées dans son vrai app-004 (sauvegarde `sauvegarde-2026-12-21-avant-retouches`).
+
+## Le film d'essai d'app-004 (22/12/2026, décision de NT : « Film d'essai rapide, puis on corrige »)
+
+- La caméra lit les meubles de l'atelier : boîte de chaque meuble mesurée dans Blender au passage (`remettre_les_meubles.boite`,
+  après `view_layer.update()`, sinon les meubles posés à l'instant sont vus à l'origine), écrite dans `atelier.boites` du
+  logement, lue par `realisateur.meubles_du_logement` (planificateur, regard, contrôleur). Trajets des cinq logements sans
+  cette rubrique : identiques au bit près.
+- Passage depuis une copie fraîche : 4 min ; import Unreal 14 min (séance ouverte en 8 min) ; essai 960×540 : 14 min ; Full HD
+  (`balade_unreal.py --format`, défaut 1920x1080) : 17 min, dont 10 de rendu pour 955 images (0,6 s par image).
+- Film de 40 s (le réalisateur l'a choisi, budget 50 s), contrôleur 73/100, rien traversé ; note honnête 45/100. Défauts :
+  chantier 110.

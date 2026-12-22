@@ -3,27 +3,31 @@
 À LIRE À CHAQUE RÉVEIL. Le REMPLACER à chaque changement d'état (ne pas l'allonger). L'ancien carnet de la semaine :
 `docs/projet/historique/reprise-semaine-2026-11-30--12-03.md`.
 
-## Les règles, en bref
+## Les règles
 
-- **NOUVELLE CHAÎNE (décision de NT, 6/12/2026)** : CLAUDE.md § 000 point 4 et `docs/projet/memoire/nouvelle-chaine-2026-12-06.md`.
-  Atelya = la STRUCTURE juste (tout sauf les meubles) + des MEUBLES DE BASE (sorte, place, dimensions) ; les VRAIS meubles à
-  la main dans un atelier Blender simple À CONSTRUIRE ; puis film et vérification humaine. Plus de temps sur la ressemblance
-  des meubles. Le travail : `docs/projet/CHANTIERS.md` § 0 (chantiers 40 à 53).
-- La méthode : CLAUDE.md § 000 (une note, une seule chaîne, une seule liste). Un changement gardé = la note monte sans recul.
-- Branche `semaine-autonome` ; commit + push après chaque changement gardé ; rien dans `main` ; rien chez l'associé.
-- AUCUN tournage Unreal (§ 00) tant qu'un logement n'a pas été fini à la main et jugé bon par NT.
-- Accord écrit de NT toujours requis : dépense, compte, clé, installation, envoi de photo hors du PC, fusion dans `main`.
-- Ne pas ouvrir app-007, app-008, app-009 avant le chantier 30.
-- Avant un long calcul : `powershell -NoProfile -ExecutionPolicy Bypass -File pc\semaine\sante.ps1` (0 alerte) ; ne jamais
-  modifier un script .sh en cours ; **ne pas modifier `moteur/` pendant qu'une nuit tourne** ; lire l'horloge avant d'écrire
-  une heure (`date +%H:%M`).
-- Dans l'outil Bash, une barre oblique inverse dans un texte Python est mangée : écrire les fichiers avec Write.
-- Le 6/12 au soir, le lancement détaché (`lancer_detache.ps1`) a été REFUSÉ par le contrôle des permissions de la session :
-  les nuits se lancent par l'outil Bash en tâche de fond (`bash pc/semaine/nuit_depuis.sh … > <journal>.essai 2>&1`), elles
-  meurent si la session se ferme. Ne pas chercher à contourner ; le dire à NT si cela gêne.
-- Journal pour NT : `docs/projet/semaine/journal.md`, court, sans jargon. Un point par semaine à NT.
+Elles sont dans CLAUDE.md (réécrit le 22/12/2026) : § 2 travailler avec NT, § 3 ce que seul NT décide, § 5 juger la qualité,
+§ 6 travailler sur le PC. Ce carnet ne les recopie plus. Les blocs « État » ci-dessous, sauf le premier, sont de l'histoire :
+plusieurs règles qu'ils citent (« aucun tournage », branche `semaine-autonome`) ne valent plus.
 
-## État au 18/12/2026, 18 h 30 (FAIT FOI ; ce qui suit ce bloc est plus ancien)
+## État au 22/12/2026, 3 h (FAIT FOI ; l'état court : CLAUDE.md § 4)
+
+- **Branche `atelier-blendkit`**, dossier `atelya-code-modifier`. Suite complète le 21/12 : 1 628 réussis, 0 échec. Rien dans `main`.
+- **app-004 est meublé par NT dans l'atelier** (`..\atelya\atelier\app-004`, retouches du 21/12 avec son accord, sauvegarde
+  `sauvegarde-2026-12-21-avant-retouches`). Le passage vers Unreal : `outils/atelier/vers_unreal.py <atelier> <sortie>`.
+- **Décision de NT du 22/12 (carte) : « Film d'essai rapide, puis on corrige »**. Fait dans la nuit :
+  - la caméra connaît les meubles de l'atelier : `remettre_les_meubles.py` mesure la boîte de chaque meuble posé,
+    `vers_unreal.py` l'écrit dans `atelier.boites` du logement, `realisateur.meubles_du_logement` la donne au planificateur, au
+    regard et au contrôleur ; trajets identiques sur les cinq logements sans cette rubrique ;
+  - copie fraîche : `..\atelya\essai-blendkit\atelier-test\app-004-film-2026-12-22` → `..\atelya\b2\unreal\app004film1` →
+    Unreal `app004film1` ; essai en 960×540 (`balade_unreal.py --format`), puis Full HD ;
+  - film : `..\atelya\b2\unreal\app004film1\film-app-004-jour-voile.mp4` (40 s, 17 min de calcul ; images et bilans dans
+    `D:\Atelya-Unreal\Paquets\rendus\app004film1\vol-jour_voile-full-hd`). Contrôleur 73/100, note honnête 45/100.
+- **Prochaine action : l'avis de NT sur le film**, puis corriger le trajet (murs et portes trop près, séjour trop court, mur
+  blanc plein cadre que le contrôleur ne voit pas), puis reflets, cuve d'évier, porte de douche. Ensuite la visite libre. Ne
+  rien lancer avant son avis.
+- Disque D: : environ 15 Go libres après le film.
+
+## État au 18/12/2026, 18 h 30 (ancien)
 
 - NT dirige depuis Claude Desktop (`docs/projet/REPRISE-CLAUDE-DESKTOP.md`) : proposer des angles d'attaque, attendre sa décision.
 - **Décision de NT du 18/12 au soir : LA BASE EST FINIE (« oui ») ; les 3 défauts visibles (douche app-005, porte app-002, marche app-006) se corrigent avant le film, une journée au plus. Ensuite, l'ATELIER DES MEUBLES (NT posera les meubles lui-même
