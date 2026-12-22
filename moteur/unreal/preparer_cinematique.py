@@ -559,6 +559,61 @@ def _materiau_vue(racine, nom, texture, vue):
     return m
 
 
+def _materiau_tour(racine):
+    """La matière commune du TOUR DE LA VUE (moteur/vue_dehors.py, 22/12/2026) : les mêmes réglages que la toile de vue
+    (translucide, sans éclairage, clarté affichée indépendante de l'exposition), mais deux couleurs au lieu d'une image, l'une
+    côté pièce, l'autre côté rue, mêlées selon la profondeur. UNE seule matière à compiler : chaque face n'en est qu'une
+    variante (_variante_tour)."""
+    m = _nouveau(racine, "Studio/M_Tour_de_la_vue", unreal.Material, unreal.MaterialFactoryNew())
+    m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    m.set_editor_property("two_sided", True)
+    _proprietes(m, {"use_translucency_vertex_fog": False, "apply_cloud_fogging": False, "allow_translucent_custom_depth_writes": False,
+                    "translucency_pass": unreal.MaterialTranslucencyPass.MTP_BEFORE_DOF})
+    lib = unreal.MaterialEditingLibrary
+    melange = lib.create_material_expression(m, unreal.MaterialExpressionCustom, -500, 0)
+    melange.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    entrees = []
+    for nom in ("P", "Coin", "Profondeur", "Fond", "Bord"):
+        e = unreal.CustomInput()
+        e.set_editor_property("input_name", nom)
+        entrees.append(e)
+    melange.set_editor_property("inputs", entrees)
+    melange.set_editor_property("code", "return lerp(Fond, Bord, saturate(dot(P - Coin, Profondeur)));")
+    position = lib.create_material_expression(m, unreal.MaterialExpressionWorldPosition, -900, -200)
+    lib.connect_material_expressions(position, "", melange, "P")
+    for k, nom in enumerate(("Coin", "Profondeur", "Fond", "Bord")):
+        e = lib.create_material_expression(m, unreal.MaterialExpressionVectorParameter, -900, 200 * k)
+        e.set_editor_property("parameter_name", nom)
+        lib.connect_material_expressions(e, "", melange, nom)
+    inverse = lib.create_material_expression(m, unreal.MaterialExpressionEyeAdaptationInverse, -500, 300)
+    clarte = lib.create_material_expression(m, unreal.MaterialExpressionMultiply, -200, 100)
+    lib.connect_material_expressions(melange, "", clarte, "A")
+    lib.connect_material_expressions(inverse, "", clarte, "B")
+    lib.connect_material_property(clarte, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    plein = lib.create_material_expression(m, unreal.MaterialExpressionConstant, -200, 400)
+    plein.set_editor_property("r", 1.0)
+    lib.connect_material_property(plein, "", unreal.MaterialProperty.MP_OPACITY)
+    lib.recompile_material(m)
+    unreal.EditorAssetLibrary.save_loaded_asset(m)
+    return m
+
+
+def _variante_tour(racine, vue, commune):
+    """La variante de la matière du tour de la vue pour UNE face : son coin, sa profondeur (axe v, vers le dehors), ses deux couleurs."""
+    lib = unreal.MaterialEditingLibrary
+    mi = _nouveau(racine, f"Studio/MI_{vue['id'].replace('-', '_')}", unreal.MaterialInstanceConstant,
+                  unreal.MaterialInstanceConstantFactoryNew())
+    lib.set_material_instance_parent(mi, commune)
+    valeurs = {"Coin": vue["coin"], "Profondeur": [x / vue["hauteur_cm"] for x in vue["axe_v"]],
+               "Fond": vue["couleurs"][0], "Bord": vue["couleurs"][1]}
+    for nom, v in valeurs.items():
+        lib.set_material_instance_vector_parameter_value(mi, nom, unreal.LinearColor(*[float(x) for x in v], 1.0))
+    lib.update_material_instance(mi)
+    unreal.EditorAssetLibrary.save_loaded_asset(mi)
+    return mi
+
+
 RETRAIT_TOILE_FENETRE_CM = 5.0  # une toile de fenêtre est posée devant la toile commune (vers le logement) de cette distance
 
 
@@ -569,12 +624,18 @@ def poser_vues_dehors(racine, vues):
     reflets), aux captures de ciel et de reflets. Premier essai du 12/11/2026 (sphère opaque de 15 km) : murs −1,2 cran ; la
     toile translucide sans éclairage n'entre même pas dans les traces à l'écran de Lumen. Renvoie le nombre de toiles."""
     plan = unreal.load_asset("/Engine/BasicShapes/Plane")  # 100 × 100 cm, à plat (normale +Z), centré
+    tour = None
     for i, vue in enumerate(vues):
-        texture = _texture_vue(racine, vue["image"])
-        m = _materiau_vue(racine, vue.get("id", str(i)).replace("-", "_"), texture, vue)
+        if vue.get("couleurs"):  # l'épaisseur du mur et de la menuiserie autour d'une vue : deux couleurs, pas d'image
+            tour = tour or _materiau_tour(racine)
+            m = _variante_tour(racine, vue, tour)
+        else:
+            texture = _texture_vue(racine, vue["image"])
+            m = _materiau_vue(racine, vue.get("id", str(i)).replace("-", "_"), texture, vue)
         c, au, av, n = (unreal.Vector(*vue[k]) for k in ("coin", "axe_u", "axe_v", "normale_vers_logement"))
         priorite = int(vue.get("priorite", 0))
-        centre = c + au * (vue["largeur_cm"] / 2) + av * (vue["hauteur_cm"] / 2) + n * (RETRAIT_TOILE_FENETRE_CM * priorite)
+        retrait = float(vue.get("retrait_cm", RETRAIT_TOILE_FENETRE_CM * priorite))
+        centre = c + au * (vue["largeur_cm"] / 2) + av * (vue["hauteur_cm"] / 2) + n * retrait
         rotation = unreal.MathLibrary.make_rot_from_zx(n, au)
         a = _poser(unreal.StaticMeshActor, centre, rotation, etiquette=f"Atelya_Vue_{vue.get('id', i)}")
         comp = a.static_mesh_component

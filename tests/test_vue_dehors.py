@@ -383,3 +383,112 @@ def test_sans_distance_mesuree_une_seule_photo_peint_la_vue_d_une_fenetre():
     assert [p["nom"] for p in vd.photo_principale([petite, grande])] == ["b"]
     assert vd.photo_principale([petite]) == [petite] and vd.photo_principale([]) == []
 
+
+
+def _logement_murs_epais(epaisseur=0.4):
+    log = _logement()
+    for m in log["murs"]:
+        if m["id"] != "C":
+            m["epaisseur"] = epaisseur
+    return log
+
+
+def test_le_tour_de_la_vue_va_de_la_piece_a_la_facade():
+    """L'épaisseur du mur autour de la vue (deux joues, linteau, appui), de la menuiserie à la façade, puis les chants de la
+    menuiserie autour de chaque vitre : chaque face juste devant la vraie, dans le trou, tournée vers le vide."""
+    log = _logement_murs_epais()
+    brute = {x["id"]: x for x in log["ouvertures"]}
+    o = {x["id"]: x for x in vd.ouvertures_vitrees(log)}["F1"]  # x de 1,0 à 2,6 ; z de 0,9 à 2,2 ; dehors : -y ; mur de 40 cm
+    faces = {f["id"].removeprefix("tour-F1-"): f for f in vd.tour_de_la_vue(o, brute["F1"])}
+    # deux vitres (la fenêtre fait plus d'un mètre) : 4 faces pour le mur, 4 par vitre
+    assert len(faces) == 12 and {n.split("-")[0] for n in faces} == {"mur", "vitre1", "vitre2"}
+    for nom, f in faces.items():
+        u, v, n = (np.asarray(f[k], float) for k in ("axe_u", "axe_v", "normale"))
+        assert abs(u @ v) < 1e-9 and abs(u @ n) < 1e-9 and abs(v @ n) < 1e-9
+        coin = f["origine"] + u * f["longueur_u"] + v * f["longueur_v"]
+        # le cadre (7 cm) est à 5 cm derrière la face intérieure (y = 0,20) : de y = 0,15 à 0,08 ; le mur va jusqu'à y = -0,20
+        assert np.allclose([f["origine"][1], coin[1]], [0.08, -0.2] if nom.startswith("mur") else [0.15, 0.08])
+        for q in (f["origine"], coin):
+            assert 1.0 - 1e-9 <= q[0] <= 2.6 + 1e-9 and 0.9 - 1e-9 <= q[2] <= 2.2 + 1e-9
+        vide = {"mur": 1.8, "vitre1": 1.4, "vitre2": 2.2}[nom.split("-")[0]]
+        milieu = (f["origine"] + coin) / 2
+        assert (np.array([vide, milieu[1], 1.55]) - milieu) @ n > 0
+    assert abs(faces["mur-debut"]["origine"][0] - 1.01) < 1e-9 and abs(faces["mur-fin"]["origine"][0] - 2.59) < 1e-9
+    assert abs(faces["mur-dessus"]["origine"][2] - 2.19) < 1e-9 and abs(faces["mur-dessous"]["origine"][2] - 0.91) < 1e-9
+    assert faces["mur-dessus"]["face"] == "linteau" and faces["mur-dessous"]["face"] == "appui"
+    # un mur mince (menuiserie presque au ras de la façade) : pas de tableau, seulement les chants
+    mince = {x["id"]: x for x in vd.ouvertures_vitrees(_logement_murs_epais(0.12))}["F1"]
+    assert {f["face"] for f in vd.tour_de_la_vue(mince, brute["F1"])} == {"menuiserie"}
+
+
+def test_le_tour_de_la_vue_suit_le_dessin_de_la_fenetre():
+    log = _logement_murs_epais()
+    o = {x["id"]: x for x in vd.ouvertures_vitrees(log)}["F1"]
+    dessin = {"vantaux": [{"debut": 0.1, "fin": 0.45, "montants": [], "traverses": [[0.7, 0.74]]}, {"debut": 0.55, "fin": 0.9}],
+              "vitrage_bas": 0.3, "vitrage_haut": 0.95, "soubassement": 0.2}
+    brute = {**next(x for x in log["ouvertures"] if x["id"] == "F1"), "dessin": dessin}
+    faces = {f["id"].removeprefix("tour-F1-"): f for f in vd.tour_de_la_vue(o, brute)}
+    assert len(faces) == 4 + 4 + 1 + 4  # le mur, la première vitre et le dessus de son petit bois, la seconde vitre
+    assert abs(faces["mur-dessous"]["origine"][2] - (0.9 + 0.2 * 1.3 + 0.01)) < 1e-9  # l'appui est au-dessus de la partie pleine
+    assert abs(faces["vitre1-debut"]["origine"][0] - (1.0 + 0.1 * 1.6 + 0.003)) < 1e-9
+    assert abs(faces["vitre2-fin"]["origine"][0] - (1.0 + 0.9 * 1.6 - 0.003)) < 1e-9
+    assert abs(faces["vitre1-dessous"]["origine"][2] - (0.9 + 0.3 * 1.3 + 0.003)) < 1e-9
+    bois = faces["vitre1-bois1-dessous"]
+    assert abs(bois["origine"][2] - (0.9 + 0.74 * 1.3 + 0.003)) < 1e-9 and np.allclose(bois["normale"], [0, 0, 1])
+    # construite ouverte, ses battants sont dans la pièce : il ne reste que le tableau du mur
+    assert {f["id"].split("-")[2] for f in vd.tour_de_la_vue(o, {**brute, "ouverte": True})} == {"mur"}
+
+
+def _toile_unie(valeur):
+    lin = vd.couleur_avant_pellicule(np.full((1, 3), valeur / 255.0))
+    rvba = np.full((64, 64, 4), 255, np.uint8)
+    rvba[..., :3] = vd._srgb(lin / vd.FORCE_TOILE)
+    return rvba
+
+
+def test_le_tour_de_la_vue_est_plus_sombre_qu_elle_et_suit_sa_clarte():
+    claire, sombre = vd.clarte_de_la_vue(_toile_unie(240)), vd.clarte_de_la_vue(_toile_unie(140))
+    assert abs(claire - 240 / 255) < 0.02 and abs(sombre - 140 / 255) < 0.02
+    assert vd.clarte_de_la_vue(np.zeros((64, 64, 4), np.uint8)) is None
+
+    def affichees(face, clarte):
+        c = np.array(vd.couleurs_du_tour(face, clarte))
+        image = np.dstack([vd._srgb(c[None] / vd.FORCE_TOILE), np.full((1, 2), 255, np.uint8)])
+        return vd.toile_affichee(image)[0, :, :3].astype(float).mean(1)
+
+    for face in vd.TOUR_PARTS:
+        piece, rue = affichees(face, claire)
+        assert piece < rue < 240 - 15  # plus clair vers la rue, jamais autant que la vue : plus de bande brûlée
+        assert (affichees(face, sombre) < affichees(face, claire)).all()
+    assert affichees("linteau", claire)[1] < affichees("joue", claire)[1] < affichees("menuiserie", claire)[0]
+
+
+def test_le_tour_de_la_vue_est_pose_par_dessus_elle_sauf_derriere_un_voilage(tmp_path, monkeypatch):
+    import json
+    import sys
+    from pathlib import Path
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "outils" / "unreal"))
+    sys.modules.pop("decor_film", None)
+    import decor_film
+
+    from moteur.images import ecrire_image
+
+    log = _logement_murs_epais()
+    ouv = {o["id"]: o for o in vd.ouvertures_vitrees(log)}
+    image = str(tmp_path / "toile.png")
+    ecrire_image(image, _toile_unie(240)[..., [2, 1, 0, 3]])
+    sud = next(f for f in vd.facades(log, 15.0) if f["id"] == "facade-sud")
+    commune = {**vd.vers_unreal(sud), "id": "facade-sud", "image": image}
+    propre = {**commune, "id": "facade-sud-par-F1", "fenetre": vd.fenetre_vers_unreal(ouv["F1"]), "priorite": 1}
+    voilee = {**vd.vers_unreal(vd.toile_de_lueur(ouv["F3"])), "id": "lueur-par-F3", "image": image,
+              "fenetre": vd.fenetre_vers_unreal(ouv["F3"]), "priorite": 1}
+    faces = decor_film.tours_des_vues(log, [commune, propre, voilee])
+    # F1 : sa vue ; F2 (à l'ouest) : aucune vue de ce côté ; F3 : un voilage
+    assert {f["id"].split("-")[1] for f in faces} == {"F1"} and len(faces) == 12
+    assert all(f["priorite"] == 2 and f["retrait_cm"] == 0.0 and "image" not in f and len(f["couleurs"]) == 2 for f in faces)
+    json.dumps(faces)  # le réglage d'Unreal est un fichier JSON
+    # sans voilage, une fenêtre sans toile à elle prend la clarté de la toile commune de son côté
+    assert {f["id"].split("-")[1] for f in decor_film.tours_des_vues(log, [commune])} == {"F1", "F3"}
+    monkeypatch.setattr(vd, "TOUR_DE_LA_VUE_PEINT", False)
+    assert decor_film.tours_des_vues(log, [commune]) == []

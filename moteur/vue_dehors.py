@@ -777,7 +777,10 @@ def vers_unreal(f: dict) -> dict:
     """Le plan en coordonnées d'Unreal (cm ; X = 100 x, Y = −100 y, Z = 100 z) : coin de l'image (ligne 0, colonne 0), axes de
     l'image (u : colonnes, v : lignes), taille ; normale (face tournée vers le logement pour une toile, vers le ciel pour la rue)."""
     o, au, av = (np.asarray(f[k], float) for k in ("origine", "axe_u", "axe_v"))
-    n = np.array([0.0, 0.0, 1.0]) if f.get("genre") == "rue" else np.array([-f["n"][0], -f["n"][1], 0.0])
+    if f.get("normale") is not None:  # une face du tour de la vue (tour_de_la_vue)
+        n = np.asarray(f["normale"], float)
+    else:
+        n = np.array([0.0, 0.0, 1.0]) if f.get("genre") == "rue" else np.array([-f["n"][0], -f["n"][1], 0.0])
     unr = lambda v, k=1.0: [k * float(v[0]), -k * float(v[1]), k * float(v[2])]
     return {"coin": unr(o, 100.0), "axe_u": unr(au), "axe_v": unr(av), "normale_vers_logement": unr(n),
             "largeur_cm": 100 * float(f["longueur_u"]), "hauteur_cm": 100 * float(f["longueur_v"])}
@@ -1017,6 +1020,115 @@ def toile_de_lueur(o: dict, pres: float | None = None, debord: float | None = No
             "decalage": float(n @ milieu), "u0": float(base @ u), "u1": float(base @ u) + 2 * demi, "z0": z0, "z1": z1,
             "fenetres": [o["id"]], "origine": np.array([base[0], base[1], z1]), "axe_u": np.array([u[0], u[1], 0.0]),
             "axe_v": np.array([0.0, 0.0, -1.0]), "longueur_u": 2 * demi, "longueur_v": z1 - z0}
+
+
+# ---------------------------------------------------------------------------------------------------------------------------
+# LE TOUR DE LA VUE : L'ÉPAISSEUR DU MUR ET DE LA MENUISERIE (22/12/2026, vue d'app-004, essai 7)
+#
+# Pourquoi : autour de chaque vitre, ce qui a de l'épaisseur est blanc dans la maquette et éclairé en plein par le ciel : les
+# chants de la menuiserie (7 cm), puis le tableau de la fenêtre (les deux joues du mur, la sous-face du linteau, l'appui). Dans une
+# image réglée pour l'intérieur, tout cela sort BRÛLÉ : un liseré blanc autour de la vue de face, et de côté une bande blanche qui
+# mange jusqu'au tiers de la vitre (mesuré : 255 sur 33 points de large pour une vitre de 95). La vue, elle, a la clarté de la
+# photo du client.
+# Méthode : ces faces sont peintes comme la vue (sans éclairage, hors de tout calcul de lumière : le jour qui entre dans la pièce
+# ne change pas), sous la lumière de la vue de CETTE fenêtre : une pierre claire pour le tableau, un bois laqué blanc pour la
+# menuiserie ; plus sombre vers la pièce, plus clair vers la façade ; la sous-face du linteau, qui ne voit que la rue, est la plus
+# sombre. Rien derrière un voilage : sa lueur remplit la vitre.
+# ---------------------------------------------------------------------------------------------------------------------------
+TOUR_DE_LA_VUE_PEINT = os.environ.get("ATELYA_TOUR_DE_LA_VUE", "1") != "0"
+TOUR_ECART_M = {"mur": 0.01, "menuiserie": 0.003}  # une face peinte est posée devant la vraie, d'autant
+TABLEAU_MIN_M = 0.03  # un tableau moins profond n'est pas peint
+TOUR_TEINTE = (1.0, 0.985, 0.955)  # pierre claire, bois laqué blanc cassé
+# part de la clarté de la vue (en lumière) que montre chaque face : côté pièce, côté rue
+TOUR_PARTS = {"joue": (0.50, 0.68), "linteau": (0.38, 0.52), "appui": (0.55, 0.74), "menuiserie": (0.74, 0.80)}
+CENTILE_CLARTE_VUE = 75  # la clarté d'une vue : les murs d'en face, pas leurs vitres ni la rue
+
+
+def _face(o: dict, nom: str, genre: str, depart, axe_u, longueur: float, normale, n0: float, n1: float) -> dict:
+    """Une face du tour de la vue : `depart` (sur l'axe du mur), son arête (`axe_u`, `longueur`), de n0 à n1 vers le dehors."""
+    n3 = np.array([o["n"][0], o["n"][1], 0.0])
+    return {"id": f"tour-{nom_de_fichier(o['id'])}-{nom}", "genre": "tour", "face": genre, "origine": depart + n3 * n0,
+            "axe_u": axe_u, "axe_v": n3, "normale": normale, "longueur_u": float(longueur), "longueur_v": float(n1 - n0)}
+
+
+def _boite_creuse(o: dict, nom: str, genres: tuple[str, str, str], t: tuple[float, float], z: tuple[float, float], n: tuple[float, float],
+                  ecart: float) -> list[dict]:
+    """Les quatre faces INTÉRIEURES d'un trou rectangulaire (t le long du mur depuis le bord « début » de la baie, z la hauteur, n
+    l'épaisseur vers le dehors), chacune à `ecart` devant la vraie. `genres` : côtés, dessus, dessous."""
+    u = (o["b"] - o["a"]) / np.linalg.norm(o["b"] - o["a"])
+    u3, haut3 = np.array([u[0], u[1], 0.0]), np.array([0.0, 0.0, 1.0])
+    en = lambda x, h: np.array([*o["a"], 0.0]) + u3 * x + haut3 * h  # noqa: E731
+    (t0, t1), (z0, z1) = (t[0] + ecart, t[1] - ecart), (z[0] + ecart, z[1] - ecart)
+    if t1 - t0 < 0.05 or z1 - z0 < 0.05:
+        return []
+    return [_face(o, f"{nom}-debut", genres[0], en(t0, z1), -haut3, z1 - z0, u3, *n),
+            _face(o, f"{nom}-fin", genres[0], en(t1, z1), -haut3, z1 - z0, -u3, *n),
+            _face(o, f"{nom}-dessus", genres[1], en(t0, z1), u3, t1 - t0, -haut3, *n),
+            _face(o, f"{nom}-dessous", genres[2], en(t0, z0), u3, t1 - t0, haut3, *n)]
+
+
+def tour_de_la_vue(o: dict, ouverture: dict) -> list[dict]:
+    """Les faces à peindre autour de la vue de l'ouverture `o` (ouvertures_vitrees ; `ouverture` : la même dans le logement, avec
+    son dessin) : le tableau du mur, de la menuiserie à la façade, puis les chants de la menuiserie autour de chaque vitre et le
+    dessus de ses petits bois couchés. Les mêmes mesures que la menuiserie construite (moteur/habillage.py). Une fenêtre construite
+    ouverte n'a que son tableau : ses battants sont dans la pièce."""
+    from moteur import habillage as hb
+
+    demi = o["epaisseur"] / 2
+    centre = -max(0.0, demi - hb.RETRAIT_FENETRE - hb.PROFONDEUR_CADRE / 2)  # le milieu du cadre, vers le dehors depuis l'axe du mur
+    cadre = (centre - hb.PROFONDEUR_CADRE / 2, centre + hb.PROFONDEUR_CADRE / 2)
+    largeur, h = float(ouverture["largeur"]), float(ouverture["hauteur"])
+    bas, haut = float(o["z0"]), min(float(o["z0"]) + h, float(o["z1"]))
+    d = ouverture.get("dessin") or {}
+    plein = float(d.get("soubassement") or 0.0) * h
+    menuiserie = bas + plein if plein >= hb.SOUBASSEMENT_MIN else bas
+    faces = []
+    if demi - cadre[1] >= TABLEAU_MIN_M:
+        faces += _boite_creuse(o, "mur", ("joue", "linteau", "appui"), (0.0, largeur), (menuiserie, haut), (cadre[1], demi),
+                               TOUR_ECART_M["mur"])
+    if ouverture.get("ouverte"):
+        return faces
+    if d.get("vantaux"):
+        vitres = [(float(v["debut"]) * largeur, float(v["fin"]) * largeur, v.get("traverses") or []) for v in d["vantaux"]]
+        z = (max(bas + float(d["vitrage_bas"]) * h, menuiserie + 0.01), bas + float(d["vitrage_haut"]) * h)
+    else:  # le cadre par défaut (habillage._fenetre)
+        p, milieu = hb.PROFIL, largeur / 2
+        vitres = ([(p, milieu - p / 2, []), (milieu + p / 2, largeur - p, [])] if largeur >= hb.LARGEUR_DEUX_VANTAUX
+                  else [(p, largeur - p, [])])
+        z = (bas + p, haut - p)
+    bois = (centre - hb.PROFONDEUR_PETIT_BOIS / 2, centre + hb.PROFONDEUR_PETIT_BOIS / 2)
+    for i, (t0, t1, traverses) in enumerate(vitres, start=1):
+        faces += _boite_creuse(o, f"vitre{i}", ("menuiserie",) * 3, (t0, t1), z, cadre, TOUR_ECART_M["menuiserie"])
+        for k, (zb, zh) in enumerate(traverses, start=1):
+            if bas + float(zb) * h > z[0] and bas + float(zh) * h < z[1]:
+                dessus = _boite_creuse(o, f"vitre{i}-bois{k}", ("menuiserie",) * 3, (t0, t1), (bas + float(zh) * h, z[1]), bois,
+                                       TOUR_ECART_M["menuiserie"])
+                faces += [f for f in dessus if f["id"].endswith("-dessous")]
+    return faces
+
+
+def clarte_de_la_vue(rvba: np.ndarray, pas: int = 8) -> float | None:
+    """La clarté AFFICHÉE (0 à 1) des murs d'une vue, lue sur l'image de sa toile (None si elle est vide)."""
+    petit = rvba[::pas, ::pas]
+    plein = petit[..., 3] >= ALPHA_PLEIN
+    if not plein.any():
+        return None
+    vue = toile_affichee(petit)[plein][:, :3].astype(np.float64) / 255.0
+    return float(np.percentile(vue @ np.array([0.2126, 0.7152, 0.0722]), CENTILE_CLARTE_VUE))
+
+
+def couleurs_du_tour(face: str, clarte: float) -> list[list[float]]:
+    """Les deux couleurs d'une face, côté pièce et côté rue : linéaires, avant la pellicule d'Unreal."""
+    lumiere = float(_lineaire(np.array([255.0 * clarte]))[0])
+    voulu = lumiere * np.array(TOUR_PARTS[face])[:, None] * np.array(TOUR_TEINTE)[None]
+    return [[float(x) for x in c] for c in couleur_avant_pellicule(_srgb(voulu) / 255.0)]
+
+
+def tour_vers_unreal(o: dict, ouverture: dict, clarte: float) -> list[dict]:
+    """Le tour de la vue de `o`, prêt pour Unreal (moteur/unreal/preparer_cinematique.poser_vues_dehors) : deux couleurs au lieu
+    d'une image, dessinées par-dessus les toiles de fenêtre, sans avancer vers la pièce."""
+    return [{**vers_unreal(f), "id": f["id"], "couleurs": couleurs_du_tour(f["face"], clarte), "priorite": 2, "retrait_cm": 0.0}
+            for f in tour_de_la_vue(o, ouverture)]
 
 
 # ---------------------------------------------------------------------------------------------------------------------------
