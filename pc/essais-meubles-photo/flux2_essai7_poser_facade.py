@@ -14,7 +14,10 @@ E = Path("C:/Atelya-Essais/vue-ia/essai7"); T = E / "toiles-ia"; T.mkdir(parents
 F = 2  # toile à 1,5 cm par point
 H3, W3 = 1067, 1862
 FACADE = {"coin": [1857.65, -3084.9, 2600.0], "largeur_cm": 5584.9, "hauteur_cm": 3200.0}
-REPERES = {"sejour": (964.1, 1005.0, 787.5, 865.0), "chambre": (916.1, 961.1, 802.5, 869.4)}
+REPERES = {"sejour": (964.1, 1005.0, 787.5, 865.0)}
+# la chambre prend la MÊME place et la même échelle que le séjour (la place de l'appareil de la photo 12 est fausse de
+# 1,4 m ; contrôle par le calcul depuis la photo 12 : bord gauche de la fenêtre au reflet à +0,09 de la vitre de droite)
+REPERES["chambre"] = REPERES["sejour"]
 U = (1850.0, 1985.0, 1116.5, 1319.5)
 
 
@@ -40,7 +43,10 @@ def toile(version: str) -> np.ndarray:
     return cv2.remap(fac, mu, mv, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
 
 
+SEULES = sys.argv[1:]  # ex. « chambre » : ne recoder que cette version
 for version, noms in (("sejour", ["toile-facade-est.png", "toile-facade-est-par-O6.png"]), ("chambre", ["toile-facade-est-par-O7.png"])):
+    if SEULES and version not in SEULES:
+        continue
     vue = toile(version)
     Image.fromarray(vue).resize((W3, H3)).save(E / f"toile-{version}-affichee.jpg", quality=85)
     rvba = coder(vue)
@@ -48,6 +54,8 @@ for version, noms in (("sejour", ["toile-facade-est.png", "toile-facade-est-par-
         Image.fromarray(rvba, "RGBA").save(T / n)
 for i in ("facade-est-par-O6", "facade-est-par-O7"):
     (T / f"{i}.json").write_text(json.dumps(FACADE), encoding="utf-8")
+if SEULES:
+    sys.exit(0)
 # la rue : bitume, un trottoir gris clair contre chaque façade (ligne 0 = notre immeuble, dernière = celui d'en face)
 h, w = 334, 1862
 rue = np.zeros((h, w, 3), np.uint8); rue[:] = (95, 97, 100)
