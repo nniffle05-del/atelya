@@ -8,6 +8,8 @@ Maintenant chaque pièce est MONTRÉE :
     révélation    on franchit la porte d'une pièce en regardant devant soi : la pièce s'ouvre
     valorisation  on passe par le CŒUR de la pièce (l'endroit le plus dégagé, loin de tous les murs) en regardant son plus beau
                   cadrage (moteur/realisateur) ; une grande pièce a deux cœurs
+    seuil         une PETITE pièce (salle de bains, petite cuisine) se montre depuis sa porte : la caméra s'arrête sur le seuil,
+                  la regarde en entier, et repart (NT, 22/12/2026 : « depuis la porte »)
     panoramique   dans une pièce en cul-de-sac, on s'arrête en douceur au cœur, la caméra pivote lentement (le cadrage d'abord, puis
                   la sortie) et repart : au cœur, aucun mur n'est assez près pour boucher l'image
     conclusion    le film se termine au cœur de la dernière pièce, en ralentissant, sur son plus beau cadrage
@@ -19,6 +21,7 @@ from __future__ import annotations
 
 import itertools
 import math
+import os
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -26,7 +29,8 @@ import numpy as np
 from moteur import realisateur as rz
 from moteur.cinema.navigation import (Carte, _cotes, battants_vus, depart_dans_l_entree, distances_depuis,
                                       portes_ouvertes, redresser_aux_portes)
-from moteur.cinema.reglages import CIRCULATION, PAS_M, VOL_HAUTEUR_M, VOL_VITESSE
+from moteur.cinema.reglages import CIRCULATION, PAS_M, PETITE_PIECE_M2, VOL_HAUTEUR_M, VOL_VITESSE
+from moteur.cinema.vu import CHAMP_DEMI_DEG, PiecesVues, part_montree
 
 PORTES_DROITES = False  # portes franchies droit (navigation.redresser_aux_portes) : ESSAYÉ le 12/11/2026, sans gain (app-002 6,8 -> 7,0 s face aux murs, app-001 note 74 -> 65) : écarté
 DEGAGE_PART = 0.9
@@ -48,6 +52,18 @@ DEMI_TOUR_DEG = 120.0  # au cœur d'une pièce, si le chemin repart à plus de �
 DIRECTION_M = 0.6  # longueur de chemin pour mesurer d'où l'on arrive et où l'on repart
 ORDRES_MAX = 5040  # 7 pièces montrées : on essaie tous les ordres ; au-delà, les plus proches d'abord
 CANDIDATS = 4  # ordres construits en entier et notés par le contrôleur
+# UNE PETITE PIÈCE SE MONTRE DEPUIS SA PORTE (22/12/2026, NT, carte de 13 h 01). Dedans, la caméra a un mur à moins d'un mètre de
+# tous les côtés (app-004, films 1 et 2 : 0:08-0:11, 0:20-0:25). L'endroit exact n'est pas une règle : de chaque place libre
+# autour de la porte, et dans chaque direction, on mesure ce que l'image montrerait DE CETTE PIÈCE (moteur/cinema/vu.py : son
+# sol, ses meubles) et ce qui boucherait l'image ; la meilleure est gardée. (Premier essai, le même jour : on cherchait le plus
+# beau cadrage DEPUIS la porte, sans dire de quelle pièce ; la caméra tournait le dos à la salle de bains.)
+DEPUIS_LA_PORTE = os.environ.get("ATELYA_DEPUIS_LA_PORTE", "1") != "0"  # (0 : comme avant, pour comparer)
+SEUIL_DEHORS_M = 0.6  # la caméra se tient au plus à ça devant la porte…
+SEUIL_DEDANS_M = 0.6  # … ou un pas à l'intérieur
+SEUIL_MONTREE_MIN = 0.5  # si la porte ne montre pas au moins cette part de la pièce (pièce en L), on cherche mieux dedans
+SEUIL_PROCHE_M = 0.9  # un obstacle plus près que ça bouche l'image
+PAUSE_SEUIL_S = 1.3  # le temps de regarder la pièce depuis sa porte
+SEUIL_DEPART_DEG = 80.0  # … puis on repart dès que le regard est à moins de ça de la marche : il quitte la pièce en dernier
 CONCLUSION_POIDS_S = 6.0  # finir dans la pièce au plus beau cadrage vaut jusqu'à ça de film en plus
 
 
@@ -113,6 +129,58 @@ def _meilleur_cap(scene: rz.Scene2D, xy, aire: float, s: dict) -> float:
     return float(max(caps or range(0, 360, 10), key=lambda c: rz._note_cadrage(r, float(c), aire, s)[0]))
 
 
+def _vue_du_seuil(piece: dict, carte: Carte, atteignable: np.ndarray, voir: rz.Scene2D, vues: PiecesVues) -> dict | None:
+    """D'où montrer une petite pièce sans y entrer : la case, la direction et la part de la pièce que montre l'image, autour de
+    son entrée (porte ouverte, ou côté sans mur d'une cuisine ouverte). Quand la porte n'en montre pas assez (pièce en L, porte
+    au milieu d'un long côté), le meilleur endroit DANS la pièce, choisi de la même façon. None : pas d'entrée atteignable."""
+    masque = carte.masque_piece(piece)
+    dedans, dehors = masque & atteignable, atteignable & ~masque
+    limite = np.zeros_like(masque)
+    for pas in ((0, 1), (0, -1), (1, 0), (-1, 0)):  # l'entrée : une case libre de la pièce qui touche une case libre d'à côté
+        limite |= dedans & np.roll(dehors, pas, (0, 1))
+    bord = np.argwhere(limite)
+    if not len(bord):
+        return None
+    cases = np.argwhere(atteignable)
+    cases = cases[(cases % 2 == 0).all(1)]  # une place tous les 10 cm suffit
+    loin = np.sqrt(((cases[:, None, :] - bord[None, :, :]) ** 2).sum(2).min(1)) * PAS_M
+    dans = masque[cases[:, 0], cases[:, 1]]
+    a_la_porte = loin <= np.where(dans, SEUIL_DEDANS_M, SEUIL_DEHORS_M)
+    vue = _meilleure_vue(piece, carte, voir, vues, cases[a_la_porte], loin[a_la_porte], dans[a_la_porte])
+    if vue is None or vue["montree"] < SEUIL_MONTREE_MIN:
+        dedans_vue = _meilleure_vue(piece, carte, voir, vues, cases[dans], loin[dans], dans[dans])
+        if dedans_vue is not None and (vue is None or dedans_vue["note"] > vue["note"]):
+            vue = dedans_vue
+    return vue
+
+
+def _meilleure_vue(piece: dict, carte: Carte, voir: rz.Scene2D, vues: PiecesVues, cases, loin, dans) -> dict | None:
+    """Parmi ces places (cases, distance à l'entrée, dans la pièce ou non), la place et la direction qui montrent le mieux la
+    pièce : ce qu'on en voit, moins ce qui bouche l'image, et le moins loin possible dedans."""
+    caps = np.arange(0, 360, 5.0)
+    meilleure = None
+    for (i, j), entree_m, dedans_ici in zip(cases, loin, dans):
+        xy = carte.xy((int(i), int(j)))
+        r = voir.rayons(xy)
+        sol = vues.sol_vu(piece["id"], r, xy, caps, demi=CHAMP_DEMI_DEG - 3)  # (3° de marge : rien d'utile au ras du bord)
+        if not sol.any():
+            continue
+        objets = vues.objets_vus(piece["id"], r, xy, caps, demi=CHAMP_DEMI_DEG - 3)
+        montree = part_montree(sol.mean(1), objets.mean(1) if objets.shape[1] else None)
+        ecarts = np.abs((r["angles"][None, :] - caps[:, None] + 180) % 360 - 180)
+        champ = ecarts <= CHAMP_DEMI_DEG
+        bouche = ((r["distance"] < SEUIL_PROCHE_M)[None, :] & champ).sum(1) / champ.sum(1)
+        centre = np.where(ecarts <= 15.0, r["distance"][None, :], np.inf).min(1)
+        jour = ((r["genre"] == 1)[None, :] & (ecarts <= 40.0)).any(1)  # une fenêtre au fond : la lumière qui fait l'image
+        notes = (2.0 * montree - 1.2 * bouche - np.clip((1.2 - centre) / 0.6, 0, 1) + 0.15 * jour
+                 - 0.3 * (entree_m if dedans_ici else 0.0))
+        k = int(np.argmax(notes))
+        if meilleure is None or notes[k] > meilleure["note"]:
+            meilleure = {"case": (int(i), int(j)), "xy": xy, "cap": float(caps[k]), "note": float(notes[k]),
+                         "montree": float(montree[k]), "bouche": float(bouche[k])}
+    return meilleure
+
+
 def _cap(a, b) -> float:
     return math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
 
@@ -121,10 +189,13 @@ def _ecart(a, b) -> float:
     return (b - a + 180) % 360 - 180
 
 
-def _direction(carte: Carte, chemin: list, i: int, sens: int) -> float | None:
-    """D'où l'on arrive (sens -1) ou vers où l'on repart (sens +1) à la case i du chemin, sur DIRECTION_M de chemin."""
+def _direction(carte: Carte, chemin: list, i: int, sens: int, ou_moins: bool = False) -> float | None:
+    """D'où l'on arrive (sens -1) ou vers où l'on repart (sens +1) à la case i du chemin, sur DIRECTION_M de chemin (`ou_moins` :
+    sur ce qu'il y a, quand le film commence ou finit plus près que ça)."""
     pas = max(1, int(DIRECTION_M / PAS_M))
     j = i + sens * pas
+    if ou_moins:
+        j = min(max(j, 0), len(chemin) - 1)
     if j < 0 or j >= len(chemin):
         return None
     a, b = carte.xy(chemin[min(i, j)]), carte.xy(chemin[max(i, j)])
@@ -149,12 +220,20 @@ def planifier(logement: dict, s: dict) -> list[Plan]:
     entree = next((p for p in pieces if rz._type(p) == "entree"), pieces[0])
     depart = depart_dans_l_entree(logement, carte, entree)
     atteignable = carte.zones == carte.zones[depart]
-    a_montrer = {}
+    a_montrer, seuils = {}, {}
+    petites = [p for p in pieces if p["id"] in vues and rz._aire(p["contour"]) <= PETITE_PIECE_M2] if DEPUIS_LA_PORTE else []
+    a_l_ecran = PiecesVues(logement, voir, [p["id"] for p in petites])
     for piece in pieces:
         vue = vues.get(piece["id"])
         masque = carte.masque_piece(piece) & atteignable
         if vue is None or rz._type(piece) in CIRCULATION or not masque.any():
             continue
+        if piece in petites:
+            seuil = _vue_du_seuil(piece, carte, atteignable & carte.libre, voir, a_l_ecran)
+            if seuil is not None:
+                seuils[piece["id"]] = seuil
+                a_montrer[piece["id"]] = (piece, vue, [seuil["case"]])
+                continue
         coeurs = _coeurs(carte, masque, rz._aire(piece["contour"]) > GRANDE_PIECE_M2, _portes_de(logement, piece["id"], ouvertes))
         if coeurs:
             a_montrer[piece["id"]] = (piece, vue, coeurs)
@@ -162,8 +241,8 @@ def planifier(logement: dict, s: dict) -> list[Plan]:
         return []
 
     # le plus beau cadrage depuis chaque cœur
-    caps = {c: _meilleur_cap(scene, carte.xy(c), rz._aire(piece["contour"]), s)
-            for piece, _, cs in a_montrer.values() for c in cs}
+    caps = {(ident, c): seuils[ident]["cap"] if ident in seuils else _meilleur_cap(scene, carte.xy(c), rz._aire(piece["contour"]), s)
+            for ident, (piece, _, cs) in a_montrer.items() for c in cs}
     # les distances (par le chemin) entre le départ et tous les cœurs : une fois pour toutes
     points = [depart] + [c for _, _, cs in a_montrer.values() for c in cs]
     distances = {p: distances_depuis(carte, p) for p in points}
@@ -211,14 +290,18 @@ def planifier(logement: dict, s: dict) -> list[Plan]:
             for n, c in enumerate(cs):
                 chemin += carte.chemin(chemin[-1], c)[1:]
                 ici = c
-                cap = caps[c]
-                etapes.append({"genre": "point_de_vue" if n == 0 else "coeur", "piece": ident, "xy": carte.xy(c), "cap": cap})
+                cap = caps[ident, c]
+                etapes.append({"genre": "point_de_vue" if n == 0 else "coeur", "piece": ident, "xy": carte.xy(c), "cap": cap}
+                              | ({"seuil": True} if ident in seuils else {}))
                 arrivees.append((len(chemin) - 1, ident, cap))
         etapes[-1]["genre"] = "conclusion"
         pivots = []
         for i, ident, cap in arrivees[:-1]:
-            arrive, repart = _direction(carte, chemin, i, -1), _direction(carte, chemin, i, +1)
-            if arrive is None or repart is None or abs(_ecart(arrive, repart)) < DEMI_TOUR_DEG:
+            au_seuil = ident in seuils
+            arrive, repart = _direction(carte, chemin, i, -1, au_seuil), _direction(carte, chemin, i, +1, au_seuil)
+            if au_seuil:  # à la porte d'une petite pièce, on s'arrête toujours : c'est de là qu'on la montre
+                arrive, repart = cap if arrive is None else arrive, cap if repart is None else repart
+            elif arrive is None or repart is None or abs(_ecart(arrive, repart)) < DEMI_TOUR_DEG:
                 continue
             # le panoramique : de là où l'on arrive vers le plus beau cadrage, puis vers la sortie
             # le temps se partage selon les angles : tourner jusqu'au cadrage, s'y poser, puis tourner vers la sortie et repartir
@@ -226,9 +309,13 @@ def planifier(logement: dict, s: dict) -> list[Plan]:
             aire = rz._aire(a_montrer[ident][0]["contour"])
             pause = min(PAUSE_MAX_S, PAUSE_CADRAGE_S + PAUSE_PAR_M2 * max(0.0, aire - 10.0)
                         + (PAUSE_PIECE_DE_VIE_S if rz._type(a_montrer[ident][0]) in PIECES_DE_VIE else 0.0))
+            pause = PAUSE_SEUIL_S if au_seuil else pause
             vers_cadrage = abs(_ecart(arrive, cap)) / PANORAMIQUE_DEG_S + pause
             vers_sortie = abs(_ecart(cap, repart)) / SORTIE_DEG_S
-            duree = max(PANORAMIQUE_MIN_S, vers_cadrage + SORTIE_EN_VOL * vers_sortie)
+            sortie = SORTIE_EN_VOL * vers_sortie
+            if au_seuil:
+                sortie = max(0.0, abs(_ecart(cap, repart)) - SEUIL_DEPART_DEG) / SORTIE_DEG_S
+            duree = max(PANORAMIQUE_MIN_S, vers_cadrage + sortie)
             pivots.append({"xy": carte.xy(chemin[i]), "piece": ident, "cap": cap, "duree_s": round(duree, 2),
                            "part": round(vers_cadrage / duree, 3)})
         if PORTES_DROITES:

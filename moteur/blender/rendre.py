@@ -88,11 +88,14 @@ def ouvrir_portes(portes: list) -> int:
     n = 0
     for p in portes:
         gx, gy = (float(v) for v in p["gond"][:2])
-        tour = Matrix.Translation((gx, gy, 0.0)) @ Matrix.Rotation(math.radians(float(p["angle_deg"])), 4, "Z")             @ Matrix.Translation((-gx, -gy, 0.0))
+        tour = (Matrix.Translation((gx, gy, 0.0)) @ Matrix.Rotation(math.radians(float(p["angle_deg"])), 4, "Z")
+                @ Matrix.Translation((-gx, -gy, 0.0)))
+        # gonds mis à l'autre bout (moteur/cinema/navigation._glisser_la_poignee) : la poignée passe de l'autre côté du battant
+        poignee = tour @ Matrix.Translation((*(float(v) for v in p.get("glisser_poignee") or (0.0, 0.0)), 0.0))
         for objet in bpy.data.objects:
             if objet.name.startswith((f"{p['id']}__battant", f"{p['id']}__poignee")):
                 _ORIGINES[objet.name] = objet.matrix_world.copy()
-                objet.matrix_world = tour @ objet.matrix_world
+                objet.matrix_world = (poignee if "__poignee" in objet.name else tour) @ objet.matrix_world
                 n += 1
     return n
 

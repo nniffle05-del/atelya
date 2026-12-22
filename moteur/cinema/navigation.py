@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import heapq
 import math
+import os
 
 import cv2
 import numpy as np
@@ -79,6 +80,48 @@ def _battant(o: dict, a, d, n_gauche, gauche: bool, au_debut: bool, vers_id: str
             "angle_deg": round(angle, 1), "vers": vers_id, "battant": _rect(gond + vers * 0.03, bout, BATTANT_EP)}
 
 
+GONDS_CONTRE_LE_MUR = os.environ.get("ATELYA_GONDS_CONTRE_LE_MUR", "1") != "0"  # (0 : gonds au début du mur, comme avant)
+CONTRE_LE_MUR_M = 0.6  # un mur à moins de ça du bord de la porte : le battant ouvert se range devant lui
+COTE_DU_BATTANT_M = 0.4  # mesuré au milieu du battant ouvert
+
+
+def _gonds_au_debut(logement: dict, o: dict, piece: dict | None, a, d, vers) -> bool:
+    """De quel bord s'ouvre une porte dont personne n'a dit le sens (22/12/2026) : le battant ouvert se range devant le mur le
+    plus proche, comme dans un vrai logement ; au milieu de la pièce, il cachait la moitié de ce qu'on voit depuis le seuil.
+    Au début du mur quand rien ne départage (comme avant), ou quand un meuble tient la place."""
+    contour = np.asarray((piece or {}).get("contour") or [], float)
+    if len(contour) < 3:
+        return True
+    ep = next(float(m["epaisseur"]) for m in logement["murs"] if m["id"] == o["mur"])
+    meubles = [[tuple(q) for q in rz._rectangle_meuble(m)] for m in rz.meubles_du_logement(logement) if etendue(m)[0] < 2.0]
+
+    def cote(au_debut: bool) -> tuple[float, bool]:
+        bord = a + d * (o["position"] + (0.0 if au_debut else o["largeur"]))
+        loin = _jusqu_au_contour(bord + vers * (ep / 2 + COTE_DU_BATTANT_M), -d if au_debut else d, contour)
+        occupe = any(rz._dedans(tuple(bord + vers * r), poly) for poly in meubles for r in np.linspace(0.1, o["largeur"], 8))
+        return loin, occupe
+    (debut_m, debut_pris), (fin_m, fin_pris) = cote(True), cote(False)
+    if debut_pris != fin_pris:
+        return fin_pris
+    return not (fin_m <= CONTRE_LE_MUR_M and fin_m < debut_m - 0.15)
+
+
+def _jusqu_au_contour(p, direction, contour: np.ndarray) -> float:
+    """La distance de `p` au premier côté du contour dans cette direction (99 : rien, ou `p` hors du contour)."""
+    if not rz._dedans(tuple(p), [tuple(q) for q in contour]):
+        return 99.0
+    mieux = 99.0
+    for q, r in zip(contour, np.roll(contour, -1, 0)):
+        e, w = r - q, q - p
+        det = direction[0] * e[1] - direction[1] * e[0]
+        if abs(det) < 1e-9:
+            continue
+        t, u = (w[0] * e[1] - w[1] * e[0]) / det, (w[0] * direction[1] - w[1] * direction[0]) / det
+        if t > 1e-6 and 0.0 <= u <= 1.0:
+            mieux = min(mieux, float(t))
+    return mieux
+
+
 def _portes(logement: dict, visitees: set | None, choisis: dict) -> list[dict]:
     """Les portes ouvertes ; `choisis` {id: (gauche, au_debut)} impose le sens de certaines."""
     sortie = []
@@ -91,18 +134,34 @@ def _portes(logement: dict, visitees: set | None, choisis: dict) -> list[dict]:
         if visitees is not None and not all(p["id"] in visitees or rz._type(p) in CIRCULATION for p in (gauche_p, droite_p)):
             continue
         sens = o.get("sens") or {}
-        au_debut = sens.get("charniere", "debut") == "debut"
         if "ouvre_vers" in sens:
             gauche = sens["ouvre_vers"] == "gauche"
         else:
             def rang(p):  # la pièce où s'ouvre la porte : pas une circulation, la plus petite
                 return (rz._type(p) in CIRCULATION, rz._aire(p["contour"]))
             gauche = rang(gauche_p) < rang(droite_p)
+        if "charniere" in sens or not GONDS_CONTRE_LE_MUR:
+            au_debut = sens.get("charniere", "debut") == "debut"
+        else:
+            au_debut = _gonds_au_debut(logement, o, gauche_p if gauche else droite_p, a, d, n_gauche if gauche else -n_gauche)
         if o["id"] in choisis:
             gauche, au_debut = choisis[o["id"]]
-        sortie.append({**_battant(o, a, d, n_gauche, gauche, au_debut, (gauche_p if gauche else droite_p)["id"]),
-                       "_sens": (gauche, au_debut)})
+        porte = {**_battant(o, a, d, n_gauche, gauche, au_debut, (gauche_p if gauche else droite_p)["id"]),
+                 "_sens": (gauche, au_debut)}
+        if not au_debut and "charniere" not in sens:
+            porte["glisser_poignee"] = _glisser_la_poignee(o, d)
+        sortie.append(porte)
     return sortie
+
+
+def _glisser_la_poignee(o: dict, d) -> list[float]:
+    """La maquette pose la poignée à l'opposé des gonds, et les gonds au début du mur quand personne n'a dit le sens de la porte
+    (moteur/habillage._porte). Si le film les met à l'autre bout, la poignée doit changer de côté aussi : de combien (x, y), porte
+    fermée, avant de la tourner (ouvrir_portes, dans Blender et dans Unreal)."""
+    from moteur.habillage import PROFIL
+
+    glisse = 2 * (PROFIL + 0.08) - float(o["largeur"])  # de (largeur - PROFIL - 8 cm) à (PROFIL + 8 cm)
+    return [round(float(d[0]) * glisse, 4), round(float(d[1]) * glisse, 4)]
 
 
 # UNE PORTE OUVERTE NE BARRE JAMAIS UN PASSAGE (29/11/2026). Vu dans le film entier d'app-004 : la porte de la chambre, ouverte

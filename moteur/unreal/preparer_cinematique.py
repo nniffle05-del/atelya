@@ -843,7 +843,9 @@ def ouvrir_portes(portes):
         loc = a.get_actor_location()
         rot = a.get_actor_rotation()
         a.tags = list(a.tags) + [unreal.Name(f"{ORIGINE}{loc.x},{loc.y},{loc.z},{rot.roll},{rot.pitch},{rot.yaw}")]
-        dx, dy = loc.x - g.x, loc.y - g.y
+        # (gonds mis à l'autre bout par le film : la poignée passe d'abord de l'autre côté du battant)
+        glisse = vers_unreal(*(p.get("glisser_poignee") or (0.0, 0.0)), 0.0) if "__poignee" in etiquette else unreal.Vector(0, 0, 0)
+        dx, dy = loc.x + glisse.x - g.x, loc.y + glisse.y - g.y
         nouveau = unreal.Vector(g.x + dx * math.cos(psi) - dy * math.sin(psi), g.y + dx * math.sin(psi) + dy * math.cos(psi), loc.z)
         a.set_actor_location_and_rotation(nouveau, unreal.Rotator(roll=rot.roll, pitch=rot.pitch,
                                                                   yaw=rot.yaw + math.degrees(psi)), False, False)
