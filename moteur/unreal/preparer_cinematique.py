@@ -891,6 +891,88 @@ def adoucir_le_veloute(racine):
     return n
 
 
+# VERRE DES MEUBLES (22/12/2026, pare-baignoire d'app-004 « plus blanc que du verre »). Le verre d'un modèle de meuble
+# (BlenderKit) arrive dans le paquet comme une surface translucide CLAIRE (couleur 0,75 à 12 % d'opacité) : dans Unreal, ces
+# 12 % sont éclairés comme une peinture blanche, d'où un voile laiteux. Comme pour les vitres (verre_clair), le verre ne garde
+# que son reflet : sa couleur passe au noir, son opacité est gardée. Reconnu à ses paramètres glTF : translucide, opacité au
+# plus VERRE_MEUBLE_OPACITE_MAX, poli (rugosité au plus VERRE_MEUBLE_RUGOSITE_MAX), non métallique, sans image de couleur.
+VERRE_MEUBLE_OPACITE_MAX = 0.35
+VERRE_MEUBLE_RUGOSITE_MAX = 0.15
+
+
+def _parametres(mi):
+    """(scalaires, couleurs, images) d'une matière importée (instance des matières glTF d'Unreal), par nom."""
+    nom = lambda v: str(v.get_editor_property("parameter_info").get_editor_property("name"))  # noqa: E731
+    return ({nom(v): v.get_editor_property("parameter_value") for v in mi.get_editor_property("scalar_parameter_values")},
+            {nom(v): v.get_editor_property("parameter_value") for v in mi.get_editor_property("vector_parameter_values")},
+            {nom(v) for v in mi.get_editor_property("texture_parameter_values") if v.get_editor_property("parameter_value")})
+
+
+def _matieres_importees(racine):
+    """Les matières des MEUBLES venus de BlenderKit (nom « bk-… »). Celles de la maquette (miroir, métal des garde-corps, vitres)
+    sont choisies par Atelya et ne sont jamais touchées ici : un miroir doit rester un miroir."""
+    for chemin in unreal.EditorAssetLibrary.list_assets(racine, recursive=True, include_folder=False):
+        if "/Materials/" not in chemin or not chemin.rsplit("/", 1)[-1].startswith("bk-"):
+            continue
+        a = unreal.load_asset(chemin)
+        if isinstance(a, unreal.MaterialInstanceConstant):
+            yield a
+
+
+def verre_des_meubles(racine):
+    """Le verre des meubles ne garde que son reflet (voir VERRE_MEUBLE_OPACITE_MAX). Renvoie le nombre de matières corrigées."""
+    n = 0
+    for a in _matieres_importees(racine):
+        parent = a.get_editor_property("parent")
+        if not parent or "blend" not in parent.get_name().lower():
+            continue
+        scal, coul, images = _parametres(a)
+        c = coul.get("BaseColorFactor")
+        if c is None or "BaseColorTexture" in images or c.a > VERRE_MEUBLE_OPACITE_MAX:
+            continue
+        if scal.get("RoughnessFactor", 1.0) > VERRE_MEUBLE_RUGOSITE_MAX or scal.get("MetallicFactor", 1.0) > 0.05:
+            continue
+        if max(c.r, c.g, c.b) <= 1e-4:
+            continue  # déjà noir (les vitres de la maquette)
+        unreal.MaterialEditingLibrary.set_material_instance_vector_parameter_value(
+            a, "BaseColorFactor", unreal.LinearColor(0.0, 0.0, 0.0, c.a))
+        unreal.MaterialEditingLibrary.update_material_instance(a)
+        unreal.EditorAssetLibrary.save_loaded_asset(a)
+        n += 1
+    return n
+
+
+# MÉTAL CLAIR TROP LISSE (22/12/2026, cuve de l'évier d'app-004 sortie NOIRE). Un métal clair presque miroir (inox d'évier,
+# rugosité 0,2) ne montre que ce qu'il reflète ; dans un creux (une cuve), Lumen n'y trouve presque rien d'éclairé et le métal
+# sort noir, alors qu'un vrai évier est en inox brossé, qui renvoie surtout la clarté de la pièce. Le métal clair des meubles
+# (métallique, couleur au moins METAL_CLAIR_MIN, sans image de brillance) garde au moins la rugosité METAL_RUGOSITE_MIN.
+# Gain vu le 22/12 : robinet et bonde en inox satiné au lieu d'un miroir sombre ; la cuve reste sombre (cause non trouvée).
+METAL_CLAIR_MIN = 0.5
+METAL_RUGOSITE_MIN = 0.35
+
+
+def metal_brosse(racine):
+    """Le métal clair des meubles n'est jamais plus lisse que METAL_RUGOSITE_MIN. Renvoie le nombre de matières corrigées."""
+    n = 0
+    for a in _matieres_importees(racine):
+        parent = a.get_editor_property("parent")
+        if not parent or "opaque" not in parent.get_name().lower():
+            continue
+        scal, coul, images = _parametres(a)
+        if scal.get("MetallicFactor", 1.0) < 0.9 or "MetallicRoughnessTexture" in images:
+            continue
+        c = coul.get("BaseColorFactor")
+        if c is None or "BaseColorTexture" in images or min(c.r, c.g, c.b) < METAL_CLAIR_MIN:
+            continue
+        if scal.get("RoughnessFactor", 1.0) >= METAL_RUGOSITE_MIN:
+            continue
+        unreal.MaterialEditingLibrary.set_material_instance_scalar_parameter_value(a, "RoughnessFactor", METAL_RUGOSITE_MIN)
+        unreal.MaterialEditingLibrary.update_material_instance(a)
+        unreal.EditorAssetLibrary.save_loaded_asset(a)
+        n += 1
+    return n
+
+
 def voilages(racine, opacite=None, de_biais=None):
     """Pose le tissu translucide sur tous les voilages de la maquette (matières importées « Voilage… »). Renvoie leur nombre.
     `opacite` : pour un essai (réglage « voilage_opacite ») ; None = VOILAGE_OPACITE. `de_biais` (réglage
@@ -1297,6 +1379,8 @@ def main():
     portes = ouvrir_portes(reglage.get("portes_ouvertes") or [])
     blancs = marquer_blancs(fiche)
     nb_veloutes = adoucir_le_veloute(racine)
+    nb_verres_meubles = verre_des_meubles(racine) if reglage.get("verre_des_meubles", True) else 0
+    nb_metaux_brosses = metal_brosse(racine) if reglage.get("metal_brosse", True) else 0
     nb_voilages = voilages(racine, reglage.get("voilage_opacite"), reglage.get("voilage_de_biais"))  # APRÈS le marquage des murs (qui remet à zéro celui de tous les autres objets)
     nb_rideaux_jour = rideaux_au_jour(racine, float(reglage.get("rideaux_jour", RIDEAUX_JOUR)))
     if nb_rideaux_jour:
@@ -1329,7 +1413,7 @@ def main():
                                                  "ciel_couvert": reglage.get("ciel_couvert", CIEL_COUVERT),
                                                  "ciel_photo_decalage": ciel_photo, "vues_dehors": vues, "objets_balcons": nb_balcons,
                                                  "vitres_claires": vitres_claires if reglage.get("verre_clair") else 0,
-                                                 "voilages": nb_voilages, "veloutes_adoucis": nb_veloutes,
+                                                 "voilages": nb_voilages, "veloutes_adoucis": nb_veloutes, "verres_meubles": nb_verres_meubles, "metaux_brosses": nb_metaux_brosses,
                                                  "verre_importe": verre_importe,
                                                  "sortie": str(dossier)},
                                                 ensure_ascii=False))

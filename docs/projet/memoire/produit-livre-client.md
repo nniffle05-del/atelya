@@ -1644,3 +1644,20 @@ Appris en route :
 - la chaîne garde environ 5 Go de mémoire pendant l'import et le film (deux programmes restés chargés) ;
 - question de NT pendant le tournage (« on s'était dit Blender, pas Unreal ? ») : rappelé la règle 25 (places dans Blender, aspect
   dans le film) ; pour les corrections à venir : Blender pour les places, film à la fin d'une étape d'aspect, sans le vol entier.
+
+
+## LUMIÈRE ET MATIÈRES DU FILM 2 D'app-004 (22/12/2026, choix de NT « La lumière et les matières »)
+
+- **Dehors « trop blanc »** : mesuré par `outils/unreal/juger_lumiere.py` aux places de 6 photos : clarté du dehors 88,8 sur les
+  photos, 83,5 dans le film ; le film est fidèle (même un peu plus sombre). Rien changé : l'assombrir demanderait l'exposition
+  locale (refusée le 12/11) ou une vue moins fidèle. À reposer à NT seulement s'il le demande.
+- **Pare-baignoire laiteux** : verre de meuble BlenderKit translucide de couleur claire (0,75, opacité 0,12) éclairé comme une
+  peinture. `preparer_cinematique.verre_des_meubles` : couleur noire, opacité gardée (comme les vitres). Gain léger, vu.
+- **Robinet et cuve d'évier** : inox très lisse (rugosité 0,1-0,2) sombre dans Lumen. `metal_brosse` : métal clair des meubles
+  à 0,35 au moins : robinet et bonde satinés (gain vu) ; la cuve reste sombre (cause non trouvée).
+- Les deux corrections ne touchent que les matières « bk-… » (meubles BlenderKit) : un premier essai touchait aussi les miroirs
+  et le métal de la maquette d'app-001, 002, 005, 006 (compté avant tout rendu, corrigé).
+- **Plaque et micro-ondes gris** : verre noir très brillant (plaque) et acier foncé (micro-ondes) dans les modèles eux-mêmes ;
+  Unreal les transmet fidèlement. Rien changé.
+- Images : `..\atelya\b2\unreal\app004film1\lumiere-film-avant`, `lumiere-film-essai1`, `lumiere-film-essai2`.
+  Pas de film 3 (gain léger).
