@@ -42,6 +42,10 @@ VITESSE_EN_VOL = 0.15  # m/s : au-dessous, la caméra est (presque) à l'arrêt
 ROTATION_MAX_VOL = 50.0  # °/s en vol (40 avant le 12/11 : NT veut des demi-tours et des virages de couloir plus vifs ; le décor saute vers 80)
 ROTATION_MAX_ARRET = 80.0  # °/s à l'arrêt (pivot ; au-delà, à 24 images/s, le décor saute malgré le flou de mouvement)
 ACCELERATION_MAX = 1.2  # m/s² (vitesse lissée sur 0,25 s)
+# entre deux pièces, le film va vite exprès (NT, 22/12/2026, carte de 23 h 02 : « passages rapides, pièces plus longues » ; il avait vu
+# l'essai, demi-tours à 124 °/s avec flou de mouvement)
+ROTATION_MAX_VIF = 130.0
+ACCELERATION_MAX_VIF = 2.4
 FROLE_M = MARGE_M * 0.9
 TRAVERSE_JEU_M = 0.1  # la caméra doit passer au moins à ça au-dessus / au-dessous d'un meuble
 PLAFOND_JEU_M = 0.25
@@ -169,8 +173,11 @@ def controler(logement: dict, vol: dict, budget_s: float | None = None) -> dict:
     recul = (vitesse > VITESSE_EN_VOL) & (ecart_sens > RECUL_DEG)
     rotation = np.abs(np.gradient(f["cap"]) * IPS)
     rotation = np.convolve(np.pad(rotation, lisse, mode="edge"), noyau, mode="same")[lisse:-lisse]
-    trop_tourne = rotation > np.where(vitesse > VITESSE_EN_VOL, ROTATION_MAX_VOL, ROTATION_MAX_ARRET)
-    a_coup = acceleration > ACCELERATION_MAX
+    vif = np.zeros(n, bool)  # les passages accélérés exprès (moteur/cinema/rythme.py) ont leurs propres limites
+    for debut_s, fin_s in vol.get("passages_vifs", []):
+        vif[int(debut_s * IPS):int(fin_s * IPS) + 1] = True
+    trop_tourne = rotation > np.where(vif, ROTATION_MAX_VIF, np.where(vitesse > VITESSE_EN_VOL, ROTATION_MAX_VOL, ROTATION_MAX_ARRET))
+    a_coup = acceleration > np.where(vif, ACCELERATION_MAX_VIF, ACCELERATION_MAX)
 
     # 3. les obstacles : au sol (la grille), en hauteur (meubles posés en l'air, suspensions, plafond)
     degagement = np.array([carte.distance[i, j] if 0 <= i < carte.forme[0] and 0 <= j < carte.forme[1] else 0.0

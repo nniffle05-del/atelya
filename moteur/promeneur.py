@@ -25,6 +25,7 @@ import cv2
 import numpy as np
 
 from moteur import realisateur as rz
+from moteur.cinema import rythme
 from moteur.cinema.camera import hauteurs_du_vol, trajet_du_vol
 from moteur.cinema.navigation import Carte, _cotes, _hauteur_meuble, _rect, porte_palliere, portes_ouvertes  # noqa: F401
 from moteur.cinema.controle import controler
@@ -33,7 +34,7 @@ from moteur.cinema.planificateur import PIECES_DE_VIE, planifier
 from moteur.cinema.regard import angle as _angle, ecart as _ecart, profondeur as _profondeur, regard_du_vol, regard_profond
 from moteur.cinema.reglages import *  # noqa: F401,F403  (les réglages, sous leurs noms d'avant)
 from moteur.cinema.reglages import CIRCULATION, CLE_IMAGES, FOND_DISTANCE_M, IPS, MARGE_M, PAS_M
-from moteur.cinema.trajectoire import allure_du_vol, courbe_du_vol
+from moteur.cinema.trajectoire import FIN_POSE_S, allure_du_vol, courbe_du_vol
 
 REGARD_AVANCE_VOL_M = 1.2  # planificateur : le regard anticipe là où l'on sera 1,2 m plus loin
 OUVERTURE_CALME_M = 2.0  # planificateur : pas d'accélération « couloir » au tout début du film
@@ -247,11 +248,17 @@ def _construire(logement: dict, parcours, s: dict, format_image, scene_eclairage
                          PIVOT_PLANIFIE if pivots is not None else VOL_ROTATION_PIVOT,
                          _en_passage(logement, positions) if pivots is not None else None, ROTATION_PASSAGE, vide)
     hauteurs, tangages = hauteurs_du_vol(positions, parcours.voir, logement)
+    vifs = []
+    if pivots is not None and rythme.ACTIF:  # vite dans les passages, lent dans les pièces (moteur/cinema/rythme.py)
+        pose = int(FIN_POSE_S * IPS) if "fenetre" in parcours.etapes[-1] else 0
+        (positions, caps, hauteurs, tangages), vifs = rythme.appliquer(
+            rythme.rythme(positions, caps, parcours.voir, logement, pose), positions, caps, hauteurs, tangages)
     trajet = trajet_du_vol(positions, hauteurs, caps, tangages, s["focale_mm"], format_image, scene_eclairage)
     sans_fenetre = [p["id"] for p in logement["pieces"] if not parcours.scene.a_une_fenetre(p)]
     return {"trajet": trajet, "etapes": parcours.etapes,
             "portes_ouvertes": [{k: v for k, v in p.items() if k != "battant"} for p in parcours.portes],
-            "pieces_sans_fenetre": sans_fenetre, "duree_s": round(trajet["images"] / IPS, 1), "longueur_m": round(longueur, 1)}
+            "pieces_sans_fenetre": sans_fenetre, "duree_s": round(trajet["images"] / IPS, 1), "longueur_m": round(longueur, 1),
+            "passages_vifs": vifs}
 
 
 def _finit_dans_la_piece_de_vie(logement: dict, plan) -> bool:

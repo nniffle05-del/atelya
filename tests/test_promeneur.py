@@ -8,6 +8,7 @@ import pytest
 from moteur import photographe as ph
 from moteur import promeneur as pm
 from moteur import realisateur as r
+from moteur.cinema import rythme
 
 
 def _logement():
@@ -149,9 +150,14 @@ def test_camera_volante_douce():
         i, j = carte.case((x, y))
         assert carte.distance[i, j] >= pm.MARGE_M * 0.7
     vitesse = np.linalg.norm(np.diff(pts[:, :2], axis=0), axis=1) / dt
-    assert vitesse.max() <= pm.VOL_VITESSE + 0.05
     rotation = np.abs(np.diff(pts[:, 3])) / dt
-    assert rotation.max() <= pm.VOL_ROTATION_PIVOT + 3  # 30 °/s en vol, jusqu'à 60 °/s à l'arrêt (pivot)
+    vif = np.zeros(len(vitesse), bool)  # entre les pièces, le film va vite exprès (NT, 22/12/2026 : « passages rapides »)
+    for debut, fin in v["passages_vifs"]:
+        vif[int(debut / dt):int(fin / dt) + 1] = True
+    assert vif.mean() < 0.5
+    assert vitesse[~vif].max() <= pm.VOL_VITESSE + 0.05
+    assert rotation[~vif].max() <= pm.VOL_ROTATION_PIVOT + 3  # 30 °/s en vol, jusqu'à 60 °/s à l'arrêt (pivot)
+    assert vitesse.max() <= pm.VOL_VITESSE * rythme.RYTHME_PASSAGE + 0.05 and rotation.max() <= rythme.ROTATION_VIVE + 3
     assert pm.VOL_HAUTEUR_M - 0.05 <= pts[0][2] <= pm.VOL_HAUTEUR_MAX_M and v["trajet"]["vol"] is True
     assert ("point_de_vue", "sejour_1") in [(e["genre"], e["piece"]) for e in v["etapes"]]
 

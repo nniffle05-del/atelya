@@ -50,12 +50,13 @@ def test_le_vol_evite_le_vide_sauf_aux_cadrages(monkeypatch):
     pièce (NT : « il ne regarde vraiment pas la première chambre ») ; sans cette exception, les fenêtres seraient évitées. Et le
     film ne finit pas devant une fenêtre qui ne donne que sur du vide."""
     from moteur import promeneur as pm
-    from moteur.cinema import regard
+    from moteur.cinema import regard, rythme
     from tests.test_promeneur import _logement as logement_du_vol
     from moteur.cinema import planificateur
     # (22/12/2026) les battants des portes ouvertes comptent comme des obstacles : dans ce petit logement, se détourner de la
     # fenêtre ferait regarder un battant de près, et le vol ne changerait plus. Ce test ne juge que la règle du vide : sans eux.
     monkeypatch.setattr(planificateur, "battants_vus", lambda portes: [])
+    monkeypatch.setattr(rythme, "ACTIF", False)  # on compare plus bas deux vols à la même image : chacun aurait son propre rythme
     log = logement_du_vol()
     sud = next(f for f in vd.facades(log, 15.0) if f["id"] == "facade-sud")
     decor = {"niveau_rue": vd.Z_BAS_M, "toiles": [{"id": "facade-sud", "n": np.array(sud["n"], float),
