@@ -77,6 +77,16 @@ def decor_a_part(logement: Path, fiche: Path, eclairage: str, dossier_vues: Path
     return json.loads(sortie.read_text(encoding="utf-8"))
 
 
+def photographe_essais_max() -> int:
+    from moteur import photographe
+    return photographe.ESSAIS_MAX
+
+
+def photographe_tolerance() -> float:
+    from moteur import photographe
+    return photographe.TOLERANCE
+
+
 def pieces_sans_fenetre(logement: dict, tolerance: float = 0.4) -> list[str]:
     """Les pièces qui ne reçoivent pas le jour : aucune fenêtre ni porte-fenêtre sur leur pourtour (à `tolerance` près, comme
     moteur.realisateur.Scene.a_une_fenetre). Les placards n'en sont pas."""
@@ -155,6 +165,8 @@ def _vues(ouvrir_la_seance) -> int:
     ap.add_argument("--fiche-decor", type=Path,
                     help="la fiche des PHOTOS DU CLIENT d'où tirer la vue par les fenêtres, quand `fiche` ne donne que des places de "
                          "caméra (par exemple des instants d'un film) : sans elle, la vue serait tirée des images de `fiche`")
+    ap.add_argument("--reglage-par-piece", action="store_true",
+                    help="un seul réglage de clarté par pièce (celui de sa première vue réussie), les autres vues d'un rendu")
     a, pour_le_film = ap.parse_known_args()
     a.sortie.mkdir(parents=True, exist_ok=True)
     journal = a.sortie / "journal.txt"
@@ -260,9 +272,23 @@ def _vues(ouvrir_la_seance) -> int:
         print(f"{nom} : image du film prise en {time.time() - debut:.0f} s", flush=True)
         return 0
 
+    # UN RÉGLAGE DE CLARTÉ PAR PIÈCE (--reglage-par-piece, 22/12/2026) : la première vue réussie d'une pièce donne son
+    # exposition et sa couleur aux suivantes, prises d'un seul rendu au lieu de 2 ou 3 essais (le réglage prenait 58 % du
+    # temps : 23 min sur 41 pour 18 vues d'app-004). Comme un photographe qui ne refait pas sa mesure à chaque pas.
+    regle_de: dict[str, dict] = {}
     for nom, d in cameras.items():
-        if tourner(nom, d):
+        impose = None
+        piece = (d.get("piece") or None) if a.reglage_par_piece else None
+        if piece in regle_de:
+            c = regle_de[piece]
+            impose = [f"--exposition-fixe={c['exposition_unreal']:.3f}", "--gain-fixe=" + ",".join(f"{g:.4f}" for g in c["gain"])]
+            print(f"{nom} : réglage de clarté de sa pièce ({piece}, exposition {c['exposition_unreal']:+.2f})", flush=True)
+        if tourner(nom, d, impose):
             return 1
+        if piece and piece not in regle_de and nom in bilans and bilans[nom].get("controles"):
+            e = bilans[nom].get("essais") or []
+            if not (len(e) >= photographe_essais_max() and abs(e[-1]["correction"]) > photographe_tolerance()):
+                regle_de[piece] = bilans[nom]["controles"][-1]
     # UNE VUE QUE LE PHOTOGRAPHE N'A PAS SU RÉGLER PREND LE RÉGLAGE DE SA PIÈCE (29/11/2026). Le photographe règle l'exposition
     # et la couleur sur les murs qu'il voit ; dans une vue presque sans mur (cuisine d'app-004, photo 05 : des meubles plein
     # cadre, un bout de mur à l'ombre), il n'arrive pas à tomber juste (5 essais, exposition à sa borne) et l'image sort
