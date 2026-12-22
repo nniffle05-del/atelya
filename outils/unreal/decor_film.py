@@ -63,6 +63,13 @@ def vues_par_les_fenetres(logement_json: Path, photos_json: Path | None, ambianc
             ia = Path(dossier_ia) / Path(v["image"]).name
             if ia.is_file():
                 shutil.copyfile(ia, v["image"])
+            # une toile refaite peut aussi changer de PLACE et de TAILLE (<id>.json : coin, largeur_cm, hauteur_cm), par
+            # exemple une toile de fenêtre aussi grande que la façade entière (essai 7 de la vue d'app-004)
+            geometrie = Path(dossier_ia) / f"{v.get('id')}.json"
+            if geometrie.is_file():
+                import json
+                v.update({k: x for k, x in json.loads(geometrie.read_text(encoding="utf-8")).items()
+                          if k in ("coin", "largeur_cm", "hauteur_cm")})
     return vues
 
 
