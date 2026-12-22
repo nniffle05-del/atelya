@@ -1,0 +1,97 @@
+"""La fin du film et les portes (22/12/2026) : le film découvre la dernière pièce en marchant et se pose devant sa fenêtre (NT :
+« une belle vue, bien mise en avant »), les portes y sont ouvertes en grand, et une vitre n'est pas un mur."""
+import math
+
+import numpy as np
+import pytest
+
+from moteur import promeneur as pm
+from moteur import realisateur as rz
+from moteur.cinema import controle, navigation, planificateur, trajectoire
+from moteur.cinema.reglages import IPS
+from tests.test_petites_pieces import _logement
+
+
+@pytest.fixture(scope="module")
+def film():
+    log = _logement()
+    return log, pm.vol(log)
+
+
+def test_le_film_finit_devant_la_fenetre_du_sejour(film):
+    log, vol = film
+    fin = vol["etapes"][-1]
+    assert (fin["genre"], fin["piece"], fin["fenetre"]) == ("conclusion", "sejour_1", "Fsej")
+    f = controle.par_image(vol["trajet"])
+    # la vitre est sur le mur est (x = 9, face à 8,9 m), son milieu à y = 2,0 : la caméra est en face, à une distance permise
+    assert 8.9 - max(planificateur.DEVANT_FENETRE_M) - 0.1 <= f["x"][-1] <= 8.9 - min(planificateur.DEVANT_FENETRE_M) + 0.1
+    assert abs(f["y"][-1] - 2.0) < 0.15
+    assert abs((f["cap"][-1] + 180) % 360 - 180) < 12  # elle regarde dehors…
+    pose = slice(-int((trajectoire.FIN_POSE_S - 0.3) * IPS), None)
+    assert np.ptp(f["x"][pose]) < 0.03 and np.ptp(f["y"][pose]) < 0.03  # … et y reste
+    genres = {d["genre"] for d in controle.controler(log, vol)["defauts"]}
+    assert "fin_ratee" not in genres and "recul" not in genres
+
+
+def test_la_derniere_piece_se_decouvre_sans_s_arreter(film):
+    log, vol = film
+    assert vol["controle"]["resume"].get("piece_mal_montree") is None
+    vue = vol["etapes"][-2]
+    assert vue["genre"] == "point_de_vue" and vue["piece"] == "sejour_1" and not vue.get("seuil")
+    f = controle.par_image(vol["trajet"])
+    d = np.hypot(f["x"] - vue["xy"][0], f["y"] - vue["xy"][1])
+    vitesse = np.hypot(np.gradient(f["x"]), np.gradient(f["y"])) * IPS
+    assert vitesse[int(np.argmin(d))] > 0.2
+
+
+def test_dans_le_film_une_porte_est_ouverte_en_grand():
+    log = _logement()
+    portes = {p["id"]: p for p in navigation.portes_ouvertes(log)}
+    p = portes["Psej"]
+    assert abs(p["angle_deg"]) == 170.0
+    voir = rz.Scene2D(log)
+    bout = (np.asarray(p["battant"][1]) + np.asarray(p["battant"][2])) / 2
+    assert voir.distance_aux_obstacles(bout)[0] > 0  # contre le mur, pas dedans
+    # un meuble contre ce mur : la porte s'arrête avant lui
+    x, y = bout
+    log["meubles"].append({"id": "buffet", "position": [float(x) + 0.12, float(y)], "face": 90.0, "dimensions": [0.6, 0.4, 0.9]})
+    moins = {p["id"]: p for p in navigation.portes_ouvertes(log)}["Psej"]
+    assert 90.0 <= abs(moins["angle_deg"]) < 170.0
+    buffet = [tuple(q) for q in rz._rectangle_meuble(log["meubles"][-1])]
+    assert not any(rz._dedans(tuple(q), buffet) for q in moins["battant"])
+
+
+def test_le_controleur_met_les_battants_la_ou_le_film_les_met(film):
+    log, vol = film
+    for en_grand in (True, False):  # (le film garde l'une des deux façons, la mieux notée)
+        planifiees = navigation.portes_ouvertes(log, en_grand=en_grand)
+        sans_battant = [{k: v for k, v in p.items() if k != "battant"} for p in planifiees]
+        for p, q in zip(planifiees, navigation.battants_du_vol(log, sans_battant)):
+            assert np.allclose(p["battant"], q["battant"], atol=0.002)
+    angles = [c["portes"] for c in vol["candidats"]]
+    assert any(170.0 in map(abs, a) for a in angles) and any(set(map(abs, a)) == {90.0} for a in angles)
+
+
+def test_une_vitre_n_est_pas_un_mur():
+    log = _logement()
+    voir = rz.Scene2D(log)
+    r = voir.rayons((7.9, 2.0))  # à 1 m de la fenêtre de 1,60 m de large
+    face = int(np.argmin(np.abs((r["angles"] + 180) % 360 - 180)))
+    assert r["genre"][face] == 1 and r["distance"][face] < 1.1
+    assert rz.distance_vue(r)[face] == rz.PORTEE_M
+    rasant = voir.rayons((8.8, 0.9))  # le nez contre le mur de la fenêtre : on la voit par la tranche, rien de dehors
+    vers = int(np.argmin(np.abs((rasant["angles"] - math.degrees(math.atan2(0.6, 0.1)) + 180) % 360 - 180)))
+    assert not rasant["vue"][vers]
+    mur = int(np.argmin(np.abs(r["angles"] - 90)))
+    assert rz.distance_vue(r)[mur] == r["distance"][mur]
+
+
+def test_passer_sous_une_suspension_n_est_pas_la_froler():
+    """La caméra monte un peu dans les grands espaces et redescend sous la suspension : à 30 cm dessous, elle ne la frôle pas."""
+    log = _logement()
+    log["meubles"].append({"id": "suspension", "position": [6.9, 2.0], "face": 0.0, "dimensions": [0.6, 0.6, 0.5], "altitude": 1.91})
+    points = [[5.2 + 0.03 * k, 2.0, 1.61 if 55 <= k + 0 * k <= 80 else 1.7, 0.0, -7.0] for k in range(60)]
+    points = [[x, y, 1.6 if 6.4 <= x <= 7.4 else z, c, t] for x, y, z, c, t in points]
+    vol = {"trajet": {"points": points, "images": (len(points) - 1) * 2 + 1}, "portes_ouvertes": [], "etapes": []}
+    genres = {d["genre"] for d in controle.controler(log, vol)["defauts"]}
+    assert "frole" not in genres and "traverse" not in genres

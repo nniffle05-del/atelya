@@ -29,7 +29,7 @@ from moteur.cinema.camera import hauteurs_du_vol, trajet_du_vol
 from moteur.cinema.navigation import Carte, _cotes, _hauteur_meuble, _rect, porte_palliere, portes_ouvertes  # noqa: F401
 from moteur.cinema.controle import controler
 from moteur.cinema.parcours import parcours_du_vol
-from moteur.cinema.planificateur import planifier
+from moteur.cinema.planificateur import PIECES_DE_VIE, planifier
 from moteur.cinema.regard import angle as _angle, ecart as _ecart, profondeur as _profondeur, regard_du_vol, regard_profond
 from moteur.cinema.reglages import *  # noqa: F401,F403  (les réglages, sous leurs noms d'avant)
 from moteur.cinema.reglages import CIRCULATION, CLE_IMAGES, FOND_DISTANCE_M, IPS, MARGE_M, PAS_M
@@ -38,6 +38,7 @@ from moteur.cinema.trajectoire import allure_du_vol, courbe_du_vol
 REGARD_AVANCE_VOL_M = 1.2  # planificateur : le regard anticipe là où l'on sera 1,2 m plus loin
 OUVERTURE_CALME_M = 2.0  # planificateur : pas d'accélération « couloir » au tout début du film
 PIVOT_PLANIFIE = 70.0  # planificateur : °/s à l'arrêt (60 avant ; NT : les demi-tours plus rapides)
+FIN_PIECE_DE_VIE = 5.0  # points de note du contrôleur que vaut un film qui finit devant la fenêtre du séjour
 ROTATION_PLANIFIEE = 35.0  # planificateur : °/s en vol (28 avant) : le regard suit mieux les virages des portes
 
 # la balade À PIED (premier essai du 12/11/2026, remplacé par le vol ; gardé en option « marche »)
@@ -253,11 +254,16 @@ def _construire(logement: dict, parcours, s: dict, format_image, scene_eclairage
             "pieces_sans_fenetre": sans_fenetre, "duree_s": round(trajet["images"] / IPS, 1), "longueur_m": round(longueur, 1)}
 
 
+def _finit_dans_la_piece_de_vie(logement: dict, plan) -> bool:
+    fin = plan.etapes[-1]
+    return "fenetre" in fin and rz._type(next(p for p in logement["pieces"] if p["id"] == fin["piece"])) in PIECES_DE_VIE
+
+
 def vol(logement: dict, savoir: dict | None = None, format_image=(1920, 1080), scene_eclairage: str | None = None,
         planificateur: bool = True, budget_s: float | None = None, decor: dict | None = None) -> dict:
     """LA CAMÉRA VOLANTE. Avec le PLANIFICATEUR (défaut depuis le 12/11/2026) : plusieurs plans de vol (ordres de visite,
-    panoramiques au cœur des pièces en cul-de-sac, conclusion sur le plus beau cadrage), chacun construit en entier puis noté
-    par le CONTRÔLEUR ; le meilleur est gardé (les autres notes sont dans « candidats »). Sans (`planificateur=False`) : le vol
+    portes en grand ou d'équerre, panoramiques au cœur des pièces en cul-de-sac, conclusion devant la vue), chacun construit en
+    entier puis noté par le CONTRÔLEUR ; le meilleur est gardé (les autres notes sont dans « candidats »). Sans (`planificateur=False`) : le vol
     d'avant (survol du 12/11/2026), pour comparer. Résultat : trajet, étapes, portes ouvertes, pièces sans fenêtre, contrôle."""
     s = savoir or rz.savoir_faire()
     vide = None
@@ -267,7 +273,9 @@ def vol(logement: dict, savoir: dict | None = None, format_image=(1920, 1080), s
         vide = vide_dehors.regard_sans_vide(logement, decor, s["focale_mm"], format_image, VOL_HAUTEUR_M, VOL_TANGAGE_DEG)
     if not planificateur:
         return _construire(logement, parcours_du_vol(logement, s), s, format_image, scene_eclairage, vide)
-    plans = planifier(logement, s)
+    plans = planifier(logement, s, vide)
+    if plans and any(abs(p["angle_deg"]) > 90.0 for p in plans[0].portes):  # portes en grand, ou d'équerre : la note décide
+        plans += planifier(logement, s, vide, en_grand=False)
     if not plans:
         return _construire(logement, parcours_du_vol(logement, s), s, format_image, scene_eclairage, vide)
     essais = []
@@ -275,10 +283,12 @@ def vol(logement: dict, savoir: dict | None = None, format_image=(1920, 1080), s
         r = _construire(logement, plan, s, format_image, scene_eclairage, vide)
         c = controler(logement, r, budget_s)
         essais.append((c["note"], r, c, plan))
-    note, meilleur, c, plan = max(essais, key=lambda e: e[0])
+    # le film garde la pièce de vie, devant sa fenêtre, pour la fin : c'est l'image qu'on retient (à note proche)
+    note, meilleur, c, plan = max(essais, key=lambda e: e[0] + (FIN_PIECE_DE_VIE if _finit_dans_la_piece_de_vie(logement, e[3]) else 0.0))
     meilleur["controle"] = {"note": c["note"], "resume": c["resume"], "budget_s": c["budget_s"]}
     meilleur["candidats"] = [{"ordre": e[3].ordre, "note": e[0], "duree_s": e[1]["duree_s"],
-                              "panoramiques": [pv["piece"] for pv in e[3].pivots], "retenu": e[1] is meilleur}
+                              "panoramiques": [pv["piece"] for pv in e[3].pivots], "retenu": e[1] is meilleur,
+                              "portes": [p["angle_deg"] for p in e[3].portes]}
                              for e in essais]
     return meilleur
 

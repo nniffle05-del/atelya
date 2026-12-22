@@ -1730,3 +1730,32 @@ la caméra tournait le dos à la salle de bains, et le contrôleur, qui comptait
 ATELYA_DEPUIS_LA_PORTE=0, ATELYA_GONDS_CONTRE_LE_MUR=0 et ATELYA_REGARD_AU_LOIN=0 remettent les règles d'avant (sauf les départs).
 Écartés : montrer aussi les chambres depuis leur porte (app-002 +8, mais app-003 −12 et app-001 −5) ; laisser le regard tourner à 60 ou 75°
 de la marche dans les passages (app-004 −2, app-003 −3).
+
+### La fin devant la vue, les portes du film (22/12/2026, 22 h)
+
+**Demande de NT** (16 h 53) : « qu'on voie bien la vue, […] comme une belle vue, bien mise en avant » ; vue par les fenêtres validée à 22 h,
+film 3 demandé pour le soir même. Vu sur l'aperçu d'app-004 meublé : 3 s devant la porte de la chambre et la porte d'entrée, le séjour montré
+4 s seulement, 2 s de mur vide en sortant de la chambre.
+
+**Ce qui est fait** (`moteur/cinema/`, règles générales) :
+- **la fin** (`planificateur._decouverte`, `_devant_la_fenetre`) : dans la dernière pièce, la caméra va droit vers la plus grande fenêtre ;
+  en chemin, sans s'arrêter, elle découvre la pièce (l'endroit et la direction qui en montrent le plus) ; elle freine en douceur et se
+  pose 1,5 s en face, à 1,3 à 2,1 m de la vitre. Si la vraie vue n'y couvre pas l'image (`vide_dehors`), elle recule ; devant une vue qui
+  n'existe pas, le film finit au cœur de la pièce comme avant ;
+- **le séjour pour la fin** (`promeneur.FIN_PIECE_DE_VIE`) : à 5 points de note près, le film qui finit devant la fenêtre du séjour gagne ;
+- **une vitre n'est pas un mur** (`realisateur.distance_vue`) : la caméra et le contrôleur prenaient une fenêtre à 1,5 m pour un
+  obstacle (« fin sur un mur »). De biais (moins de 30° de la vitre), on n'en voit que le tableau : là, elle compte toujours comme un mur ;
+- **viser l'ouverture** (`regard.CENTRE_LOIN_POIDS`) : chaque mètre vu AU CENTRE de l'image compte : en sortant d'une chambre, on regarde par
+  la porte et plus le mur d'à côté ;
+- **portes du film** (`navigation._en_grand`) : poussées contre le mur aussi loin que les meubles le permettent (110 à 170°), ou d'équerre :
+  les deux sont essayées, la note garde la meilleure. Les vues prises à la place des photos (le juge de la base) gardent l'ancienne règle
+  (`film=False`) : la note de la base ne bouge pas ;
+- le contrôleur ne dit plus « frôle » quand la caméra passe à 30 cm SOUS une suspension ; le film montre toutes les pièces que le
+  contrôleur réclame (la cuisine d'app-004 vide était oubliée).
+
+**Mesuré dans le cloud**, même contrôleur, avant -> après (dans l'ordre : app-004 refait d'après son plan de meubles, app-004 approché, app-001,
+app-002, logement simple) : 80,7 -> 82,5 ; 80,0 -> 74,8 ; 70,1 -> 67,2 ; 43,0 -> 40,4 ; 92,6 -> 92,0. **Le contrôleur ne sait pas noter une belle
+fin** : il ne voit que les 4 à 7 s de film en plus, et les virages de l'ordre qui garde le séjour pour la fin. Gardé parce que NT l'a demandé et
+que l'aperçu est nettement meilleur à l'œil ; à confirmer sur le film 3. Pour comparer : ATELYA_FIN_FENETRE=0, ATELYA_PORTES_EN_GRAND=0.
+Écartés : s'arrêter à l'entrée du séjour pour le montrer (3 s d'image fixe, un battant dans le champ) ; 1,0 au lieu de 0,5 pour viser
+l'ouverture (la caméra recule dans app-003) ; portes toujours en grand (app-001 −2, logement simple −4).
