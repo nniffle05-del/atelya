@@ -3,6 +3,7 @@ regard du VOL choisi d'un seul calcul sur tout le trajet (programmation dynamiqu
 from __future__ import annotations
 
 import math
+import os
 
 import numpy as np
 
@@ -26,6 +27,10 @@ PORTE_LIBERTE_M = 1.2
 # ESSAYÉ à 75° le 12/11/2026 (contrôleur) : app-001 note 74,2 -> 76,6, nez au mur 6,2 -> 5,6 s ; mais app-002 6,8 -> 7,0 s.
 # Gain mitigé : laissé ÉGAL à VOL_REGARD_MAX_DEG (sans effet) ; à reprendre avec d'autres logements.
 REGARD_MAX_PORTE_DEG = VOL_REGARD_MAX_DEG
+# LE REGARD AU LOIN (NT, 22/12/2026, carte de 13 h 01 : « depuis la porte, regard au loin ») : dans l'entrée et les couloirs, on ne
+# regarde pas 1,2 m devant soi (souvent un mur, au virage d'une porte) mais le point LE PLUS LOIN du chemin qu'on voit d'ici,
+# jusqu'au prochain arrêt : la pièce où l'on va.
+AU_LOIN = os.environ.get("ATELYA_REGARD_AU_LOIN", "1") != "0"  # (0 : comme avant, pour comparer)
 
 
 def profondeur(rayons: dict, cap: float) -> float:
@@ -48,6 +53,20 @@ def regard_profond(rayons: dict, cap_marche: float | None) -> float:
         if profondeurs[meilleur] >= PROFONDEUR_MIN_M:
             break  # devant soi, on voit assez loin ; sinon on tourne la tête plus franchement (comme on le ferait)
     return float(caps[meilleur])
+
+
+def au_loin(rayons: dict, p: np.ndarray, positions: np.ndarray, debut: int, fin: int) -> int:
+    """L'indice du point le plus loin du chemin (de `debut` à `fin`) qu'on voit de `p` : on suit le chemin tant qu'aucun mur ni
+    meuble ne le cache (`rayons` : ceux de `p`). Au moins `debut`."""
+    if fin <= debut:
+        return debut
+    vers = positions[debut:fin + 1] - p
+    loin = np.linalg.norm(vers, axis=1)
+    caps = np.degrees(np.arctan2(vers[:, 1], vers[:, 0]))
+    n = len(rayons["angles"])
+    rang = np.round((caps - rayons["angles"][0]) / (360.0 / n)).astype(int) % n
+    cache = np.nonzero(rayons["distance"][rang] < loin)[0]
+    return debut + (max(int(cache[0]) - 1, 0) if len(cache) else len(vers) - 1)
 
 
 def angle(v) -> float:
@@ -109,7 +128,10 @@ def regard_du_vol(positions: np.ndarray, courbe: np.ndarray, jonctions: list[int
         else:
             j = min(len(positions) - 1, int(np.searchsorted(parcouru, parcouru[k] + avance_m)))
             # jamais au-delà du prochain arrêt : derrière un demi-tour, « plus loin sur le chemin » est… derrière soi
-            j = min([j] + [p[0] for p in panoramiques if p[0] >= k])
+            arret = min([q[0] for q in panoramiques if q[0] >= k], default=len(positions) - 1)
+            j = min(j, arret)
+            if AU_LOIN and passages is not None and passages[k]:
+                j = au_loin(rayons, p, positions, j, arret)
             devant = positions[j] - p
         if np.linalg.norm(devant) < 0.05:
             devant = p - positions[max(0, k - IPS)]

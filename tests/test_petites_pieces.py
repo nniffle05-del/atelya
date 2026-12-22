@@ -6,7 +6,7 @@ import numpy as np
 
 from moteur import promeneur as pm
 from moteur import realisateur as rz
-from moteur.cinema import apercu, controle, navigation, vu
+from moteur.cinema import apercu, controle, navigation, regard, trajectoire, vu
 from moteur.cinema.reglages import PETITE_PIECE_M2
 
 
@@ -105,6 +105,49 @@ def test_la_porte_ouverte_se_range_contre_le_mur():
     pris = _logement()
     pris["meubles"].append({"id": "seche-linge", "position": [2.3, 0.35], "face": 0.0, "dimensions": [0.6, 0.5, 0.85]})
     assert battant(pris) > 0.9
+
+
+def test_la_poignee_reste_a_l_oppose_des_gonds():
+    """La maquette met la poignée comme si les gonds étaient au début du mur : quand le film les met à l'autre bout, il la fait
+    glisser juste là où la maquette l'aurait mise avec un sens dit."""
+    from moteur import habillage
+    from moteur.logement import Mur, Ouverture
+
+    def poignee(sens):
+        lu = {"statut": "mesure", "source": "cote_plan"}
+        mur = Mur.model_validate(_logement()["murs"][4] | lu)
+        o = Ouverture.model_validate(_logement()["ouvertures"][1] | lu | ({"sens": sens} if sens else {}))
+        b = next(b for b in habillage._porte(o, mur, False) if b.id == "Psdb__poignee_1")
+        return np.asarray(b.contour, float).mean(0)
+    porte = next(p for p in navigation.portes_ouvertes(_logement(), {"salle_de_bain_1", "sejour_1"}) if p["id"] == "Psdb")
+    voulu = poignee({"charniere": "fin", "ouvre_vers": "droite"})
+    assert np.allclose((poignee(None) + np.asarray(porte["glisser_poignee"]))[1], voulu[1], atol=0.002)
+    gond = np.asarray(porte["gond"])
+    assert np.linalg.norm(voulu - gond) > 0.6  # loin des gonds
+    dit = _logement()
+    dit["ouvertures"][1]["sens"] = {"charniere": "fin", "ouvre_vers": "droite"}
+    assert "glisser_poignee" not in next(p for p in navigation.portes_ouvertes(dit) if p["id"] == "Psdb")
+
+
+def test_le_regard_au_loin():
+    """Dans l'entrée, on regarde le point le plus loin du chemin qu'aucun mur ne cache : ici, déjà dans le séjour, par sa porte."""
+    log = _logement()
+    voir = _voir(log)
+    chemin = np.array([[3.6, 0.6 + 0.1 * k] for k in range(23)] + [[3.6 + 0.1 * k, 2.8] for k in range(1, 30)])
+    p = chemin[0]
+    j = regard.au_loin(voir.rayons(tuple(p)), p, chemin, 5, len(chemin) - 1)
+    assert 4.5 < chemin[j][0] < 5.0  # passé la porte (x = 4,5), mais pas plus loin : le montant cache la suite
+    assert regard.au_loin(voir.rayons(tuple(p)), p, chemin, 5, 12) == 12  # jamais au-delà du prochain arrêt
+
+
+def test_repartir_vite_d_un_arret():
+    """Autour d'un arrêt voulu, l'accélération est constante : 1,3 m entre deux arrêts se font en moins de 4 s."""
+    courbe = np.array([[0.1 * k, 0.0] for k in range(60)])
+    etapes = [{"xy": (0.0, 0.0)}, {"xy": (2.0, 0.0)}, {"xy": (3.3, 0.0)}]
+    positions, _, arrets = trajectoire.allure_du_vol(courbe, [20, 33], etapes, [1.0, 1.0], virages_suivis=35.0)
+    assert (arrets[1][0] - arrets[0][1]) / 24 < 4.0
+    vites = np.linalg.norm(np.diff(positions, axis=0), axis=1) * 24
+    assert np.abs(np.diff(vites)).max() * 24 < 3 * trajectoire.ARRET_ACCEL  # sans à-coup
 
 
 def test_les_distances_aux_obstacles():

@@ -1661,3 +1661,72 @@ Appris en route :
   Unreal les transmet fidèlement. Rien changé.
 - Images : `..\atelya\b2\unreal\app004film1\lumiere-film-avant`, `lumiere-film-essai1`, `lumiere-film-essai2`.
   Pas de film 3 (gain léger).
+
+
+## VUE PAR LES FENÊTRES D'app-004, ESSAIS 1 À 7 (22/12/2026)
+
+**Le but, dit par NT** (16 h 53, fait foi) : « qu'on voie bien la vue, comme la photo le montre, comme une belle vue, bien mise en
+avant ». Ses autres décisions du jour : compléter avec une IA d'image (13 h 04, FLUX.2 klein 4B, Apache 2.0 ; lève la règle du 13/11
+« jamais de contenu fabriqué » pour ce que les photos ne montrent pas) ; **garder le même immeuble** (15 h 17) ; couleurs de l'essai 3
+aimées (16 h 29) ; pas de film avant qu'il ait vu les images.
+
+**Le problème** : sur les photos, la moitié de chaque vitre est brûlée (blanche) et notre garde-corps cache le bas. Il faut
+nettoyer ce qu'on voit, et compléter ce qu'on ne voit pas.
+
+**Les essais** (note à l'œil de Claude) : 1 (35) : l'IA complète la toile abîmée, elle invente un autre immeuble. 2 : même défaut, guide
+trop abîmé. 3 (chambre 70, séjour 45) : la fenêtre ENTIÈRE est découpée dans la photo, l'IA enlève notre fenêtre : bon immeuble,
+mais la vue s'arrête sur les côtés. 4 (62) : vue continue, mais les morceaux de photo se voient (patchwork). 5 (beauté 80, fidélité 55) :
+l'IA redessine le tout : beau, mais ce n'est plus le même immeuble (consoles, long balcon, arbre inventés). 6 : l'IA complète autour
+des photos laissées intactes : elle dessine des étages 1,4 fois trop grands ; arrêté sur la façade seule, avant Unreal.
+
+**La cause commune des essais 4 à 6** : les photos étaient projetées d'après la place CALCULÉE de l'appareil, un peu fausse. La même
+fenêtre d'en face tombait à 1,4 m d'écart entre la photo du séjour (07) et celle de la chambre (12) : peinte deux fois, puis cachée par l'IA.
+
+**Essai 7, sans IA** (`pc/essais-meubles-photo/facade_vraies_fenetres.py`) : la façade d'en face est plane, donc chaque photo s'y cale
+par une homographie trouvée sur ELLE (bords des ouvertures alignés d'un étage à l'autre, appuis et linteaux horizontaux) ; la place de
+l'appareil ne sert plus. Écart entre les deux photos : 1 cm au pire. La façade est ensuite montée avec les vraies fenêtres, vitrages
+échangés entre elles pour qu'elles ne soient pas toutes pareilles, corniches et bandeaux au profil réel. Supposés : fenêtres des côtés,
+toit, ciel ; rez-de-chaussée = dessin de l'essai 6 remis à l'échelle. Deux versions, une par pièce : la partie gauche de l'immeuble
+est en retrait, elle se décale de 45 cm selon la pièce d'où on regarde. Façade seule : 85/100, montrée à NT à 19 h 11.
+
+**Appris** :
+- caler une vue lointaine sur ce qu'elle montre (un mur plat, des lignes droites), pas sur la place de l'appareil ;
+- l'IA d'image sert à NETTOYER et à compléter hors du champ des photos, pas à inventer ce que la photo montre ;
+- comparer chaque image nettoyée à la photo BRUTE : l'IA avait ajouté une voiture en reflet et un garde-corps au rez-de-chaussée ;
+- une mesure de couleur ou de clarté ne voit pas une forme cassée : regarder l'image, et la façade seule avant d'ouvrir Unreal.
+
+**Outil accéléré** (`vues_photos_unreal.py --reglage-par-piece`) : un réglage de clarté par pièce au lieu d'un par image : 35 s par
+image au lieu de 100 s (mesuré) ; 58 % du temps partait dans ce réglage.
+
+**Essai 7b, dans Unreal** (22/12, 20 h, retenu) : deux corrections générales. (1) La chambre prend la place et l'échelle du séjour
+(même mur d'en face, vu de deux pièces) : le décalage a disparu. (2) LE TOUR DE LA VUE : la tranche de la menuiserie et les tableaux
+du mur, brûlés de lumière, faisaient une bande blanche autour des vitres vues de côté ; ils sont peints comme la vue (bande de 32 et
+18 points à 255 avant, aucun point au-dessus de 250 après ; clarté des murs inchangée, 192 -> 191). Note à l'œil : 85/100. Restent : la
+rue, tout en bas, d'un gris uni ; le tour peint un peu froid.
+
+
+## LES PETITES PIÈCES DEPUIS LA PORTE, LE REGARD AU LOIN (22/12/2026, soir)
+
+**Décision de NT** (carte de 13 h 01) : « Depuis la porte, regard au loin » : la salle de bains et la petite cuisine se filment depuis
+leur porte, sans y entrer ; dans l'entrée et les couloirs, la caméra vise la pièce suivante.
+
+**Pourquoi le premier essai (l'après-midi) avait raté** : il cherchait le plus beau cadrage DEPUIS la porte sans dire de QUELLE pièce ;
+la caméra tournait le dos à la salle de bains, et le contrôleur, qui comptait le temps passé DANS une pièce, ne voyait rien.
+
+**Ce qui est fait** (`moteur/cinema/`) :
+- `vu.py` : la part du sol et des meubles d'une pièce qui est À L'ÉCRAN, image par image. Le contrôleur s'en sert : « à l'écran :
+  salle d'eau 5,4 s (97 % montrée) », et une pièce montrée à moins de 60 % est un défaut du film ;
+- planificateur : pour une pièce de moins de 8 m², toutes les places libres autour de la porte et toutes les directions sont essayées ;
+  on garde celle qui montre le plus la pièce sans rien devant l'objectif. Si la porte n'en montre pas la moitié (pièce en L), le meilleur
+  endroit dedans, choisi pareil ;
+- navigation : le battant d'une porte dont le sens est inconnu se range contre le mur le plus proche (il coupait la vue en deux) ; la
+  poignée change alors de côté (Blender et Unreal). Un sens lu sur les photos ou donné par NT ne change pas ;
+- trajectoire : accélération constante autour des arrêts (0,5 m/s²) : ~1,5 s perdue à chaque arrêt avant ;
+- regard : dans une circulation, vers le point le plus loin du chemin qu'on voit, jusqu'au prochain arrêt ;
+- `apercu.py` : l'aperçu du film (boîtes de couleur), ~15 s de calcul : les défauts se voient sans Blender ni Unreal.
+
+**Mesuré dans le cloud**, même contrôleur, avant -> après (app-001 à 003 : fichiers des vérités, avec leurs meubles) : app-004 approché
+75 -> 80 (34 s -> 29 s), app-001 41 -> 57, app-002 33 -> 43, app-003 56 -> 55, logement simple 93 -> 93. Pour comparer sur le PC :
+ATELYA_DEPUIS_LA_PORTE=0, ATELYA_GONDS_CONTRE_LE_MUR=0 et ATELYA_REGARD_AU_LOIN=0 remettent les règles d'avant (sauf les départs).
+Écartés : montrer aussi les chambres depuis leur porte (app-002 +8, mais app-003 −12 et app-001 −5) ; laisser le regard tourner à 60 ou 75°
+de la marche dans les passages (app-004 −2, app-003 −3).

@@ -146,9 +146,22 @@ def _portes(logement: dict, visitees: set | None, choisis: dict) -> list[dict]:
             au_debut = _gonds_au_debut(logement, o, gauche_p if gauche else droite_p, a, d, n_gauche if gauche else -n_gauche)
         if o["id"] in choisis:
             gauche, au_debut = choisis[o["id"]]
-        sortie.append({**_battant(o, a, d, n_gauche, gauche, au_debut, (gauche_p if gauche else droite_p)["id"]),
-                       "_sens": (gauche, au_debut)})
+        porte = {**_battant(o, a, d, n_gauche, gauche, au_debut, (gauche_p if gauche else droite_p)["id"]),
+                 "_sens": (gauche, au_debut)}
+        if not au_debut and "charniere" not in sens:
+            porte["glisser_poignee"] = _glisser_la_poignee(o, d)
+        sortie.append(porte)
     return sortie
+
+
+def _glisser_la_poignee(o: dict, d) -> list[float]:
+    """La maquette pose la poignée à l'opposé des gonds, et les gonds au début du mur quand personne n'a dit le sens de la porte
+    (moteur/habillage._porte). Si le film les met à l'autre bout, la poignée doit changer de côté aussi : de combien (x, y), porte
+    fermée, avant de la tourner (ouvrir_portes, dans Blender et dans Unreal)."""
+    from moteur.habillage import PROFIL
+
+    glisse = 2 * (PROFIL + 0.08) - float(o["largeur"])  # de (largeur - PROFIL - 8 cm) à (PROFIL + 8 cm)
+    return [round(float(d[0]) * glisse, 4), round(float(d[1]) * glisse, 4)]
 
 
 # UNE PORTE OUVERTE NE BARRE JAMAIS UN PASSAGE (29/11/2026). Vu dans le film entier d'app-004 : la porte de la chambre, ouverte
