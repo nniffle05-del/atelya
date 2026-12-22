@@ -92,7 +92,8 @@ r. 18) ; netteté variable ; meubles inventés par règles. L'examen sur 10 à 2
   seulement) : gain léger, pas de film 3 ; restent la cuve de l'évier sombre et le gris de la plaque et du micro-ondes.
 - **Ordre décidé par NT (22/12, soir)** : la vue par les fenêtres d'app-004 (FAITE, essai 7b : l'immeuble d'en face remonté avec
   ses vraies fenêtres, sans IA, 85/100 ; VALIDÉE par NT le 22/12 à 22 h ; chantier 113), puis les petites pièces montrées depuis la
-  porte et la fin du film devant la fenêtre (codées le 22/12 au soir, chantier 110), puis le film 3 ; ENSUITE une nouvelle discussion sur la LUMIÈRE (chantier 111 : « juste
+  porte et la fin du film devant la fenêtre (codées le 22/12 au soir, chantier 110), puis le film 3 (TOURNÉ le 22/12 à 22 h 48 : 30 s, 13 min 30 de calcul, contrôleur 82,6, note honnête 65/100 ;
+  `..\atelya\b2\unreal\app004film1\film-3-app-004-jour-voile.mp4` ; avis de NT attendu) ; ENSUITE une nouvelle discussion sur la LUMIÈRE (chantier 111 : « juste
   milieu entre temps de calcul et qualité ») ; puis le PAPIER PEINT à motif recopié des photos (chantier 112). Rien de lancé avant.
 - **Avant de tourner un film : regarder son aperçu** (`outils/atelya/controler_vol.py <logement.json> --planche planche.png`,
   une image très simple toutes les demi-secondes, ~15 s de calcul), puis des images fixes. Le film ensuite seulement.
