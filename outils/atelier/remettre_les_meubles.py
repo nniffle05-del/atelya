@@ -78,6 +78,7 @@ def main():
     manquants = sorted(set(voulus) - {o.name for o in racines})
     for o in racines:  # « le même modèle, un nom par objet » : Unreal reçoit un nom lisible
         o.hide_viewport = o.hide_render = False
+    bpy.context.view_layer.update()  # les meubles posés à l'instant n'ont pas encore leur place dans le monde (matrix_world)
     bilan = {"poses": len(racines), "voulus": len(voulus), "manquants": manquants, "rendus_visibles": n,
              "boites": [b for b in map(boite, racines) if b], "matieres": cuire_meubles.cuire_les_meubles(racines)}
     fiche.with_name("meubles-remis.json").write_text(json.dumps(bilan, ensure_ascii=False, indent=1), encoding="utf-8")

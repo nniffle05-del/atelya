@@ -1,7 +1,7 @@
 """La BALADE d'un logement dans Unreal : une seule prise continue, choisie par Atelya, de bout en bout (12/11/2026).
 
     python outils/unreal/balade_unreal.py <paquet> <nom> <logement.json> [--eclairage jour_soleil] [--moteur lumen_max]
-        [--photos verites/<logement>/cameras-photos.json]
+        [--photos verites/<logement>/cameras-photos.json] [--format 960x540]
 
 1. le PROMENEUR (moteur/promeneur.py) trace la balade d'après le plan : portes à ouvrir, chemin, regard ; balade.json et
    balade.png (vue de dessus) ;
@@ -59,7 +59,10 @@ def main() -> None:
                         "(outils/unreal/vue_dehors_photos.py), posée aux moments de jour")
     p.add_argument("--reglage", action="append", default=[], metavar="CLE=VALEUR",
                    help="essais : un réglage de plus pour la préparation Unreal (ex. ciel_couvert=uni : l'ancien ciel couvert)")
+    p.add_argument("--format", default="1920x1080", metavar="LxH",
+                   help="définition du film (défaut Full HD) ; un essai rapide en basse définition : 960x540")
     a = p.parse_args()
+    format_image = tuple(int(x) for x in a.format.lower().split("x"))
     debut = time.time()
     paquet = Path(a.paquet)
     fiche = json.loads((paquet / "scene-atelya.json").read_text(encoding="utf-8"))
@@ -79,9 +82,9 @@ def main() -> None:
         decor = vide_dehors.charger(dossier_vues)
         print(f"   vraie vue : {len(vues)} toile(s) d'après les photos du client", flush=True)
     if a.mode == "vol":
-        b = promeneur.vol(logement, scene_eclairage=ambiance.get("nom"), decor=decor)
+        b = promeneur.vol(logement, format_image=format_image, scene_eclairage=ambiance.get("nom"), decor=decor)
     else:
-        b = promeneur.balade(logement, scene_eclairage=ambiance.get("nom"))
+        b = promeneur.balade(logement, format_image=format_image, scene_eclairage=ambiance.get("nom"))
     if decor:
         v = vide_dehors.mesurer(b["trajet"], logement, decor)
         b["vide_dehors"] = {"secondes": round(float((v > vide_dehors.VIDE_MAX).sum() * 2 / b["trajet"]["ips"]), 1),
