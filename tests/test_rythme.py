@@ -50,7 +50,8 @@ def test_ce_que_montre_une_image():
 
 def test_vite_entre_les_pieces_jamais_dans_une_piece(mesures):
     _, _, vitesses, utile, piece = mesures
-    assert vitesses.max() > 1.9  # entre la salle de bains et le séjour
+    rien = utile < 0.15  # entre la salle de bains et le séjour
+    assert rien.sum() > 0.5 * IPS and (1 / vitesses[rien]).sum() < 0.6 * rien.sum()
     for ici in ("salle_de_bain_1", "sejour_1"):
         montre = (piece == ici) & (utile > 0.9 * utile[piece == ici].max())
         assert montre.sum() > 1.5 * IPS and np.median(vitesses[montre]) <= 1.0
@@ -62,7 +63,6 @@ def test_le_meme_chemin_a_un_autre_rythme(films, mesures):
     """Le rythme ne change que l'heure : le départ, l'arrivée et tous les points du chemin restent ceux d'avant."""
     positions, caps, vitesses, _, _ = mesures
     (chemin, regard), vifs = rythme.appliquer(vitesses, positions, caps)
-    assert len(chemin) < len(positions)
     assert np.allclose(chemin[0], positions[0]) and np.linalg.norm(chemin[-1] - positions[-1]) < 0.02
     assert max(np.linalg.norm(positions - q, axis=1).min() for q in chemin) < 0.03
     assert vifs and all(0 <= a < b <= len(chemin) / IPS + 0.05 for a, b in vifs)
@@ -77,9 +77,10 @@ def test_le_film_gagne_a_etre_rythme(films):
     log, avant, apres = films
     assert avant["passages_vifs"] == [] and apres["passages_vifs"]
     json.dumps(apres["passages_vifs"])  # écrit dans balade.json par la chaîne d'Unreal
-    assert apres["duree_s"] < avant["duree_s"]
     a, b = controle.controler(log, avant), controle.controler(log, apres)
     assert b["note"] >= a["note"]
+    for piece in ("salle_de_bain_1", "sejour_1"):  # chaque pièce, au moins le temps d'avant ou celui qu'elle mérite
+        assert b["vu_par_piece"][piece]["secondes"] >= min(a["vu_par_piece"][piece]["secondes"], 4.5) - 0.3
     assert not {"rotation", "a_coup", "piece_trop_vite"} & {d["genre"] for d in b["defauts"]}
 
 

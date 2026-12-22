@@ -7,7 +7,8 @@ seule prise, pas de fondus) ; on peut les passer vite, comme les vidéos immobil
 Comment : le trajet et le regard ne changent pas, seulement l'heure à laquelle la caméra passe à chaque endroit. À chaque instant
 on mesure la PART DE L'IMAGE QUI MONTRE QUELQUE CHOSE d'une pièce à montrer (une vue par une vitre, un meuble, un mur assez
 loin) ; quand elle est faible, ou quand la caméra se retourne pour partir, le temps passe jusqu'à RYTHME_PASSAGE fois plus vite.
-Chaque pièce reçoit le temps à l'écran qu'elle mérite, d'après sa taille.
+Chaque pièce reçoit le temps à l'écran qu'elle mérite, d'après sa taille ; « à l'écran » a le même sens que pour le contrôleur
+(moteur/cinema/vu.py) : la dernière marche vers la fenêtre montre la vue, pas la pièce, et ne compte pas.
 """
 from __future__ import annotations
 
@@ -19,7 +20,7 @@ import numpy as np
 from moteur import realisateur as rz
 from moteur.cinema.reglages import CLE_IMAGES, IPS
 from moteur.cinema.trajectoire import gauss, lissee
-from moteur.cinema.vu import CHAMP_DEMI_DEG, pieces_a_montrer
+from moteur.cinema.vu import A_L_ECRAN, CHAMP_DEMI_DEG, PiecesVues, pieces_a_montrer
 
 ACTIF = os.environ.get("ATELYA_RYTHME", "1") != "0"  # (0 : comme avant, pour comparer)
 RYTHME_PASSAGE = 2.2  # une image qui ne montre rien passe jusqu'à tant de fois plus vite
@@ -29,7 +30,7 @@ PART_RIEN = 0.6  # au-dessous de ça (fois le seuil d'avant), elle ne montre rie
 OBSTACLE_PRES_M = 1.2  # plus près que ça, un mur ou un meuble haut bouche l'image (comme le contrôleur)
 MUR_LOIN_M = 2.0  # un mur vide montre une pièce à partir de cette distance (comme le contrôleur)
 SE_RETOURNE_DEG_S = (25.0, 45.0)  # la caméra pivote en quittant une pièce : elle ne montre plus, elle va ailleurs
-# le temps à l'écran que mérite une pièce : 3 s, plus une demi-seconde par m² environ (salle de bains 4,5 s, chambre 8 s, séjour 11 s)
+# le temps à l'écran que mérite une pièce (salle de bains de 4 m² : 5 s ; chambre de 12 m² : 8 s ; grand séjour : 11 s)
 PIECE_S, PIECE_S_PAR_M2, PIECE_MAX_S = 3.0, 0.45, 11.0
 PIECE_LENT = 0.4  # pour y arriver, on ralentit au plus jusque-là ; une pièce ne passe jamais plus vite qu'avant
 ROTATION_VIVE = 125.0  # °/s au plus, même en accélérant (à 24 images/s, il faut le flou de mouvement)
@@ -68,9 +69,15 @@ def rythme(positions: np.ndarray, caps: np.ndarray, voir: rz.Scene2D, logement: 
     par_id = {p["id"]: p for p in logement["pieces"]}
     contours = {i: [tuple(map(float, q)) for q in par_id[i]["contour"]] for i in pieces_a_montrer(logement)}
     cles = np.arange(0, n, CLE_IMAGES)
-    mesures = [part_utile(voir.rayons(tuple(positions[k])), positions[k], float(caps[k]), voir, contours) for k in cles]
+    vues, mesures, sols = PiecesVues(logement, voir, list(contours)), [], []
+    for k in cles:
+        r = voir.rayons(tuple(positions[k]))
+        mesures.append(part_utile(r, positions[k], float(caps[k]), voir, contours))
+        sols.append([vues.sol_vu(i, r, positions[k], float(caps[k])).mean() >= A_L_ECRAN if len(vues.cases[i]) else False for i in contours])
     utile = gauss(np.interp(np.arange(n), cles, [m[0] for m in mesures]), 0.1 * IPS)
-    piece = np.array([m[1] for m in mesures], object)[np.minimum(np.arange(n) // CLE_IMAGES, len(cles) - 1)]
+    chaque = np.minimum(np.arange(n) // CLE_IMAGES, len(cles) - 1)
+    piece = np.array([m[1] for m in mesures], object)[chaque]
+    a_l_ecran = dict(zip(contours, np.array(sols, bool)[chaque].T))
     rotation = gauss(np.abs(np.gradient(caps)) * IPS, 0.1 * IPS)
     presse = np.ones(n)
     for i in contours:
@@ -86,13 +93,13 @@ def rythme(positions: np.ndarray, caps: np.ndarray, voir: rz.Scene2D, logement: 
         presse[n - pose_images:] = 0.0
     # dans chaque pièce, l'allure qui lui donne le temps qu'elle mérite (trouvée en quelques tours : les départs et les arrivées en
     # douceur mangent un peu du temps des petites pièces)
-    allures = {i: 1.0 for i in contours if (piece == i).any()}
+    allures = {i: 1.0 for i in contours if a_l_ecran[i].any()}
     merite = {i: min(PIECE_S + PIECE_S_PAR_M2 * rz._aire(par_id[i]["contour"]), PIECE_MAX_S) for i in allures}
     marche = np.linalg.norm(np.gradient(positions, axis=0), axis=1) * IPS
     for _ in range(6):
         allure = np.ones(n)
         for i, x in allures.items():
-            allure[piece == i] = x
+            allure[a_l_ecran[i] & (piece == i)] = x
         if pose_images:
             allure[n - pose_images:] = 1.0
         v = gauss(gauss(RYTHME_PASSAGE * presse + allure * (1 - presse), RAMPE_S * IPS), RAMPE_S * IPS)
@@ -105,9 +112,7 @@ def rythme(positions: np.ndarray, caps: np.ndarray, voir: rz.Scene2D, logement: 
             pres = gauss(trop.astype(float), 3) > 0.02
             v = np.where(pres, np.maximum(gauss(v, 4) * 0.98, np.minimum(v, 1.0)), v)  # plus doux, et un peu moins vite
         for i in allures:
-            montre = (piece == i) & (presse < 0.5)
-            if montre.any():
-                allures[i] = float(np.clip(allures[i] * (1 / v[montre]).sum() / IPS / merite[i], PIECE_LENT, 1.0))
+            allures[i] = float(np.clip(allures[i] * (1 / v[a_l_ecran[i]]).sum() / IPS / merite[i], PIECE_LENT, 1.0))
     return v
 
 
