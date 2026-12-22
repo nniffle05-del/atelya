@@ -154,7 +154,11 @@ def preparer(logement_json: Path, cameras_json: Path, sortie: Path, distance: fl
         for i, v in lu.items():
             if nom in repeintes and v["vue"] == "oui":
                 vide = np.zeros_like(v["vitrage"])
-                res[i] = {**v, "vitres": v["vitrage"].copy(), "debout": vide, "couchees": vide, "garde_corps": vide}
+                # à l'intérieur du vitrage seulement, avec une marge : l'IA laisse parfois un bout de cadre sur son bord
+                # (trait sombre vertical, essai 3 du 22/12)
+                marge = max(3, int(round(0.012 * taille[0])))
+                dedans = cv2.erode(v["vitrage"].astype(np.uint8), np.ones((2 * marge + 1, 2 * marge + 1), np.uint8))
+                res[i] = {**v, "vitres": dedans.astype(v["vitrage"].dtype), "debout": vide, "couchees": vide, "garde_corps": vide}
             elif nom not in repeintes and i in fenetres_ia:
                 res[i] = {**v, "vue": "non"}
             else:
@@ -174,6 +178,10 @@ def preparer(logement_json: Path, cameras_json: Path, sortie: Path, distance: fl
         if ph is not None:
             ph["nom"] = nom
             photos.append(ph)
+    if distance is None and os.environ.get("ATELYA_VUE_DISTANCES"):
+        # ESSAI (22/12/2026) : distances imposées par côté, ex. {"facade-est": 10.0} (app-004 : la même fenêtre d'en face, vue
+        # par deux photos, tombe au même endroit à 10 m ; à 15-18 m, la mesure, elle était peinte deux fois, 4 m l'une de l'autre)
+        distance = json.loads(os.environ["ATELYA_VUE_DISTANCES"])
     distances, mesure, marches = distance, {}, None
     if distance is None:
         mesure = mesurer_distances(logement, pour_mesure, sortie)
