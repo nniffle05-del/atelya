@@ -122,3 +122,19 @@ def test_un_meuble_pose_dans_l_atelier_compte_comme_les_autres():
     sans = _piece()
     sans["atelier"] = {"meubles": [haut], "cuisine": []}  # sans boîte (pas encore passé par Blender) : rien ne change
     assert rz.meubles_du_logement(sans) == []
+
+
+def test_mur_vide_plein_cadre():
+    """Arrêté à 1,4 m du mur est, en le regardant : l'image n'est qu'un mur vide (séjour d'app-004, film du 22/12/2026, 0:29).
+    Une télévision accrochée devant ce mur, ou une cheminée, et ce n'est plus un mur vide ; un canapé bas ne le sauve pas."""
+    vol = _vol(_glisse(4.6, 4.6, 2.0, 0.0, secondes=3.0))
+    assert any(d["genre"] == "mur_nu" for d in ct.controler(_piece(), vol, budget_s=60)["defauts"])
+    tele = _piece()
+    tele["meubles"] = [{"id": "tele", "position": [5.85, 2.0], "face": 90.0, "dimensions": [1.4, 0.1, 0.8], "altitude": 1.0}]
+    assert not any(d["genre"] == "mur_nu" for d in ct.controler(tele, vol, budget_s=60)["defauts"])
+    canape = _piece()
+    canape["meubles"] = [{"id": "canape", "position": [5.5, 2.0], "face": 90.0, "dimensions": [2.0, 0.9, 0.8]}]
+    assert any(d["genre"] == "mur_nu" for d in ct.controler(canape, vol, budget_s=60)["defauts"])
+    # loin du mur (3 m), le même regard montre la pièce : pas de défaut
+    assert not any(d["genre"] == "mur_nu" for d in ct.controler(_piece(), _vol(_glisse(3.0, 3.0, 2.0, 0.0, secondes=3.0)),
+                                                                  budget_s=60)["defauts"])

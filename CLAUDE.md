@@ -1,6 +1,7 @@
 # CLAUDE.md : Atelya
 
-Réécrit le 22/12/2026 (NT : « Optimise et fais ce que tu penses qu'il y a de mieux et de cohérent pour le projet »). Il ne
+Réécrit le 22/12/2026, relu le même jour (NT, deux fois : « Optimise et fais ce que tu penses qu'il y a de mieux et de
+cohérent pour le projet »). Il ne
 contient que les décisions de NT, l'état actuel et les pièges qui coûtent cher. L'ancienne version est gardée mot pour mot :
 `docs/projet/historique/CLAUDE-2026-12-22.md`.
 
@@ -16,11 +17,10 @@ remplacé, voir § 4 ; « § 0 » = § 1.
 - **Atelya** transforme le plan d'un appartement et quelques photos en logement 3D. **On vend le résultat** (la maquette, la
   cinématique, la visite), **pas le logiciel**. Le produit est une **cinématique** et une **visite libre** en temps réel dans
   Unreal ; aucune image fixe n'est un livrable, et les photos du client servent de modèle, pas de but (r. 23, ancien § 0).
-- **La chaîne** : Claude lit le plan et les photos (au lancement ; chaque lecture est gardée, pour
-  qu'Atelya apprenne à le faire seul) → écran de
-  vérification → Atelya construit seul la BASE dans Blender (murs, sols, plafonds, fenêtres, portes, cheminées, placards
-  bâtis, rideaux ; aucun meuble par défaut) → NT pose les vrais meubles dans l'**atelier des meubles** (panneau Blender) → passage vers Unreal → cinématique →
-  vérification humaine → visite libre.
+- **La chaîne** : Claude lit le plan et les photos (au lancement ; chaque lecture est gardée, pour qu'Atelya apprenne à le
+  faire seul) → écran de vérification → Atelya construit seul la BASE dans Blender (murs, sols, plafonds, fenêtres, portes,
+  cheminées, placards bâtis, rideaux ; aucun meuble par défaut) → NT pose les vrais meubles dans l'**atelier des meubles**
+  (panneau Blender) → passage vers Unreal → cinématique → vérification humaine → visite libre.
 - **NT** (`nniffle05-del`) dirige le moteur 3D. Il n'est pas informaticien. Son associé (`gabysmon2005`) fait la plateforme et
   le site, dans son propre projet : **ne jamais toucher à sa partie**, même pour aider.
 - **Le but** : un produit vendable et fiable en France. Juger sur de vrais logements, pas sur des cas fabriqués.
@@ -36,7 +36,8 @@ remplacé, voir § 4 ; « § 0 » = § 1.
   supposé. Une note honnête sur 100 aux grandes étapes, avec ce qui la tire vers le bas (r. 1, 9).
 - **Dire non** quand une idée paraît mauvaise, chiffres à l'appui, avant de la faire. Proposer le moyen le plus général, qui
   vaudra pour tous les logements, plutôt qu'une recette pour un cas (r. 24).
-- **Avouer ses erreurs** tout de suite, avec leur conséquence.
+- **Avouer ses erreurs** tout de suite, avec leur conséquence. N'écrire à NT que ce qu'on a vérifié (regardé, mesuré) ; le
+  reste se dit « supposé ».
 - À la fin d'une grande étape, lui proposer une nouvelle conversation pour la suivante (r. 10).
 
 ## 3. Ce que seul NT décide
@@ -66,8 +67,7 @@ liste écrite de chaque suppression. Toujours garder : logements, lectures, vér
 
 **Déjà refusé, ne pas reproposer** : lecteur Collada ; visite web séparée ; photos fixes à vendre ; fondus dans le film ; étages
 recopiés sous la vue ; éloigner la caméra des fenêtres ; relancer le client pour des photos ; plans sans cotes (ancien fil,
-r. 18) ; netteté variable ; meubles inventés par
-règles. L'examen sur 10 à 20 vrais plans se fera quand NT le dira (r. 16).
+r. 18) ; netteté variable ; meubles inventés par règles. L'examen sur 10 à 20 vrais plans se fera quand NT le dira (r. 16).
 
 ## 4. État au 22/12/2026
 
@@ -75,8 +75,8 @@ règles. L'examen sur 10 à 20 vrais plans se fera quand NT le dira (r. 16).
   fenêtres et portes à leur place et à peu près de leur forme ; la teinte, le motif exact et la clarté ne comptent pas.
   Référence du juge : n93 = 77,2 (juge 0.8.8). À corriger avant de livrer un film : douche d'app-005, porte d'app-002, marche
   d'app-006 (chantier 105).
-- **L'atelier des meubles marche** : catalogue ABO, BlenderKit (abonnement de NT, fin vers le 20/01/2027), hauteur, cloisons,
-  cuisine sur mesure, « Modifier sur place », « Encastrer ». **app-004 est le premier logement meublé par NT** (21/12).
+- **L'atelier des meubles marche** : catalogue ABO, BlenderKit (abonnement de NT payé le 21/12/2026, 30 jours, sans
+  renouvellement : fin vers le 20/01/2027), hauteur, cloisons, cuisine sur mesure, « Modifier sur place », « Encastrer ». **app-004 est le premier logement meublé par NT** (21/12).
 - **Le passage vers Unreal marche** en une commande (`outils/atelier/vers_unreal.py`), essayé sur une copie d'app-004.
 - **La cinématique d'app-004** (NT, 22/12) : un film d'essai rapide en jour voilé, puis on corrige. Cette décision
   remplace « aucun film avant la fin de la maquette » (3/12 et 14/12). Ensuite, d'après son message du 21/12 : la visite libre.
@@ -110,6 +110,10 @@ règles. L'examen sur 10 à 20 vrais plans se fera quand NT le dira (r. 16).
 - **Film** : une seule prise, demi-tours vifs. Lumière fidèle au réel : un moment flatteur oui, un soleil inventé non (r. 20) ;
   sans orientation connue, préférer le jour voilé.
 - Le type de pièce n'impose pas les meubles (r. 19). Le plan coté fait foi sur les photos.
+- **Un test qui échoue** après un changement : en trouver la cause avant tout. Le test ne se modifie que si sa règle a changé
+  pour une bonne raison, dite dans le commit ; sinon c'est le code qui se corrige.
+- **Mesurer avant / après sur tous les logements de travail** pour tout changement de la caméra ou de la chaîne, avec le même
+  outil de mesure des deux côtés ; un recul se dit à NT avec sa cause.
 - **Modèle entraîné** : il ne remplace celui en service que s'il fait mieux sans recul (0,5 point au plus sur les bancs, 0
   erreur d'échelle au-dessus de 3 %, pas plus d'erreurs graves silencieuses) (r. 8). Entraînements au second plan : accord de NT.
 
