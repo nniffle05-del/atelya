@@ -3,7 +3,7 @@
     python outils/atelier/vers_unreal.py <dossier de l'atelier d'un logement> <dossier de sortie> [--depuis maquette|meubles|paquet]
 
 1. LE LOGEMENT : `logement-base.json` + les cloisons ajoutées (de vrais murs, statut « ajoute ») + les meubles et la cuisine posés
-   (rubrique « atelier ») → <sortie>/logement-meuble.json ;
+   (rubrique « atelier » ; après l'étape des meubles, s'y ajoute la boîte de chaque meuble posé, pour la caméra du film) → <sortie>/logement-meuble.json ;
 2. LA MAQUETTE : le moteur reconstruit le logement (moteur/construire.py), cloisons, plinthes et vue par les fenêtres comprises ;
 3. LES MEUBLES : le panneau de l'atelier y repose tout, avec les retouches, puis les matières sont rendues lisibles par glTF ;
 4. LE PAQUET : outils/unreal/exporter_pour_unreal.py → <sortie>/export.
@@ -114,6 +114,14 @@ def main() -> int:
         if bilan["manquants"]:
             print(f"PLANTÉ : meubles manquants : {bilan['manquants']}")
             return 1
+        # la boîte de chaque meuble posé, mesurée dans Blender, entre au logement : la caméra du film les contourne
+        lm = sortie / "logement-meuble.json"
+        d = json.loads(lm.read_text(encoding="utf-8"))
+        voulus = {m["meuble"]: m for m in d.get("atelier", {}).get("meubles", []) + d.get("atelier", {}).get("cuisine", [])}
+        d.setdefault("atelier", {})["boites"] = [b | {k: voulus[b["meuble"]][k] for k in ("piece", "sorte")
+                                                      if k in voulus.get(b["meuble"], {})} for b in bilan.get("boites", [])]
+        lm.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+        dit(f"boîtes des meubles écrites au logement : {len(d['atelier']['boites'])}")
     if "paquet" in reste:
         r = subprocess.run([sys.executable, "-X", "utf8", str(RACINE / "outils" / "unreal" / "exporter_pour_unreal.py"), str(d3),
                             str(sortie / "export"), *(["--verifier"] if a.verifier else [])], cwd=RACINE)

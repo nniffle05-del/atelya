@@ -147,6 +147,14 @@ def _rectangle(a, b, epaisseur) -> np.ndarray:
     return np.array([a + n, b + n, b - n, a - n])
 
 
+def meubles_du_logement(logement: dict) -> list[dict]:
+    """Tous les meubles qui ont une place et une taille : ceux du plan, et ceux posés à la main dans l'atelier des meubles (la
+    boîte de chacun, mesurée dans Blender au passage vers Unreal : rubrique « atelier », « boites », 22/12/2026). Les mêmes
+    règles de hauteur valent pour tous (meuble haut, suspension : `altitude`)."""
+    boites = (logement.get("atelier") or {}).get("boites") or []
+    return [m for m in [*logement.get("meubles", []), *boites] if m.get("position") and m.get("dimensions")]
+
+
 def _rectangle_meuble(m: dict) -> np.ndarray:
     (cx, cy), (l, p) = m["position"], m["dimensions"][:2]
     a = math.radians(m.get("face") or 0.0)
@@ -184,8 +192,7 @@ class Scene2D:
                 pleins.append(_rectangle(a + d * debut, b, m["epaisseur"]))
         self.pleins = pleins
         self.fenetres = fenetres
-        self.meubles = [(m, _rectangle_meuble(m)) for m in logement.get("meubles", [])
-                        if m.get("position") and m.get("dimensions")]
+        self.meubles = [(m, _rectangle_meuble(m)) for m in meubles_du_logement(logement)]
         # tous les côtés, avec leur genre : 0 mur, 1 fenêtre, 2 meuble haut (cache la vue), 3 meuble bas (vu, ne cache pas)
         cotes, genres, numeros = [], [], []
         for genre, polys in ((0, self.pleins), (1, self.fenetres)):

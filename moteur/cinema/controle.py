@@ -129,9 +129,7 @@ def controler(logement: dict, vol: dict, budget_s: float | None = None) -> dict:
     frole = degagement < FROLE_M
     hsp = float(logement.get("hauteur_sous_plafond") or 2.5)
     traverse = f["z"] > hsp - PLAFOND_JEU_M
-    for m in logement.get("meubles", []):
-        if not (m.get("position") and m.get("dimensions")):
-            continue
+    for m in rz.meubles_du_logement(logement):
         bas = float(m.get("altitude") or 0.0)
         haut = bas + (float(m["dimensions"][2]) if len(m["dimensions"]) > 2 else 1.0)
         poly = [tuple(q) for q in rz._rectangle_meuble(m)]

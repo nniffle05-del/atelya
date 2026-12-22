@@ -17,7 +17,7 @@ def hauteurs_du_vol(positions: np.ndarray, voir: rz.Scene2D, logement: dict) -> 
     Renvoie la hauteur (m) et la plongée (degrés) de chaque image."""
     hsp = float(logement.get("hauteur_sous_plafond") or 2.5)
     plafond_max = hsp - VOL_SOUS_PLAFOND_M
-    meubles = [m for m in logement.get("meubles", []) if m.get("position") and m.get("dimensions")]
+    meubles = rz.meubles_du_logement(logement)
     # dessous : les meubles qu'on survole (posés au sol, ou trop bas pour passer dessous) ; dessus : les objets suspendus sous
     # lesquels on passe (suspension, étagère haute) : la caméra reste SOUS_OBJET_M plus bas (étape 2, 12/11/2026)
     dessous = [(rz._rectangle_meuble(m), etendue(m)[1]) for m in meubles if not au_dessus_du_vol(m, VOL_HAUTEUR_M)]

@@ -6,10 +6,12 @@ Il passe deux fois : AVANT le panneau de l'atelier, il retient ce qui est visibl
 exactement comme à l'ouverture de l'atelier), il rend visible ce que l'atelier cache pour travailler (plafonds, vue dehors…), rend
 les matières lisibles par Unreal (moteur/blender/cuire_meubles.py) et enregistre la maquette."""
 import json
+import math
 import sys
 from pathlib import Path
 
 import bpy
+from mathutils import Matrix, Vector
 
 RACINE = Path(__file__).resolve().parents[2]
 CLE = "atelya_visible_avant"
@@ -31,6 +33,34 @@ def rendre_la_visibilite(avant):
     return changes
 
 
+def _coins(objets, matrice, profondeur=0):
+    """Les coins (dans le monde) des boîtes de tous les maillages, instances de collection comprises."""
+    for o in objets:
+        m = matrice @ o.matrix_world
+        if o.type == "MESH":
+            yield from (m @ Vector(c) for c in o.bound_box)
+        if o.instance_type == "COLLECTION" and o.instance_collection and profondeur < 4:
+            c = o.instance_collection
+            yield from _coins(c.all_objects, m @ Matrix.Translation(-c.instance_offset), profondeur + 1)
+
+
+def boite(racine):
+    """La boîte du meuble posé, dans le repère du logement, au format des meubles d'Atelya (position, dimensions, altitude,
+    face) : c'est elle que lisent la caméra et son contrôleur (moteur/cinema), comme les meubles du plan."""
+    a = racine.matrix_world.to_euler().z
+    co, si = math.cos(a), math.sin(a)
+    pts = list(_coins([racine], Matrix.Identity(4)))
+    if not pts:
+        return None
+    lx = [p.x * co + p.y * si for p in pts]  # dans le repère du meuble (tourné de a)
+    ly = [-p.x * si + p.y * co for p in pts]
+    zs = [p.z for p in pts]
+    u, v = (min(lx) + max(lx)) / 2, (min(ly) + max(ly)) / 2
+    return {"meuble": racine.name, "position": [round(u * co - v * si, 4), round(u * si + v * co, 4)],
+            "dimensions": [round(max(lx) - min(lx), 4), round(max(ly) - min(ly), 4), round(max(zs) - min(zs), 4)],
+            "altitude": round(min(zs), 4), "face": round(math.degrees(a), 2), "source": "atelier"}
+
+
 def main():
     espace = bpy.app.driver_namespace
     if CLE not in espace:
@@ -49,7 +79,7 @@ def main():
     for o in racines:  # « le même modèle, un nom par objet » : Unreal reçoit un nom lisible
         o.hide_viewport = o.hide_render = False
     bilan = {"poses": len(racines), "voulus": len(voulus), "manquants": manquants, "rendus_visibles": n,
-             "matieres": cuire_meubles.cuire_les_meubles(racines)}
+             "boites": [b for b in map(boite, racines) if b], "matieres": cuire_meubles.cuire_les_meubles(racines)}
     fiche.with_name("meubles-remis.json").write_text(json.dumps(bilan, ensure_ascii=False, indent=1), encoding="utf-8")
     bpy.ops.wm.save_mainfile()
     print(f"MEUBLES REMIS : {len(racines)} sur {len(voulus)} ; manquants : {manquants}")

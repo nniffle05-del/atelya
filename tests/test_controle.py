@@ -106,3 +106,19 @@ def test_collisions_en_hauteur():
     sous = np.abs(positions[:, 0] - 3.0) <= 0.3
     assert h[sous].max() <= 1.95 - SOUS_OBJET_M + 1e-6
     assert not any(d["genre"] == "traverse" for d in ct.controler(log, pm.vol(log))["defauts"])
+
+
+def test_un_meuble_pose_dans_l_atelier_compte_comme_les_autres():
+    """Le meuble haut posé à la main dans l'atelier (sa boîte mesurée dans Blender, rubrique « atelier ») est vu traversé par le
+    contrôleur, et contourné par le vol, exactement comme le même meuble du plan (22/12/2026)."""
+    from moteur import realisateur as rz
+    haut = {"meuble": "Meubles hauts 1", "position": [3.0, 2.0], "face": 0.0, "dimensions": [0.8, 0.4, 0.7], "altitude": 1.4}
+    piece = _piece()
+    piece["atelier"] = {"meubles": [], "cuisine": [], "boites": [haut]}
+    assert rz.meubles_du_logement(piece) == [haut]
+    assert len(rz.Scene2D(piece).meubles) == 1
+    vol = _vol(_glisse(1.0, 5.0, 2.0, 0.0))
+    assert any(d["genre"] == "traverse" for d in ct.controler(piece, vol, budget_s=60)["defauts"])
+    sans = _piece()
+    sans["atelier"] = {"meubles": [haut], "cuisine": []}  # sans boîte (pas encore passé par Blender) : rien ne change
+    assert rz.meubles_du_logement(sans) == []
