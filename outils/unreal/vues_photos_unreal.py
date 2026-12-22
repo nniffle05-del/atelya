@@ -346,6 +346,8 @@ def _vues(ouvrir_la_seance) -> int:
     for nom in faites:
         photo = lire_image(RACINE / fiche["photos"] / fiche.get("fichier", "{nom}.png").format(nom=nom))
         film = lire_image(a.sortie / f"vue-{nom}.png")
+        if photo is None or film is None:  # une vue sans photo du client (une place du film, un regard de côté) : pas de paire
+            continue
         h = int(round(photo.shape[0] * largeur / photo.shape[1]))
         paire = np.concatenate([cv2.resize(photo, (largeur, h), interpolation=cv2.INTER_AREA), np.full((h, 10, 3), 255, np.uint8),
                                 cv2.resize(film, (largeur, h), interpolation=cv2.INTER_AREA)], 1)
