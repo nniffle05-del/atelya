@@ -83,9 +83,11 @@ r. 18) ; netteté variable ; meubles inventés par règles. L'examen sur 10 à 2
   **Film d'essai tourné le 22/12** (40 s, Full HD, Lumen, une prise ; 17 min de calcul ; copie fraîche de son app-004) :
   `..\atelya\b2\unreal\app004film1\film-app-004-jour-voile.mp4`. La caméra connaît les meubles de l'atelier (boîte de chacun
   mesurée au passage vers Unreal, rubrique « atelier » du logement) et n'en traverse aucun ; contrôleur 73/100, note honnête
-  45/100. Défauts : caméra trop près des murs et des portes (0:06-0:09, 0:15-0:22, 0:24-0:25, 0:31-0:34), mur blanc plein
-  cadre dans le séjour (0:29-0:31, non vu par le contrôleur), séjour montré 3 s, dehors trop blanc (31 %). Pas encore corrigés,
-  en attente de l'avis de NT : reflets de la plaque et du micro-ondes, cuve de l'évier, porte de douche.
+  45/100. **Film 2 tourné le 22/12 à 4 h** (trajet corrigé, chantier 110 ; même lumière ; 41 s ; 18 min) :
+  `..\atelya\b2\unreal\app004film1\film-2-app-004-jour-voile.mp4` ; contrôleur 60,5 → 75,8 (contrôleur du 22/12, qui voit
+  maintenant le mur vide et les battants), note honnête 55/100 : séjour montré ~10 s au lieu de 3, mur blanc disparu. Restent :
+  caméra trop près des murs et des portes dans la salle de bain et l'entrée (0:06-0:07, 0:08-0:11, 0:16, 0:20-0:25), dehors
+  trop blanc. En attente de l'avis de NT : reflets de la plaque et du micro-ondes, cuve de l'évier, porte de douche.
 - **Branche de travail** : `atelier-blendkit`, dans `D:\Modélisation immobilière\atelya-code-modifier` (la version que NT
   lance, `atelya-code`, est à 4f49ad9). `main` date du 16/11. Tests au 21/12 : 1 628 réussis, 0 échec.
 - **Logements de travail** : app-001, app-002, app-004, app-005, app-006. app-003 : plan partiel, calage des photos seulement.
