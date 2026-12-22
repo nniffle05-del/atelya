@@ -70,7 +70,43 @@ def vues_par_les_fenetres(logement_json: Path, photos_json: Path | None, ambianc
                 import json
                 v.update({k: x for k, x in json.loads(geometrie.read_text(encoding="utf-8")).items()
                           if k in ("coin", "largeur_cm", "hauteur_cm")})
-    return vues
+    return vues + tours_des_vues(json.loads(Path(logement_json).read_text(encoding="utf-8")), vues)
+
+
+def tours_des_vues(logement: dict, vues: list[dict]) -> list[dict]:
+    """L'épaisseur du mur et de la menuiserie autour de chaque vue, à la clarté de cette vue (moteur/vue_dehors.py, « le tour de la
+    vue », 22/12/2026) : éclairée en plein par le ciel, elle sortait brûlée, une bande blanche au bord des vitres."""
+    import cv2
+
+    from moteur import vue_dehors
+    from moteur.images import lire_image
+
+    if not vue_dehors.TOUR_DE_LA_VUE_PEINT:
+        return []
+    lues: dict[str, float | None] = {}
+
+    def clarte(vue: dict) -> float | None:
+        if vue["image"] not in lues:
+            image = lire_image(vue["image"], cv2.IMREAD_UNCHANGED)
+            lues[vue["image"]] = (vue_dehors.clarte_de_la_vue(cv2.cvtColor(image, cv2.COLOR_BGRA2RGBA))
+                                  if image is not None and image.ndim == 3 and image.shape[2] == 4 else None)
+        return lues[vue["image"]]
+
+    ouvertures = {o["id"]: o for o in logement.get("ouvertures", [])}
+    res = []
+    for o in vue_dehors.ouvertures_vitrees(logement):
+        siennes = [v for v in vues if str(v.get("id")).endswith(f"-par-{vue_dehors.nom_de_fichier(o['id'])}")]
+        if any(str(v["id"]).startswith("lueur") for v in siennes):
+            continue  # un voilage : sa lueur remplit la vitre
+        dedans = (-float(o["n"][0]), float(o["n"][1]))  # la normale vers le logement, dans le repère d'Unreal
+        communes = [v for v in vues if not v.get("fenetre")
+                    and v["normale_vers_logement"][0] * dedans[0] + v["normale_vers_logement"][1] * dedans[1] > 0.9]
+        for vue in siennes + communes:
+            c = clarte(vue)
+            if c is not None:
+                res += vue_dehors.tour_vers_unreal(o, ouvertures[o["id"]], c)
+                break
+    return res
 
 
 def reglage_du_decor(logement: dict, vues: list[dict], ambiance_id: str) -> dict:
