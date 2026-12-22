@@ -502,6 +502,29 @@ def couleur_avant_pellicule(cible: np.ndarray, iterations: int = 14) -> np.ndarr
     return e.astype(np.float32)
 
 
+# LE DOSAGE DE LA VUE (22/12/2026, NT : la vue « avec de belles couleurs, les mêmes que sur les photos, voire mieux si c'est
+# un peu saturé ») : sur l'affichage voulu (0 à 1), DENSITÉ = exposant sur la clarté (> 1 : les tons moyens plus denses, le
+# blanc et le noir ne bougent pas) et SATURATION = écart à la clarté multiplié (> 1 : plus vif ; borné pour ne rien brûler).
+# La toile n'est pas éclairée : les pièces ne bougent pas. 1 et 1 : la photo telle quelle. Variables ATELYA_VUE_DENSITE et
+# ATELYA_VUE_SATURATION pour un essai.
+VUE_DENSITE = float(os.environ.get("ATELYA_VUE_DENSITE", "1.0"))
+VUE_SATURATION = float(os.environ.get("ATELYA_VUE_SATURATION", "1.0"))
+
+
+def doser_la_vue(voulu: np.ndarray, densite: float | None = None, saturation: float | None = None) -> np.ndarray:
+    """L'affichage voulu de la vue (… × 3, 0 à 1), plus dense et plus vif (voir VUE_DENSITE)."""
+    densite = VUE_DENSITE if densite is None else densite
+    saturation = VUE_SATURATION if saturation is None else saturation
+    if densite == 1.0 and saturation == 1.0:
+        return voulu
+    v = np.clip(voulu, 0.0, 1.0).astype(np.float32)
+    y = (v @ np.array([0.2126, 0.7152, 0.0722], np.float32))[..., None]
+    y2 = y ** densite
+    v = v * (y2 / np.maximum(y, 1e-4))  # même teinte, clarté dosée
+    v = y2 + (v - y2) * saturation
+    return np.clip(v, 0.0, 1.0).astype(np.float32)
+
+
 def clarte_avant_pellicule(image_rvb: np.ndarray, blanc_lin: np.ndarray, clarte: float, masque=None,
                            regle: str = "photo") -> np.ndarray:
     """Pour chaque pixel de la photo (seulement ceux du `masque` s'il est donné, 0 ailleurs), la couleur (avant pellicule,
@@ -519,7 +542,7 @@ def clarte_avant_pellicule(image_rvb: np.ndarray, blanc_lin: np.ndarray, clarte:
         dessus = 1.0 - (1.0 - v) * ((1.0 - mur_film) / np.maximum(1.0 - mur_photo, 1e-3))
         voulu = np.where(v <= mur_photo, dessous, dessus)
     else:
-        voulu = v * (float(mur_photo.mean()) / np.maximum(mur_photo, 1e-3))
+        voulu = doser_la_vue(v * (float(mur_photo.mean()) / np.maximum(mur_photo, 1e-3)))
     sortie = np.zeros_like(v)
     garde = np.ones(v.shape[:2], bool) if masque is None else masque > 0
     sortie[garde] = couleur_avant_pellicule(voulu[garde])

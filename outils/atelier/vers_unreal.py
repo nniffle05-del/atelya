@@ -57,6 +57,37 @@ def logement_meuble(base, cloisons, poses, cuisine):
     return d
 
 
+# CE QUE LA CHAÎNE A LU SUR LES PHOTOS, rangé à côté du logement (22/12/2026). Avant, seul le logement passait : la vue par les
+# fenêtres ne trouvait ni la fiche des photos placées (vue absente de la maquette Blender) ni la lecture des fenêtres
+# (vitrages.json : chaque photo ne peint la vue que par ses vitres nues, F2 validé par NT le 20/11) ; les films 1 et 2
+# d'app-004 avaient ainsi des montants, un battant et un pan de rideau peints dans la vue.
+A_COTE_DU_LOGEMENT = ("vitrages.json", "cameras-photos-affinees.json", "cameras-photos-seul.json", "cameras-photos.json")
+
+
+def dossier_de_la_chaine(fiche_atelier: dict) -> Path | None:
+    """Le dossier de la chaîne d'où vient le logement de l'atelier (b2/semaine/<essai>/<logement>), ou None."""
+    if not fiche_atelier.get("essai") or not fiche_atelier.get("logement"):
+        return None
+    d = RACINE.parent / "atelya" / "b2" / "semaine" / fiche_atelier["essai"] / fiche_atelier["logement"]
+    return d if d.is_dir() else None
+
+
+def fichiers_de_la_chaine(chaine: Path | None, sortie: Path) -> list[str]:
+    """Recopie à côté du logement meublé ce que la chaîne a lu sur les photos. Rend les noms recopiés. S'ARRÊTE si les photos
+    sont placées sans lecture de leurs fenêtres : la vue serait peinte avec les montants et les rideaux."""
+    if chaine is None:
+        return []
+    copies = []
+    for nom in A_COTE_DU_LOGEMENT:
+        if (chaine / nom).is_file():
+            shutil.copy2(chaine / nom, sortie / nom)
+            copies.append(nom)
+    if any(n.startswith("cameras-photos") for n in copies) and "vitrages.json" not in copies:
+        raise SystemExit(f"PLANTÉ : {chaine} a des photos placées mais pas la lecture de leurs fenêtres (vitrages.json) : "
+                         "la vue par les fenêtres serait peinte avec les montants et les rideaux. Faire la lecture d'abord.")
+    return copies
+
+
 def _lire(f, cle):
     return json.loads(f.read_text(encoding="utf-8")).get(cle, []) if f.is_file() else []
 
@@ -90,6 +121,8 @@ def main() -> int:
                             _lire(copie / "cuisine-ajoutee.json", "cuisine"))
         (sortie / "logement-meuble.json").write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
         charger_logement(sortie / "logement-meuble.json")
+        copies = fichiers_de_la_chaine(dossier_de_la_chaine(json.loads((copie / "atelier.json").read_text(encoding="utf-8"))), sortie)
+        dit(f"lu sur les photos, recopié à côté du logement : {', '.join(copies) or 'rien'}")
         dit(f"logement : {len(d['murs']) - len(base['murs'])} cloison(s) ajoutée(s) au plan, {len(d['atelier']['meubles'])} meubles, "
             f"{len(d['atelier']['cuisine'])} éléments de cuisine")
     if "maquette" in reste:
