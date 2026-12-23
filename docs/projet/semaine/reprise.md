@@ -9,9 +9,9 @@ Elles sont dans CLAUDE.md (réécrit le 22/12/2026) : § 2 travailler avec NT, �
 § 6 travailler sur le PC. Ce carnet ne les recopie plus. Les blocs « État » ci-dessous, sauf le premier, sont de l'histoire :
 plusieurs règles qu'ils citent (« aucun tournage », branche `semaine-autonome`) ne valent plus.
 
-## État au 23/12/2026, 2 h (FAIT FOI ; l'état court : CLAUDE.md § 4)
+## État au 23/12/2026, 3 h (FAIT FOI ; l'état court : CLAUDE.md § 4)
 
-- **Branche `atelier-blendkit`**, dossier `atelya-code-modifier`. Tests, suite complète le 22/12 au soir : 1 653 réussis, 0 échec (à refaire après la caméra du 23/12). Rien dans `main`.
+- **Branche `atelier-blendkit`**, dossier `atelya-code-modifier`. Tests, suite complète le 23/12 : 1 669 réussis, 0 échec. Rien dans `main`.
 - **Films 1, 2 et 3 d'app-004 tournés le 22/12** ; le 3 est montré à NT (65/100, page de visionnage privée), son avis est attendu.
 - **La caméra du prochain film est prête** (chantier 110) : rythme demandé par NT, trois erreurs corrigées, mesurée sur les 6 logements.
 - **Prochaine action : la discussion LUMIÈRE (chantier 111), dans une NOUVELLE conversation, quand NT dit « vas-y ».** Premier essai prêt : la lampe

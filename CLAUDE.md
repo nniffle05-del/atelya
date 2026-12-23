@@ -92,8 +92,7 @@ r. 18) ; netteté variable ; meubles inventés par règles. L'examen sur 10 à 2
 - **Avant de tourner un film : regarder son aperçu** (`outils/atelya/controler_vol.py <logement.json> --planche planche.png`,
   une image très simple toutes les demi-secondes, ~15 s de calcul), puis des images fixes. Le film ensuite seulement.
 - **Branche de travail** : `atelier-blendkit`, dans `D:\Modélisation immobilière\atelya-code-modifier` (la version que NT
-  lance, `atelya-code`, est à 4f49ad9). `main` date du 16/11. Tests, suite complète le 22/12 au soir : 1 653 réussis, 0 échec (à
-  refaire après la caméra du 23/12).
+  lance, `atelya-code`, est à 4f49ad9). `main` date du 16/11. Tests, suite complète le 23/12 : 1 669 réussis, 0 échec.
 - **Logements de travail** : app-001, app-002, app-004, app-005, app-006. app-003 : plan partiel, calage des photos seulement.
 - **En attente de NT** : clé API ; dépôt GitHub à passer en privé ; dossier vide `C:\atelya` ; avis d'un juriste avant la vente
   (réserve « Mes meubles », licences Meta, zones grises d'Unreal, modèles de marques) ; ville et orientation d'app-004 ;
@@ -141,9 +140,10 @@ r. 18) ; netteté variable ; meubles inventés par règles. L'examen sur 10 à 2
   RTX 2070 8 Go. Les calculs lourds se font ici, pas dans le cloud (r. 14).
 - **Chemins relatifs** : l'accent de « Modélisation » fait échouer OpenCV sans message. Images : `moteur/images.py`
   (`lire_image`, `ecrire_image`), jamais `cv2.imread` / `cv2.imwrite`. Un `.ps1` en UTF-8 sans BOM lit mal les accents.
-- **Calcul long** : couper la veille, annoncer la durée, contrôler toutes les 30 min, arrêter tôt une dérive. En cas de plantage,
-  corriger et relancer sans attendre NT (accord permanent). Ne pas se fier au silence d'une veille (r. 5, 6). Entraînement :
-  quelques essais de 20 à 30 min avant un seul long (r. 7), et rappeler à NT la page en direct (`en_direct.py`).
+- **Calcul long, tests compris** : garder le PC éveillé avec `outils/eveil.py` (sans toucher aux réglages Windows), annoncer la durée,
+  contrôler toutes les 30 min, arrêter tôt une dérive. En cas de plantage, corriger et relancer sans attendre NT (accord permanent).
+  Ne pas se fier au silence d'une veille (r. 5, 6). Entraînement : quelques essais de 20 à 30 min avant un seul long (r. 7), et
+  rappeler à NT la page en direct (`en_direct.py`).
 - **Unreal** : éditeur et atelier fermés pendant un rendu, sinon la carte graphique plante. Unreal veut des chemins SANS
   accent (`D:\Atelya-Unreal`, noms sans accent ni espace, ex. `app004film1`). D: est un disque lent et presque
   plein : contrôler la place avant un film.

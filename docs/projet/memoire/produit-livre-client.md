@@ -1808,20 +1808,32 @@ NT le 22/12 à 23 h 23) : FAUX, le plan était bien lu.
 écarté : la fenêtre du séjour d'app-004 (1,18 m de large, regardée de 2,3 m : de plus près, on verrait ce que les photos ne montrent pas) n'en
 fait que 26 %, et le film finissait dans la chambre au lieu de la vue validée par NT.
 
-**Mesuré sur le PC**, six vrais logements, même contrôleur, avec le rythme seul (399c5e9) -> avec les erreurs 1 et 2 corrigées et la fin à 25 %
-(ed76c23) :
-app-001 76,1 -> 81,6 (53 s) ; app-002 62,7 -> 75,1 (43 s, quatre pièces au lieu de deux) ; app-005 91,4 -> 91,3 (30 s) ; app-006 60,4 -> 93,8
-(39 s, une cuisine et deux séjours au lieu de la cuisine) ; app-004 vide 89,9 -> 89,6 (33 s) ; app-004 meublé, avec sa vraie vue, 89,5 -> 88,6 (30 s :
-salle d'eau 4,8 s, cuisine 4,5 s, chambre 8,1 s, séjour 7,9 s, fin devant la fenêtre du séjour à 2,29 m). La base (juge) ne bouge pas : les portes
-prises pour les photos sont identiques sur 52 photos.
-La troisième correction (la tête tournée vers la pièce, et le temps mérité dans la note) est mesurée dans le cloud seulement : aucune pièce ne perd plus
-d'une seconde, la salle d'eau 2 d'app-001 passe de 1,2 à 4,3 s. À REFAIRE SUR LE PC : les six logements et la suite de tests complète (le PC s'est
-arrêté pendant ce contrôle, le 23/12 vers 1 h).
-La note monte aussi parce qu'elle compte les secondes passées près d'un mur, plus courtes : regarder l'aperçu, pas seulement la note.
+**Mesuré sur le PC** (nuit du 22 au 23/12), les six vrais logements, la caméra du film 3 (fa0eb80) puis celle de maintenant (e08f156), toutes deux jugées
+par le contrôleur de e08f156. « Près d'un mur » : secondes où un mur bouche l'image.
+
+| Logement | Note | Durée | Près d'un mur | Secondes à l'écran par pièce, maintenant (film 3) | Fin du film |
+|---|---|---|---|---|---|
+| app-001 | 64,1 -> 81,9 | 39 -> 55 s | 5,5 -> 2,9 | séjour 8,9 (4,0) ; salle d'eau 1 4,9 (3,3) ; salle d'eau 2 4,0 (3,3) ; chambre 1 10,3 (2,4) ; chambre 2 10,9 (5,6) | fenêtre de la chambre 1 |
+| app-002 | 50,7 -> 75,1 | 34 -> 43 s | 1,0 -> 5,2 | séjour 6,0 (17,1) ; cuisine 7,2 (10,2) ; chambre 1 8,2 (0) ; chambre 2 7,5 (0) | fenêtre de la chambre 1 |
+| app-004 vide | 82,2 -> 89,2 | 33 -> 33 s | 4,3 -> 2,6 | salle d'eau 5,6 (5,7) ; cuisine 5,0 (3,1) ; chambre 8,2 (8,3) ; séjour 7,7 (6,7) | fenêtre du séjour |
+| app-004 meublé, vraie vue | 82,6 -> 87,8 | 30 -> 30 s | 4,3 -> 2,9 | salle d'eau 4,8 (4,7) ; cuisine 4,8 (2,8) ; chambre 8,2 (8,3) ; séjour 8,5 (9,1) | fenêtre du séjour, à 2,30 m |
+| app-005 | 92,3 -> 89,6 | 33 -> 30 s | 1,7 -> 2,6 | chambre 9,4 (11,7) ; salle d'eau 4,8 (3,0) ; séjour 10,7 (9,5) | fenêtre du séjour |
+| app-006 | 48,4 -> 93,8 | 16 -> 39 s | 2,3 -> 0,8 | cuisine 9,3 (6,4) ; séjour 1 8,2 (0) ; séjour 2 11,7 (1,3) | fenêtre du séjour 2 |
+
+La caméra ne traverse rien ; la pièce la plus courte reste 4 s à l'écran. UN RECUL : app-005, -2,7 points, parce que la caméra passe 0,9 s de plus près d'un
+mur. La base (juge) ne bouge pas : les portes prises pour les photos sont identiques sur 52 photos.
+La note monte aussi parce qu'elle compte les secondes passées près d'un mur, plus courtes : regarder l'aperçu, pas seulement la note. Vu sur l'aperçu :
+app-004 meublé garde un mur blanc presque plein cadre en sortant de la chambre (20-21 s) ; la salle d'eau d'app-005 se voit mal (11,5-15 s) : du sol
+en bas de l'image, encadré par les montants de la porte. Cause cherchée : ce n'est pas la place de la caméra. La pièce fait 4 m², en L, et elle est
+VIDE (la base n'a ni douche ni lavabo avant l'atelier) ; depuis la porte on voit 70 % de son sol, au mieux 60 % un pas dedans. À revoir une fois
+meublée : la caméra vise alors les meubles autant que le sol.
+Suite de tests complète sur le PC le 23/12 (code de e08f156) : 1 669 réussis, 0 échec, 1 échec attendu (limite du parquet connue depuis le 18/11).
+**Leçon** : le PC s'est mis en veille au milieu de la suite de tests (1 h 34 à 2 h 48). `outils/eveil.py` (il demande au système de rester
+éveillé, sans toucher aux réglages Windows) se lance pour TOUT calcul de plus de quelques minutes, tests compris.
 
 **Reste** : des passages d'une demi-seconde à une seconde près d'un mur ou d'un chambranle (app-002 : cuisine vers 8 s, sortie de la chambre 2
 vers 28 s) ; app-006 garde le même cadrage de son grand séjour ~6 s ; une petite pièce sans fenêtre ni meuble au plan (salles d'eau
-d'app-002) n'est jamais une étape du film ; la durée des grands logements (app-001 : 53 s).
+d'app-002) n'est jamais une étape du film ; la durée des grands logements (app-001 : 55 s).
 
 **Avant ces corrections** (gardé de l'ancienne ligne du chantier 110) : film 1 (22/12, 45/100) : murs et portes trop près à 0:06-0:09, 0:15-0:22,
 0:24-0:25 et 0:31-0:34, mur blanc à 0:29-0:31, séjour 3 s sur 40. Film 2 (4 h, 55/100) : séjour ~10 s, mur blanc disparu ; restaient 0:06-0:07,

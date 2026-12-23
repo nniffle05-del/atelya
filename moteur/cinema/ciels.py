@@ -1,4 +1,4 @@
-"""Les CIELS PHOTOGRAPHIÉS : le fond vu par les fenêtres du film (cinématique, étape 4, 12/11/2026, accord écrit de NT).
+r"""Les CIELS PHOTOGRAPHIÉS : le fond vu par les fenêtres du film (cinématique, étape 4, 12/11/2026, accord écrit de NT).
 
 Pourquoi : la maquette n'a rien autour du logement ; par les fenêtres on voyait la brume de l'atmosphère d'Unreal à l'horizon,
 blanc-gris, sans couleur (mesuré : 96 % du dehors presque blanc). Un ciel photographié (bleu, nuages) est posé COMME UN DÉCOR :
