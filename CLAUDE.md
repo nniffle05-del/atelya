@@ -69,7 +69,7 @@ liste écrite de chaque suppression. Toujours garder : logements, lectures, vér
 recopiés sous la vue ; éloigner la caméra des fenêtres ; relancer le client pour des photos ; plans sans cotes (ancien fil,
 r. 18) ; netteté variable ; meubles inventés par règles. L'examen sur 10 à 20 vrais plans se fera quand NT le dira (r. 16).
 
-## 4. État au 22/12/2026
+## 4. État au 23/12/2026
 
 - **La base est finie pour l'atelier** (NT, 18/12). Sa règle : dimensions justes, bonne sorte de matière au bon endroit,
   fenêtres et portes à leur place et à peu près de leur forme ; la teinte, le motif exact et la clarté ne comptent pas.
@@ -78,27 +78,22 @@ r. 18) ; netteté variable ; meubles inventés par règles. L'examen sur 10 à 2
 - **L'atelier des meubles marche** : catalogue ABO, BlenderKit (abonnement de NT payé le 21/12/2026, 30 jours, sans
   renouvellement : fin vers le 20/01/2027), hauteur, cloisons, cuisine sur mesure, « Modifier sur place », « Encastrer ». **app-004 est le premier logement meublé par NT** (21/12).
 - **Le passage vers Unreal marche** en une commande (`outils/atelier/vers_unreal.py`), essayé sur une copie d'app-004.
-- **La cinématique d'app-004** (NT, 22/12) : un film d'essai rapide en jour voilé, puis on corrige. Cette décision
-  remplace « aucun film avant la fin de la maquette » (3/12 et 14/12). Ensuite, d'après son message du 21/12 : la visite libre.
-  **Film d'essai tourné le 22/12** (40 s, Full HD, Lumen, une prise ; 17 min de calcul ; copie fraîche de son app-004) :
-  `..\atelya\b2\unreal\app004film1\film-app-004-jour-voile.mp4`. La caméra connaît les meubles de l'atelier (boîte de chacun
-  mesurée au passage vers Unreal, rubrique « atelier » du logement) et n'en traverse aucun ; contrôleur 73/100, note honnête
-  45/100. **Film 2 tourné le 22/12 à 4 h** (trajet corrigé, chantier 110 ; même lumière ; 41 s ; 18 min) :
-  `..\atelya\b2\unreal\app004film1\film-2-app-004-jour-voile.mp4` ; contrôleur 60,5 → 75,8 (contrôleur du 22/12, qui voit
-  maintenant le mur vide et les battants), note honnête 55/100 : séjour montré ~10 s au lieu de 3, mur blanc disparu. Restent :
-  caméra trop près des murs et des portes dans la salle de bain et l'entrée (0:06-0:07, 0:08-0:11, 0:16, 0:20-0:25), dehors
-  trop blanc. **Lumière et matières (22/12, choix de NT)** : dehors mesuré MOINS blanc que sur les photos (83 contre 89) :
-  pas touché ; verre des meubles sans voile blanc et métal clair des meubles satiné (`preparer_cinematique`, meubles « bk- »
-  seulement) : gain léger, pas de film 3 ; restent la cuve de l'évier sombre et le gris de la plaque et du micro-ondes.
-- **Ordre décidé par NT (22/12, soir)** : la vue par les fenêtres d'app-004 (FAITE, essai 7b : l'immeuble d'en face remonté avec
-  ses vraies fenêtres, sans IA, 85/100 ; VALIDÉE par NT le 22/12 à 22 h ; chantier 113), puis les petites pièces montrées depuis la
-  porte et la fin du film devant la fenêtre (codées le 22/12 au soir, chantier 110), puis le film 3 (TOURNÉ le 22/12 à 22 h 48 : 30 s, 13 min 30 de calcul, contrôleur 82,6, note honnête 65/100 ;
-  `..\atelya\b2\unreal\app004film1\film-3-app-004-jour-voile.mp4` ; avis de NT attendu) ; ENSUITE une nouvelle discussion sur la LUMIÈRE (chantier 111 : « juste
-  milieu entre temps de calcul et qualité ») ; puis le PAPIER PEINT à motif recopié des photos (chantier 112). Rien de lancé avant.
+- **La cinématique d'app-004** (NT, 22/12 : un film d'essai, puis on corrige ; remplace « aucun film avant la fin de la maquette », 3/12
+  et 14/12) : trois films tournés le 22/12 (jour voilé, Full HD, Lumen, une prise), dans
+  `..\atelya\b2\unreal\app004film1\` : film 1 = 45/100, film 2 = 55, **film 3 = 65** (`film-3-app-004-jour-voile.mp4`, 30 s, 13 min 30 de
+  calcul ; avis de NT attendu). Petites pièces montrées depuis leur porte, fin devant la vraie vue du séjour (validée par NT le 22/12 à 22 h).
+  La caméra connaît les meubles de l'atelier et n'en traverse aucun. Ensuite, d'après son message du 21/12 : la visite libre.
+- **Prochain tournage** (NT, 22/12 à 23 h 02 : « Passages rapides, pièces plus longues ») : portes et entrée deux fois plus vite, le temps gagné
+  rendu aux pièces, environ 30 s pour app-004. CODÉ le 23/12, par défaut (`moteur/cinema/rythme.py`), avec trois erreurs de la caméra
+  corrigées (chantier 110). **Aucun nouveau film avant la prochaine décision de NT.**
+- **Ordre décidé par NT (22/12, soir)** : vue par les fenêtres, petites pièces, film 3 : FAITS ; ENSUITE une nouvelle discussion sur la LUMIÈRE
+  (chantier 111 : « juste milieu entre temps de calcul et qualité »), puis le PAPIER PEINT à motif recopié des photos (chantier 112).
+  Rien de lancé avant son « vas-y ».
 - **Avant de tourner un film : regarder son aperçu** (`outils/atelya/controler_vol.py <logement.json> --planche planche.png`,
   une image très simple toutes les demi-secondes, ~15 s de calcul), puis des images fixes. Le film ensuite seulement.
 - **Branche de travail** : `atelier-blendkit`, dans `D:\Modélisation immobilière\atelya-code-modifier` (la version que NT
-  lance, `atelya-code`, est à 4f49ad9). `main` date du 16/11. Tests au 21/12 : 1 628 réussis, 0 échec.
+  lance, `atelya-code`, est à 4f49ad9). `main` date du 16/11. Tests, suite complète le 22/12 au soir : 1 653 réussis, 0 échec (à
+  refaire après la caméra du 23/12).
 - **Logements de travail** : app-001, app-002, app-004, app-005, app-006. app-003 : plan partiel, calage des photos seulement.
 - **En attente de NT** : clé API ; dépôt GitHub à passer en privé ; dossier vide `C:\atelya` ; avis d'un juriste avant la vente
   (réserve « Mes meubles », licences Meta, zones grises d'Unreal, modèles de marques) ; ville et orientation d'app-004 ;

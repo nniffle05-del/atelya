@@ -1776,3 +1776,54 @@ l'ouverture (la caméra recule dans app-003) ; portes toujours en grand (app-001
   l'entrée, les pièces sans lampe sortent presque noires (13-14,5 s) et la cuisine brûlée vue de la chambre (20-23 s). Pour le chantier 111.
 - **Codage** : il n'y a pas de ffmpeg sur le PC ; la copie H.264 se fait avec le libx264 de PyAV présent dans ComfyUI (outil à part, rien
   installé), en une passe à débit visé (la deuxième passe ne s'ouvre pas dans cette version).
+
+### Le rythme du film, et trois erreurs de la caméra (nuit du 22 au 23/12/2026)
+
+**Décision de NT** (carte de 23 h 02) : « Passages rapides, pièces plus longues » : « Portes et entrée 2 fois plus vite ; le temps gagné sert à
+mieux montrer les pièces. Film d'environ 30 s, au prochain tournage. » Il avait comparé avec le film 3 passé au rythme par le montage (page
+de visionnage privée, troisième bouton).
+
+**Le rythme** (`moteur/cinema/rythme.py`, `ATELYA_RYTHME=0` pour comparer) : le trajet et le regard ne changent pas, seulement l'heure à laquelle
+la caméra passe à chaque endroit ; une seule prise, sans fondu.
+- Une image qui ne montre rien (mur proche, chambranle, demi-tour en quittant une pièce) passe jusqu'à 2,2 fois plus vite ;
+- chaque pièce mérite un temps à l'écran d'après sa taille (`vu.temps_merite` : 3 s + 0,45 s par m², 11 s au plus ; salle de bains 5 s,
+  chambre 8 s, grand séjour 11 s) : on ralentit, au plus jusqu'à 0,4, pour le lui donner ; aucune pièce ne passe plus vite qu'avant ;
+- la pose devant la fenêtre garde son temps ; accélération sous 2 m/s², rotation sous 125 °/s (le flou de mouvement est déjà dans le rendu) ;
+- le contrôleur connaît ces passages (`passages_vifs` du vol) : 130 °/s et 2,4 m/s² y sont permis, là seulement. Il compte maintenant comme
+  un défaut une pièce à l'écran moins de la moitié du temps qu'elle mérite (avant : 3 s pour toutes, 2 s pour les petites).
+
+**Trois erreurs de la caméra**, trouvées en cherchant pourquoi des pièces manquaient aux films. J'avais d'abord accusé la lecture du plan (dit à
+NT le 22/12 à 23 h 23) : FAUX, le plan était bien lu.
+1. **Les meubles du plan tournés d'un quart de tour**, depuis le 12/11 (`realisateur._rectangle_meuble`). La convention, partout ailleurs : la
+   largeur est EN TRAVERS de « face ». Un placard d'app-002 barrait donc son couloir : ses deux chambres jamais filmées. Les boîtes de l'atelier
+   étaient justes ; elles portent en plus « tourne » (la rotation dans Blender), et une boîte d'avant le 23/12 est convertie à la lecture.
+2. **Un passage sans porte était infranchissable** (`navigation.TROU_M`) : le plan l'écrit comme un trou entre deux murs, et la bande entre les
+   deux pièces n'appartenait à aucune. app-006 : les deux séjours jamais filmés, et la fin du film sur un mur de la cuisine.
+   Une pièce ouverte sur sa voisine se montre de dedans (`planificateur._ouverte`), pas depuis la limite, d'où l'on regardait l'autre.
+3. **Arrêtée à la porte d'une petite pièce, la caméra ne tournait pas la tête vers elle** quand un plus beau dégagement s'ouvrait ailleurs
+   (`regard.SEUIL_POIDS`) : salle d'eau 2 d'app-001 ; salle d'eau d'app-005 selon l'ordre de visite. En même temps : chaque arrêt se fait au
+   bon passage quand la caméra revient au même endroit, et deux pièces montrées du même endroit ont chacune leur temps.
+
+**La fin devant la vue** (`planificateur.FIN_FENETRE_PART`) : il faut une fenêtre d'au moins 25 % de la largeur de l'image. 35 % ESSAYÉ et
+écarté : la fenêtre du séjour d'app-004 (1,18 m de large, regardée de 2,3 m : de plus près, on verrait ce que les photos ne montrent pas) n'en
+fait que 26 %, et le film finissait dans la chambre au lieu de la vue validée par NT.
+
+**Mesuré sur le PC**, six vrais logements, même contrôleur, avec le rythme seul (399c5e9) -> avec les erreurs 1 et 2 corrigées et la fin à 25 %
+(ed76c23) :
+app-001 76,1 -> 81,6 (53 s) ; app-002 62,7 -> 75,1 (43 s, quatre pièces au lieu de deux) ; app-005 91,4 -> 91,3 (30 s) ; app-006 60,4 -> 93,8
+(39 s, une cuisine et deux séjours au lieu de la cuisine) ; app-004 vide 89,9 -> 89,6 (33 s) ; app-004 meublé, avec sa vraie vue, 89,5 -> 88,6 (30 s :
+salle d'eau 4,8 s, cuisine 4,5 s, chambre 8,1 s, séjour 7,9 s, fin devant la fenêtre du séjour à 2,29 m). La base (juge) ne bouge pas : les portes
+prises pour les photos sont identiques sur 52 photos.
+La troisième correction (la tête tournée vers la pièce, et le temps mérité dans la note) est mesurée dans le cloud seulement : aucune pièce ne perd plus
+d'une seconde, la salle d'eau 2 d'app-001 passe de 1,2 à 4,3 s. À REFAIRE SUR LE PC : les six logements et la suite de tests complète (le PC s'est
+arrêté pendant ce contrôle, le 23/12 vers 1 h).
+La note monte aussi parce qu'elle compte les secondes passées près d'un mur, plus courtes : regarder l'aperçu, pas seulement la note.
+
+**Reste** : des passages d'une demi-seconde à une seconde près d'un mur ou d'un chambranle (app-002 : cuisine vers 8 s, sortie de la chambre 2
+vers 28 s) ; app-006 garde le même cadrage de son grand séjour ~6 s ; une petite pièce sans fenêtre ni meuble au plan (salles d'eau
+d'app-002) n'est jamais une étape du film ; la durée des grands logements (app-001 : 53 s).
+
+**Avant ces corrections** (gardé de l'ancienne ligne du chantier 110) : film 1 (22/12, 45/100) : murs et portes trop près à 0:06-0:09, 0:15-0:22,
+0:24-0:25 et 0:31-0:34, mur blanc à 0:29-0:31, séjour 3 s sur 40. Film 2 (4 h, 55/100) : séjour ~10 s, mur blanc disparu ; restaient 0:06-0:07,
+0:08-0:11, 0:16 et 0:20-0:25. Essayés et écartés : cœur des pièces plus dégagé, caméra plus loin des murs, chambres montrées aussi depuis leur
+porte (app-002 +8, app-003 −12, app-001 −5).
