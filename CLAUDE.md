@@ -112,8 +112,14 @@ r. 18) ; netteté variable ; meubles inventés par règles. L'examen sur 10 à 2
   soi-même les images ou le film avant de les montrer à NT.
 - **Zéro collision** (r. 22) : aucun meuble dans un mur ou dans un autre objet, et la caméra ne traverse rien. Ne jamais inventer
   une cloison, une porte ou une limite absente du plan ; NT peut en ajouter une dans l'atelier.
-- **Film** : une seule prise, demi-tours vifs. Lumière fidèle au réel : un moment flatteur oui, un soleil inventé non (r. 20) ;
-  sans orientation connue, préférer le jour voilé.
+- **Film** : une seule prise, demi-tours vifs.
+- **Lumière (règles revues par NT le 23/12/2026, « enlève les règles inutiles » ; remplacent celles des 11/11, 17/11 et 18/11)** :
+  un seul réglage automatique pour tous les logements ; jamais assombrir une pièce entière (pas d'exposition locale) ; ombres de
+  contact gardées ; vue par les fenêtres fidèle aux photos ; de jour, plafonnier des pièces sans fenêtre neutre et 6 fois moins
+  fort. Soleil RÉEL seulement (r. 20), à l'heure la plus flatteuse ; l'orientation se DEMANDE (client ou NT) ; le jour voilé n'est
+  plus qu'un secours. Les photos d'annonce sont le modèle des MATIÈRES, plus de la LUMIÈRE : elle peut être plus belle que la
+  photo. Lumières d'appoint cachées PERMISES si douces, automatiques et invisibles (jamais de faux rayon de soleil ni de lampe
+  absente du logement). Plan en 7 étapes : chantier 111.
 - Le type de pièce n'impose pas les meubles (r. 19). Le plan coté fait foi sur les photos.
 - **Un test qui échoue** après un changement : en trouver la cause avant tout. Le test ne se modifie que si sa règle a changé
   pour une bonne raison, dite dans le commit ; sinon c'est le code qui se corrige.
