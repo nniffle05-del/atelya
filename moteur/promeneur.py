@@ -231,7 +231,7 @@ def _en_passage(logement: dict, points: np.ndarray) -> np.ndarray:
 def _construire(logement: dict, parcours, s: dict, format_image, scene_eclairage, vide=None) -> dict:
     """Un plan de vol (parcours ou planificateur) → le vol complet : courbe et allure (trajectoire), regard, hauteur, clés."""
     pivots = getattr(parcours, "pivots", None)
-    courbe, jonctions, durees = courbe_du_vol(parcours.chemin, parcours.carte, pivots)
+    courbe, jonctions, durees, sur_place = courbe_du_vol(parcours.chemin, parcours.carte, pivots)
     passages = _en_passage(logement, courbe) if pivots is not None else None
     positions, longueur, arrets = allure_du_vol(courbe, jonctions, parcours.etapes, durees,
                                                 virages_suivis=ROTATION_PLANIFIEE if pivots is not None else None,
@@ -239,9 +239,11 @@ def _construire(logement: dict, parcours, s: dict, format_image, scene_eclairage
     panoramiques = None
     if pivots is not None:  # le regard de chaque arrêt voulu par le planificateur : le cadrage de sa pièce, puis la sortie
         panoramiques = []
-        for (debut, fin), j in zip(arrets, sorted(jonctions)):
-            pv = min(pivots, key=lambda q: float(np.linalg.norm(courbe[min(j, len(courbe) - 1)] - np.asarray(q["xy"]))))
-            panoramiques.append((debut, fin, pv["cap"], pv.get("part", 0.55)))
+        for (debut, fin), j, ici in zip(arrets, jonctions, sur_place):
+            # (un demi-tour que le planificateur n'a pas voulu, resté sans boucle : le cadrage de l'arrêt voulu le plus proche)
+            ici = ici or [min(pivots, key=lambda q: float(np.linalg.norm(courbe[min(j, len(courbe) - 1)] - np.asarray(q["xy"]))))]
+            bouts = debut + np.round((fin - debut) * np.cumsum([0.0] + [q["duree_s"] for q in ici]) / sum(q["duree_s"] for q in ici))
+            panoramiques += [(int(a), int(b), q["cap"], q["part"], q["seuil"]) for a, b, q in zip(bouts, bouts[1:], ici)]
     caps = regard_du_vol(positions, courbe, jonctions, parcours.etapes, parcours.voir, logement, panoramiques,
                          getattr(parcours, "fin_cap", None), REGARD_AVANCE_VOL_M if pivots is not None else None,
                          ROTATION_PLANIFIEE if pivots is not None else VOL_ROTATION_MAX,

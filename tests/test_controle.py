@@ -5,6 +5,7 @@ import pytest
 
 from moteur import promeneur as pm
 from moteur.cinema import controle as ct
+from moteur.cinema.vu import temps_merite
 
 
 def _piece():
@@ -64,6 +65,17 @@ def test_rotation_trop_rapide():
     for k, p in enumerate(pts):
         p[3] = 360.0 * k / 12
     assert any(d["genre"] == "rotation" for d in ct.controler(_piece(), _vol(pts), budget_s=60)["defauts"])
+
+
+def test_chaque_piece_a_le_temps_qu_elle_merite():
+    """Un séjour de 24 m² mérite 11 s à l'écran : montré 3 s, il manque presque la moitié du minimum (5,5 s) ; 8 s suffisent. Une
+    salle de bains de 4 m² se contente de 2,4 s."""
+    def manque(secondes):
+        c = ct.controler(_piece(), _vol(_glisse(1.0, 2.5, 2.0, 0.0, secondes=secondes)), budget_s=60)
+        return next((d["manque"] for d in c["defauts"] if d["genre"] == "piece_trop_vite"), 0.0)
+    assert 0.35 < manque(3.0) < 0.55 and manque(8.0) == 0.0
+    bain = {"contour": [[0, 0], [2, 0], [2, 2], [0, 2]]}
+    assert abs(temps_merite(bain) - 4.8) < 1e-9 and ct.PART_DU_MERITE * temps_merite(bain) < 2.5
 
 
 def test_budget_de_duree():

@@ -89,7 +89,7 @@ class Plan:
     etapes: list  # départ, cœurs (genre « point_de_vue », avec le cap du plus beau cadrage), conclusion
     chemin: list  # cases de la grille
     ordre: list = field(default_factory=list)  # les pièces, dans l'ordre de visite
-    pivots: list = field(default_factory=list)  # panoramiques : {"xy", "duree_s", "cap", "piece"}
+    pivots: list = field(default_factory=list)  # panoramiques : {"xy", "rang" (dans le chemin), "duree_s", "cap", "piece", "seuil"}
     fin_cap: float | None = None  # le cadrage de la dernière image
     estimation_s: float = 0.0
 
@@ -396,9 +396,14 @@ def planifier(logement: dict, s: dict, vide=None, en_grand: bool | None = None) 
             etapes[-1]["genre"] = "conclusion"
             arrivees.pop()
         pivots = []
-        for i, ident, cap in arrivees:
+        for n, (i, ident, cap) in enumerate(arrivees):
             au_seuil = ident in seuils
             arrive, repart = _direction(carte, chemin, i, -1, au_seuil), _direction(carte, chemin, i, +1, au_seuil)
+            # deux pièces montrées du même endroit (deux portes côte à côte) : un seul arrêt, qui regarde l'une puis l'autre
+            if n and arrivees[n - 1][0] == i:
+                arrive = arrivees[n - 1][2]
+            suivante = arrivees[n + 1][2] if n + 1 < len(arrivees) and arrivees[n + 1][0] == i else None
+            repart = repart if suivante is None else suivante
             if au_seuil:  # à la porte d'une petite pièce, on s'arrête toujours : c'est de là qu'on la montre
                 arrive, repart = cap if arrive is None else arrive, cap if repart is None else repart
             elif arrive is None or repart is None or abs(_ecart(arrive, repart)) < DEMI_TOUR_DEG:
@@ -415,11 +420,13 @@ def planifier(logement: dict, s: dict, vide=None, en_grand: bool | None = None) 
             sortie = SORTIE_EN_VOL * vers_sortie
             if au_seuil:
                 sortie = max(0.0, abs(_ecart(cap, repart)) - SEUIL_DEPART_DEG) / SORTIE_DEG_S
+            sortie = sortie if suivante is None else 0.0  # (se tourner vers la suivante est compté dans son propre cadrage)
             duree = max(PANORAMIQUE_MIN_S, vers_cadrage + sortie)
             pivots.append({"xy": carte.xy(chemin[i]), "piece": ident, "cap": cap, "duree_s": round(duree, 2),
-                           "part": round(vers_cadrage / duree, 3)})
+                           "part": round(vers_cadrage / duree, 3), "rang": i, "seuil": au_seuil})
         if PORTES_DROITES:
             chemin = redresser_aux_portes(chemin, carte, logement, portes, [e["xy"] for e in etapes])
+            pivots = [pv | {"rang": None} for pv in pivots]  # (le chemin a changé : chaque arrêt retrouvé par sa place)
         plans.append(Plan(scene=scene, voir=voir, carte=carte, portes=portes, etapes=etapes, chemin=chemin, ordre=list(ordre),
                           pivots=pivots, fin_cap=etapes[-1]["cap"], estimation_s=round(estimation, 1)))
     return plans

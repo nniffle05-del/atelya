@@ -21,6 +21,10 @@ CENTRE_LOIN_POIDS = 0.5  # … et chaque mètre vu au centre rapporte ça : en s
 MUR_NU_POIDS = 4.0  # un MUR VIDE qui remplit le champ (moteur/cinema/controle.mur_nu ; 22/12/2026, séjour d'app-004, 0:29-0:31)
 VIDE_CADRAGE = 1.0  # part de ce coût levée quand la caméra est au cadrage d'une pièce (NT : la 1re chambre ne montrait plus sa fenêtre)
 VIDE_POIDS = 8.0  # regarder du vide par une fenêtre (plus que le cadrage d'une pièce : 2,5, et qu'un mur au centre : 4)
+# À LA PORTE D'UNE PETITE PIÈCE, on regarde CETTE pièce (23/12/2026) : le planificateur a déjà choisi la direction qui la montre le mieux.
+# Le reste de la note cherche la profondeur : devant une salle de bains (un mur à 1,5 m), il préférait la chambre d'en face, et la
+# caméra s'arrêtait en lui tournant le dos (salle d'eau 2 d'app-001).
+SEUIL_POIDS = 12.0
 FIN_S = 2.5  # la conclusion : les dernières secondes regardent le plus beau cadrage de la dernière pièce
 # PRÈS D'UNE PORTE et dans les couloirs (12/11/2026) : en passant une porte qui donne sur un couloir étroit, la caméra arrivait
 # face au mur d'en face (app-002 : 25-27 s, 38-40 s) car le regard restait à moins de VOL_REGARD_MAX_DEG de la marche ; là, il
@@ -90,8 +94,9 @@ def regard_du_vol(positions: np.ndarray, courbe: np.ndarray, jonctions: list[int
     et tourne doucement (au plus VOL_ROTATION_MAX °/s, chaque degré de rotation coûte un peu). Lisser après coup « moyenne »
     deux bonnes directions… à travers le mur qui les sépare : c'est ce que ce calcul évite. Renvoie un cap par image.
 
-    Planificateur (12/11/2026) : `panoramiques` = [(première image, dernière image, cap, part)] des arrêts au cœur d'une pièce
-    en cul-de-sac : la part `part` de l'arrêt regarde le plus beau cadrage, la suite se tourne vers la sortie ;
+    Planificateur (12/11/2026) : `panoramiques` = [(première image, dernière image, cap, part, seuil)] des arrêts au cœur d'une
+    pièce en cul-de-sac, ou à la porte d'une petite pièce (`seuil`) : la part `part` de l'arrêt regarde le plus beau cadrage, la
+    suite se tourne vers la sortie ;
     `fin_cap` : les dernières secondes regardent ce cadrage (la conclusion) ; `avance_m` : le regard anticipe là où la caméra
     sera dans `avance_m` mètres de chemin (et non dans une seconde : à vitesse lente, une seconde, c'est 20 cm, et le regard ne
     voyait pas venir le virage d'une porte).
@@ -151,9 +156,11 @@ def regard_du_vol(positions: np.ndarray, courbe: np.ndarray, jonctions: list[int
             w = 1.0 - float(lissee(float(np.linalg.norm(p - np.asarray(e["xy"]))), 0.5, VOL_RAYON_VUE_M))
             if w > poids:
                 but, poids = e["cap"], w
-        for debut, fin, cap_pano, part in panoramiques:
+        a_la_porte = 0.0
+        for debut, fin, cap_pano, part, seuil in panoramiques:
             if debut <= k <= debut + part * (fin - debut):  # seulement une fois arrêté (sinon elle recule)
                 but, poids = cap_pano, 1.0  # d'abord le plus beau cadrage…
+                a_la_porte = SEUIL_POIDS if seuil else 0.0
             elif debut + part * (fin - debut) < k <= fin:
                 but, poids = None, 0.0  # … puis on se tourne vers là où l'on va repartir
         if fin_cap is not None and k >= len(positions) - fin_s * IPS:
@@ -161,7 +168,7 @@ def regard_du_vol(positions: np.ndarray, courbe: np.ndarray, jonctions: list[int
             if w >= poids:
                 but, poids = fin_cap, w
         vers_but = np.cos(np.radians(angles - but)) if but is not None else np.zeros(len(angles))
-        notes[n] = profondeurs + 1.6 * avant * (1 - poids) + 2.5 * poids * vers_but - 3.0 * (profondeurs < VOL_MUR_MIN_M)
+        notes[n] = profondeurs + 1.6 * avant * (1 - poids) + (2.5 * poids + a_la_porte) * vers_but - 3.0 * (profondeurs < VOL_MUR_MIN_M)
         if avance_m is not None:  # planificateur : la même règle que le contrôleur, un obstacle proche AU CENTRE de l'image
             ecarts_rayons = np.abs((rayons["angles"][None, :] - angles[:, None] + 180) % 360 - 180)
             centre = np.where(ecarts_rayons <= CENTRE_DEMI_DEG, rz.distance_vue(rayons)[None, :], np.inf).min(1)
@@ -174,12 +181,12 @@ def regard_du_vol(positions: np.ndarray, courbe: np.ndarray, jonctions: list[int
         # un travelling regarde là où il va : au-delà de VOL_REGARD_MAX_DEG, fortement pénalisé ; PAS pendant le cadrage d'un
         # arrêt (22/12/2026 : la caméra arrêtée au cœur du séjour d'app-004 ne pouvait pas regarder son cadrage, qui tournait le
         # dos à la sortie, et pivotait vers la sortie par le mur vide)
-        arretee = bool(panoramiques) and any(debut <= k <= fin for debut, fin, _, _ in panoramiques)
+        arretee = any(debut <= k <= fin for debut, fin, *_ in panoramiques)
         if arretee:  # arrêtée, elle pivote où elle veut : jamais par un mur vide (en marche, elle regarde où elle va)
             from moteur.cinema.controle import MUR_NU_PART, mur_nu
             nus = np.array([mur_nu(rayons, a, voir) for a in angles])
             notes[n] -= MUR_NU_POIDS * np.clip((nus - (MUR_NU_PART - 0.25)) / 0.25, 0, 1)
-        au_cadrage = any(debut <= k <= debut + part * (fin - debut) for debut, fin, _, part in panoramiques)
+        au_cadrage = any(debut <= k <= debut + part * (fin - debut) for debut, fin, _, part, _ in panoramiques)
         if marche is not None and not au_cadrage:
             ecart_marche = np.abs((angles - marche + 180) % 360 - 180)
             pres_porte = len(centres_portes) and float(np.linalg.norm(centres_portes - p, axis=1).min()) < PORTE_LIBERTE_M

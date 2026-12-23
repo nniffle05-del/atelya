@@ -57,6 +57,9 @@ def test_le_vol_evite_le_vide_sauf_aux_cadrages(monkeypatch):
     # fenêtre ferait regarder un battant de près, et le vol ne changerait plus. Ce test ne juge que la règle du vide : sans eux.
     monkeypatch.setattr(planificateur, "battants_vus", lambda portes: [])
     monkeypatch.setattr(rythme, "ACTIF", False)  # on compare plus bas deux vols à la même image : chacun aurait son propre rythme
+    # (23/12/2026) le même ordre de visite pour les trois vols : on juge ici le regard, pas l'ordre, que la note choisit à un point près
+    planifier = pm.planifier
+    monkeypatch.setattr(pm, "planifier", lambda *a, **k: [p for p in planifier(*a, **k) if p.ordre == ["chambre_1", "sejour_1"]])
     log = logement_du_vol()
     sud = next(f for f in vd.facades(log, 15.0) if f["id"] == "facade-sud")
     decor = {"niveau_rue": vd.Z_BAS_M, "toiles": [{"id": "facade-sud", "n": np.array(sud["n"], float),

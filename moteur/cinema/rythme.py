@@ -20,7 +20,7 @@ import numpy as np
 from moteur import realisateur as rz
 from moteur.cinema.reglages import CLE_IMAGES, IPS
 from moteur.cinema.trajectoire import gauss, lissee
-from moteur.cinema.vu import A_L_ECRAN, CHAMP_DEMI_DEG, PiecesVues, pieces_a_montrer
+from moteur.cinema.vu import A_L_ECRAN, CHAMP_DEMI_DEG, PiecesVues, pieces_a_montrer, temps_merite
 
 ACTIF = os.environ.get("ATELYA_RYTHME", "1") != "0"  # (0 : comme avant, pour comparer)
 RYTHME_PASSAGE = 2.2  # une image qui ne montre rien passe jusqu'à tant de fois plus vite
@@ -30,9 +30,7 @@ PART_RIEN = 0.6  # au-dessous de ça (fois le seuil d'avant), elle ne montre rie
 OBSTACLE_PRES_M = 1.2  # plus près que ça, un mur ou un meuble haut bouche l'image (comme le contrôleur)
 MUR_LOIN_M = 2.0  # un mur vide montre une pièce à partir de cette distance (comme le contrôleur)
 SE_RETOURNE_DEG_S = (25.0, 45.0)  # la caméra pivote en quittant une pièce : elle ne montre plus, elle va ailleurs
-# le temps à l'écran que mérite une pièce (salle de bains de 4 m² : 5 s ; chambre de 12 m² : 8 s ; grand séjour : 11 s)
-PIECE_S, PIECE_S_PAR_M2, PIECE_MAX_S = 3.0, 0.45, 11.0
-PIECE_LENT = 0.4  # pour y arriver, on ralentit au plus jusque-là ; une pièce ne passe jamais plus vite qu'avant
+PIECE_LENT = 0.4  # une pièce reçoit le temps qu'elle mérite (vu.temps_merite) en ralentissant au plus jusque-là, jamais en accélérant
 ROTATION_VIVE = 125.0  # °/s au plus, même en accélérant (à 24 images/s, il faut le flou de mouvement)
 ACCELERATION_VIVE = 2.0  # m/s² au plus en changeant de rythme
 PASSAGE_VIF = 1.1  # à partir de ça, le moment est accéléré exprès…
@@ -94,7 +92,7 @@ def rythme(positions: np.ndarray, caps: np.ndarray, voir: rz.Scene2D, logement: 
     # dans chaque pièce, l'allure qui lui donne le temps qu'elle mérite (trouvée en quelques tours : les départs et les arrivées en
     # douceur mangent un peu du temps des petites pièces)
     allures = {i: 1.0 for i in contours if a_l_ecran[i].any()}
-    merite = {i: min(PIECE_S + PIECE_S_PAR_M2 * rz._aire(par_id[i]["contour"]), PIECE_MAX_S) for i in allures}
+    merite = {i: temps_merite(par_id[i]) for i in allures}
     marche = np.linalg.norm(np.gradient(positions, axis=0), axis=1) * IPS
     for _ in range(6):
         allure = np.ones(n)

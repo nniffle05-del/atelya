@@ -80,6 +80,57 @@ def test_la_salle_de_bains_se_montre_depuis_sa_porte():
     assert not any(d["genre"] in ("piece_mal_montree", "traverse") for d in c["defauts"])
 
 
+def _couloir():
+    """Une entrée tout en longueur (1,3 × 6,9 m, porte palière au sud) : à mi-chemin, à l'ouest, une salle d'eau de 1,45 m de profondeur ;
+    au bout, le séjour, porte ouverte."""
+    def mur(ident, debut, fin, epaisseur=0.1):
+        return {"id": ident, "debut": debut, "fin": fin, "epaisseur": epaisseur}
+    murs = [mur("Ms", [0, 0], [6, 0], 0.2), mur("Mn", [0, 11], [6, 11], 0.2), mur("Mo", [0, 0], [0, 11], 0.2), mur("Me", [6, 0], [6, 11], 0.2),
+            mur("Mg", [3, 0], [3, 7]), mur("Md", [4.4, 0], [4.4, 7]), mur("Mfond", [1.5, 3], [1.5, 4.7]), mur("Mb", [1.5, 3], [3, 3]),
+            mur("Mh", [1.5, 4.7], [3, 4.7]), mur("Msej", [0, 7], [6, 7])]
+    ouvertures = [{"id": "Pal", "type": "porte", "mur": "Ms", "position": 3.25, "largeur": 0.9, "hauteur": 2.0},
+                  {"id": "Pbain", "type": "porte", "mur": "Mg", "position": 3.4, "largeur": 0.8, "hauteur": 2.0},
+                  {"id": "Psej", "type": "porte", "mur": "Msej", "position": 3.3, "largeur": 0.8, "hauteur": 2.0},
+                  {"id": "Fsej", "type": "fenetre", "mur": "Mn", "position": 2.2, "largeur": 1.8, "hauteur": 1.4, "allege": 0.9}]
+    pieces = [{"id": "entree_1", "contour": [[3.05, 0.1], [4.35, 0.1], [4.35, 6.95], [3.05, 6.95]]},
+              {"id": "salle_d_eau_1", "contour": [[1.55, 3.05], [2.95, 3.05], [2.95, 4.65], [1.55, 4.65]]},
+              {"id": "sejour_1", "contour": [[0.1, 7.05], [5.9, 7.05], [5.9, 10.9], [0.1, 10.9]]}]
+    vasque = {"id": "vasque", "position": [1.8, 3.8], "face": 0.0, "dimensions": [0.7, 0.45, 0.86]}
+    return {"murs": murs, "ouvertures": ouvertures, "pieces": pieces, "meubles": [vasque], "hauteur_sous_plafond": 2.5}
+
+
+def test_a_la_porte_la_camera_tourne_la_tete_vers_la_piece():
+    """Arrêtée à la porte d'une petite pièce, la caméra regarde CETTE pièce, et pas le beau dégagement au bout du couloir (23/12/2026 :
+    devant une salle d'eau d'app-001 et celle d'app-005, elle s'arrêtait sans tourner la tête ; ici, 0,7 s à l'écran au lieu de 4)."""
+    log = _couloir()
+    vol = pm.vol(log)
+    etape = next(e for e in vol["etapes"] if e["piece"] == "salle_d_eau_1")
+    f = controle.par_image(vol["trajet"])
+    a_la_porte = np.hypot(f["x"] - etape["xy"][0], f["y"] - etape["xy"][1]) < 0.3
+    tournee = np.abs((f["cap"] - etape["cap"] + 180) % 360 - 180) < 25
+    assert etape["seuil"] and (a_la_porte & tournee).sum() / 24 > 1.3
+    vue = controle.controler(log, vol)["vu_par_piece"]["salle_d_eau_1"]
+    assert vue["secondes"] > 2.5 and vue["montree"] > 0.8
+
+
+def test_un_arret_au_bon_passage():
+    """La caméra repasse au même endroit : elle s'arrête la fois voulue. Deux pièces montrées du même endroit (deux portes côte à
+    côte) : un seul arrêt, qui a le temps des deux."""
+    log = _logement()
+    carte = navigation.Carte(log, navigation.portes_ouvertes(log), hauteur_camera=1.6)
+    bas, milieu, haut = (carte.case((3.6, y)) for y in (0.8, 2.0, 3.2))
+    aller, retour = carte.chemin(bas, haut), carte.chemin(haut, bas)
+    chemin = aller + retour[1:]
+    rang = len(aller) - 1 + min(range(len(retour)), key=lambda k: math.dist(retour[k], milieu))
+    ici = {"xy": carte.xy(chemin[rang]), "rang": rang, "cap": 180.0, "seuil": True, "part": 0.8}
+    voulus = [ici | {"duree_s": 2.0}, ici | {"duree_s": 3.0, "cap": 0.0}]
+    courbe, jonctions, durees, sur_place = trajectoire.courbe_du_vol(chemin, carte, voulus)
+    k = sur_place.index(voulus)
+    assert durees[k] == 5.0 and sum(q == voulus for q in sur_place) == 1
+    parcouru = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(courbe, axis=0), axis=1))])
+    assert np.linalg.norm(courbe[jonctions[k]] - np.asarray(ici["xy"])) < 0.15 and parcouru[jonctions[k]] > 2.4  # au retour
+
+
 def test_une_piece_ouverte_se_montre_de_dedans():
     """Un séjour ouvert sur l'entrée par 2 m sans mur : son cœur est dedans (pas sur la limite, où la caméra regardait la pièce d'à
     côté), et le film y va et le montre. Une pièce fermée par une porte n'est pas « ouverte »."""

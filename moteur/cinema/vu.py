@@ -25,6 +25,9 @@ REPERE_M = 0.90  # un endroit de la pièce est « vu » quand on y verrait un pl
 VU_MIN_S = 0.5  # il faut au moins ça à l'écran pour que l'œil l'enregistre
 A_L_ECRAN = 0.25  # la pièce est « à l'écran » quand l'image montre au moins cette part de son sol
 CACHE_VUE_M = 1.4  # un meuble plus haut que ça cache ce qu'il y a derrière (comme realisateur.Scene2D)
+# LE TEMPS À L'ÉCRAN QUE MÉRITE UNE PIÈCE (NT, 22/12/2026, 23 h 02 : « pièces plus longues ») : salle de bains de 4 m², 5 s ; chambre de
+# 12 m², 8 s ; grand séjour, 11 s. Le rythme (rythme.py) le vise, le contrôleur note ce qui manque.
+PIECE_S, PIECE_S_PAR_M2, PIECE_MAX_S = 3.0, 0.45, 11.0
 
 
 def pieces_a_montrer(logement: dict) -> list[str]:
@@ -35,6 +38,10 @@ def pieces_a_montrer(logement: dict) -> list[str]:
     return [p["id"] for p in logement["pieces"]
             if len(p.get("contour") or []) >= 3 and rz._type(p) not in rz.SANS_INTERET and rz._type(p) not in CIRCULATION
             and (scene.a_une_fenetre(p) or any(rz._dedans(c, p["contour"]) for c in centres))]
+
+
+def temps_merite(piece: dict) -> float:
+    return min(PIECE_S + PIECE_S_PAR_M2 * rz._aire(piece["contour"]), PIECE_MAX_S)
 
 
 def cases_de_la_piece(piece: dict, voir: rz.Scene2D | None = None, pas: float = CASE_M) -> np.ndarray:

@@ -10,7 +10,7 @@ Il ne corrige rien (les corrections viendront avec le planificateur) : il MESURE
     a_coup          sa vitesse change brusquement (secousse)
     frole           elle passe trop près d'un obstacle
     traverse        elle passe À TRAVERS un meuble (un meuble haut de cuisine, une suspension) ou touche le plafond
-    piece_trop_vite une pièce à montrer n'est à l'écran que quelques secondes
+    piece_trop_vite une pièce est à l'écran moins de la moitié du temps qu'elle mérite, d'après sa taille (vu.temps_merite)
     piece_mal_montree le film ne montre qu'un bout de son sol et de ses meubles (22/12/2026 : on compte ce qui est VU à l'écran,
                     moteur/cinema/vu.py, et plus le temps que la caméra passe dedans)
     fin_ratee       le film se termine sur un mur au lieu d'une belle vue
@@ -24,8 +24,8 @@ import numpy as np
 
 from moteur import realisateur as rz
 from moteur.cinema.navigation import Carte, battants_du_vol, battants_vus
-from moteur.cinema.reglages import IPS, MARGE_M, PETITE_PIECE_M2, VOL_HAUTEUR_M, VOL_HAUTEUR_MAX_M
-from moteur.cinema.vu import PiecesVues, pieces_a_montrer
+from moteur.cinema.reglages import IPS, MARGE_M, VOL_HAUTEUR_M, VOL_HAUTEUR_MAX_M
+from moteur.cinema.vu import PiecesVues, pieces_a_montrer, temps_merite
 
 # ce qu'on accepte (seuils réglés sur le survol de 50 s d'app-002, défauts vus à l'œil le 12/11/2026)
 CHAMP_DEMI_DEG = 45.0  # demi-champ horizontal d'un 18 mm sur un capteur de 36 mm
@@ -49,17 +49,18 @@ ACCELERATION_MAX_VIF = 2.4
 FROLE_M = MARGE_M * 0.9
 TRAVERSE_JEU_M = 0.1  # la caméra doit passer au moins à ça au-dessus / au-dessous d'un meuble
 PLAFOND_JEU_M = 0.25
-PIECE_MIN_S = 3.0  # une pièce montrée doit être à l'écran au moins ça…
-PETITE_PIECE_MIN_S = 2.0  # … une petite pièce (≤ PETITE_PIECE_M2) se comprend plus vite
+PART_DU_MERITE = 0.5  # une pièce doit être à l'écran au moins cette part du temps qu'elle mérite (23/12/2026 ; avant : 3 s, et 2 s pour
+# une petite pièce : la grande chambre d'app-001, 3 s à l'écran, passait pour bien montrée)
 MONTREE_MIN = 0.6  # … et le film doit montrer au moins cette part de son sol et de ses meubles
-COUT_MAL_MONTREE = 12.0  # ce que coûte une pièce à montrer qu'on ne voit jamais (en proportion de ce qui manque)
+COUT_TROP_VITE = 8.0  # ce que coûte une pièce à montrer qu'on ne voit jamais (en proportion du temps qui manque)…
+COUT_MAL_MONTREE = 12.0  # … et (en proportion de ce qui n'est pas montré)
 FIN_PROFONDEUR_MIN_M = 2.0  # la dernière seconde doit regarder au moins aussi loin
 DUREE_PAR_PIECE_S = 10.0  # budget par défaut : 10 s par pièce montrée, +10 s (app-002 : 4 pièces → 50 s, la durée validée par NT)
 DUREE_FIXE_S = 10.0
 EPISODE_MIN_S = {"nez_au_mur": 0.4, "mur_nu": 0.4, "recul": 0.3, "rotation": 0.25, "a_coup": 0.2, "frole": 0.2, "traverse": 0.0}
 # ce que coûte chaque défaut sur la note /100 : par seconde pour les défauts qui durent, par occurrence sinon
 COUT_PAR_S = {"nez_au_mur": 4.0, "mur_nu": 3.0, "recul": 6.0, "rotation": 3.0, "a_coup": 3.0, "frole": 1.5}
-COUT_FIXE = {"traverse": 15.0, "piece_trop_vite": 4.0, "fin_ratee": 10.0}
+COUT_FIXE = {"traverse": 15.0, "fin_ratee": 10.0}
 COUT_DUREE_PAR_S = 0.5
 TEXTES = {"nez_au_mur": "nez sur un mur", "mur_nu": "mur vide plein cadre", "recul": "la caméra recule", "rotation": "rotation trop rapide",
           "a_coup": "secousse (changement de vitesse brusque)", "frole": "frôle un obstacle",
@@ -214,13 +215,14 @@ def controler(logement: dict, vol: dict, budget_s: float | None = None) -> dict:
 
     # 4. ce que le film montre de chaque pièce qui a quelque chose à montrer : combien de temps, et quelle part
     pieces_images = [_piece_de(logement, q) for q in xy]
-    aires = {p["id"]: rz._aire(p["contour"]) for p in logement["pieces"] if len(p.get("contour") or []) >= 3}
     vu = vues.bilan()
+    assez = {p["id"]: PART_DU_MERITE * temps_merite(p) for p in logement["pieces"] if p["id"] in vu}
     temps = {pid: v["secondes"] for pid, v in vu.items()}
     for pid, v in vu.items():
-        if v["secondes"] < (PETITE_PIECE_MIN_S if aires[pid] <= PETITE_PIECE_M2 else PIECE_MIN_S):
+        if v["secondes"] < assez[pid]:
             defauts.append({"genre": "piece_trop_vite", "debut_s": None, "fin_s": None, "piece": pid,
-                            "texte": TEXTES["piece_trop_vite"], "detail": {"secondes": v["secondes"]}})
+                            "texte": TEXTES["piece_trop_vite"], "detail": {"secondes": v["secondes"], "il_faut": round(assez[pid], 1)},
+                            "manque": round(1.0 - v["secondes"] / assez[pid], 3)})
         if v["montree"] < MONTREE_MIN:
             defauts.append({"genre": "piece_mal_montree", "debut_s": None, "fin_s": None, "piece": pid,
                             "texte": TEXTES["piece_mal_montree"], "detail": {"sol_vu": v["sol"], "meubles_vus": v["objets"]},
@@ -247,8 +249,8 @@ def controler(logement: dict, vol: dict, budget_s: float | None = None) -> dict:
             perte += COUT_PAR_S[d["genre"]] * (d["fin_s"] - d["debut_s"])
         elif d["genre"] in COUT_FIXE:
             perte += COUT_FIXE[d["genre"]]
-        elif d["genre"] == "piece_mal_montree":
-            perte += COUT_MAL_MONTREE * d["manque"]
+        elif d["genre"] in ("piece_mal_montree", "piece_trop_vite"):
+            perte += (COUT_MAL_MONTREE if d["genre"] == "piece_mal_montree" else COUT_TROP_VITE) * d["manque"]
         elif d["genre"] == "duree":
             perte += COUT_DUREE_PAR_S * (duree - budget_s)
     defauts.sort(key=lambda d: (d["debut_s"] is None, d["debut_s"] or 0.0))

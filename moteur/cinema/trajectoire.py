@@ -85,23 +85,24 @@ def lisser_vol(points: np.ndarray, carte: Carte, sigma_m: float = VOL_LISSAGE_M,
     return pts
 
 
-def boucle_demi_tour(brut: np.ndarray, i: int, carte: Carte) -> np.ndarray | None:
+def boucle_demi_tour(brut: np.ndarray, i: int, carte: Carte, arrets=()) -> np.ndarray | None:
     """Au bout d'une impasse, au lieu de rebrousser chemin (la caméra reculait), une BOUCLE en virage : on arrive, on décrit un
     demi-cercle de rayon r (le plus grand qui tient, d'un côté ou de l'autre) et on repart en avant, puis on rejoint le chemin
-    du retour en douceur. Renvoie le chemin modifié, ou None si aucune boucle ne tient (on garde alors le pivot lent)."""
+    du retour en douceur. Renvoie le chemin modifié, ou None si aucune boucle ne tient (on garde alors le pivot lent) : elle ne
+    doit pas avaler un des `arrets` voulus (leurs indices), où la caméra ne s'arrêterait plus au bon endroit."""
     # la boucle s'amorce plus tôt si la pointe est serrée : on remonte l'approche jusqu'à VOL_BOUCLE_RECUL_M pour trouver la place
     for recul in range(0, int(VOL_BOUCLE_RECUL_M / 0.1) + 1, 3):
-        sortie = _boucle_a(brut, i, carte, recul)
+        sortie = _boucle_a(brut, i, carte, recul, arrets)
         if sortie is not None:
             return sortie
     return None
 
 
-def _boucle_a(brut: np.ndarray, i: int, carte: Carte, recul: int) -> np.ndarray | None:
+def _boucle_a(brut: np.ndarray, i: int, carte: Carte, recul: int, arrets=()) -> np.ndarray | None:
     for r in VOL_BOUCLE_RAYONS:
         m = int(round(r / 0.1)) + recul
         retour = m + 15
-        if i - m - 5 < 0 or i + retour >= len(brut):
+        if i - m - 5 < 0 or i + retour >= len(brut) or any(i - m <= j <= i + retour for j in arrets):
             continue
         a = brut[i - m]
         d = brut[i - recul] - brut[i - m - 5]
@@ -122,10 +123,10 @@ def _boucle_a(brut: np.ndarray, i: int, carte: Carte, recul: int) -> np.ndarray 
     return None
 
 
-def courbe_du_vol(chemin: list, carte: Carte, pivots: list | None = None) -> tuple[np.ndarray, list[int], list[float]]:
+def courbe_du_vol(chemin: list, carte: Carte, pivots: list | None = None) -> tuple[np.ndarray, list[int], list[float], list[list]]:
     """Le chemin de la grille → la courbe lisse (un point tous les 10 cm), les JONCTIONS (indices des demi-tours restés sans
-    boucle, où la caméra s'arrête et pivote) et la durée de chaque arrêt. `pivots` (planificateur) : les panoramiques voulus
-    ({"xy", "duree_s"}) : là, jamais de boucle, un arrêt de la durée demandée."""
+    boucle, où la caméra s'arrête et pivote), la durée de chaque arrêt, et les panoramiques qu'on y fait. `pivots` (planificateur) :
+    les panoramiques voulus ({"xy", "rang" dans le chemin, "duree_s"}) : là, jamais de boucle, un arrêt de la durée demandée."""
     # les DEMI-TOURS (cul-de-sac : fond d'une pièce, cuisine en impasse) : la trajectoire y est coupée ; chaque morceau est lissé à
     # part, et la caméra ralentit jusqu'à presque s'arrêter à la jonction, où elle pivote (un drone ne rebrousse pas chemin d'un coup)
     brut = reechantillonner(np.array([carte.xy(c) for c in chemin], float), 0.1)
@@ -141,27 +142,29 @@ def courbe_du_vol(chemin: list, carte: Carte, pivots: list | None = None) -> tup
             groupe.append((i, cosinus))
     if groupe:
         coupes.append(min(groupe, key=lambda g: g[1])[0])
-    # les panoramiques voulus par le planificateur : un arrêt à l'endroit exact (le demi-tour détecté le plus proche est remplacé)
+    # les panoramiques voulus par le planificateur : un arrêt à l'endroit exact (le demi-tour détecté le plus proche est remplacé), au
+    # bon PASSAGE (la caméra repasse souvent au même endroit ; jusqu'au 22/12/2026, c'était toujours le premier)
     voulus = {}
+    parcouru = np.concatenate([[0.0], np.cumsum([math.dist(carte.xy(a), carte.xy(b)) for a, b in zip(chemin, chemin[1:])])])
     for pv in pivots or []:
         ecarts = np.linalg.norm(brut - np.asarray(pv["xy"]), axis=1)
-        i = int(np.argmin(ecarts))
+        i = min(int(round(parcouru[pv["rang"]] / 0.1)), len(brut) - 1) if pv.get("rang") is not None else int(np.argmin(ecarts))
         if ecarts[i] > 0.3:
             continue
         coupes = [c for c in coupes if abs(c - i) > 10]
-        voulus[i] = float(pv["duree_s"])
+        voulus.setdefault(i, []).append(pv)
     coupes = sorted(set(coupes) | set(voulus))
     # chaque autre demi-tour devient une boucle quand la place le permet (en partant de la fin : les indices restent justes)
-    restent, durees = [], {}
+    restent, a_l_arret = [], {}
     for i in sorted(coupes, reverse=True):
-        boucle = None if i in voulus else boucle_demi_tour(brut, i, carte)
+        boucle = None if i in voulus else boucle_demi_tour(brut, i, carte, [*restent, *(j for j in voulus if j < i)])
         if boucle is None:
             restent.append(i)
-            durees[i] = voulus.get(i, VOL_PIVOT_S)
+            a_l_arret[i] = voulus.get(i, [])
         else:
             decalage = len(boucle) - len(brut)
             restent = [j + decalage for j in restent]
-            durees = {j + decalage: d for j, d in durees.items()}
+            a_l_arret = {j + decalage: q for j, q in a_l_arret.items()}
             brut = boucle
     coupes = sorted(restent)
     morceaux = np.split(np.arange(len(brut)), coupes)
@@ -177,7 +180,8 @@ def courbe_du_vol(chemin: list, carte: Carte, pivots: list | None = None) -> tup
         if courbe:
             jonctions.append(len(np.concatenate(courbe)))
         courbe.append(lisse)
-    return np.concatenate(courbe), jonctions, [durees[c] for c in coupes[:len(jonctions)]]
+    ici = [a_l_arret[c] for c in coupes[:len(jonctions)]]
+    return np.concatenate(courbe), jonctions, [sum(pv["duree_s"] for pv in q) if q else VOL_PIVOT_S for q in ici], ici
 
 
 def allure_du_vol(courbe: np.ndarray, jonctions: list[int], etapes: list[dict], durees: list[float] | None = None,

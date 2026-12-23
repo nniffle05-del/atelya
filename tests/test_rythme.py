@@ -55,7 +55,8 @@ def test_vite_entre_les_pieces_jamais_dans_une_piece(mesures):
     for ici in ("salle_de_bain_1", "sejour_1"):
         montre = (piece == ici) & (utile > 0.9 * utile[piece == ici].max())
         assert montre.sum() > 1.5 * IPS and np.median(vitesses[montre]) <= 1.0
-        assert (1 / vitesses[montre]).sum() >= montre.sum()  # bien montrée, elle reste au moins aussi longtemps à l'écran
+        # bien montrée, elle reste au moins aussi longtemps à l'écran (au quart de seconde près : le passage d'à côté accélère en douceur)
+        assert (1 / vitesses[montre]).sum() >= montre.sum() - 0.25 * IPS
     assert abs(vitesses[-int(trajectoire.FIN_POSE_S * IPS) // 2:] - 1).max() < 0.05  # la fin devant la fenêtre garde son temps
 
 
