@@ -116,8 +116,8 @@ r. 18) ; netteté variable ; meubles inventés par règles. L'examen sur 10 à 2
 - **Lumière (règles revues par NT le 23/12/2026, « enlève les règles inutiles » ; remplacent celles des 11/11, 17/11 et 18/11)** :
   un seul réglage automatique pour tous les logements ; jamais assombrir une pièce entière (pas d'exposition locale) ; ombres de
   contact gardées ; vue par les fenêtres fidèle aux photos ; de jour, plafonnier des pièces sans fenêtre neutre et 6 fois moins
-  fort. Soleil RÉEL seulement (r. 20), à l'heure la plus flatteuse ; l'orientation se DEMANDE (client ou NT) ; le jour voilé n'est
-  plus qu'un secours. Les photos d'annonce sont le modèle des MATIÈRES, plus de la LUMIÈRE : elle peut être plus belle que la
+  fort. SOLEIL : NT a levé la r. 20 le 23/12 (« on peut inventer le soleil ») : le vrai si l'orientation est connue (la demander
+  au client ou à NT), sinon direction et heure les plus flatteuses choisies par Atelya ; le jour voilé devient une ambiance au choix. Les photos d'annonce sont le modèle des MATIÈRES, plus de la LUMIÈRE : elle peut être plus belle que la
   photo. Lumières d'appoint cachées PERMISES si douces, automatiques et invisibles (jamais de faux rayon de soleil ni de lampe
   absente du logement). Plan en 7 étapes : chantier 111.
 - Le type de pièce n'impose pas les meubles (r. 19). Le plan coté fait foi sur les photos.
