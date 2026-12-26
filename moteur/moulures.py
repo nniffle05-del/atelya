@@ -703,11 +703,53 @@ def rosace(rangs: list[dict], diametre: float, epaisseur: float, forme: tuple[fl
     return corps if _dehors(corps) else [f[::-1] for f in corps], motifs
 
 
+def _entre(q: tuple[float, float, float, float], t: float) -> float:
+    """La courbe lisse qui passe par q[1] (t = 0) et q[2] (t = 1) (Catmull-Rom)."""
+    a, b, c, d = q
+    return b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)))
+
+
+def rosace_relevee(lignes: list[str], nombre: int, diametre: float, epaisseur: float, tourne: float = 0.0, forme: tuple[float, float] = (1.0, 1.0)) -> list[Face]:
+    """Le corps fermé d'une rosace dont le relief a été pris sur les photos (logement.ReleveRosace) : la matière même de la photo, pas une forme de la liste. D'un point
+    relevé à l'autre, la surface est lisse."""
+    rayon, n = diametre / 2, len(lignes)
+    hauteurs = [[int(ligne[k:k + 2], 16) / 255 * epaisseur for k in range(0, len(ligne), 2)] for ligne in lignes]
+    au_bord = max(4, 4 * math.ceil(2 * math.pi * rayon / nombre / GRAIN / 4))  # points d'une répétition ; deux fois moins à mi-chemin du centre, puis encore
+
+    def tour(rang: int, points: int) -> list[float]:
+        """La hauteur de cette ligne, en tant de points d'une répétition ; au-delà du bord : le plafond."""
+        if rang >= n:
+            return [0.0] * points
+        hs, sortie = hauteurs[max(0, rang)], []
+        for q in range(points):
+            k, f = divmod(q / points * len(hs), 1.0)
+            sortie.append(_entre(tuple(hs[(int(k) + d) % len(hs)] for d in (-1, 0, 1, 2)), f))
+        return sortie
+
+    rangs = max(4, math.ceil(rayon / GRAIN))
+    boucles = [[(rayon, 0.0)] * (au_bord * nombre)]
+    for i in range(rangs - 1, -1, -1):
+        r = (i + 0.5) / rangs
+        points = au_bord if r > 0.5 else au_bord // 2 if r > 0.25 else au_bord // 4
+        k, f = divmod(r * n - 0.5, 1.0)
+        quatre = [tour(int(k) + d, points) for d in (-1, 0, 1, 2)]
+        boucles.append([(r * rayon, max(0.0, _entre(q, f))) for q in zip(*quatre)] * nombre)
+    places: list[list[Point3]] = []
+    for boucle in boucles:
+        pas = 2 * math.pi / len(boucle)
+        places.append([(r * forme[0] * math.cos(q * pas + math.radians(tourne)), r * forme[1] * math.sin(q * pas + math.radians(tourne)), w) for q, (r, w) in enumerate(boucle)])
+    corps: list[Face] = [places[0][::-1]]
+    for a, b in zip(places, places[1:]):
+        k = len(a) // len(b)  # (là où le nombre de points diminue de moitié, une face de l'un touche deux faces de l'autre)
+        corps += [[*(a[(k * i + j) % len(a)] for j in range(k + 1)), b[(i + 1) % len(b)], b[i]] for i in range(len(b))]
+    return corps + [places[-1]]
+
+
 def facettes(faces: list[Face]) -> int:
     """Le nombre de triangles de ces faces (ce que porte la carte graphique)."""
     return sum(len(f) - 2 for f in faces)
 
 
 __all__ = ["BAGUETTES", "CORNICHES", "FAMILLES", "FORMES", "MOTIFS", "PLINTHES", "ROSACES", "adoucir", "cadre", "coudre", "coupe_au_plafond", "coupe_au_sol",
-           "coupe_sur_un_mur", "dessine", "echelles", "facettes", "gradins", "morceler", "motif_le_long", "pilastre", "profil", "repartir", "rosace", "se_croise",
+           "coupe_sur_un_mur", "dessine", "echelles", "facettes", "gradins", "morceler", "motif_le_long", "pilastre", "profil", "repartir", "rosace", "rosace_relevee", "se_croise",
            "tirer", "tour_de_cadre"]

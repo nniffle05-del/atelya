@@ -516,12 +516,25 @@ class RangRosace(BaseModel):
     nombre: Annotated[int, Field(ge=3, le=120)] | None = Field(default=None, description="Combien de motifs sur le tour")
 
 
+class ReleveRosace(BaseModel):
+    """Le relief d'une rosace PRIS SUR LES PHOTOS (moteur/relief_photo.py), son modèle n'étant dans aucune liste : de combien le plâtre descend sous le plafond, point
+    par point. Des lignes également espacées du centre au bord ; chacune fait le tour d'UNE répétition du dessin, deux chiffres (0 à f) par point : 00 au plafond, ff
+    toute l'épaisseur. Une ligne près du centre a moins de points."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    lignes: Annotated[list[Annotated[str, Field(pattern=r"^([0-9a-f]{2}){1,2000}$")]], Field(min_length=4, max_length=250)]
+    nombre: Annotated[int, Field(ge=1, le=120)] = Field(default=1, description="Combien de fois le dessin se répète sur le tour (1 : jamais)")
+    tourne: float = Field(default=0.0, description="Degrés : l'angle du premier point de chaque ligne, depuis l'axe x du plan")
+
+
 class Rosace(_Moulure):
     """Une rosace de plâtre au plafond ; sans `centre` : autour du luminaire de la pièce, ou au milieu."""
 
     sorte: Literal["rosace"]
     famille: Literal[tuple(ROSACES)] | None = None
     rangs: Annotated[list[RangRosace], Field(max_length=16)] = Field(default_factory=list)
+    releve: ReleveRosace | None = None
     diametre: Longueur
     epaisseur: Longueur = 0.05
     centre: Point | None = None
@@ -530,8 +543,8 @@ class Rosace(_Moulure):
 
     @model_validator(mode="after")
     def _coherent(self) -> "Rosace":
-        if (self.famille is None) == (not self.rangs):
-            raise ValueError("rosace : une famille, ou des rangs")
+        if (self.famille is not None) + bool(self.rangs) + (self.releve is not None) != 1:
+            raise ValueError("rosace : une famille, des rangs, ou un relevé")
         return self
 
 

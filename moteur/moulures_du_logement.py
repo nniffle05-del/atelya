@@ -39,6 +39,7 @@ PRES_DU_PIED = 0.35  # m : un pilastre ou un ornement va sur le mur le plus proc
 PRES_DU_LUSTRE = 0.6  # m : une rosace dessinée remplace la rosace en anneaux posée à cette distance de son centre
 ANGLE_VIF = 30.0  # degrés : au-delà, une arête reste vive
 ANGLE_VIF_MOTIF = 55.0  # un motif est modelé dans le plâtre : ses arêtes sont fondues
+ANGLE_VIF_RELEVE = 80.0  # un relief pris sur la photo est lisse d'un point à l'autre : ses bords raides ne sont pas des arêtes
 
 
 def profil_en_metres(p: ProfilMoulure, sorte: str) -> tuple[list[tuple[float, float]], list[tuple[tuple[int, int], MotifMoulure]]]:
@@ -200,10 +201,10 @@ def _peinture(couleur, sinon: str) -> str:
     return "peinture#%02x%02x%02x" % tuple(int(c) for c in couleur) if couleur is not None else sinon
 
 
-def _piece(nom: str, element: str, faces: list, materiau: str, categorie: str, motif: bool = False) -> list[dict]:
+def _piece(nom: str, element: str, faces: list, materiau: str, categorie: str, motif: bool = False, vif: float = ANGLE_VIF) -> list[dict]:
     if not faces:
         return []
-    return [{**fp.piece(nom, element, faces, [materiau], ANGLE_VIF_MOTIF if motif else ANGLE_VIF, fermee=not motif), "categorie": categorie}]
+    return [{**fp.piece(nom, element, faces, [materiau], ANGLE_VIF_MOTIF if motif else vif, fermee=not motif), "categorie": categorie}]
 
 
 def _bande(points: list[tuple[float, float]], bornes: tuple[int, int], z: float, sens: int) -> list[tuple[float, float]]:
@@ -505,11 +506,15 @@ def _rosace(nom, piece, m, contour, hsp, logement) -> list[dict]:
     from moteur.habillage import place_du_plafonnier
 
     x, y = m.centre or _du_luminaire(piece, logement) or place_du_plafonnier(contour)[0]
+    materiau, forme = _peinture(m.couleur, "plafond_blanc"), (1.0, (m.second_diametre or m.diametre) / m.diametre)
+    if m.releve is not None:
+        corps = mo.rosace_relevee(m.releve.lignes, m.releve.nombre, m.diametre, m.epaisseur, m.releve.tourne, forme)
+        placee = _au_plafond([[(x + p, y + q, w) for p, q, w in f] for f in corps], hsp)
+        return _piece(nom.replace("moulure__", "rosace__"), piece.id, placee, materiau, "plafond", vif=ANGLE_VIF_RELEVE)
     rangs = mo.ROSACES[m.famille] if m.famille else [
         {"largeur": r.largeur, "forme": r.forme, "monte": r.monte, "nombre": r.nombre,
          **({"motif": genre(r.motif), "relief": r.motif.relief} if r.motif is not None else {})} for r in m.rangs]
-    corps, motifs = mo.rosace(rangs, m.diametre, m.epaisseur, (1.0, (m.second_diametre or m.diametre) / m.diametre), m.festons)
-    materiau = _peinture(m.couleur, "plafond_blanc")
+    corps, motifs = mo.rosace(rangs, m.diametre, m.epaisseur, forme, m.festons)
     placees = [[[(x + p, y + q, w) for p, q, w in f] for f in faces] for faces in (corps, motifs)]
     return (_piece(nom.replace("moulure__", "rosace__"), piece.id, _au_plafond(placees[0], hsp), materiau, "plafond")
             + _piece(nom.replace("moulure__", "rosace__") + "_motif", piece.id, _au_plafond(placees[1], hsp), materiau, "plafond", motif=True))

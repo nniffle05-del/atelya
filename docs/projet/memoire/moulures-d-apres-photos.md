@@ -20,6 +20,9 @@ guirlande, feuillage d'angle, ou un dessin relevé sur la photo.
 | `moteur/coupe_moulure.py` | les lignes d'une bande ; la COUPE calculée d'après les lignes nommées, pour toutes les photos à la fois |
 | `moteur/mesure_motifs.py` | les motifs qui se répètent : trouvés, comptés, leur image moyenne, un dessin proposé |
 | `moteur/mesure_rosaces.py` | une rosace déroulée : son centre, son diamètre, ses anneaux, leur profondeur, combien de feuilles |
+| `moteur/place_rosace.py` | une rosace JAMAIS VUE : d'où chaque photo la regarde, combien de fois son dessin se répète |
+| `moteur/relief_photo.py` | son relief, point par point, trouvé par comparaison avec les photos |
+| `outils/lecture_photos/relief_rosace.py` | les morceaux de photo autour de chaque luminaire, leur relevé, la rosace dans la lecture |
 | `moteur/moulures_photos.py` | ce que dit la lecture (« moulures-photos/0.1 »), son contrôle, ce qu'elle change au logement |
 | `outils/lecture_photos/preparer_moulures.py` | les images à lire, puis la lecture dessinée dessus |
 | `outils/lecture_photos/poser_moulures_lues.py` | une COPIE d'un logement déjà fait, avec ses moulures |
@@ -60,6 +63,20 @@ regarder). Un dessin s'écrit comme il se voit, de gauche à droite (jusqu'au 26
 lignes droites et ses feuilles se comptent. Ses parties en relief paraissent décalées à l'opposé de l'appareil ; ce décalage dit la profondeur de
 chaque anneau (« descend »). Sur des rosaces fabriquées : rayons à 2 mm près, profondeurs à 5 mm, centre à 1 cm ; le nombre de feuilles est donné à
 une ou deux près quand elles sont très en relief : les compter à l'œil. Un anneau pâle au bord peut manquer : regarder au-dessus du bord trouvé.
+
+**Une rosace à dessin : on n'en reconnaît pas le modèle, on en prend le RELIEF** (NT, 26/12/2026, 17 h 07 : Atelya « va se confronter à des milliers de types de rosaces
+différents […] c'est vraiment sur la manière de faire »). Trois commandes de `relief_rosace.py` : `morceaux` ; l'œil dit quelles photos montrent la rosace et entoure ce qui la
+cache (la lampe) ; `relever` ; `ajouter`. Ce qui le permet :
+1. *La rosace sert de mire à elle-même.* Le calage des photos met la même rosace jusqu'à 30 cm plus loin d'une photo à l'autre. Son bord, puis ses anneaux (vus de la bonne place,
+   ce sont des cercles autour du même axe), puis son dessin (il ne se répète un nombre ENTIER de fois que vu de sa vraie place) rendent à chaque photo sa place.
+2. *Une photo en vaut huit* : chaque répétition du dessin est éclairée et vue d'un autre côté.
+3. *Par comparaison* : une carte des hauteurs, éclairée, photographiée de la même place, comparée, corrigée ; du plus gros au plus fin (12, 8, 5,5 mm).
+La forme (`Rosace.releve` : deux chiffres de 0 à f par point, une seule répétition) se construit au point près. Sous la lampe, on ne voit rien : anneau lisse, c'est supposé.
+**Ce que cela vaut**, sur des rosaces inventées dont on connaît la vraie forme, appareils faux de 1,5 cm et 0,3° : dessin ressemblant à 0,88 (feuillage), 0,93, 0,96 (1 = pareil),
+nombre de répétitions juste ; relief un peu trop faible (de 15 à 25 %). Vraie rosace d'app-002 : deux jeux de photos différents rendent les mêmes feuilles.
+**Limites connues** : des cannelures très peu profondes sous une lumière douce (compte 32 au lieu de 36) ; un dessin qui ne se répète pas ; une rosace ovale ; une photo où elle
+fait moins de 45 pixels. La taille vient de la hauteur de l'appareil sous le plafond : à 5 % près. REGARDER l'image `releve-….png` avant de poser.
+
 Un profil de corniche COMMENCE par un trait couché (il quitte le mur) et FINIT debout contre le plafond ; l'inverse (une bande debout collée au
 mur, un trait couché collé au plafond) ne dit que le mur et le plafond eux-mêmes. Cela faisait des filets noirs dans Blender (app-004) ;
 `moulures._decolle` les retire maintenant, mais la hauteur lue compte alors ce qui n'est pas la moulure : la relire.
