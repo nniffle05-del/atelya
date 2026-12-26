@@ -72,9 +72,8 @@ class _Morceau:
         x = np.linspace(0, 1, len(self.q) - 3)
         self.poids = np.clip(np.minimum(x, 1 - x) / BORD, 0, 1)
 
-    def nettete(self, gris: np.ndarray, cam: np.ndarray, roulis: float, tourne) -> float:
-        """Le contraste, d'une pente à la suivante, de la clarté moyenne le long du mur, si l'appareil est tourné de `tourne` (cap, tangage, roulis)."""
-        vue, droite, dessus = orientation(cam, roulis, np.array([0, 0, 0, *tourne], float))
+    def nettete(self, gris: np.ndarray, cam: np.ndarray, vue: np.ndarray, droite: np.ndarray, dessus: np.ndarray) -> float:
+        """Le contraste, d'une pente à la suivante, de la clarté moyenne le long du mur, si l'appareil est tourné ainsi (coupe_moulure.orientation)."""
         p = vue + self.milieu[0] * droite + self.milieu[1] * dessus
         en_face = float(p @ self.n)
         if en_face < 0.05:
@@ -102,10 +101,18 @@ VOISINS = [np.array(v, float) for v in product((-1, 0, 1), repeat=3) if any(v)] 
 
 def _monter(note, x: np.ndarray, pas: tuple[float, ...]) -> tuple[float, np.ndarray]:
     """(la meilleure note autour de x, là où elle est) : de proche en proche, des grands pas aux petits."""
-    mieux = note(x)
+    vues: dict[tuple, float] = {}  # (d'un pas à l'autre, près de la moitié des voisins sont les mêmes)
+
+    def lue(q: np.ndarray) -> float:
+        ou = tuple(np.round(q, 6))
+        if ou not in vues:
+            vues[ou] = note(q)
+        return vues[ou]
+
+    mieux = lue(x)
     for p in pas:
         for _ in range(15):
-            essais = [(note(x + p * v), i) for i, v in enumerate(VOISINS)]
+            essais = [(lue(x + p * v), i) for i, v in enumerate(VOISINS)]
             n, i = max(essais)
             if n <= mieux + 1e-6:
                 break
@@ -131,7 +138,12 @@ def redresser(gris: np.ndarray, cam, regards: list[Regard], roulis: float = 0.0)
         """Pour cette taille de photo, et ces morceaux de mur : la netteté de chacun, en fonction de l'orientation."""
         image, c = tailles[taille]
         morceaux = [_Morceau(r, c, roulis, ici) for r in regards]
-        return lambda x: np.array([m.nettete(image, c, roulis, x) for m in morceaux])
+
+        def nettetes(x) -> np.ndarray:
+            tourne = orientation(c, roulis, np.array([0, 0, 0, *x], float))
+            return np.array([m.nettete(image, c, *tourne) for m in morceaux])
+
+        return nettetes
 
     # 1. de loin, un degré à la fois ; chaque mur compte autant que les autres, quel que soit son contraste
     nets = regarder(0, np.zeros(3))
