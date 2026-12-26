@@ -568,9 +568,13 @@ def montrer_motifs(motifs: list, bandes: dict, dessus: float, large: int = 420) 
     return sortie
 
 
+_REDRESSEES: dict[tuple, tuple[list[float], float]] = {}  # ce programme a déjà redressé cette photo de ce logement : cinq secondes chacune, à ne pas refaire à chaque étape
+
+
 def _tout(logement_json: Path, cameras_json: Path, placees: dict[str, tuple[list[float], float]] | None = None):
     """(logement, {pièce : côtés}, {pièce : contour}, {pièce : ses photos}, murs). `placees` : les photos dont l'appareil est déjà mesuré, et lui."""
     logement, fiche = (json.loads(f.read_text(encoding="utf-8")) for f in (logement_json, cameras_json))
+    ici = (str(cameras_json.resolve()), logement_json.read_bytes(), cameras_json.read_bytes())
     cotes = cotes_des_pieces(logement)
     contours = {p["id"]: [tuple(c) for c in p["contour"]] for p in logement["pieces"]}
     photos: dict[str, list[Vue]] = {}
@@ -579,8 +583,11 @@ def _tout(logement_json: Path, cameras_json: Path, placees: dict[str, tuple[list
         siennes = pieces_de(d, v.cam, cotes, contours)
         if v.nom in (placees or {}):
             v.placer(*placees[v.nom])
+        elif (*ici, v.nom) in _REDRESSEES:
+            v.placer(*_REDRESSEES[*ici, v.nom])
         else:
             redresser_la_vue(v, [c for p in siennes for c in cotes[p]], murs)
+            _REDRESSEES[*ici, v.nom] = v.cam, v.roulis
         for p in siennes:
             photos.setdefault(p, []).append(v)
     return logement, cotes, contours, photos, murs
