@@ -18,7 +18,8 @@ Le résultat est le champ `dessin_porte` de l'ouverture (moteur/logement.DessinP
 statut « estime » (battant vu), « ajoute » (supposé). Un dessin choisi par une personne (« mesure ») n'est jamais touché. Les portes
 de PLACARD restent comme avant (chantier 84).
 La lecture dit aussi, souvent, de quel côté sont les gonds et vers où la porte s'ouvre : le champ `sens` est rempli s'il ne l'était
-pas, sauf si le battant ainsi ouvert barrait un passage (même règle que moteur/sens_des_portes.py).
+pas, sauf si le battant ainsi ouvert barrait un passage (même règle que moteur/sens_des_portes.py), ou si la perspective de ses quatre
+coins dément la lecture (`sens_retenu`) : c'est alors un doute, à relire.
 
     appliquer(logement, lecture, fiche des photos placées, image) → (logement, ce qui a été posé)
 Dans la chaîne : étape « baies » (outils/atelya/de_l_ecran_au_film.py) ; à la main : outils/lecture_photos/poser_portes_lues.py.
@@ -34,7 +35,7 @@ import numpy as np
 from moteur import habillage, murs_photos
 from moteur.camera_photo import camera_depuis_dict
 from moteur.logement import DessinPorte, Logement
-from moteur.portes_photos import COMME_LA_PORTE, COULEURS, VITREES
+from moteur.portes_photos import COMME_LA_PORTE, COULEURS, VITREES, completer_les_coins, rayon
 
 VERSION = "0.1.0"
 PRES_EN_LARGEUR = 0.035  # parts : deux bords de panneaux plus proches que cela sont le même alignement
@@ -49,6 +50,14 @@ DEUX_BATTANTS_DES = 1.20  # m : une porte jamais vue plus large que cela a deux 
 CLARTE_TENUE = 1.3  # la clarté mesurée d'une porte ne s'écarte pas plus que cela de celle du mot de la lecture
 TEINTE_TENUE = 1.5  # … et sa teinte (rapport d'une couleur à l'autre) non plus, sinon c'est un reflet : la couleur du mot
 AU_PIED_DU_MUR_M = 0.40  # m : un appareil plus près du plan du mur ne dit pas de quel côté il est (photo prise sur le seuil)
+# La perspective d'un battant (`sens_retenu`) : ce que valent ses quatre coins, et ce qu'il faut pour la croire
+COIN_RAD = 0.006  # radians : un coin est lu à 4 ou 5 pixels près sur une photo de 1206 pixels de large
+APPAREIL_M = 0.25  # m : l'appareil d'une photo est placé à cela près (les deux bouts du battant glissent alors ensemble)
+BOUT_CACHE = 2.0  # le bout caché d'un battant est calculé : deux fois moins sûr
+SUR = 9.0  # écart (au carré, en erreurs de lecture) entre la meilleure façon de placer le battant et la suivante : 3 fois l'erreur
+ACCORD = 20.0  # au-delà, même la meilleure façon ne va pas : coins ou appareil faux, la perspective ne dit rien
+PALES = ("creme", "beige", "gris_tres_clair", "gris_clair")  # ce qu'a l'air d'être une porte blanche à l'ombre ou sous une lampe
+BLANC_A_L_OMBRE = 0.04  # le blanc d'à côté est à l'ombre comme la porte (56 sur 255 au moins) : murs_photos.BLANC_MIN n'est pas fait pour elle
 CLARTE = np.array([0.2126, 0.7152, 0.0722])
 
 FEUILLE_PLATE = {"panneaux": [], "rainures_debout": [], "rainures_couchees": []}
@@ -88,7 +97,7 @@ def d_une_photo(f: dict, image=None) -> dict:
         vu["feuille"] = _feuille(f, en_largeur)
     if f.get("couleur"):
         ici, blanc = f.get("couleur_ici"), f.get("blanc_ici")
-        vu["couleur"] = (f["couleur"], murs_photos.albedo(image, ici, blanc) if image is not None and ici and blanc else None)
+        vu["couleur"] = (f["couleur"], murs_photos.albedo(image, ici, blanc, BLANC_A_L_OMBRE) if image is not None and ici and blanc else None)
     if f.get("poignee"):
         p = {k: f["poignee"][k] for k in ("genre", "couleur") if f["poignee"].get(k)}
         if f["poignee"].get("y") is not None and POIGNEE_ENTRE[0] <= 1 - f["poignee"]["y"] / 100 <= POIGNEE_ENTRE[1]:
@@ -250,6 +259,8 @@ def couleur_posee(mot: str | None, albedo=None) -> tuple[list[int] | None, str |
     dite = COULEURS.get(mot or "blanc")
     if dite is None or albedo is None:
         return list(dite) if dite is not None else None, None
+    if mot in PALES and murs_photos.est_blanc(albedo):
+        return None, f"dite « {mot} », aussi claire et de la même teinte que le blanc qui la touche : blanc cassé"
     mot_, vu = murs_photos.lineaire(np.array(dite, float)), np.maximum(np.asarray(albedo, float), 1e-4)
     clarte = float(vu @ CLARTE) / float(mot_ @ CLARTE)
     ecart = float(np.max(np.abs(np.log(vu / clarte / mot_))))
@@ -269,6 +280,12 @@ def roles_des_portes(logement: Logement) -> dict[str, str]:
             for o in logement.ouvertures if o.type == "porte"}
 
 
+def taille_du_battant(o: dict, battants: int) -> tuple[float, float]:
+    """(largeur, hauteur) d'un battant de cette porte, en mètres."""
+    p = habillage.BATI_PORTE + habillage.JEU_BATTANT
+    return (float(o["largeur"]) - 2 * p) / max(1, battants), float(o["hauteur"]) - p
+
+
 def dessiner(o: dict, fiches: list[dict]) -> tuple[dict, dict[str, str], list[str]]:
     """Le champ `dessin_porte` d'une ouverture. `fiches` : de la plus sûre à la plus supposée ; chaque champ est pris dans la première
     qui le dit. Rend (le dessin, sans sa provenance ; {champ: d'où il vient} ; les doutes)."""
@@ -284,8 +301,7 @@ def dessiner(o: dict, fiches: list[dict]) -> tuple[dict, dict[str, str], list[st
                 {"feuille": vient["battants"], **({"encadrement": vient["encadrement"]} if vu else {})}, [])
     couleur, doute = couleur_posee(*choix["couleur"])
     encadrement, doute_e = _encadrement(choix["encadrement"], couleur)
-    p = habillage.BATI_PORTE + habillage.JEU_BATTANT
-    largeur, hauteur = (float(o["largeur"]) - 2 * p) / choix["battants"], float(o["hauteur"]) - p
+    largeur, hauteur = taille_du_battant(o, choix["battants"])
     dessin = {"battants": choix["battants"], "matiere": choix["matiere"], "finition": choix["finition"], "encadrement": encadrement,
               "poignee": {k: round(v, 4) if k == "hauteur" else v for k, v in choix["poignee"].items()},
               "serrures": [round(min(max(s, 0.05), 0.95), 4) for s in choix["serrures"]],
@@ -346,6 +362,99 @@ def sens_lu(f: dict, o: dict, logement: dict, cam) -> dict | None:
             "ouvre_vers": "gauche" if (f["s_ouvre"] == "vers_nous") == de_gauche else "droite"}
 
 
+def _deux_bouts(f: dict, taille: tuple[float, float], cam) -> list[tuple[np.ndarray, np.ndarray]] | None:
+    """Le battant de la fiche vu de DESSUS, dans le repère du logement : [(place, incertitude)] de son bout gauche et de son bout droit,
+    tels que la photo les montre. Son haut et son bas sont à une hauteur connue : plus ils montent ou descendent, plus il est près."""
+    coins = completer_les_coins(f["coins"], f.get("coupee"), taille[0] / taille[1], cam)
+    c, s = math.cos(math.radians(cam[3])), math.sin(math.radians(cam[3]))
+    au_plan, bouts = np.array([[s, c], [-c, s]]), []  # (à droite, devant) de l'appareil → le plan
+    for cote, haut, bas in (("gauche", coins[0], coins[3]), ("droite", coins[1], coins[2])):
+        places, poids = [], []
+        for pixel, z in ((haut, taille[1]), (bas, 0.0)):
+            (direction, montee), dz = rayon(pixel, cam), z - float(cam[2])
+            if abs(dz) > 0.15 and dz * montee > 0:
+                places.append(au_plan @ direction * dz / montee)
+                poids.append(dz * dz)
+        if not places:
+            return None
+        r = np.average(places, axis=0, weights=poids)
+        distance = float(np.linalg.norm(r))
+        en_travers = COIN_RAD * distance * (BOUT_CACHE if cote in (f.get("coupee") or []) else 1.0)
+        au_loin = en_travers * distance / math.sqrt(sum(poids))  # (sa distance est bien moins sûre que sa direction)
+        u = np.outer(r, r) / distance**2
+        bouts.append((np.asarray(cam[:2], float) + r, au_loin**2 * u + en_travers**2 * (np.eye(2) - u)))
+    return bouts
+
+
+def _facons(f: dict, o: dict, logement: dict, cam) -> dict[tuple[str, str] | None, tuple[float, int]]:
+    """Chaque façon de placer ce battant dans son passage, fermé (None) ou ouvert (charniere, ouvre_vers), et à quel point ses coins la
+    démentent : {façon: (écart, au carré, en erreurs de lecture ; angle d'ouverture en degrés)}. {} si les coins ne disent rien."""
+    battants = f.get("battants") or 1
+    taille = taille_du_battant(o, battants)
+    bouts = _deux_bouts(f, taille, cam)
+    if bouts is None:
+        return {}
+    m = next(m for m in logement["murs"] if m["id"] == o["mur"])
+    a, b, ici = np.asarray(m["debut"], float), np.asarray(m["fin"], float), np.asarray(cam[:2], float)
+    t = (b - a) / np.linalg.norm(b - a)
+    n = np.array([-t[1], t[0]])
+    (gauche, sur_g), (droite, sur_d) = bouts
+    ensemble = APPAREIL_M**2 * np.eye(2)
+    poids = np.linalg.inv(np.block([[sur_g + ensemble, ensemble], [ensemble, sur_d + ensemble]]))
+
+    def ecart(p: np.ndarray, q: np.ndarray) -> float:
+        (px, py), (qx, qy) = p - ici, q - ici
+        e = np.concatenate([gauche - p, droite - q] if px * qy - py * qx < 0 else [gauche - q, droite - p])
+        return float(e @ poids @ e)
+
+    jeu = habillage.BATI_PORTE + habillage.JEU_BATTANT
+    debut, fin = float(o["position"]) + jeu, float(o["position"]) + float(o["largeur"]) - jeu
+    facons = {None: (min(ecart(a + t * s, a + t * (s + taille[0])) for s in {debut, fin - taille[0]}), 0)}
+    for charniere, s, ferme in (("debut", debut, t), ("fin", fin, -t)):
+        for ouvre_vers, vers in (("gauche", n), ("droite", -n)):
+            gond = a + t * s + vers * float(m["epaisseur"]) / 2
+            facons[(charniere, ouvre_vers)] = min(
+                (ecart(gond, gond + taille[0] * (ferme * math.cos(math.radians(d)) + vers * math.sin(math.radians(d)))), d) for d in range(15, 181, 5))
+    return facons
+
+
+def sens_retenu(f: dict, o: dict, logement: dict, cam) -> tuple[dict | None, str | None]:
+    """(le sens que cette photo donne à la porte, un doute) : ce que dit la lecture (`sens_lu`), contrôlé par la PERSPECTIVE du battant. Une
+    porte grande ouverte dans l'autre pièce se lit facilement « fermée » (chambre d'app-004, 26/12/2026 : la maquette l'ouvrait dans le
+    séjour, sa poignée du mauvais côté), mais ses quatre coins, eux, ne sont pas ceux d'une porte fermée. Démentie par ses propres coins,
+    la lecture ne donne pas de sens et c'est dit ; quand elle n'en dit pas, il vient des coins, s'ils ne laissent aucun doute."""
+    dit = sens_lu(f, o, logement, cam)
+    facons = _facons(f, o, logement, cam) if f.get("coins") else {}
+    if not facons:
+        return dit, None
+    mieux = min(facons, key=lambda k: facons[k][0])
+    ecart, angle = facons[mieux]
+    if ecart > ACCORD:
+        return dit, "ses coins ne sont ceux de cette porte ni fermée ni ouverte : est-elle cachée en partie (« coupee »), ou la photo mal placée ?"
+    if f.get("ouverte"):
+        siennes = [(dit["charniere"], dit["ouvre_vers"])] if dit else [k for k in facons if k is not None]
+    else:
+        siennes = [None] if "ouverte" in f else list(facons)
+    if min(facons[k][0] for k in siennes) - ecart >= SUR:
+        lue = "fermée" if not f.get("ouverte") else "ouverte autrement" if mieux is not None else "ouverte"
+        return None, f"lue {lue}, mais ses coins sont ceux d'un battant {_en_place(mieux, angle, o, logement, cam)} : à relire"
+    if dit or mieux is None or min(e for k, (e, _) in facons.items() if k != mieux) - ecart < SUR:
+        return dit, None
+    return {"charniere": mieux[0], "ouvre_vers": mieux[1]}, None
+
+
+def _en_place(facon: tuple[str, str] | None, angle: int, o: dict, logement: dict, cam) -> str:
+    """Un battant ainsi placé, dit comme la photo le montre : « ouvert de 90° dans Chambre, accroché à droite du passage »."""
+    if facon is None:
+        return "fermé"
+    from moteur.cinema.navigation import _cotes
+
+    (gauche, droite), a, _, n, _ = _cotes(logement, o)
+    piece = gauche if facon[1] == "gauche" else droite
+    de_gauche = float((np.asarray(cam[:2], float) - a) @ n) > 0
+    return f"ouvert de {angle}° vers {piece['nom'] if piece else 'dehors'}, accroché à {'droite' if (facon[0] == 'debut') == de_gauche else 'gauche'} du passage"
+
+
 def _poser_les_sens(logement: dict, voix: dict[str, list[tuple[float, str, dict]]], journal) -> list[str]:
     """Écrit le `sens` des portes que les photos disent (la mieux vue d'abord), sans toucher à un sens déjà dit ni barrer un passage."""
     poses: list[str] = []
@@ -380,6 +489,7 @@ def appliquer(logement: dict, lecture: dict | None = None, fiche: dict | None = 
     roles = roles_des_portes(Logement.model_validate(logement))
     par_porte: dict[str, list[tuple[str, dict]]] = {}
     voix: dict[str, list[tuple[float, str, dict]]] = {}
+    a_relire: dict[str, list[str]] = {}
     images: dict[str, object] = {}
     for photo, fiches in sorted(((lecture or {}).get("photos") or {}).items()):
         for f in fiches:
@@ -395,9 +505,12 @@ def appliquer(logement: dict, lecture: dict | None = None, fiche: dict | None = 
             vu = d_une_photo(f, images.get(photo))
             par_porte.setdefault(f["porte"], []).append((photo, vu))
             camera = ((fiche or {}).get("cameras") or {}).get(photo)
-            sens = sens_lu(f, portes[f["porte"]], logement, camera_depuis_dict(camera["camera"])) if camera else None
-            if sens:
-                voix.setdefault(f["porte"], []).append((vu["qualite"], photo, sens))
+            if camera:
+                sens, doute = sens_retenu(f, portes[f["porte"]], logement, camera_depuis_dict(camera["camera"]))
+                if doute:
+                    a_relire.setdefault(f["porte"], []).append(f"{photo}, {doute}")
+                if sens:
+                    voix.setdefault(f["porte"], []).append((vu["qualite"], photo, sens))
     vues = {i: accorder(v) for i, v in par_porte.items()}
     commun = style(vues, roles)
     poses = []
@@ -413,6 +526,7 @@ def appliquer(logement: dict, lecture: dict | None = None, fiche: dict | None = 
         if ancien.get("imposte"):  # (la chaîne reprise : la hauteur de l'ouverture compte déjà la partie vitrée)
             o["hauteur"] = round(float(o["hauteur"]) * ancien["imposte"]["bas"], 3)
         dessin, vient, doutes = dessiner(o, fiches)
+        doutes += a_relire.get(ident, [])
         source, du_battant = en_source(vient), vient["feuille"]
         dessin.update(statut="ajoute" if du_battant.startswith(SUPPOSE) else "estime", source=source,
                       confiance=0.2 if du_battant == COURANTE else 0.4 if du_battant.startswith(SUPPOSE) else 0.6 if du_battant.startswith("comme ") else 0.8)

@@ -178,16 +178,17 @@ def _carre(rgb: np.ndarray, point) -> np.ndarray | None:
     return rgb[max(0, y - r):y + r + 1, max(0, x - r):x + r + 1].reshape(-1, 3)
 
 
-def albedo(rgb: np.ndarray, point, blanc) -> np.ndarray | None:
+def albedo(rgb: np.ndarray, point, blanc, blanc_min: float = BLANC_MIN) -> np.ndarray | None:
     """Ce que le mur renvoie de la lumière au point montré, par canal : la médiane des pixels autour du point, divisée par
-    celle du point blanc de la même photo, fois le blanc d'Atelya. None si un des deux points sort de la photo."""
+    celle du point blanc de la même photo, fois le blanc d'Atelya. None si un des deux points sort de la photo. `blanc_min` : le
+    blanc le plus sombre accepté (une porte se compare au blanc qui la touche, dans la même ombre : moteur/dessin_portes.py)."""
     c, b = _carre(rgb, point), _carre(rgb, blanc)
     if c is None or b is None:
         return None
     if float(np.median(b, axis=0).max()) >= BLANC_BRULE:
         return None  # un blanc BRÛLÉ (fenêtre, reflet, mur surexposé) : on ne sait pas de combien il dépasse, le mur en sortirait trop foncé
     mur, etalon = np.median(lineaire(c), axis=0), np.median(lineaire(b), axis=0)
-    if float(etalon.min()) < BLANC_MIN:
+    if float(etalon.min()) < blanc_min:
         return None  # un « blanc » à l'ombre n'est pas un étalon : le mur en sortirait bien trop clair
     return np.clip(mur / etalon * BLANC, ALBEDO_MIN, ALBEDO_MAX)
 

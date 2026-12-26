@@ -44,8 +44,21 @@ Appris sur les vraies photos (app-004 et app-005, 26/12) :
 - la LARGEUR de la moulure se voit de loin et fait reconnaître la porte : la lire (« moulure », en centièmes de la largeur du battant). Sans
   elle : 1,3 cm autour d'un panneau en retrait, 4 cm pour une moulure ancienne. Le relief suit la largeur (1,8 cm de saillie au plus) ;
 - le blanc de comparaison se prend dans la même pièce : pris dans le séjour au soleil, à travers la porte ouverte, il faussait la couleur de
-  la porte d'entrée ;
+  la porte d'entrée ; et dans la MÊME OMBRE, tout contre la porte (voir ci-dessous) ;
 - relire la liste des portes photo par photo : une porte vue ouverte ici est parfois fermée, de face, au fond d'une autre photo.
+
+CINQ PORTES SUR SEPT MAL LUES (relecture du 26/12 à 7 h 50, chaque dessin à côté de sa photo). Le dessin était bon, la lecture non. Ce qui a changé :
+- une porte GRANDE OUVERTE DANS L'AUTRE PIÈCE se lit facilement « fermée » (chambre d'app-004 : la maquette l'ouvrait dans le séjour, poignée du
+  mauvais côté). La consigne dit ce qui la trahit, et Atelya le CONTRÔLE : d'après la perspective des quatre coins, il cherche la façon de placer
+  le battant (fermé, ou ouvert d'un des quatre côtés, de 15° à 180°) qui leur ressemble le plus ; si ce que dit la lecture ne va pas, c'est un
+  DOUTE « à relire » (affiché par « controle » et dans le bilan de la chaîne), et ce sens n'est pas posé (`dessin_portes.sens_retenu`).
+  Essayé sur 2 000 portes fabriquées, appareil faussé exprès (12 cm, 0,8°, focale 2,5 %, coins à 3 pixels) : une porte ouverte lue
+  « fermée » est signalée 997 fois sur 1 000, une porte bien lue mise en doute 3 fois sur 1 000 ;
+- une porte BLANCHE À L'OMBRE est beige sur la photo (entrées d'app-004 et d'app-002) : ma consigne demandait un blanc « pas à l'ombre », la porte
+  sortait donc trop foncée. Le blanc se prend maintenant tout contre la porte, éclairé comme elle ; dite beige, crème ou gris clair mais aussi
+  claire que ce blanc, elle est posée blanc cassé, et c'est dit ;
+- chercher les CHARNIÈRES sur les deux bords (entrée d'app-001 : trois à droite, la poignée était posée à droite) ; une entrée à LAMES se lit au
+  contraste renforcé (app-002) ; un logo qui traverse la porte n'est pas une séparation de panneaux (app-001).
 
 Essai du 26/12 sur quatre fausses photos d'un logement fabriqué, appareil faussé exprès (25 cm, 1,5°, focale 4 %) : panneaux et poignées
 retrouvés à 1 % près, gonds et sens justes, crème trop clair de 5 %.

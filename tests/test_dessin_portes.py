@@ -248,6 +248,14 @@ def test_la_teinte_se_mesure_a_cote_d_un_mur_blanc_et_la_clarte_reste_pres_du_mo
     assert murs_photos.lineaire(np.array(a_l_ombre, float)) @ dp.CLARTE == pytest.approx(dite / dp.CLARTE_TENUE, rel=.03)
 
 
+def test_une_porte_blanche_a_l_ombre_dite_beige_reste_blanche():
+    """La porte d'entrée d'app-004 (26/12/2026) : au fond du couloir, la porte et le mur blanc qui la touche ont les mêmes pixels beiges."""
+    posee, doutes = couleur_de("beige", (136, 119, 103), mur=(142, 125, 111))
+    assert posee is None and len(doutes) == 1 and "blanc cassé" in doutes[0]
+    beige, doutes = couleur_de("beige", (112, 92, 68), mur=(142, 125, 111))  # une vraie porte beige, dans la même ombre
+    assert doutes == [] and beige[0] > beige[1] > beige[2]
+
+
 def test_sans_la_photo_la_couleur_dite_est_posee_et_c_est_dit():
     f = fiche("P_sejour", couleur="bleu_fonce", couleur_ici=[900, 400], blanc_ici=[300, 400])
     portes, _, journal = poser(essai(), lecture(photo_01=[f]), image=lambda nom: None)
@@ -299,6 +307,65 @@ def test_une_photo_prise_sur_le_seuil_ou_une_fiche_incomplete_ne_dit_pas_le_sens
     assert dp.sens_lu(complete, o, d, (5.6, 2.3, 1.4, 90, 0, 700, 603, 400)) is None  # l'appareil est dans l'épaisseur du mur ou presque
     assert dp.sens_lu({**complete, "s_ouvre": None}, o, d, (5.6, 4.2, 1.4, -90, 0, 700, 603, 400)) is None
     assert dp.sens_lu({**complete, "ouverte": True}, o, d, (5.6, 4.2, 1.4, -90, 0, 700, 603, 400)) is None
+
+
+DE_L_ENTREE = (6.9, 0.5, 1.4, 125.0, 0.0, 700, 603, 400)
+
+
+def coins_vus(o: dict, cam, bout: str = "debut", cote: str = "gauche", angle: float = 0.0) -> list[list[float]]:
+    """Ce que la photo montre de P_chambre (mur de (4.9, 2.15) vers +x, sa gauche est la chambre) : son battant ouvert de `angle` degrés."""
+    (large, haut), ep = dp.taille_du_battant(o, 1), next(m["epaisseur"] for m in essai()["murs"] if m["id"] == o["mur"])
+    jeu, vers = (o["largeur"] - large) / 2, 1 if cote == "gauche" else -1
+    gond = np.array([4.9 + o["position"] + (jeu if bout == "debut" else o["largeur"] - jeu), 2.15 + (vers * ep / 2 if angle else 0)])
+    ferme, a = (1 if bout == "debut" else -1), np.radians(angle)
+    libre = gond + large * np.array([ferme * np.cos(a), vers * np.sin(a)])
+    un, autre = sorted(([projeter((*p, z), cam)[:2] for z in (haut, 0.0)] for p in (gond, libre)), key=lambda b: b[0][0])
+    return [list(un[0]), list(autre[0]), list(autre[1]), list(un[1])]
+
+
+def lue(o: dict, cam, bout: str, cote: str) -> dict:
+    """La bonne lecture d'une porte grande ouverte : le côté du passage où elle est accrochée, et de quel côté du mur est son battant."""
+    x = 4.9 + o["position"]
+    gond, autre = (x, x + o["largeur"]) if bout == "debut" else (x + o["largeur"], x)
+    return {"ouverte": True, "accrochee": "gauche" if projeter((gond, 2.15, 1.0), cam)[0] < projeter((autre, 2.15, 1.0), cam)[0] else "droite",
+            "s_ouvre": "vers_nous" if (cote == "gauche") == (cam[1] > 2.15) else "de_l_autre_cote"}
+
+
+@pytest.mark.parametrize("bout, cote", SENS)
+def test_une_porte_grande_ouverte_lue_fermee_est_dite_a_relire(bout, cote):
+    """La chambre d'app-004 (26/12/2026) : ouverte dans l'autre pièce, lue « fermée », la maquette l'ouvrait dans le séjour."""
+    d = essai()
+    o = next(o for o in d["ouvertures"] if o["id"] == "P_chambre")
+    f = {"porte": "P_chambre", "coins": coins_vus(o, DE_L_ENTREE, bout, cote, 90)}
+    assert dp.sens_retenu({**f, **lue(o, DE_L_ENTREE, bout, cote)}, o, d, DE_L_ENTREE) == ({"charniere": bout, "ouvre_vers": cote}, None)
+    sens, doute = dp.sens_retenu({**f, "ouverte": False, "gonds": "gauche", "s_ouvre": "vers_nous"}, o, d, DE_L_ENTREE)
+    assert sens is None and doute.startswith("lue fermée") and ("Chambre" if cote == "gauche" else "Entrée") in doute
+    a_l_envers = lue(o, DE_L_ENTREE, "fin" if bout == "debut" else "debut", "droite" if cote == "gauche" else "gauche")
+    assert dp.sens_retenu({**f, **a_l_envers}, o, d, DE_L_ENTREE)[1].startswith("lue ouverte autrement")
+
+
+def test_une_porte_fermee_bien_lue_n_est_pas_mise_en_doute():
+    d = essai()
+    o = next(o for o in d["ouvertures"] if o["id"] == "P_chambre")
+    f = {"porte": "P_chambre", "coins": coins_vus(o, DE_L_ENTREE), "ouverte": False, "gonds": "gauche", "s_ouvre": "de_l_autre_cote"}
+    assert dp.sens_retenu(f, o, d, DE_L_ENTREE) == (dp.sens_lu(f, o, d, DE_L_ENTREE), None) and dp.sens_lu(f, o, d, DE_L_ENTREE) is not None
+
+
+def test_des_coins_qui_ne_vont_avec_aucune_porte_se_disent_sans_effacer_la_lecture():
+    d = essai()
+    o = next(o for o in d["ouvertures"] if o["id"] == "P_chambre")
+    a_moitie = np.array(coins_vus(o, DE_L_ENTREE))
+    a_moitie[[1, 2]] = a_moitie[[0, 3]] + 0.35 * (a_moitie[[1, 2]] - a_moitie[[0, 3]])  # un tiers du battant, sans dire qu'il est coupé
+    f = {"porte": "P_chambre", "coins": a_moitie.tolist(), "ouverte": False, "gonds": "gauche", "s_ouvre": "de_l_autre_cote"}
+    sens, doute = dp.sens_retenu(f, o, d, DE_L_ENTREE)
+    assert sens == dp.sens_lu(f, o, d, DE_L_ENTREE) and "coupee" in doute
+
+
+def test_un_doute_sur_le_sens_est_dit_avec_ce_qui_est_pose():
+    o = next(o for o in essai()["ouvertures"] if o["id"] == "P_chambre")
+    f = fiche("P_chambre", coins=coins_vus(o, DE_L_ENTREE, "debut", "gauche", 90), ouverte=False, s_ouvre="vers_nous")
+    portes, poses, journal = poser(essai(), lecture(photo_01=[f]), fiche=place(DE_L_ENTREE))
+    assert "sens" not in portes["P_chambre"] and "à relire" in poses["P_chambre"]["doutes"][0] and any("à relire" in ligne for ligne in journal)
 
 
 def test_le_sens_lu_est_pose_sans_toucher_a_celui_qui_est_deja_dit():

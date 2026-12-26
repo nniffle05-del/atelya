@@ -197,8 +197,8 @@ def _entre(logement: dict, o: dict) -> str:
 
 def proportion(o: dict, battants: int) -> float:
     """La largeur d'un battant de cette porte, en part de sa hauteur."""
-    p = habillage.BATI_PORTE + habillage.JEU_BATTANT
-    return (float(o["largeur"]) - 2 * p) / max(1, battants) / (float(o["hauteur"]) - p)
+    largeur, hauteur = dessin_portes.taille_du_battant(o, battants)
+    return largeur / hauteur
 
 
 def a_plat(image: np.ndarray, f: dict, o: dict, cam) -> tuple[np.ndarray, tuple[int, int, int, int]]:

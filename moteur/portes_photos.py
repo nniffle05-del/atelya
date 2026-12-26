@@ -20,7 +20,7 @@ aucune porte ne se voit : une liste vide). Une fiche :
     coupee      [« droite »] … : le côté où le battant n'est pas vu en entier (completer_les_coins calcule alors ses vrais coins)
     gonds       « gauche » ou « droite » : le bord du battant qui porte les gonds, tel qu'on le voit (à l'opposé de la poignée)
     ouverte     vrai si le battant est ouvert ; accrochee : alors, le côté du PASSAGE où il est accroché
-    s_ouvre     « vers_nous » (les charnières se voient) ou « de_l_autre_cote »
+    s_ouvre     « vers_nous » ou « de_l_autre_cote » : le côté du mur où va le battant
     couleur     un mot de COULEURS ; couleur_ici, blanc_ici : [x, y] sur le battant, et sur un mur blanc voisin ; matiere ; finition
     panneaux    [{"boite": [x0, y0, x1, y1], "genre": …, "moulure": …, "carreaux": [colonnes, rangs], "cintre": …}], en centièmes, y vers le BAS
     rainures    {"sens": « debout » ou « couchees », "nombre": n} ou {…, "places": […]}
@@ -87,14 +87,20 @@ def consigne_du_tour() -> str:
         "côté] (« gauche », « droite », « haut » ou « bas »), et mettre les deux coins de ce côté au dernier endroit où l'on voit ses "
         "bords. S'il est caché de plusieurs côtés : estimer ces coins en prolongeant ses bords, sans dire « coupee ».\n"
         "- gonds : « gauche » ou « droite » : le bord du battant qui porte les gonds, tel qu'on le voit sur l'image (la poignée est à "
-        "l'opposé). Ne rien dire si l'on ne voit ni poignée ni charnière.\n"
-        "- ouverte : true si le battant est ouvert ou entrouvert. Alors, accrochee : le côté du PASSAGE (« gauche » ou « droite », vu "
-        "de la photo) où il est accroché.\n"
-        "- s_ouvre : « vers_nous » si la porte s'ouvre du côté de l'appareil (ses charnières se voient), sinon « de_l_autre_cote ».\n"
-        f"- couleur : un de ces mots : {', '.join(COULEURS)}. couleur_ici : un point [x, y] du battant, sur une partie plate, sans "
-        "reflet ni ombre portée. blanc_ici : un point [x, y] d'un blanc tout près, dans la MÊME pièce et sous la même lumière (mur, "
-        "encadrement, autre porte blanche du même couloir), ni brûlé ni à l'ombre ; jamais un blanc vu à travers une porte ouverte, dans une "
-        "pièce au soleil ; rien s'il n'y en a pas.\n"
+        "l'opposé). Chercher les charnières sur ses deux bords : deux ou trois petits cylindres ou plaquettes, l'un au-dessus de l'autre. Ne "
+        "rien dire si l'on ne voit ni poignée ni charnière.\n"
+        "- ouverte : true si le battant est ouvert ou entrouvert. Grande ouverte dans L'AUTRE pièce, une porte ressemble à une porte "
+        "fermée ; ce qui la trahit : ses lignes couchées (son haut, ses panneaux) ne filent pas comme celles de son mur (la plinthe, le haut "
+        "de l'encadrement), un de ses montants passe derrière l'encadrement, on voit l'épaisseur du mur à côté d'elle, des charnières dans "
+        "le jour, ou sur elle la lumière de l'autre pièce. Alors, accrochee : le côté du PASSAGE (« gauche » ou « droite », vu de la photo) "
+        "où il est accroché.\n"
+        "- s_ouvre : « vers_nous » si la porte s'ouvre du côté de l'appareil, sinon « de_l_autre_cote ». Ouverte : le côté du mur où est son "
+        "battant. Fermée : ses charnières ne se voient que du côté où elle s'ouvre.\n"
+        f"- couleur : un de ces mots : {', '.join(COULEURS)}. Une porte blanche à l'ombre, ou sous une lampe, est beige ou grise sur la "
+        "photo : la comparer au mur qui la TOUCHE, dans la même ombre ; aussi claire et de la même teinte qu'un mur blanc, elle est « blanc » "
+        "ou « blanc_casse ». couleur_ici : un point [x, y] du battant, sur une partie plate, sans reflet ni ombre portée. blanc_ici : un point "
+        "[x, y] du blanc LE PLUS PROCHE du battant et éclairé COMME LUI, dans la même pièce (mur, encadrement, autre porte blanche du même "
+        "couloir) : à l'ombre si le battant est à l'ombre ; jamais brûlé, ni vu à travers une porte ouverte ; rien s'il n'y en a pas.\n"
         f"- matiere : {' ou '.join(MATIERES)} (bois : on voit ses veines). finition : {', '.join(FINITIONS)}.\n"
         "- encadrement : {\"genre\"} : « aucun », « plat » ou « moulure » (des creux et des bosses sur sa largeur), et « couleur » s'il n'est "
         f"pas blanc (un des mots ci-dessus, ou « {COMME_LA_PORTE} »).\n"
@@ -118,10 +124,11 @@ def consigne_du_dessin() -> str:
         "vitre, et « carreaux » [colonnes, rangs]. Un haut arrondi : « cintre », la montée de l'arc. « moulure » : la largeur de sa moulure "
         "(tout ce qui monte et descend entre le plat du battant et le plat du panneau), lue sur un de ses côtés DEBOUT dans la règle des "
         "largeurs (6 si elle va de 14 à 20) ; rien si elle ne se voit pas nettement. "
-        "Un panneau coupé par le bord de la photo se dit entier : les portes sont presque toujours symétriques. null si le dessin ne se "
-        "lit pas, même ainsi.\n"
-        "- rainures : une porte plate à fines rainures : {\"sens\" : « debout » ou « couchees », \"nombre\"} ; « places » si elles ne sont pas "
-        "régulières. Pas de panneaux en même temps.\n"
+        "Un panneau coupé par le bord de la photo, ou caché, se dit entier : les portes sont presque toujours symétriques. Un logo, un texte "
+        "ou un reflet qui traverse la photo ne sépare pas deux panneaux. null si le dessin ne se lit pas, même ainsi.\n"
+        "- rainures : une porte plate à fines rainures, ou faite de lames (souvent celle de l'entrée) : des lignes fines d'un bout à "
+        "l'autre du battant, même pâles, à chercher au contraste renforcé : {\"sens\" : « debout » ou « couchees », \"nombre\"} ; « places » si "
+        "elles ne sont pas régulières. Pas de panneaux en même temps.\n"
         f"- poignee : « genre » : {', '.join(POIGNEES)} (bequille : une rosace ronde ou carrée ; bequille_plaque : une longue plaque) ; "
         f"« couleur » : {', '.join(METAUX)} (metal : chrome, inox, aluminium) ; « y » : la hauteur de son axe.\n"
         "- serrures : la hauteur y de chaque rosette de clé, de verrou ou de condamnation séparée de la poignée ([] : aucune). judas : la "
@@ -278,6 +285,15 @@ def _defauts_du_dessin(f: dict, parmi) -> list[str]:
 # ------------------------------------------------------------------------------------- les vrais coins d'un battant coupé
 
 
+def rayon(p, cam) -> tuple[np.ndarray, float]:
+    """(la direction à plat, la montée) du regard qui passe par ce pixel, dans le repère de l'appareil : à droite, devant (celui de
+    camera_photo.projeter)."""
+    tangage, f, u0, v0 = (float(c) for c in cam[4:])
+    ct, st = math.cos(math.radians(tangage)), math.sin(math.radians(tangage))
+    a, b = (p[0] - u0) / f, (v0 - p[1]) / f
+    return np.array([a, ct - b * st]), b * ct + st
+
+
 def completer_les_coins(coins, coupee, proportion: float, cam) -> list[list[float]]:
     """Les quatre coins du battant ENTIER, en pixels (hors de la photo s'il le faut). Un battant est souvent coupé par le bord de la
     photo ; son panneau du milieu, redressé sur les coins vus, serait étiré. Sa forme est connue (`proportion` = largeur /
@@ -285,13 +301,8 @@ def completer_les_coins(coins, coupee, proportion: float, cam) -> list[list[floa
     la direction de ses bords, la perspective donne les deux autres. Les coins tels quels quand rien n'est coupé."""
     if not coupee or cam is None:
         return [[float(x), float(y)] for x, y in coins]
-    _, _, _, _, tangage, f, u0, v0 = (float(c) for c in cam)
-    ct, st = math.cos(math.radians(tangage)), math.sin(math.radians(tangage))  # (repère de camera_photo.projeter : à droite, en haut, devant)
-
-    def rayon(p) -> tuple[np.ndarray, float]:
-        """(la direction à plat, la montée) du regard qui passe par ce pixel."""
-        a, b = (p[0] - u0) / f, (v0 - p[1]) / f
-        return np.array([a, ct - b * st]), b * ct + st
+    tangage, f, u0, v0 = (float(c) for c in cam[4:])
+    ct, st = math.cos(math.radians(tangage)), math.sin(math.radians(tangage))
 
     def pixel(xy: np.ndarray, h: float) -> list[float]:
         devant, haut = xy[1] * ct + h * st, h * ct - xy[1] * st
@@ -301,12 +312,12 @@ def completer_les_coins(coins, coupee, proportion: float, cam) -> list[list[floa
     cote = coupee[0]
     if cote in COTES:
         (haut_vu, bas_vu), (haut_coupe, bas_coupe) = ((hg, bg), (hd, bd)) if cote == "droite" else ((hd, bd), (hg, bg))
-        (d1, h1), (d2, h2) = rayon(haut_vu), rayon(bas_vu)
+        (d1, h1), (d2, h2) = rayon(haut_vu, cam), rayon(bas_vu, cam)
         pied = d1 / np.linalg.norm(d1)  # le bord vu, posé à une distance de 1 : le reste s'en déduit à la même échelle
         z_haut, z_bas = h1 / np.linalg.norm(d1), h2 / np.linalg.norm(d2)
         direction = np.zeros(2)
         for p, z in ((haut_coupe, z_haut), (bas_coupe, z_bas)):  # le bord du haut et celui du bas, chacun pesé par sa hauteur
-            d, h = rayon(p)
+            d, h = rayon(p, cam)
             if abs(z) > 0.02 and h * z > 0:
                 direction += abs(z) * (d * (z / h) - pied)
         if z_haut - z_bas < 1e-3 or np.linalg.norm(direction) < 1e-6:
@@ -318,7 +329,7 @@ def completer_les_coins(coins, coupee, proportion: float, cam) -> list[list[floa
         sortie = [hg, haut_calcule, bas_calcule, bg] if cote == "droite" else [haut_calcule, hd, bd, bas_calcule]
     else:
         (g, d) = (hg, hd) if cote == "bas" else (bg, bd)
-        (d1, h1), (d2, h2) = rayon(g), rayon(d)
+        (d1, h1), (d2, h2) = rayon(g, cam), rayon(d, cam)
         pg, z = d1 / np.linalg.norm(d1), h1 / np.linalg.norm(d1)
         if abs(z) < 0.02 or h2 * z <= 0:
             return [[float(x), float(y)] for x, y in coins]  # (un bord à la hauteur de l'œil ne dit pas sa distance)
