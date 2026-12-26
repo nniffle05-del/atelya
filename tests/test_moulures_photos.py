@@ -45,6 +45,24 @@ def test_la_lecture_pose_les_moulures_vues_et_dit_d_ou_elles_viennent():
     assert ids == {"corniche", "plinthe", "rosace"}
 
 
+def _traits(*traits) -> list[dict]:
+    return [{"forme": f, "long": long, "avance": avance} for f, long, avance in traits]
+
+
+def test_une_corniche_qui_pend_du_plafond_se_lit_et_une_coupe_impossible_se_dit():
+    pend = {"traits": _traits(("droit", 0, 8), ("droit", 20, 0), ("creux", 88, 70), ("creux", -34, 40), ("droit", -16, 14), ("droit", 62, 23)), "hauteur": 0.14, "avancee": 0.15}
+    lecture = _lecture(corniche={"choix": "moulure", "profil": pend, "photos": ["photo-02"]})
+    assert mp.controler(lecture, _logement()) == []
+    logement, _ = mp.appliquer(_logement(), lecture)
+    corniche = next(m for m in plan_habille(Logement.model_validate(logement))["moulures"] if m["id"].startswith("corniche"))
+    assert corniche["categorie"] == "plafond"
+    croise = {**pend, "traits": _traits(("droit", 0, 10), ("droit", 20, 0), ("creux", 60, 40), ("droit", -90, -48), ("droit", 0, 98), ("droit", 95, 0))}
+    trop_haut = {**pend, "traits": pend["traits"][:-1]}  # il lui manque de remonter jusqu'au plafond
+    for profil, mot in ((croise, "se croisent"), (trop_haut, "finir au plafond")):
+        defauts = mp.controler(_lecture(corniche={"choix": "moulure", "profil": profil}), _logement())
+        assert len(defauts) == 1 and mot in defauts[0]
+
+
 def test_ce_qu_une_personne_a_choisi_n_est_jamais_remplace():
     a_la_main = {"choix": "simple", "statut": "mesure", "source": "verification"}
     logement, _ = mp.appliquer(_logement(corniche=a_la_main), _lecture(corniche={"choix": "moulure", "profil": PROFIL}))

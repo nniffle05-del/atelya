@@ -57,6 +57,36 @@ def test_un_bout_libre_s_arrete_tout_droit_et_une_niche_trop_etroite_coupe_la_co
         _fermee(mo.tirer(mo.coupe_au_plafond(points, 2.5), chemin, ferme))
 
 
+# une petite moulure au mur, une grande gorge, puis une baguette qui PEND du plafond : le dedans de la baguette redescend
+PENDANTE = [("droit", 0, 8), ("droit", 20, 0), ("creux", 88, 70), ("creux", -34, 40), ("droit", 0, 5), ("droit", -16, 14), ("droit", 22, 4), ("bombe", 40, 19)]
+
+
+@pytest.mark.parametrize("piece", [CARRE, CONDUIT])
+def test_une_moulure_peut_redescendre_et_pendre_du_plafond(piece):
+    points, bornes = mo.profil(PENDANTE, 0.14, 0.15)
+    assert points[0] == (0.0, 0.0) and points[-1] == pytest.approx((0.14, 0.15)) and len(bornes) == len(PENDANTE)
+    assert not mo.se_croise(points)
+    pend = points[bornes[5][1]]  # le bas de la baguette : loin du mur, et plus bas que le haut de la gorge
+    assert pend[1] > 0.12 and points[bornes[2][1]][0] - pend[0] > 0.04
+    morceaux = mo.morceler(piece, True, 0.15)
+    faces = mo.tirer(mo.coupe_au_plafond(mo.adoucir(points), 2.5), *morceaux[0])
+    _fermee(faces)
+    z = [p[2] for f in faces for p in f]
+    assert len(morceaux) == 1 and min(z) == pytest.approx(2.36) and max(z) == pytest.approx(2.5)
+
+
+def test_un_boudin_couche_pend_sous_un_dessous_plat_et_compte_dans_la_hauteur():
+    points, _ = mo.profil([("droit", 0, 10), ("boudin", 0, 20), ("droit", 30, 0)], 0.08, 0.06)
+    assert min(x for x, _ in points) == pytest.approx(0) and max(x for x, _ in points) == pytest.approx(0.08) and max(a for _, a in points) == pytest.approx(0.06)
+    assert points[0][0] == pytest.approx(points[1][0]) and points[0][0] > 0.01  # il pend plus bas que le départ au mur
+
+
+def test_un_profil_qui_se_croise_se_reconnait():
+    croise = [("droit", 0, 10), ("droit", 20, 0), ("creux", 60, 40), ("droit", -90, -48), ("droit", 0, 98), ("droit", 95, 0)]
+    assert mo.se_croise(mo.profil(croise, 0.10, 0.10)[0])
+    assert not any(mo.se_croise(mo.profil(p, 0.12, 0.05)[0]) for famille in mo.FAMILLES.values() for p in famille.values())
+
+
 def test_une_plinthe_est_une_corniche_a_l_envers():
     points, _ = mo.profil(mo.PLINTHES["doucine"], 0.12, 0.016)
     faces = mo.tirer(mo.coupe_au_sol(mo.adoucir(points), 0.0), CARRE, True)

@@ -21,11 +21,11 @@ from enum import Enum
 from pathlib import Path
 from typing import Annotated, Literal, Union
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
 from moteur.matieres import CARRELAGE_PHOTO, NOMS_SOLS, SUR_MESURE
 from moteur.meubles import NOMS_MEUBLES
-from moteur.moulures import BAGUETTES, CORNICHES, FORMES, MOTIFS, PLINTHES, ROSACES
+from moteur.moulures import BAGUETTES, CORNICHES, FORMES, MOTIFS, PLINTHES, ROSACES, profil, se_croise
 from moteur.ornements import ORNEMENTS
 
 VERSION_SCHEMA = "logement/0.1"
@@ -384,13 +384,13 @@ class MotifMoulure(BaseModel):
 
 
 class TraitMoulure(BaseModel):
-    """Un trait d'un profil : sa forme, de combien il avance le long du mur et de combien il s'en écarte (négatif : il y revient), dans
-    l'unité que l'on veut (la taille vraie est celle du profil)."""
+    """Un trait d'un profil : sa forme, de combien il avance le long du mur (négatif : il redescend, comme le dedans d'une baguette qui pend du
+    plafond) et de combien il s'en écarte (négatif : il y revient), dans l'unité que l'on veut (la taille vraie est celle du profil)."""
 
     model_config = ConfigDict(extra="forbid")
 
     forme: Literal[FORMES]
-    long: Annotated[float, Field(ge=0)]
+    long: float
     avance: float = 0.0
     motif: MotifMoulure | None = None
 
@@ -413,7 +413,22 @@ class ProfilMoulure(BaseModel):
             raise ValueError("profil de moulure : une famille, ou des traits")
         if self.traits and (sum(t.long for t in self.traits) <= 0 or self.motif is not None):
             raise ValueError("profil de moulure : des traits qui avancent le long du mur, chacun portant son motif")
+        if any(t.long < 0 for t in self.traits) and se_croise(self.points()):
+            raise ValueError("profil de moulure : ses traits se croisent (un trait redescend trop loin)")
         return self
+
+    def points(self) -> list[tuple[float, float]]:
+        """Le profil de ces traits, en mètres : (le long du mur, écart au mur)."""
+        return profil([(t.forme, t.long, t.avance) for t in self.traits], self.hauteur, self.avancee)[0]
+
+
+def finit_au_bout(p: ProfilMoulure | None) -> ProfilMoulure | None:
+    """Une corniche finit au plafond, une plinthe au sol : rien de son profil ne passe au travers."""
+    if p is not None and any(t.long < 0 for t in p.traits):
+        places = [x for x, _ in p.points()]
+        if max(places) > places[-1] + 1e-4:
+            raise ValueError("profil de moulure : son dernier trait doit finir au plafond (une plinthe : au sol), rien ne passe au travers")
+    return p
 
 
 class _Moulure(BaseModel):
@@ -583,7 +598,7 @@ class Plinthes(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     choix: Literal["bois", "carrelage", "aucune"]
-    profil: ProfilMoulure | None = Field(default=None, description="Leur forme, lue sur la photo ; absente : une planche plate")
+    profil: Annotated[ProfilMoulure | None, AfterValidator(finit_au_bout)] = Field(default=None, description="Leur forme, lue sur la photo ; absente : une planche plate")
     couleur: Couleur | None = Field(default=None, description="La couleur d'une plinthe peinte (absente : le blanc des menuiseries)")
     statut: Statut
     source: str = Field(min_length=1)
@@ -679,7 +694,7 @@ class Corniche(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     choix: Literal["aucune", "simple", "moulure"]
-    profil: ProfilMoulure | None = Field(default=None, description="Sa forme, lue sur la photo ; absente : le profil courant de son choix")
+    profil: Annotated[ProfilMoulure | None, AfterValidator(finit_au_bout)] = Field(default=None, description="Sa forme, lue sur la photo ; absente : le profil courant de son choix")
     couleur: Couleur | None = Field(default=None, description="Absente : le blanc du plafond")
     statut: Statut
     source: str = Field(min_length=1)

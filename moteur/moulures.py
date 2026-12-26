@@ -14,8 +14,9 @@ Pilastre : un fût tiré debout, une plinthe et une corniche autour de lui (`pil
 tournés autour d'un centre (`rosace`). Ce qui ne se répète pas (coquille, guirlande, feuillage d'angle) : moteur/ornements.py.
 
 Repères. Un profil part du MUR et s'en écarte : une corniche se décrit de bas en haut, une plinthe de haut en bas (c'est une corniche à
-l'envers), une baguette d'un bord à l'autre. Chaque trait dit de combien il avance le long du mur (`long`) et de combien il s'en écarte
-(`avance`, négatif s'il y revient), dans l'unité que l'on veut : la taille vraie est donnée à part (`hauteur`, `avancee`, en mètres).
+l'envers), une baguette d'un bord à l'autre. Chaque trait dit de combien il avance le long du mur (`long`, négatif s'il REDESCEND : une baguette
+qui pend du plafond au bout d'une grande gorge, un larmier) et de combien il s'en écarte (`avance`, négatif s'il y revient), dans l'unité que
+l'on veut : la taille vraie est donnée à part (`hauteur`, `avancee`, en mètres).
 Un chemin est une suite de points à plat, l'intérieur de la pièce (ou du cadre) à sa GAUCHE.
 
 Ici tout est calculé en FACES, en mètres, sans Blender, avec les outils des portes (moteur/forme_portes.py) ; la pose dans le logement est
@@ -27,7 +28,7 @@ import math
 
 from moteur.forme_portes import Face, Point3, _a, _bande, volume, coudre
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 
 FORMES = ("droit", "creux", "bombe", "doucine", "talon", "boudin", "scotie")
 SEGMENTS = 6  # morceaux d'un quart de rond (15° chacun : le lissage de Blender les efface)
@@ -109,36 +110,54 @@ def _tracer(traits: list[Trait], kx: float, ky: float) -> tuple[list[tuple[float
             suite = _quart(p, q, forme == "creux")
         elif forme in ("doucine", "talon"):  # un S : la doucine est bombée contre le mur et creuse à son bord, le talon l'inverse
             suite = _quart(p, milieu, forme == "talon") + _quart(milieu, q, forme != "talon")
-        else:  # boudin, scotie : un demi-rond, dehors ou dedans
-            r = (1 if forme == "boudin" else -1) * abs(q[0] - p[0]) / 2
-            n = 2 * SEGMENTS
-            suite = [(p[0] + (q[0] - p[0]) * (1 - math.cos(math.pi * i / n)) / 2,
-                      p[1] + (q[1] - p[1]) * i / n + r * math.sin(math.pi * i / n)) for i in range(1, n + 1)]
+        else:  # boudin, scotie : un demi-rond dont p et q sont les deux bouts, dehors ou dedans ; couché sous un dessous plat, il pend
+            dx, dy, sens, n = q[0] - p[0], q[1] - p[1], 0.5 if forme == "boudin" else -0.5, 2 * SEGMENTS
+            suite = [(p[0] + dx * (1 - math.cos(t)) / 2 - dy * sens * math.sin(t), p[1] + dy * (1 - math.cos(t)) / 2 + dx * sens * math.sin(t))
+                     for t in (math.pi * i / n for i in range(1, n))] + [q]
         points += [s for s in suite if math.dist(s, points[-1]) > 1e-7]
         bornes.append((premier, len(points) - 1))
     return points, bornes
 
 
-def profil(traits: list[Trait], hauteur: float, avancee: float) -> tuple[list[tuple[float, float]], list[tuple[int, int]]]:
-    """Le profil en mètres : [(le long du mur, écart au mur)] depuis le mur, et la place de chaque trait dans cette liste. `hauteur` :
-    toute sa longueur le long du mur ; `avancee` : son écart le plus grand."""
-    if not traits or any(f not in FORMES for f, _, _ in traits) or any(long < 0 for _, long, _ in traits):
-        raise ValueError(f"profil de moulure : {traits!r} (formes : {', '.join(FORMES)} ; un trait n'est jamais négatif le long du mur)")
-    long = sum(t[1] for t in traits)
-    if long <= 0 or hauteur <= 0 or avancee <= 0:
+def _etendue(points: list[tuple[float, float]]) -> tuple[float, float, float]:
+    """(son point le plus bas le long du mur, le plus haut, son écart au mur le plus grand)"""
+    return min(x for x, _ in points), max(x for x, _ in points), max(y for _, y in points)
+
+
+def echelles(traits: list[Trait], hauteur: float, avancee: float) -> tuple[float, float]:
+    """Par combien multiplier les longueurs et les avancées de ces traits pour que le profil ait cette taille."""
+    if not traits or any(f not in FORMES for f, _, _ in traits):
+        raise ValueError(f"profil de moulure : {traits!r} (formes : {', '.join(FORMES)})")
+    bas, haut, loin = _etendue(_tracer(traits, 1.0, 1.0)[0])
+    if sum(long for _, long, _ in traits) <= 0 or loin <= 0 or hauteur <= 0 or avancee <= 0:
         raise ValueError("profil de moulure : il faut une longueur et une avancée")
-    kx = hauteur / long
-    # un boudin dépasse de sa demi-largeur, qui ne dépend que de kx : l'échelle des avancées se cherche en deux ou trois essais
-    ky = avancee / max(1e-9, max(p[1] for p in _tracer(traits, kx, kx)[0]))
-    ky *= kx
-    for _ in range(12):
-        plus_loin = max(p[1] for p in _tracer(traits, kx, ky)[0])
-        if abs(plus_loin - avancee) < 1e-5:
+    kx = ky = hauteur / (haut - bas)
+    for _ in range(16):  # un boudin dépasse de sa demi-largeur : l'une des deux échelles change un peu l'autre
+        bas, haut, loin = _etendue(_tracer(traits, kx, ky)[0])
+        if abs(haut - bas - hauteur) < 1e-5 and abs(loin - avancee) < 1e-5:
             break
-        ky *= min(max(avancee / plus_loin, 0.5), 2.0)
-    points, bornes = _tracer(traits, kx, ky)
-    aplatir = avancee / max(p[1] for p in points)  # (un boudin tout seul : il s'aplatit, ou s'allonge)
-    return [(x, y * aplatir) for x, y in points], bornes
+        kx, ky = kx * hauteur / (haut - bas), ky * min(max(avancee / loin, 0.02), 50.0)
+    return kx, ky
+
+
+def profil(traits: list[Trait], hauteur: float, avancee: float) -> tuple[list[tuple[float, float]], list[tuple[int, int]]]:
+    """Le profil en mètres : [(le long du mur, écart au mur)] depuis le mur, et la place de chaque trait dans cette liste. `hauteur` : de son
+    point le plus bas au plus haut le long du mur (0 : le plus bas) ; `avancee` : son écart le plus grand."""
+    points, bornes = _tracer(traits, *echelles(traits, hauteur, avancee))
+    bas, haut, loin = _etendue(points)
+    a, b = hauteur / (haut - bas), avancee / loin  # (un boudin tout seul : il s'aplatit, ou s'allonge)
+    return [((x - bas) * a, y * b) for x, y in points], bornes
+
+
+def se_croise(points: list[tuple[float, float]]) -> bool:
+    """Ce profil se recoupe-t-il lui-même ? (il ne se construit pas : le cas d'un trait qui redescend plus loin que ce qui le précède)"""
+
+    def cote(a, b, c) -> float:
+        return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+
+    bouts = list(zip(points, points[1:]))
+    return any(cote(a, b, c) * cote(a, b, d) < -1e-18 and cote(c, d, a) * cote(c, d, b) < -1e-18
+               for i, (a, b) in enumerate(bouts) for c, d in bouts[i + 2:])
 
 
 def profil_brut(traits: list[Trait]) -> list[tuple[float, float]]:
@@ -657,4 +676,5 @@ def facettes(faces: list[Face]) -> int:
 
 
 __all__ = ["BAGUETTES", "CORNICHES", "FAMILLES", "FORMES", "MOTIFS", "PLINTHES", "ROSACES", "adoucir", "cadre", "coudre", "coupe_au_plafond", "coupe_au_sol",
-           "coupe_sur_un_mur", "dessine", "facettes", "gradins", "morceler", "motif_le_long", "pilastre", "profil", "repartir", "rosace", "tirer", "tour_de_cadre"]
+           "coupe_sur_un_mur", "dessine", "echelles", "facettes", "gradins", "morceler", "motif_le_long", "pilastre", "profil", "repartir", "rosace", "se_croise",
+           "tirer", "tour_de_cadre"]

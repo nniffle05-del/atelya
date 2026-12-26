@@ -233,8 +233,7 @@ class Mesure:
 
 def en_metres(traits: list[tuple[str, float, float]], hauteur: float, avancee: float) -> list[tuple[str, float, float]]:
     """Les mêmes traits, à la taille vraie."""
-    kx = hauteur / sum(t[1] for t in traits)
-    ky = avancee / max(1e-9, max(a for _, a in moulures.profil_brut(traits)))
+    kx, ky = moulures.echelles(traits, hauteur, avancee)
     return [(f, long * kx, avance * ky) for f, long, avance in traits]
 
 
@@ -260,6 +259,7 @@ class _Recherche:
                  au_plus: float = 9.0):
         self.courbes, self.dit = courbes, (traits, hauteur, avancee, courbes, motifs, au_plus)
         self.lus, self.motifs = en_metres(traits, hauteur, avancee), motifs
+        self.redescend = any(long < 0 for _, long, _ in traits)
         self.fenetre = fenetre(hauteur, avancee, au_plus)
         self.cles = [(i, j) for i, t in enumerate(self.lus) for j in (1, 2) if abs(t[j]) > 1e-9]
         self.x0 = np.log(np.array([abs(self.lus[i][j]) for i, j in self.cles]))
@@ -275,7 +275,8 @@ class _Recherche:
         """Pour chaque courbe : (ce qui reste, part expliquée, biais) ; None : ce profil n'en est pas un."""
         traits = self.refaire(x)
         points = moulures.profil_brut(traits)
-        if min(a for _, a in points) < -1e-6 or not 0.01 < points[-1][0] < self.fenetre[0] or max(a for _, a in points) > self.fenetre[1]:
+        if (min(a for _, a in points) < -1e-6 or not 0.01 < points[-1][0] < self.fenetre[0] or max(a for _, a in points) > self.fenetre[1]
+                or max(x for x, _ in points) > points[-1][0] + 1e-6 or (self.redescend and moulures.se_croise(points))):
             return None
         bornes = moulures.bornes_brutes(traits) if self.motifs else ()
         p, voit = tranches(points, self.fenetre, PAS * (2 if gros > 1 else 1), [bornes[i] for i in self.motifs])
