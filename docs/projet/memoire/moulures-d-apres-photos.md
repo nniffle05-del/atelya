@@ -6,11 +6,14 @@ tout type de moulures ». Donc une méthode GÉNÉRALE, pas des modèles pour no
 ## L'idée
 Une moulure = **un PROFIL** (sa coupe, trait par trait) tiré le long d'**un CHEMIN** (le tour du plafond, le pied des murs, une ligne à mi-hauteur, un
 cadre, un cercle), avec, si on en voit un, **un MOTIF** qui se répète (oves, feuilles, denticules… ou un dessin relevé sur la photo).
-Cela couvre : corniche, plinthe, cimaise, cadres au mur, soubassement (cimaise + cadres), lambris, cadre de plafond, caissons, rosace.
+Cela couvre : corniche, plinthe, cimaise, cadres au mur, soubassement (cimaise + cadres), lambris, encadrement de fenêtre, pilastre, cadre de
+plafond, caissons, rosace. Ce qui ne se répète pas est un ORNEMENT (un relief dans un rectangle) : coquille, palmette, fleur, médaillon,
+guirlande, feuillage d'angle, ou un dessin relevé sur la photo.
 
 | Fichier | Rôle |
 |---|---|
-| `moteur/moulures.py` | les formes : traits (droit, creux, bombe, doucine, talon, boudin, scotie), familles courantes, 12 motifs, rosaces |
+| `moteur/moulures.py` | les formes : traits (droit, creux, bombe, doucine, talon, boudin, scotie), familles courantes, 12 motifs, pilastres, rosaces |
+| `moteur/ornements.py` | les pièces de staff posées seules |
 | `moteur/moulures_du_logement.py` | où elles vont : contre les vrais murs, arrêtées aux portes et aux fenêtres |
 | `moteur/moulures_photos.py` | ce que dit la lecture (« moulures-photos/0.1 »), son contrôle, ce qu'elle change au logement |
 | `outils/lecture_photos/preparer_moulures.py` | les images à lire, puis la lecture dessinée dessus |
@@ -36,8 +39,8 @@ Une bande dont les lignes penchent encore, ou décalée de plus de 5 cm : l'appa
 corniche ou de plinthe : c'est écrit « supposé ».
 
 ## Les moulures que nos logements n'ont pas
-`exemples/moulures/*.json` : six pièces inventées (haussmannien, soubassement anglais, années 1930, plafond à caissons, lambris de campagne,
-contemporain), construites à chaque passage des tests. Pour les voir : depuis (0,45 ; 0,45 ; 1,45) vers (3,6 ; 5,2 ; 1,65), 84° de large.
+`exemples/moulures/*.json` : sept pièces inventées (haussmannien, classique à pilastres, soubassement anglais, années 1930, plafond à caissons,
+lambris de campagne, contemporain), construites à chaque passage des tests. Pour les voir : depuis (0,45 ; 0,45 ; 1,45) vers (3,6 ; 5,2 ; 1,65), 84° de large.
 
 ## Pièges payés
 - **Le chemin a l'intérieur de la pièce à sa GAUCHE** ; une bande de motif a la matière à sa gauche (sur un mur : de bas en haut). Sinon les
@@ -50,5 +53,5 @@ contemporain), construites à chaque passage des tests. Pour les voir : depuis (
 - La version que NT lance (`atelya-code`, 4f49ad9) refuse les champs `profil` et `moulures` (comme `dessin_porte`).
 
 ## Pas fait
-Retours des corniches autour des poutres et des poteaux ; staff en relief libre (chutes de fleurs, coquilles isolées) ; moulures des portes de
-placard (chantier 84) ; mesure automatique du profil sans lecture (la lumière sur chaque trait dit sa pente : à essayer).
+Retours des corniches autour des poutres et des poteaux ; plafonds en pente et murs arrondis (étape « atypique » du plan) ; colonnes rondes ;
+un ornement unique reproduit à l'identique (son dessin en chiffres n'en donne que l'allure) ; moulures des portes de placard (chantier 84) ; mesure automatique du profil sans lecture (la lumière sur chaque trait dit sa pente : à essayer).

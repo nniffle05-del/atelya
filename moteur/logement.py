@@ -26,6 +26,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from moteur.matieres import CARRELAGE_PHOTO, NOMS_SOLS, SUR_MESURE
 from moteur.meubles import NOMS_MEUBLES
 from moteur.moulures import BAGUETTES, CORNICHES, FORMES, MOTIFS, PLINTHES, ROSACES
+from moteur.ornements import ORNEMENTS
 
 VERSION_SCHEMA = "logement/0.1"
 
@@ -519,7 +520,55 @@ class Rosace(_Moulure):
         return self
 
 
-MoulurePosee = Annotated[Union[Cimaise, Cadres, Lambris, CadrePlafond, Caissons, Rosace], Field(discriminator="sorte")]
+class Encadrement(_Moulure):
+    """Une moulure autour des fenêtres et des portes-fenêtres (celle d'une porte est dans son dessin : DessinPorte.encadrement)."""
+
+    sorte: Literal["encadrement"]
+    profil: ProfilMoulure = Field(description="Du dehors vers la fenêtre ; sa « hauteur » est la largeur de l'encadrement")
+    bas: Literal["sol", "appui", "tour"] = Field(default="appui", description="Où s'arrêtent ses montants : au sol, à l'appui, ou les quatre côtés")
+    ouvertures: list[str] = Field(default_factory=list, description="Les fenêtres concernées (aucune : toutes celles de la pièce)")
+
+
+class Pilastre(_Moulure):
+    """Des montants plats en relief sur les murs, du sol à la corniche."""
+
+    sorte: Literal["pilastre"]
+    places: Annotated[list[Point], Field(min_length=1, max_length=24)] = Field(description="Le milieu de chacun, au pied du mur (points du plan)")
+    largeur: Longueur = 0.20
+    avancee: Longueur = 0.03
+    haut: Longueur | None = Field(default=None, description="Absent : jusqu'au plafond")
+    socle: Annotated[float, Field(ge=0, le=1.2)] = Field(default=0.18, description="La hauteur de son pied (0 : aucun)")
+    chapiteau: Annotated[float, Field(ge=0, le=0.8)] = Field(default=0.14, description="La hauteur de sa tête (0 : aucune)")
+    cannelures: Annotated[int, Field(ge=0, le=12)] = Field(default=0, description="Le nombre de creux debout sur sa face")
+
+
+class Ornement(_Moulure):
+    """Une pièce de staff posée seule (moteur/ornements.py) : son nom, ou son dessin en lignes de chiffres comme un motif."""
+
+    sorte: Literal["ornement"]
+    genre: Literal[tuple(ORNEMENTS)] | None = None
+    dessin: Annotated[list[Annotated[str, Field(pattern=r"^[0-9]{2,96}$")]], Field(max_length=96)] = Field(default_factory=list)
+    sur: Literal["mur", "plafond"]
+    places: Annotated[list[Point], Field(max_length=24)] = Field(default_factory=list, description="Au mur : le milieu de chacun, au pied du mur ; au "
+                                                                 "plafond : leurs centres ; un feuillage d'angle sans place : un dans chaque angle")
+    bas: Annotated[float, Field(ge=0)] = Field(default=2.0, description="Au mur : la hauteur de son bord du bas")
+    retrait: Longueur = Field(default=0.12, description="D'un feuillage d'angle : à combien des murs, ou de la corniche s'il y en a une")
+    largeur: Longueur
+    hauteur: Longueur | None = Field(default=None, description="Absente : la forme ordinaire de son genre")
+    relief: Longueur | None = None
+
+    @model_validator(mode="after")
+    def _coherent(self) -> "Ornement":
+        if (self.genre is None) == (not self.dessin):
+            raise ValueError("ornement : un genre, ou un dessin")
+        if self.dessin and (len(self.dessin) < 2 or len({len(ligne) for ligne in self.dessin}) > 1):
+            raise ValueError("ornement : au moins deux lignes de chiffres, toutes de la même longueur")
+        if not self.places and not (self.sur == "plafond" and self.genre == "feuillage_d_angle"):
+            raise ValueError("ornement : ses places")
+        return self
+
+
+MoulurePosee = Annotated[Union[Cimaise, Cadres, Lambris, CadrePlafond, Caissons, Rosace, Encadrement, Pilastre, Ornement], Field(discriminator="sorte")]
 
 
 class Plinthes(BaseModel):
@@ -719,7 +768,7 @@ class Piece(Element):
         default=None, description="Moulure du plafond. Si absent : la règle par défaut (moteur.habillage.CORNICHE_PAR_DEFAUT)"
     )
     moulures: list[MoulurePosee] = Field(
-        default_factory=list, description="Les autres moulures de la pièce : cimaise, cadres, lambris, caissons, rosace (moteur/moulures.py)"
+        default_factory=list, description="Les autres moulures de la pièce : cimaise, cadres, lambris, caissons, rosace, encadrement, pilastre, ornement"
     )
     zones_sol: list[ZoneSol] = Field(
         default_factory=list, description="Morceaux du sol dans un autre revêtement (cuisine ouverte…), sans mur ni trait"

@@ -4,6 +4,7 @@ La forme d'une moulure (profil, chemin, motif) est dans moteur/moulures.py ; ici
   - la CORNICHE fait le tour du plafond, partout où un mur monte jusqu'à lui ; la PLINTHE à profil, le bas des murs, arrêtée aux portes ;
   - la CIMAISE (ou la frise), les CADRES et le LAMBRIS vont là où le mur est plein sur toute leur hauteur : jamais devant une porte, une
     fenêtre ou un passe-plat ; les cadres se partagent également la place de chaque bout de mur ;
+  - l'ENCADREMENT fait le tour des fenêtres, le PILASTRE se dresse là où le mur est plein du sol au plafond, l'ORNEMENT se pose où on l'a vu ;
   - le CADRE de plafond, les CAISSONS et la ROSACE tiennent dans la pièce.
 Dans un angle, deux morceaux se rejoignent coupés d'onglet ; un bout libre s'arrête tout droit.
 
@@ -19,6 +20,7 @@ import math
 
 from moteur import forme_portes as fp
 from moteur import moulures as mo
+from moteur import ornements as orn
 from moteur.geometrie import Brique, Point
 from moteur.logement import Logement, MotifMoulure, Piece, ProfilMoulure
 
@@ -33,6 +35,7 @@ PRES_DU_MUR = 0.12  # m : les deux bouts d'un pan sont posés sur le contour de 
 MI_HAUTEUR = (1.20, 1.90)  # m : là où une fenêtre interrompt un mur
 JEU_DES_LAMES = 0.002  # m : la fente entre deux lames d'un lambris
 LAMBRIS_MIN = 0.15  # m : sous une fenêtre, un morceau de lambris moins haut ne se pose pas
+PRES_DU_PIED = 0.35  # m : un pilastre ou un ornement va sur le mur le plus proche du point donné, à cette distance au plus
 PRES_DU_LUSTRE = 0.6  # m : une rosace dessinée remplace la rosace en anneaux posée à cette distance de son centre
 ANGLE_VIF = 30.0  # degrés : au-delà, une arête reste vive
 ANGLE_VIF_MOTIF = 55.0  # un motif est modelé dans le plâtre : ses arêtes sont fondues
@@ -108,7 +111,7 @@ def _tourne(a: Point, b: Point, c: Point) -> float:
     return math.atan2(ux * vy - uy * vx, ux * vx + uy * vy)
 
 
-def _morceau_du_pan(a: Point, b: Point, de: Point | None, jusqu_a: Point | None) -> tuple[float, float] | None:
+def _morceau_du_pan(a: Point, b: Point, de: Point | None, jusqu_a: Point | None, minimum: float = MORCEAU_MIN) -> tuple[float, float] | None:
     """La part (s0, s1), en mètres depuis a, de ce mur que couvre le pan de → jusqu_a (tout le mur sans pan) ; None : ce n'est pas lui."""
     longueur = math.dist(a, b)
     if de is None or jusqu_a is None:
@@ -118,7 +121,7 @@ def _morceau_du_pan(a: Point, b: Point, de: Point | None, jusqu_a: Point | None)
     if max(e for _, e in bouts) > PRES_DU_MUR:
         return None
     s0, s1 = max(0.0, min(s for s, _ in bouts)), min(longueur, max(s for s, _ in bouts))
-    return (s0, s1) if s1 - s0 >= MORCEAU_MIN else None
+    return (s0, s1) if s1 - s0 >= minimum else None
 
 
 # ------------------------------------------------------------------------------------------------------------ les moulures
@@ -164,10 +167,28 @@ def moulures_du_plan(briques: list[Brique], logement: Logement) -> list[dict]:
                     sortie += _cimaise(nom, piece, m, suites, pied)
                 else:
                     sortie += _lambris(nom, piece, m, _hauteurs_du_lambris(briques, piece, m, contour, _pans(suites, m), pied, logement), pied)
+            elif m.sorte == "encadrement":
+                sortie += _encadrements(nom, piece, m, contour, briques, pied, sous_la_corniche(piece, hsp), logement)
+            elif m.sorte == "pilastre":
+                murs = ha.murs_a_la_hauteur(briques, pied, min(pied + (m.haut or hsp), hsp))
+                pleins = murs_droits(chaines(contour, ha.cotes_contre_les_murs(contour, murs, ha.places_des_portes(logement), minimum=MORCEAU_MIN)))
+                sortie += _pilastres(nom, piece, m, pleins, pied, sous_la_corniche(piece, hsp))
+            elif m.sorte == "ornement" and m.sur == "mur":
+                sortie += _ornements_du_mur(nom, piece, m, murs_droits([(contour, True)]), pied)
             else:
-                pose = {"cadre_plafond": _cadre_plafond, "caissons": _caissons, "rosace": _rosace}[m.sorte]
+                pose = {"cadre_plafond": _cadre_plafond, "caissons": _caissons, "rosace": _rosace, "ornement": _ornements_du_plafond}[m.sorte]
                 sortie += pose(nom, piece, m, contour, hsp, logement)
     return sortie
+
+
+def sous_la_corniche(piece: Piece, hsp: float) -> float:
+    """La hauteur du bas de la corniche de la pièce (sans corniche : le plafond)."""
+    from moteur.habillage import choix_corniche
+
+    choix = choix_corniche(piece)
+    if choix == "aucune":
+        return hsp
+    return hsp - (piece.corniche.profil.hauteur if piece.corniche.profil is not None else PAR_DEFAUT[choix][1])
 
 
 def _peinture(couleur, sinon: str) -> str:
@@ -276,6 +297,115 @@ def _cadres(nom, piece, m, suites, pied, pleins) -> list[dict]:
         materiau = _du_mur(piece, m, a, b, m.bas, m.haut)
         sortie += _piece(f"{nom}_{j}", piece.id, fp.poser(faces, *pose), materiau, "menuiserie")
         sortie += _piece(f"{nom}_{j}_motif", piece.id, fp.poser(reliefs, *pose), materiau, "menuiserie", motif=True)
+    return sortie
+
+
+def _encadrements(nom, piece, m, contour, briques, pied, plafond, logement) -> list[dict]:
+    """Une baguette autour de chaque fenêtre de la pièce : deux montants et leur traverse, ou les quatre côtés. Un montant qui n'a pas la
+    place (un angle, une porte, la fenêtre d'à côté) ne se pose pas : la traverse s'arrête là où finit le mur ; une fenêtre qui monte
+    jusqu'à la corniche n'a pas de traverse."""
+    from moteur import habillage as ha
+
+    points, motifs = profil_en_metres(m.profil, "baguette")
+    fin, large, sortie = mo.adoucir(points, 0.0006), m.profil.hauteur, []
+    murs = {x.id: x for x in logement.murs}
+    fenetres = [o for o in logement.ouvertures if o.type != "porte" and o.mur in murs and (not m.ouvertures or o.id in m.ouvertures)]
+    for a, b in murs_droits([(contour, True)]):
+        longueur = math.dist(a, b)
+        u = ((b[0] - a[0]) / longueur, (b[1] - a[1]) / longueur)
+        places = sorted((*s, o) for o in fenetres if (s := ha.le_long_de(a, u, longueur, o, murs[o.mur])) and s[0] > -0.02 and s[1] < longueur + 0.02)
+        libre = None
+        for s0, s1, o in places:
+            bas, haut = o.allege, o.allege + o.hauteur
+            if libre is None:  # les bouts de mur pleins à la hauteur de ces fenêtres
+                haut_du_mur = ha.murs_a_la_hauteur(briques, max(pied, bas), min(haut, plafond))
+                cotes = ha.cotes_contre_les_murs(contour, haut_du_mur, ha.places_des_portes(logement), minimum=0.005)
+                libre = [s for p, q in murs_droits(chaines(contour, cotes)) if (s := _morceau_du_pan(a, b, p, q, 0.005))]
+            gauche = next((f - d for d, f in libre if abs(f - s0) < 0.03), 0.0)
+            droite = next((f - d for d, f in libre if abs(d - s1) < 0.03), 0.0)
+            au_sol = m.bas == "sol" or bas - pied < 0.05 or (m.bas == "tour" and bas - large < pied)
+            v0 = pied if au_sol else bas - large if m.bas == "tour" else bas
+            u0, u1, v1 = s0 - min(large, gauche), s1 + min(large, droite), haut + large
+            if v1 > plafond:  # la corniche passe devant : les montants montent jusqu'à elle
+                chemins = [([(u1, v0), (u1, plafond)], False)] * (droite >= large - 1e-3) + [([(u0, plafond), (u0, v0)], False)] * (gauche >= large - 1e-3)
+            elif m.bas == "tour" and not au_sol and min(gauche, droite) >= large - 1e-3:
+                chemins = [([(u0, v0), (u1, v0), (u1, v1), (u0, v1)], True)]
+            else:
+                chemins = [([*([(u1, v0)] if droite >= large - 1e-3 else []), (u1, v1), (u0, v1), *([(u0, v0)] if gauche >= large - 1e-3 else [])], False)]
+            faces = [f for chemin, tour in chemins for f in mo.cadre(chemin, fin, tour)]
+            reliefs = [f for chemin, tour in chemins for (i, k), motif in motifs
+                       for f in mo.motif_le_long(genre(motif), points[i:k + 1][::-1], chemin, tour, motif.pas, motif.relief)]
+            for cote in ((u0, s0), (s1, u1)):
+                libre = ha._retirer(libre, cote)
+            pose = ((a[0], a[1], 0.0), u, (-u[1], u[0]))
+            materiau = _peinture(m.couleur, "menuiserie_blanche")
+            sortie += _piece(f"{nom}_{o.id}", piece.id, fp.poser(faces, *pose), materiau, "menuiserie")
+            sortie += _piece(f"{nom}_{o.id}_motif", piece.id, fp.poser(reliefs, *pose), materiau, "menuiserie", motif=True)
+    return sortie
+
+
+def _au_pied_du_mur(point: Point, murs: list[tuple[Point, Point]], demi: float) -> tuple[Point, Point, Point] | None:
+    """(le point du mur le plus proche, la direction de ce mur, sa normale vers la pièce), de quoi poser une chose large de 2 × `demi` sans
+    qu'elle dépasse du mur ; None : aucun mur assez près ou assez long."""
+    choix = []
+    for a, b in murs:
+        longueur = math.dist(a, b)
+        if longueur < 2 * demi:
+            continue
+        u = ((b[0] - a[0]) / longueur, (b[1] - a[1]) / longueur)
+        s = (point[0] - a[0]) * u[0] + (point[1] - a[1]) * u[1]
+        cale = min(max(s, demi), longueur - demi)
+        p = (a[0] + u[0] * cale, a[1] + u[1] * cale)
+        if math.dist(p, point) <= PRES_DU_PIED:
+            choix.append((math.dist(p, point), p, u, (-u[1], u[0])))
+    return min(choix)[1:] if choix else None
+
+
+def _pilastres(nom, piece, m, murs, pied, plafond) -> list[dict]:
+    haut = min(m.haut or plafond, plafond - pied)
+    faces = mo.pilastre(m.largeur, m.avancee, haut, min(m.socle, 0.45 * haut), min(m.chapiteau, 0.3 * haut), m.cannelures)
+    sortie = []
+    for j, place in enumerate(m.places):
+        if (ou := _au_pied_du_mur(place, murs, m.largeur / 2)) is not None:
+            p, u, n = ou
+            sortie += _piece(f"{nom}_{j}", piece.id, fp.poser(faces, (p[0], p[1], pied), u, n), _du_mur(piece, m, *_autour(p, u, m.largeur), 0.0, haut), "menuiserie")
+    return sortie
+
+
+def _autour(p: Point, u: Point, large: float) -> tuple[Point, Point]:
+    return (p[0] - u[0] * large / 2, p[1] - u[1] * large / 2), (p[0] + u[0] * large / 2, p[1] + u[1] * large / 2)
+
+
+def _ornements_du_mur(nom, piece, m, murs, pied) -> list[dict]:
+    large, haut, relief = orn.taille(m.genre or m.dessin, m.largeur, m.hauteur, m.relief)
+    faces = [[(u - large / 2, v, w) for u, v, w in f] for f in orn.ornement(m.genre or m.dessin, large, haut, relief)]
+    sortie = []
+    for j, place in enumerate(m.places):
+        if (ou := _au_pied_du_mur(place, murs, large / 2)) is not None:
+            p, u, n = ou
+            sortie += _piece(f"{nom}_{j}_motif", piece.id, fp.poser(faces, (p[0], p[1], pied + m.bas), u, n),
+                             _du_mur(piece, m, *_autour(p, u, large), m.bas, m.bas + haut), "menuiserie", motif=True)
+    return sortie
+
+
+def _ornements_du_plafond(nom, piece, m, contour, hsp, logement) -> list[dict]:
+    from moteur.habillage import choix_corniche, plus_grand_rectangle
+
+    large, haut, relief = orn.taille(m.genre or m.dessin, m.largeur, m.hauteur, m.relief)
+    faces = orn.ornement(m.genre or m.dessin, large, haut, relief)
+    if m.places:
+        poses = [((x - large / 2, y - haut / 2), 1, 1) for x, y in m.places]
+    else:  # un dans chaque angle, tourné vers le milieu de la pièce
+        x0, x1, y0, y1 = plus_grand_rectangle(contour)
+        choix = choix_corniche(piece)
+        r = m.retrait + (0.0 if choix == "aucune" else piece.corniche.profil.avancee if piece.corniche.profil is not None else PAR_DEFAUT[choix][2])
+        if min(x1 - x0, y1 - y0) < 2 * (r + max(large, haut)):
+            return []
+        poses = [((x, y), sx, sy) for x, sx in ((x0 + r, 1), (x1 - r, -1)) for y, sy in ((y0 + r, 1), (y1 - r, -1))]
+    sortie = []
+    for j, ((x, y), sx, sy) in enumerate(poses):
+        posees = [[(x + sx * u, y + sy * v, w) for u, v, w in (f if sx * sy > 0 else reversed(f))] for f in faces]
+        sortie += _piece(f"{nom}_{j}_motif", piece.id, _au_plafond(posees, hsp), _peinture(m.couleur, "plafond_blanc"), "plafond", motif=True)
     return sortie
 
 

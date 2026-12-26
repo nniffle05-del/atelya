@@ -136,6 +136,81 @@ def test_plafond_cadre_caissons_et_rosace():
     assert sum(p[0] for p in rosace["sommets"]) / len(rosace["sommets"]) == pytest.approx(2.0, abs=0.01)
 
 
+def test_l_encadrement_fait_le_tour_des_fenetres():
+    """La pièce a une fenêtre à l'est (y de 0,9 à 2,1 ; z de 0,9 à 2,2) et une porte-fenêtre au nord."""
+    profil = {"famille": "cadre", "hauteur": 0.10, "avancee": 0.03}
+    for bas, z_min in (("appui", 0.9), ("sol", 0.0), ("tour", 0.8)):
+        log = _logement(moulures=[{"sorte": "encadrement", "bas": bas, "profil": profil, **VU}])
+        moulures = _moulures(log, "moulure__")
+        assert len(moulures) == 2  # une par fenêtre, d'une seule pièce
+        _pleines(moulures)
+        assert not _dans_les_ouvertures(log, moulures)
+        x, y, z = zip(*next(m for m in moulures if min(p[0] for p in m["sommets"]) > 3.9)["sommets"])
+        assert (min(y), max(y), min(z), max(z)) == pytest.approx((0.8, 2.2, z_min, 2.3), abs=2e-3), bas
+        assert min(x) == pytest.approx(3.97, abs=2e-3) and max(x) == pytest.approx(4.0, abs=2e-3)  # contre la face du mur
+    seule = _moulures(_logement(moulures=[{"sorte": "encadrement", "profil": profil, "ouvertures": [log.ouvertures[1].id], **VU}]), "moulure__")
+    assert len(seule) == 1
+
+
+def test_un_encadrement_s_arrete_la_ou_finit_le_mur():
+    """Une fenêtre contre l'angle n'a qu'un montant ; celle qui monte jusqu'à la corniche n'a pas de traverse."""
+    donnees = _logement(moulures=[{"sorte": "encadrement", "profil": {"famille": "cadre", "hauteur": 0.10, "avancee": 0.03}, **VU}]).model_dump(by_alias=True, mode="json")
+    fenetre = next(o for o in donnees["ouvertures"] if o["type"] == "fenetre")
+    mur = next(m for m in donnees["murs"] if m["id"] == fenetre["mur"])
+    vers_le_nord = mur["fin"][1] > mur["debut"][1]
+    y0 = mur["debut"][1]
+    fenetre["position"] = (0.04 - y0) if vers_le_nord else (y0 - 0.04 - fenetre["largeur"])  # à 4 cm de l'angle sud
+    log = Logement.model_validate(donnees)
+    y, z = zip(*[p[1:] for p in next(m for m in _moulures(log, "moulure__") if m["id"].endswith(fenetre["id"]))["sommets"]])
+    assert min(y) == pytest.approx(0.0, abs=2e-3) and max(y) == pytest.approx(0.04 + fenetre["largeur"] + 0.10, abs=2e-3)
+    assert min(q for p, q in zip(y, z) if p < 0.04) == pytest.approx(fenetre["allege"] + fenetre["hauteur"], abs=2e-3)  # pas de montant dans l'angle
+    donnees["pieces"][0]["corniche"] = {"choix": "moulure", "profil": {"famille": "gorge", "hauteur": 0.35, "avancee": 0.2}, **VU}
+    log = Logement.model_validate(donnees)
+    piece = next(m for m in _moulures(log, "moulure__") if m["id"].endswith(fenetre["id"]))
+    _pleines([piece])
+    assert max(p[2] for p in piece["sommets"]) == pytest.approx(2.15, abs=2e-3) and min(p[1] for p in piece["sommets"]) > 0.04 + fenetre["largeur"] - 2e-3
+
+
+def test_un_pilastre_se_dresse_sur_un_mur_plein_jusque_sous_la_corniche():
+    pilastre = {"sorte": "pilastre", "largeur": 0.2, "avancee": 0.03, "cannelures": 4, **VU}
+    log = _logement(corniche={"choix": "simple", "profil": {"famille": "gorge", "hauteur": 0.1, "avancee": 0.08}, **VU},
+                    moulures=[{**pilastre, "places": [[0.0, 1.5], [0.05, 0.02], [4.0, 1.5]]}])  # un mur plein, un angle, et devant la fenêtre
+    pilastres = _moulures(log, "moulure__")
+    assert [m["id"][-1] for m in pilastres] == ["0", "1"]  # jamais devant la fenêtre
+    _pleines(pilastres)
+    x, y, z = zip(*pilastres[0]["sommets"])
+    assert min(x) == pytest.approx(0.0, abs=1e-3) and 0.03 < max(x) < 0.08 and (min(z), max(z)) == pytest.approx((0.0, 2.4), abs=2e-3)
+    assert (min(y) + max(y)) / 2 == pytest.approx(1.5, abs=1e-3)
+    assert min(p[1] for p in pilastres[1]["sommets"]) > -0.06  # dans l'angle, il se serre contre l'autre mur (son socle y entre à peine)
+
+
+def test_un_ornement_au_mur_et_un_feuillage_dans_chaque_angle_du_plafond():
+    log = _logement(moulures=[{"sorte": "ornement", "genre": "coquille", "sur": "mur", "places": [[0.1, 1.5]], "bas": 1.8, "largeur": 0.4, "relief": 0.05, **VU},
+                              {"sorte": "ornement", "genre": "feuillage_d_angle", "sur": "plafond", "largeur": 0.5, "retrait": 0.1, **VU},
+                              {"sorte": "ornement", "dessin": ["0110", "1991", "0110"], "sur": "plafond", "places": [[2.0, 1.5]], "largeur": 0.3, **VU}])
+    moulures = {m["id"]: m for m in _moulures(log, "moulure__")}
+    x, y, z = zip(*moulures["moulure__sejour__0_0_motif"]["sommets"])
+    assert -0.002 < min(x) and 0.04 < max(x) <= 0.05 and 1.3 <= min(y) < max(y) <= 1.7 and 1.8 <= min(z) < max(z) <= 2.19
+    angles = [m for nom, m in moulures.items() if nom.startswith("moulure__sejour__1_")]
+    assert len(angles) == 4
+    for m in angles:  # chacun au plus près de son angle, et sa matière sous le plafond
+        x, y, z = zip(*m["sommets"])
+        dx, dy = min(min(x), 4 - max(x)), min(min(y), 3 - max(y))
+        assert (dx, dy) == pytest.approx((0.1, 0.1), abs=0.03) and 2.45 < min(z) and max(z) <= 2.5 + 1.1e-3
+        for f in m["faces"][::50]:  # ses faces regardent la pièce : vers le bas, ou de côté
+            a, b, c = (m["sommets"][i] for i in f[:3])
+            assert (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) <= 1e-12
+    x, y, _ = zip(*moulures["moulure__sejour__2_0_motif"]["sommets"])
+    assert ((min(x) + max(x)) / 2, (min(y) + max(y)) / 2) == pytest.approx((2.0, 1.5), abs=0.01)
+
+
+@pytest.mark.parametrize("ornement", [{"genre": "coquille", "sur": "mur"}, {"sur": "plafond", "places": [[1, 1]]}, {"dessin": ["012", "01"], "sur": "mur", "places": [[0, 1]]},
+                                      {"genre": "coquille", "dessin": ["01", "10"], "sur": "mur", "places": [[0, 1]]}])
+def test_un_ornement_mal_dit_est_refuse(ornement):
+    with pytest.raises(ValidationError):
+        _logement(moulures=[{"sorte": "ornement", "largeur": 0.4, **ornement, **VU}])
+
+
 def test_une_rosace_dessinee_remplace_les_anneaux_du_meme_luminaire():
     donnees = _piece_simple().model_dump(by_alias=True, mode="json")
     donnees["meubles"] = [{"id": "rosace_1", "categorie": "rosace", "piece": "sejour", "position": [1.8, 1.4], "face": 0.0,
@@ -173,4 +248,5 @@ def test_les_pieces_d_exemple_se_construisent(fichier):
     sur_les_murs = [m for m in moulures if m["categorie"] == "menuiserie"]
     assert not _dans_les_ouvertures(log, sur_les_murs)
     x, y, z = zip(*[p for m in moulures for p in m["sommets"]])
-    assert min(x) >= -1e-6 and max(x) <= 4.6 + 1e-6 and min(y) >= -1e-6 and max(y) <= 5.4 + 1e-6 and min(z) >= 0 and max(z) <= log.hauteur_sous_plafond + 0.002
+    jeu = 1.1e-3  # (un motif ou un ornement entre d'un millimètre dans ce qui le porte)
+    assert min(x) >= -jeu and max(x) <= 4.6 + jeu and min(y) >= -jeu and max(y) <= 5.4 + jeu and min(z) >= 0 and max(z) <= log.hauteur_sous_plafond + 0.002

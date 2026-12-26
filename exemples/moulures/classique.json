@@ -1,0 +1,47 @@
+{
+ "schema": "logement/0.1",
+ "projet_id": "exemple-classique",
+ "hauteur_sous_plafond": 3.1,
+ "murs": [
+  {"id": "S", "debut": [-0.1, -0.1], "fin": [4.7, -0.1], "epaisseur": 0.2, "statut": "estime", "source": "exemple"},
+  {"id": "E", "debut": [4.7, -0.1], "fin": [4.7, 5.5], "epaisseur": 0.2, "statut": "estime", "source": "exemple"},
+  {"id": "N", "debut": [4.7, 5.5], "fin": [-0.1, 5.5], "epaisseur": 0.2, "statut": "estime", "source": "exemple"},
+  {"id": "O", "debut": [-0.1, 5.5], "fin": [-0.1, -0.1], "epaisseur": 0.2, "statut": "estime", "source": "exemple"}
+ ],
+ "ouvertures": [
+  {"id": "f1", "type": "porte_fenetre", "mur": "N", "position": 1.75, "largeur": 1.3, "hauteur": 2.2, "allege": 0, "statut": "estime", "source": "exemple"},
+  {"id": "p1", "type": "porte", "mur": "E", "position": 3.6, "largeur": 0.83, "hauteur": 2.04, "allege": 0, "statut": "estime", "source": "exemple"}
+ ],
+ "pieces": [
+  {
+   "id": "sejour",
+   "nom": "Classique",
+   "contour": [[0, 0], [4.6, 0], [4.6, 5.4], [0, 5.4]],
+   "sol": {"matiere": "batons_rompus_clair", "statut": "estime", "source": "exemple"},
+   "statut": "estime",
+   "source": "exemple",
+   "revetements": [],
+   "corniche": {"choix": "moulure", "statut": "estime", "source": "exemple", "profil": {"famille": "a_frise", "hauteur": 0.18, "avancee": 0.15, "motif": {"genre": "feuilles"}}},
+   "plinthes": {"choix": "bois", "statut": "estime", "source": "exemple", "profil": {"famille": "doucine", "hauteur": 0.15, "avancee": 0.018}},
+   "moulures": [
+    {"sorte": "encadrement", "bas": "sol", "profil": {"famille": "cadre", "hauteur": 0.11, "avancee": 0.035}, "statut": "estime", "source": "exemple"},
+    {
+     "sorte": "pilastre",
+     "places": [[1.17, 5.4], [3.23, 5.4], [0.2, 5.4], [4.4, 5.4], [4.6, 1.15], [4.6, 2.95]],
+     "largeur": 0.24,
+     "avancee": 0.035,
+     "socle": 0.24,
+     "chapiteau": 0.17,
+     "cannelures": 5,
+     "statut": "estime",
+     "source": "exemple"
+    },
+    {"sorte": "ornement", "genre": "coquille", "sur": "mur", "places": [[2.2, 5.4]], "bas": 2.4, "largeur": 0.46, "statut": "estime", "source": "exemple"},
+    {"sorte": "ornement", "genre": "guirlande", "sur": "mur", "places": [[4.6, 2.05]], "bas": 2.2, "largeur": 1.3, "statut": "estime", "source": "exemple"},
+    {"sorte": "ornement", "genre": "medaillon", "sur": "mur", "places": [[4.6, 2.05]], "bas": 1.25, "largeur": 0.55, "statut": "estime", "source": "exemple"},
+    {"sorte": "ornement", "genre": "feuillage_d_angle", "sur": "plafond", "largeur": 0.75, "statut": "estime", "source": "exemple"},
+    {"sorte": "cadre_plafond", "retrait": 0.95, "coins": "rentrants", "profil": {"famille": "cadre", "hauteur": 0.05, "avancee": 0.022}, "statut": "estime", "source": "exemple"}
+   ]
+  }
+ ]
+}

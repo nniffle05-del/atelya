@@ -6,8 +6,8 @@ plafond DÉPLIÉ, avec une règle en centimètres. Dans cette vue, chaque arête
 d'un bout à l'autre du mur : la bande du bout (la médiane de toute la longueur) les montre sans le grain de la photo.
 
 Format « moulures-photos/0.1 » : {"format": …, "pieces": {"sejour_1": {"corniche": {…}, "plinthes": {…}, "moulures": [{…}]}}}. Chaque
-chose a les champs du logement (moteur/logement.py : Corniche, Plinthes, Cimaise, Cadres, Lambris, CadrePlafond, Caissons, Rosace), sans
-« statut » ni « source », et en plus :
+chose a les champs du logement (moteur/logement.py : Corniche, Plinthes, Cimaise, Cadres, Lambris, CadrePlafond, Caissons, Rosace, Encadrement,
+Pilastre, Ornement), sans « statut » ni « source », et en plus :
     photos      les photos où on la voit ; confiance (0 à 1) ; note (texte libre)
 Une pièce ou un champ absent : pas vu. {"choix": "aucune"} : vu, il n'y en a pas.
 
@@ -22,6 +22,7 @@ from pydantic import TypeAdapter, ValidationError
 from moteur import habillage
 from moteur.logement import Corniche, MoulurePosee, Plinthes
 from moteur.moulures import BAGUETTES, CORNICHES, MOTIFS, PLINTHES, ROSACES
+from moteur.ornements import ORNEMENTS
 
 VERSION = "0.1.0"
 FORMAT = "moulures-photos/0.1"
@@ -36,7 +37,7 @@ def consigne() -> str:
         "voit ses bandes, claires et sombres ; à droite, la même chose moyennée sur toute la longueur, sans le grain de la photo, telle quelle puis "
         "au contraste renforcé : c'est là qu'on compte les arêtes. La place de l'appareil est approchée : tout peut être décalé d'un ou deux "
         "centimètres (le même décalage pour toute la photo) ; comparer plusieurs photos. « …-bas » : la même chose au pied du mur (la plinthe). "
-        "« …-murs » : chaque mur vu de face, gradué en mètres (cadres, cimaise, lambris). « …-plafond » : le plafond vu de face (rosace, cadre, "
+        "« …-murs » : chaque mur vu de face, gradué en mètres (cadres, cimaise, pilastres, encadrements). « …-plafond » : le plafond vu de face (rosace, cadre, "
         "caissons), en mètres dans le repère du plan. Pour chaque pièce, dire seulement ce qui se voit :\n"
         "- corniche : « choix » : « aucune » (angle vif), « simple » (une bande ou une gorge unie), « moulure » (plusieurs ressauts, une frise) ; et "
         "« profil » : « hauteur » et « avancee » en mètres, et sa forme : « traits », la liste de ses traits du MUR (en bas) au PLAFOND, chacun "
@@ -55,9 +56,13 @@ def consigne() -> str:
         "rectangles de moulure sur les murs : « bas », « haut », « largeur » ou « largeurs » (leur rythme), « ecart », « marge », « coins » : droits, "
         "rentrants, creux ou arrondis ; « profil » : du dehors du cadre vers le dedans), « lambris » (lames de bois : « bas », « haut », « pas »), "
         "« cadre_plafond » (« retrait » des murs), « caissons » (« colonnes », « rangs », « poutre »), « rosace » (« centre » [x, y] du plan, « diametre », "
-        f"« epaisseur », « famille » : {', '.join(ROSACES)}, ou « rangs » du bord vers le centre : « largeur », « forme », « monte », « motif », « nombre »). "
-        f"Le profil d'une cimaise ou d'un cadre : « traits », ou « famille » : {', '.join(BAGUETTES)}. Si seul un mur en porte : « de » et « a », deux points "
-        "du plan à ses bouts.\n"
+        f"« epaisseur », « famille » : {', '.join(ROSACES)}, ou « rangs » du bord vers le centre : « largeur », « forme », « monte », « motif », « nombre »), "
+        "« encadrement » (autour des fenêtres : « bas » : sol, appui ou tour ; « profil » du dehors vers la fenêtre ; « ouvertures » si ce n'est pas "
+        "toutes), « pilastre » (montant plat en relief : « places », des points du plan au pied du mur ; « largeur », « avancee », « socle », "
+        "« chapiteau », « cannelures » : leur nombre), « ornement » (une pièce de staff seule : « sur » : mur ou plafond ; « places » ; « bas » au mur ; "
+        f"« largeur », « hauteur » ; « genre » : {', '.join(ORNEMENTS)}, ou « dessin » en lignes de chiffres comme un motif). "
+        f"Le profil d'une cimaise, d'un cadre ou d'un encadrement : « traits », ou « famille » : {', '.join(BAGUETTES)}. Si seul un mur en porte : « de » "
+        "et « a », deux points du plan à ses bouts.\n"
         "- photos : où on la voit ; confiance : 0 à 1. Ne rien inventer : un reflet, une ombre, une tringle, un câble ne sont pas des moulures."
     )
 

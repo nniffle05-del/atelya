@@ -10,7 +10,8 @@ moulures, peu importe le cas ». Une liste de modèles ne suffirait jamais : ici
      se DESSINE en quelques lignes de chiffres d'après la photo (`dessine`).
 
 Corniche, plinthe, cimaise, cadre, soubassement, caisson : un profil tiré le long d'un chemin (`tirer`), coupé d'onglet dans les angles.
-Rosace : les mêmes traits et les mêmes motifs, tournés autour d'un centre (`rosace`).
+Pilastre : un fût tiré debout, une plinthe et une corniche autour de lui (`pilastre`). Rosace : les mêmes traits et les mêmes motifs,
+tournés autour d'un centre (`rosace`). Ce qui ne se répète pas (coquille, guirlande, feuillage d'angle) : moteur/ornements.py.
 
 Repères. Un profil part du MUR et s'en écarte : une corniche se décrit de bas en haut, une plinthe de haut en bas (c'est une corniche à
 l'envers), une baguette d'un bord à l'autre. Chaque trait dit de combien il avance le long du mur (`long`) et de combien il s'en écarte
@@ -496,9 +497,10 @@ def tour_de_cadre(u0: float, u1: float, v0: float, v1: float, coins: str = "droi
     return sortie
 
 
-def cadre(tour: list[tuple[float, float]], points: list[tuple[float, float]]) -> list[Face]:
-    """La baguette d'un cadre posé à plat (w = 0 : le mur, ou le plafond vu d'en dessous) : son profil va du bord du dehors vers le dedans."""
-    return tirer(list(points), tour, True)
+def cadre(tour: list[tuple[float, float]], points: list[tuple[float, float]], ferme: bool = True) -> list[Face]:
+    """La baguette d'un cadre posé à plat (w = 0 : le mur, ou le plafond vu d'en dessous) : son profil va du bord du dehors vers le dedans.
+    `ferme` : faux pour l'encadrement d'une fenêtre, ouvert en bas."""
+    return tirer(list(points), tour, ferme)
 
 
 def repartir(debut: float, fin: float, marge: float, ecart: float, largeur: float, rythme=()) -> list[tuple[float, float]]:
@@ -523,7 +525,37 @@ def repartir(debut: float, fin: float, marge: float, ecart: float, largeur: floa
     return [(debut + marge + i * (un + ecart), debut + marge + i * (un + ecart) + un) for i in range(n)]
 
 
-# ------------------------------------------------------------------------------------------------------------ 5. LES ROSACES
+# ------------------------------------------------------------------------------------------------------------ 5. LES PILASTRES
+# Un montant plat en relief sur le mur. Son fût est tiré debout (ses cannelures sont dans sa coupe) ; son socle et son chapiteau sont une
+# plinthe et une corniche, tirées autour de lui.
+
+SOCLE: list[Trait] = [("boudin", 14, 0), ("droit", 0, 4), ("droit", 4, 0), ("creux", 12, 7), ("droit", 0, 3), ("droit", 100, 0)]  # du mur (en haut) au sol
+CHAPITEAU: list[Trait] = [("boudin", 10, 0), ("droit", 30, 0), ("droit", 0, 4), ("droit", 5, 0), ("bombe", 24, 20), ("droit", 0, 5), ("droit", 22, 0), ("droit", 0, 3), ("droit", 7, 0)]
+CANNELURE = (0.78, 0.42)  # d'une cannelure : sa largeur en part de l'écart entre deux, sa profondeur en part de sa largeur
+
+
+def pilastre(largeur: float, avancee: float, haut: float, socle: float = 0.0, chapiteau: float = 0.0, cannelures: int = 0) -> list[Face]:
+    """Un pilastre debout sur un mur (w = 0), son pied en v = 0, son milieu en u = 0. `socle`, `chapiteau` : leurs hauteurs (0 : aucun) ;
+    `cannelures` : le nombre de creux debout sur sa face."""
+    demi, coupe = largeur / 2, [(-largeur / 2, 0.0), (-largeur / 2, avancee)]
+    pas = largeur / (cannelures + 0.5) if cannelures else 0.0
+    rayon = pas * CANNELURE[0] / 2
+    creux = min(2 * rayon * CANNELURE[1], 0.6 * avancee)
+    for k in range(cannelures):
+        milieu = -demi + pas * (k + 0.75)
+        coupe += [(milieu - rayon * math.cos(a), avancee - creux * math.sin(a)) for a in (math.pi * i / SEGMENTS for i in range(SEGMENTS + 1))]
+    coupe += [(demi, avancee), (demi, 0.0)]
+    faces = tirer([(-u, w) for u, w in coupe], [(0.0, 0.0), (0.0, haut)], False)
+    tour = [(-demi, 0.0), (-demi, avancee), (demi, avancee), (demi, 0.0)]  # vu d'en haut : le dehors du pilastre est à gauche
+    for traits, h, saillie, en_coupe in ((SOCLE, socle, 0.10, lambda q: coupe_au_sol(q, 0.0)), (CHAPITEAU, chapiteau, 0.28, lambda q: coupe_au_plafond(q, haut))):
+        if h > 0:
+            points = adoucir(profil(traits, h, min(saillie * h, 0.25 * largeur))[0], 0.0006)
+            bague = [(e if e > 1e-9 else -ENFONCE, v) for e, v in en_coupe(points)]  # elle entre d'un rien dans le fût : deux solides, pas un pli
+            faces += [[(u, v, w) for u, w, v in reversed(f)] for f in tirer(bague, tour, False)]
+    return faces
+
+
+# ------------------------------------------------------------------------------------------------------------ 6. LES ROSACES
 # Une rosace est une suite de RANGS, du bord vers le centre. Chacun a sa largeur (part du rayon), son profil (un trait, comme une corniche :
 # « monte » dit de combien il s'éloigne du plafond, en part de l'épaisseur, négatif s'il y remonte), et parfois un motif répété `nombre` fois.
 
@@ -604,4 +636,4 @@ def facettes(faces: list[Face]) -> int:
 
 
 __all__ = ["BAGUETTES", "CORNICHES", "FAMILLES", "FORMES", "MOTIFS", "PLINTHES", "ROSACES", "adoucir", "cadre", "coudre", "coupe_au_plafond", "coupe_au_sol",
-           "coupe_sur_un_mur", "dessine", "facettes", "gradins", "morceler", "motif_le_long", "profil", "repartir", "rosace", "tirer", "tour_de_cadre"]
+           "coupe_sur_un_mur", "dessine", "facettes", "gradins", "morceler", "motif_le_long", "pilastre", "profil", "repartir", "rosace", "tirer", "tour_de_cadre"]

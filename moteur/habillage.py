@@ -1559,6 +1559,11 @@ def _segment_dans(a: Point, b: Point, contour: list[Point]) -> list[tuple[float,
 
 def _place_du_chambranle(a: Point, u: Point, longueur: float, o: Ouverture, mur: Mur) -> tuple[float, float] | None:
     """La partie du côté de pièce (a, u) qui longe la porte o et ses chambranles, ou None si ce côté ne longe pas son mur."""
+    return le_long_de(a, u, longueur, o, mur, largeur_du_chambranle(o) + JEU_PLINTHE)
+
+
+def le_long_de(a: Point, u: Point, longueur: float, o: Ouverture, mur: Mur, marge: float = 0.0) -> tuple[float, float] | None:
+    """La partie du côté de pièce (a, u) qui longe l'ouverture o, élargie de `marge`, ou None si ce côté ne longe pas son mur."""
     w = ((mur.fin[0] - mur.debut[0]) / mur.longueur, (mur.fin[1] - mur.debut[1]) / mur.longueur)
     if abs(u[0] * w[1] - u[1] * w[0]) > math.sin(math.radians(5)):
         return None
@@ -1567,7 +1572,6 @@ def _place_du_chambranle(a: Point, u: Point, longueur: float, o: Ouverture, mur:
         return None
     t_a = (a[0] - mur.debut[0]) * w[0] + (a[1] - mur.debut[1]) * w[1]
     sens = u[0] * w[0] + u[1] * w[1]  # ±1 : le côté de pièce va dans le sens du mur ou à l'envers
-    marge = largeur_du_chambranle(o) + JEU_PLINTHE
     s1, s2 = ((o.position - marge - t_a) / sens, (o.position + o.largeur + marge - t_a) / sens)
     return min(s1, s2), max(s1, s2)
 
