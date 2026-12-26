@@ -236,13 +236,24 @@ def _dehors(faces: list[Face]) -> bool:
 def coupe_au_plafond(points: list[tuple[float, float]], hsp: float) -> list[tuple[float, float]]:
     """La coupe d'une corniche : son profil (du mur au plafond), fermé par l'angle du mur et du plafond, qu'elle cache."""
     h = points[-1][0]
-    return _fermer([(a, hsp - h + z) for z, a in points], (0.0, hsp))
+    return _fermer([(a, hsp - h + z) for z, a in _decolle(points)], (0.0, hsp))
 
 
 def coupe_au_sol(points: list[tuple[float, float]], sol: float) -> list[tuple[float, float]]:
     """La coupe d'une plinthe : son profil (du mur au sol), fermé par l'angle du mur et du sol."""
     h = points[-1][0]
-    return _fermer([(a, sol + h - z) for z, a in points], (0.0, sol))
+    return _fermer([(a, sol + h - z) for z, a in _decolle(points)], (0.0, sol))
+
+
+def _decolle(points: list[tuple[float, float]]) -> list[tuple[float, float]]:
+    """Le profil sans ce qu'il a de couché SUR le mur à son début, ou SUR le plafond (le sol) à sa fin : c'est le mur, ou le plafond, lui-même,
+    et deux faces au même endroit font des filets noirs (corniche d'app-004, 26/12/2026)."""
+    a, b = 0, len(points) - 1
+    while a < b - 1 and points[a + 1][1] < 1e-6:
+        a += 1
+    while b > a + 1 and points[b - 1][0] > points[-1][0] - 1e-6:
+        b -= 1
+    return points[a:b + 1]
 
 
 def coupe_sur_un_mur(points: list[tuple[float, float]], bas: float) -> list[tuple[float, float]]:

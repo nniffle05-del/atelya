@@ -39,7 +39,8 @@ l'avancée au plafond (vue rasante). Deux profils un peu différents peuvent don
 Une rosace se lit sur `<pièce>-luminaire.jpg` (de près, redressée, un repère tous les 10 cm) : son diamètre au nu du plafond, ses anneaux du bord
 vers le centre, le nombre de feuilles ou de perles sur un quart de tour. Ses parties en relief y paraissent décalées à l'opposé de l'appareil.
 Un profil de corniche COMMENCE par un trait couché (il quitte le mur) et FINIT debout contre le plafond ; l'inverse (une bande debout collée au
-mur, un trait couché collé au plafond) fait deux faces au même endroit : des filets noirs dans Blender (payé sur app-004).
+mur, un trait couché collé au plafond) ne dit que le mur et le plafond eux-mêmes. Cela faisait des filets noirs dans Blender (app-004) ;
+`moulures._decolle` les retire maintenant, mais la hauteur lue compte alors ce qui n'est pas la moulure : la relire.
 
 Une bande dont les lignes penchent encore, ou décalée de plus de 5 cm : l'appareil est mal placé ; se fier aux autres photos. Rien de lisible :
 `{"note": "…"}` pour cette pièce, et la chaîne ne la redemande plus. Un profil vu dans une pièce sert aux autres pièces qui ont la même sorte de

@@ -123,3 +123,13 @@ def test_une_rosace_est_ronde_fermee_et_colle_au_plafond(nom):
     assert bool(motifs) == any(r.get("motif") for r in mo.ROSACES[nom])
     ovale, _ = mo.rosace(mo.ROSACES[nom], 0.8, 0.06, (1.0, 0.6), festons=8)
     _fermee(ovale)
+
+
+def test_un_profil_qui_longe_le_mur_ou_le_plafond_ne_s_y_colle_pas():
+    """(26/12/2026) app-004 : une bande debout dite au nu du mur, un trait couché dit au nu du plafond : deux filets noirs dans Blender."""
+    traits = [("droit", 10, 0), ("droit", 0, 5), ("droit", 6, 0), ("creux", 90, 90), ("droit", 20, 0), ("droit", 0, 20)]
+    points, _ = mo.profil(traits, 0.126, 0.115)
+    for coupe, fond in ((mo.coupe_au_plafond(mo.adoucir(points), 2.5), 2.5), (mo.coupe_au_sol(mo.adoucir(points), 0.0), 0.0)):
+        assert sum(abs(e) < 1e-6 for e, _ in coupe) == 2 and sum(abs(z - fond) < 1e-6 for _, z in coupe) == 2  # l'angle, et son bord : rien d'autre
+        faces = mo.tirer(coupe, [(0, 0), (4, 0), (4, 3), (0, 3)], True)
+        assert _fermee(faces) > 0
