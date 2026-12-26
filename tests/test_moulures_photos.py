@@ -100,19 +100,49 @@ def test_une_arete_de_corniche_est_une_ligne_droite_sur_l_angle_deplie(rang):
     assert pm.sur_l_angle_deplie(v, cote, 0.0, 0.12, False) == pytest.approx(0.12) and pm.sur_l_angle_deplie(v, cote, 0.016, 0.0, False) == pytest.approx(-0.016)
 
 
+def test_les_autres_moulures_se_controlent_sur_la_photo():
+    """Un cadre au mur, une rosace : leurs arêtes tombent sur la photo là où le logement les met ; rien de ce qu'un mur cache."""
+    cam = pm.camera_depuis_dict({**APPAREIL, "tangage": 14.0})
+    v = pm.Vue("photo-01", np.full((804, 1206, 3), 210, np.uint8), cam)
+    dit = {"statut": "estime", "source": "photo"}
+    logement = Logement.model_validate(_logement(moulures=[
+        {"sorte": "cadres", "bas": 1.2, "haut": 2.0, "largeur": 0.6, "de": [4, 2.12], "a": [4, 3], "profil": {"famille": "plate", "hauteur": 0.03, "avancee": 0.01}, **dit},
+        {"sorte": "rosace", "famille": "anneaux", "diametre": 0.6, "epaisseur": 0.04, "centre": [2.6, 1.9], **dit}]))
+    construites = plan_habille(logement)["moulures"]
+    cadre, rosace = ([m for m in construites if m["id"].startswith(debut)] for debut in ("moulure__", "rosace__"))
+    traits = pm.sur_la_photo(v, cadre, []).reshape(-1, 2)
+    y0, y1 = (f(p[1] for p in cadre[0]["sommets"]) for f in (min, max))
+    coins = v.projeter(np.array([[4.0, y, z] for y in (y0, y1) for z in (1.2, 2.0)]))[0]
+    assert traits.min(0) == pytest.approx(coins.min(0), abs=6) and traits.max(0) == pytest.approx(coins.max(0), abs=6)
+    traits = pm.sur_la_photo(v, rosace, []).reshape(-1, 2)
+    angles = np.radians(np.arange(0, 360, 5))
+    bord = v.projeter(np.stack([2.6 + 0.3 * np.cos(angles), 1.9 + 0.3 * np.sin(angles), np.full(len(angles), 2.5)], -1))[0]
+    assert len(traits) > 100 and traits.min(0) == pytest.approx(bord.min(0), abs=12) and traits.max(0) == pytest.approx(bord.max(0), abs=12)
+    assert len(pm.moulures_sur_les_photos("sejour", construites, [v], [])) == 4  # un titre et une vue pour chacune
+    ecran = [("ecran", np.array([1.5, -1.0]), np.array([1.5, 4.0]), [])]  # un mur entre l'appareil et elles
+    assert len(pm.sur_la_photo(v, rosace, ecran)) == 0
+
+
+def test_un_luminaire_est_montre_de_pres(tmp_path):
+    logement = {**_logement(), "meubles": [{"categorie": "suspension", "piece": "sejour", "position": [2.6, 1.9]}]}
+    v = pm.Vue("photo-01", np.full((804, 1206, 3), 210, np.uint8), pm.camera_depuis_dict({**APPAREIL, "tangage": 14.0}))
+    assert len(pm.autour_des_luminaires("sejour", logement, 2.5, [v])) == 2 and pm.autour_des_luminaires("entree", logement, 2.5, [v]) == []
+
+
 def test_preparer_puis_controler_une_piece(tmp_path):
     logement = _logement()
     cote, cam = pm.cotes_des_pieces(logement)["sejour"][1], pm.camera_depuis_dict(APPAREIL)
     cv2.imwrite(str(tmp_path / "photo-01.jpg"), _dessin(cote, cam, [(0.0, 2.40), (0.06, 2.50), (0.0, 0.12)]))
     fiche = {"photos": str(tmp_path), "cameras": {"photo-01": {"largeur": 1206, "hauteur": 804, "piece": "sejour", "camera": APPAREIL}}}
     for nom, contenu in (("logement", logement), ("cameras", fiche),
-                         ("moulures", _lecture(corniche={"choix": "moulure", "profil": PROFIL}, plinthes={"choix": "bois", "profil": PLINTHE}))):
+                         ("moulures", _lecture(corniche={"choix": "moulure", "profil": PROFIL}, plinthes={"choix": "bois", "profil": PLINTHE},
+                                               moulures=[{"sorte": "cimaise", "bas": 0.9, "profil": {"famille": "cimaise", "hauteur": 0.06, "avancee": 0.03}}]))):
         (tmp_path / f"{nom}.json").write_text(json.dumps(contenu), encoding="utf-8")
     assert pm.pieces_photographiees(logement, fiche) == ["sejour"]
     liste = pm.preparer(tmp_path / "logement.json", tmp_path / "cameras.json", tmp_path / "a-lire")
     assert liste[0]["piece"] == "sejour" and "sejour-haut.jpg" in liste[0]["images"] and all((tmp_path / "a-lire" / i).is_file() for i in liste[0]["images"])
     assert "hauteur" in json.loads((tmp_path / "a-lire" / "liste.json").read_text(encoding="utf-8"))["consigne"]
     assert pm.controle(tmp_path / "logement.json", tmp_path / "cameras.json", tmp_path / "moulures.json", tmp_path / "controle") == 0
-    assert (tmp_path / "controle" / "sejour-haut-controle.jpg").is_file()
+    assert (tmp_path / "controle" / "sejour-haut-controle.jpg").is_file() and (tmp_path / "controle" / "sejour-moulures-controle.jpg").is_file()
     logement, poses = poser_moulures_lues.poser(logement, tmp_path / "moulures.json", journal=lambda *_: None)
-    assert len(poses) == 2 and logement["pieces"][0]["corniche"]["profil"]["hauteur"] == 0.10
+    assert len(poses) == 3 and logement["pieces"][0]["corniche"]["profil"]["hauteur"] == 0.10

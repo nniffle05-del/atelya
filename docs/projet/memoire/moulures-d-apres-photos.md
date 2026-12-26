@@ -32,7 +32,14 @@ l'avancée au plafond (vue rasante). Deux profils un peu différents peuvent don
 2. `preparer_moulures.py controle <logement.json> <cameras-photos.json> <moulures.json> <sortie>` : les traits verts (les arêtes du profil lu)
    doivent tomber sur les lignes de la photo. L'outil recale chaque bande (écart de la place de l'appareil) et propose une hauteur et une
    avancée. L'IMAGE décide, pas la note : reprendre les mesures si elle le confirme, changer les traits sinon, puis recommencer.
+   Les autres moulures (rosace, cadres, cimaise, pilastres, ornements) : `<pièce>-moulures-controle.jpg`, leurs arêtes dessinées sur la photo.
+   Un décalage d'un bloc de quelques centimètres vient de l'appareil ; juger la forme, la taille, le nombre.
 3. `poser_moulures_lues.py <logement.json> <moulures.json> <sortie.json>`.
+
+Une rosace se lit sur `<pièce>-luminaire.jpg` (de près, redressée, un repère tous les 10 cm) : son diamètre au nu du plafond, ses anneaux du bord
+vers le centre, le nombre de feuilles ou de perles sur un quart de tour. Ses parties en relief y paraissent décalées à l'opposé de l'appareil.
+Un profil de corniche COMMENCE par un trait couché (il quitte le mur) et FINIT debout contre le plafond ; l'inverse (une bande debout collée au
+mur, un trait couché collé au plafond) fait deux faces au même endroit : des filets noirs dans Blender (payé sur app-004).
 
 Une bande dont les lignes penchent encore, ou décalée de plus de 5 cm : l'appareil est mal placé ; se fier aux autres photos. Rien de lisible :
 `{"note": "…"}` pour cette pièce, et la chaîne ne la redemande plus. Un profil vu dans une pièce sert aux autres pièces qui ont la même sorte de
