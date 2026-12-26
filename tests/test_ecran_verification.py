@@ -7,6 +7,8 @@ le logement d'exemple AVANT vérification et le logement corrigé enregistré pa
 import json
 from pathlib import Path
 
+import pytest
+
 from moteur.logement import charger_logement, verifier_coherence
 
 DOSSIER = Path(__file__).resolve().parent.parent / "outils" / "verification-plan" / "exemples"
