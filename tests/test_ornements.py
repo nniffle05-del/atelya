@@ -1,4 +1,6 @@
 """LES ORNEMENTS POSÉS SEULS (moteur/ornements.py, 26/12/2026) : chacun tient dans son rectangle et sort du mur, jamais dedans."""
+import math
+
 import pytest
 
 from moteur import ornements as orn
@@ -25,3 +27,10 @@ def test_les_faces_d_un_ornement(genre):
     for f in faces[::97]:  # elles regardent celui qui est dans la pièce
         (a, b, c) = f[:3]
         assert (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0
+
+
+def test_entre_deux_tours_d_une_volute_le_creux_ne_va_pas_jusqu_au_mur():
+    places = [(r * math.cos(a), r * math.sin(a)) for r in (0.1, 0.2, 0.3, 0.36) for a in [math.pi * k / 24 for k in range(48)]]
+    for sens in (1, -1):
+        assert min(orn._volute(0.5 + u, 0.5 + v, (0.5, 0.5), 1.0, sens) for u, v in places) > 0.3
+    assert orn._volute(1.6, 0.5, (0.5, 0.5), 1.0, 1) == 0.0  # dehors, le mur

@@ -32,15 +32,20 @@ def _petale(x: float, y: float, pied: tuple[float, float], angle: float, longueu
     return dos * (1 - 0.22 * _rond(travers / bord / 0.20) * min(1.0, 4 * (1 - q)))
 
 
+FOND_DES_VOLUTES = 0.55  # la hauteur du creux entre deux tours, en part de celle de la tige
+
+
 def _volute(x: float, y: float, centre: tuple[float, float], rayon: float, sens: int, depart: float = 0.0, tours: float = 1.6) -> float:
-    """Une tige qui s'enroule jusqu'à son œil. `sens` : +1 vers la gauche, −1 vers la droite ; `depart` : l'angle où elle arrive."""
+    """Une tige qui s'enroule jusqu'à son œil. `sens` : +1 vers la gauche, −1 vers la droite ; `depart` : l'angle où elle arrive. Entre deux tours le creux ne
+    descend qu'à mi-hauteur : jusqu'au mur, il serait plus profond que large, et noir (il ne se moule pas dans du plâtre)."""
     dx, dy = (x - centre[0]) / rayon, (y - centre[1]) / rayon
     r = math.hypot(dx, dy)
     if r >= 1.06:
         return 0.0
     phase = r * tours - sens * (math.atan2(dy, dx) - depart) / (2 * math.pi)
-    ecart = abs(phase - round(phase)) / tours
-    return max(_rond(ecart / (0.10 + 0.08 * r)) * (0.65 + 0.35 * r) if r < 1.0 else 0.0, _rond(r / 0.24))
+    ecart, tour_dehors = abs(phase - round(phase)) / tours, r + (math.ceil(phase) - phase) / tours
+    tige = _rond(ecart / (0.10 + 0.08 * r)) * (0.65 + 0.35 * r) if r < 1.0 else 0.0
+    return max(tige, _rond(r / 0.24), FOND_DES_VOLUTES * (0.65 + 0.35 * r) if tour_dehors < 1.0 else 0.0)
 
 
 def _coquille(x: float, y: float) -> float:
