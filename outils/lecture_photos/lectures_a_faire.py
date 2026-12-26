@@ -9,8 +9,11 @@ commandes à la main, faites une fois sur les seules photos des anciens relevés
   préparés dans <dossier>/envoi (outils/lecture_photos/preparer_photos.py) ;
 - la lecture des FENÊTRES (vitrages.json, moteur/vitrages.py) : chaque fenêtre que la photo montre (d'après le plan et la
   place de l'appareil) est-elle lue ? Sinon ses images agrandies sont préparées dans <dossier>/envoi-vitrages, liste dans
-  a-lire.json.
-Écrit <dossier>/lectures-a-faire.json ({"photos": […], "fenetres": [{"photo", "baie"}, …]}) et le dit. Code de sortie :
+  a-lire.json ;
+- la lecture des PORTES (portes.json, moteur/portes_photos.py ; décision de NT, 26/12/2026) : chaque photo qui peut montrer une porte
+  est-elle lue (« tour » : où est le battant, sa couleur), et chaque battant trouvé a-t-il son « dessin » (panneaux, poignée) ? Sinon
+  les images sont préparées dans <dossier>/envoi-portes (a-lire.json, puis dessin.json ; outils/lecture_photos/preparer_portes.py).
+Écrit <dossier>/lectures-a-faire.json ({"photos": […], "fenetres": [{"photo", "baie"}, …], "portes": [{"photo", "quoi"}, …]}) et le dit. Code de sortie :
 0 = tout est lu ; 4 = des lectures attendent (rien n'est planté : c'est une demande de lecture). Au lancement, c'est ici que
 le service de lecture sera appelé ; aujourd'hui Claude lit dans la conversation (verites/<logement>/lecture_des_photos.py et
 lecture_des_vitrages.py, puis ecrire_lecture.py et ecrire_vitrages.py).
@@ -58,7 +61,20 @@ def etat(logement_json: Path, fiche_json: Path, dossier: Path, preparer: bool = 
         preparer_vitrages.preparer(logement_json, fiche_json, dossier / "envoi-vitrages",
                                    seulement={(f["photo"], f["baie"]) for f in fenetres}, nom_de_la_liste="a-lire.json")
 
-    res = {"photos_placees": len(placees), "photos": photos, "fenetres_montrees": len(montrees), "fenetres": fenetres}
+    # 3. les portes : leur tour sur la photo, puis leur dessin sur le battant redressé
+    import preparer_portes
+    from moteur.portes_photos import a_redresser
+    portes_f = dossier / "portes.json"
+    lues_p = json.loads(portes_f.read_text(encoding="utf-8")).get("photos") or {} if portes_f.is_file() else {}
+    tours = [p for p in preparer_portes.photos_a_portes(logement, fiche) if p not in lues_p]
+    dessins = [(p, f["porte"]) for p, fs in lues_p.items() for f in fs if a_redresser(f)]
+    if tours and preparer:
+        preparer_portes.preparer(logement_json, fiche_json, dossier / "envoi-portes", seulement=set(tours), nom_de_la_liste="a-lire.json")
+    if dessins and preparer:
+        preparer_portes.redresser(logement_json, fiche_json, portes_f, dossier / "envoi-portes", seulement=set(dessins))
+    portes = [{"photo": p, "quoi": "tour"} for p in tours] + [{"photo": p, "porte": o, "quoi": "dessin"} for p, o in dessins]
+
+    res = {"photos_placees": len(placees), "photos": photos, "fenetres_montrees": len(montrees), "fenetres": fenetres, "portes": portes}
     (dossier / "lectures-a-faire.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
     return res
 
@@ -73,10 +89,12 @@ def main() -> int:
           + (f" ({', '.join(res['photos'])})" if res["photos"] else ""))
     print(f"fenêtres montrées par les photos : {res['fenetres_montrees']} ; fenêtres à lire : {len(res['fenetres'])}"
           + (" (" + ", ".join(f"{f['photo']} {f['baie']}" for f in res["fenetres"]) + ")" if res["fenetres"] else ""))
-    if res["photos"] or res["fenetres"]:
+    print(f"portes à lire : {len(res['portes'])}"
+          + (" (" + ", ".join(f"{p['photo']} {p.get('porte', '')}".strip() for p in res["portes"]) + ")" if res["portes"] else ""))
+    if res["photos"] or res["fenetres"] or res["portes"]:
         print(f"LECTURES ATTENDUES : voir {Path(arguments[2]) / 'lectures-a-faire.json'}")
         return A_LIRE
-    print("toutes les photos placées et toutes leurs fenêtres sont lues")
+    print("toutes les photos placées, leurs fenêtres et leurs portes sont lues")
     return 0
 
 

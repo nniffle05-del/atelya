@@ -1,0 +1,52 @@
+# Les portes dessinées d'après les photos (décision de NT, 26/12/2026)
+
+**Ce que NT a demandé** (22/12, 18 h 16) : la porte posée par Atelya garde sa place, sa taille et son sens ; elle prend le style de celle du
+client (moulures, vitrage, couleur, poignée). **Décision** (26/12, 1 h 27, « Oui ») : Atelya DESSINE chaque porte d'après la photo (façon 1),
+les portes d'abord, sur app-004 et au moins un autre logement, jugées sur des images à côté des photos ; les moulures ensuite. La porte
+prise dans un catalogue reste une solution de secours, à la main, dans l'atelier. **But : on reconnaît ses portes à côté de la photo.**
+
+## Comment ça marche
+
+1. **La lecture** (moteur/portes_photos.py, `portes.json` dans `..\atelya\lectures-photos\<logement>\`, jamais dans le dépôt : elle décrit les
+   serrures d'un vrai logement). Deux passages, sur des images préparées par `outils/lecture_photos/preparer_portes.py` :
+   - **le tour**, sur la photo agrandie : quelle porte du plan, les quatre coins de son battant, le côté de ses gonds, sa couleur ;
+   - **le dessin**, sur le battant redressé, vu de face, avec une règle de 0 à 100 : panneaux, vitres, rainures, poignée, serrures, encadrement.
+     Une moulure blanche sur une porte blanche ne se voit que sur l'image de droite (contraste renforcé).
+2. **Le dessin de chaque porte** (moteur/dessin_portes.py) : en parts du battant, compté des gonds vers la poignée et du bas vers le haut ;
+   rangé comme une vraie porte (bords alignés, marges égales) ; plusieurs photos accordées. Le champ `dessin_porte` de l'ouverture.
+3. **Une porte qu'aucune photo ne montre** : d'abord celle dite « comme » elle, puis le STYLE du logement (ce que montrent le plus de ses
+   portes intérieures), puis une porte courante (plate, blanc cassé). Statut « ajoute », source « supposé … ». Une vitre n'est pas prêtée.
+   La porte d'entrée supposée est claire : le gris foncé d'avant était faux sur les trois portes d'entrée que l'on voit.
+4. **La forme** (moteur/forme_portes.py) : battant en relief, panneaux de 6 sortes, 6 poignées, encadrement plat ou mouluré ; construite dans
+   Blender (moteur/blender/portes.py), emportée dans Unreal, ouverte dans le film.
+
+Dans la chaîne : étape « lectures » (les portes à lire sont dites, la chaîne s'arrête), étape « baies » (dessin, puis sens). Un logement déjà
+meublé dans l'atelier prend ses portes au passage vers Unreal (`vers_unreal.py`), sans toucher aux meubles.
+
+## Lire les portes d'un logement
+
+    py outils\lecture_photos\preparer_portes.py <logement.json> <cameras-photos.json> <sortie> [photo-03 …]      (le tour : regarder les images, écrire portes.json)
+    py outils\lecture_photos\preparer_portes.py redresser <logement.json> <cameras.json> <portes.json> <sortie>    (le dessin : compléter portes.json)
+    py outils\lecture_photos\preparer_portes.py controle  <logement.json> <cameras.json> <portes.json> <sortie>    (REGARDER les images ; code 1 = défaut)
+    py outils\lecture_photos\poser_portes_lues.py <logement.json> <cameras.json> <portes.json> <copie.json>        (essai : une copie du logement)
+
+À savoir :
+- le trait jaune d'une porte tombe souvent à côté d'elle (la place de l'appareil est approchée) : se fier à l'image et au petit plan ;
+- lire le battant de FACE d'abord ; un battant très de biais : dire seulement ce qui se voit, et « comme » s'il est du même modèle ;
+- battant coupé par le bord de la photo, d'UN côté : « coupee », les coins manquants sont calculés (exact à 0,1 pixel près sur 15 000 cas
+  fabriqués ; en vrai, la focale connue à 4 % près donne 4 % d'erreur : une vue entière passe toujours devant) ;
+- le blanc se DIT, il ne se mesure pas (un battant ouvert est toujours à l'ombre ou en pleine lumière) ; une autre couleur se mesure à côté
+  d'un mur blanc voisin, et reste près du mot ;
+- « battants » : 0 seulement si l'on voit les deux bords du passage sans aucune charnière (un battant rabattu laisse voir les siennes).
+
+Essai du 26/12 sur quatre fausses photos d'un logement fabriqué, appareil faussé exprès (25 cm, 1,5°, focale 4 %) : panneaux et poignées
+retrouvés à 1 % près, gonds et sens justes, crème trop clair de 5 %.
+
+## Limites connues
+
+- Portes de PLACARD : comme avant (chantier 84). Charnières non dessinées. Deux faces de couleurs différentes : possible à la main
+  (`couleur_autre_face`), pas lue.
+- Le juge (`note_d_ensemble.battants_ouverts`) ne connaît ni les portes à deux battants ni les passages sans porte ;
+  `sens_des_portes.cas_d_une_porte` essaie un seul battant, même pour une porte à deux battants.
+- Un sens lu sur les photos ouvre la porte d'équerre même si un meuble posé à la main est dans sa course : à regarder sur les images.
+- Verre dépoli, partie vitrée au-dessus, deux battants : essayés sur des portes fabriquées, jamais vus sur les photos des cinq logements.

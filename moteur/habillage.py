@@ -1038,7 +1038,8 @@ def _quincaillerie(fp, d, large: float, haut: float) -> list:
     """La poignée d'un battant, ses rosettes de clé et son judas, posés sur sa face avant."""
     au_bord = large - fp.AXE_DE_LA_POIGNEE
     v = d.poignee.hauteur * haut if d.poignee.hauteur is not None else HAUTEUR_POIGNEE - JEU_SOL
-    pieces = [(fp.poignee(d.poignee.genre), au_bord, v), *((fp.serrure(), au_bord, s * haut) for s in d.serrures)]
+    pieces = [(fp.poignee(d.poignee.genre), au_bord, v),
+              *((fp.serrure(), au_bord, s) for s in fp.a_l_ecart(d.poignee.genre, v, [s * haut for s in d.serrures]))]
     if d.judas is not None:
         pieces.append((fp.judas(), large / 2, d.judas * haut))
     return [[(u + du, y + dv, w + fp.EPAISSEUR / 2) for u, y, w in f] for faces, du, dv in pieces for f in faces]

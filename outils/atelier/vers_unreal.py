@@ -3,7 +3,8 @@
     python outils/atelier/vers_unreal.py <dossier de l'atelier d'un logement> <dossier de sortie> [--depuis maquette|meubles|paquet]
 
 1. LE LOGEMENT : `logement-base.json` + les cloisons ajoutées (de vrais murs, statut « ajoute ») + les meubles et la cuisine posés
-   (rubrique « atelier » ; après l'étape des meubles, s'y ajoute la boîte de chaque meuble posé, pour la caméra du film) → <sortie>/logement-meuble.json ;
+   (rubrique « atelier » ; après l'étape des meubles, s'y ajoute la boîte de chaque meuble posé, pour la caméra du film), et ses portes
+   dessinées d'après les photos (moteur/dessin_portes.py) → <sortie>/logement-meuble.json ;
 2. LA MAQUETTE : le moteur reconstruit le logement (moteur/construire.py), cloisons, plinthes et vue par les fenêtres comprises ;
 3. LES MEUBLES : le panneau de l'atelier y repose tout, avec les retouches, puis les matières sont rendues lisibles par glTF ;
 4. LE PAQUET : outils/unreal/exporter_pour_unreal.py → <sortie>/export.
@@ -88,6 +89,22 @@ def fichiers_de_la_chaine(chaine: Path | None, sortie: Path) -> list[str]:
     return copies
 
 
+def dessiner_les_portes(d: dict, fiche_atelier: dict, sortie: Path, journal=print) -> dict:
+    """Le logement avec ses portes dessinées d'après les photos (décision de NT, 26/12/2026). Un logement déjà meublé dans l'atelier a été
+    construit avant la lecture de ses portes : sa maquette est refaite ici, donc ses portes aussi, sans toucher aux meubles. Sans lecture,
+    les portes déjà dessinées par la chaîne restent ; s'il n'y en a pas, ce sont des portes courantes."""
+    sys.path.insert(0, str(RACINE / "outils" / "lecture_photos"))
+    import poser_portes_lues
+
+    lues = RACINE.parent / "atelya" / "lectures-photos" / str(fiche_atelier.get("logement") or "") / "portes.json"
+    cameras = next((sortie / n for n in A_COTE_DU_LOGEMENT if n.startswith("cameras-photos") and (sortie / n).is_file()), None)
+    if lues.is_file() and cameras is not None:
+        return poser_portes_lues.poser(d, cameras, lues, journal=journal)[0]
+    if any(o.get("dessin_porte") for o in d.get("ouvertures", [])):
+        return d
+    return poser_portes_lues.poser(d, sortie, None, journal=journal)[0]
+
+
 def _lire(f, cle):
     return json.loads(f.read_text(encoding="utf-8")).get(cle, []) if f.is_file() else []
 
@@ -119,10 +136,12 @@ def main() -> int:
         base = json.loads((copie / "logement-base.json").read_text(encoding="utf-8"))
         d = logement_meuble(base, _lire(copie / "cloisons-ajoutees.json", "cloisons"), _lire(copie / "meubles-poses.json", "meubles"),
                             _lire(copie / "cuisine-ajoutee.json", "cuisine"))
+        fiche_atelier = json.loads((copie / "atelier.json").read_text(encoding="utf-8"))
+        copies = fichiers_de_la_chaine(dossier_de_la_chaine(fiche_atelier), sortie)
+        dit(f"lu sur les photos, recopié à côté du logement : {', '.join(copies) or 'rien'}")
+        d = dessiner_les_portes(d, fiche_atelier, sortie, journal=lambda s: dit("porte " + s))
         (sortie / "logement-meuble.json").write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
         charger_logement(sortie / "logement-meuble.json")
-        copies = fichiers_de_la_chaine(dossier_de_la_chaine(json.loads((copie / "atelier.json").read_text(encoding="utf-8"))), sortie)
-        dit(f"lu sur les photos, recopié à côté du logement : {', '.join(copies) or 'rien'}")
         dit(f"logement : {len(d['murs']) - len(base['murs'])} cloison(s) ajoutée(s) au plan, {len(d['atelier']['meubles'])} meubles, "
             f"{len(d['atelier']['cuisine'])} éléments de cuisine")
     if "maquette" in reste:

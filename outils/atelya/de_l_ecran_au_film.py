@@ -10,12 +10,12 @@ docs/projet/memoire/produit-livre-client.md, « LA SUITE DE LA CHAÎNE »). Ici 
     écran terminé (logement-verifie.json + questions-photos\cameras-photos-seul.json, voir fin-verification.json)
       0. enveloppe moteur
 accorder_murs.fermer_les_fentes      → logement-depart.json (fentes entre bouts de murs refermées)
-         lectures  outils/lecture_photos/lectures_a_faire.py           → chaque photo placée et chaque fenêtre qu'elle montre
-                   ont-elles été LUES ? Sinon la chaîne prépare ce qu'il faut montrer au lecteur, dit ce qui attend
+         lectures  outils/lecture_photos/lectures_a_faire.py           → chaque photo placée, chaque fenêtre et chaque porte qu'elle
+                   montre ont-elles été LUES ? Sinon la chaîne prépare ce qu'il faut montrer au lecteur, dit ce qui attend
                    (lectures-a-faire.json) et S'ARRÊTE (code 4, « LECTURES ATTENDUES ») ; --depuis lectures la reprend.
          baies     moteur/ouvertures_photos                             → les baies qui descendent jusqu'au sol, lues sur les photos
                    (avec --lecture-photos : largeur des baies, leur bas et leur haut mesurés sur les photos — moteur/hauteur_baies —,
-                   dessin des fenêtres, ferronnerie)
+                   dessin des fenêtres, ferronnerie) ; puis le dessin de chaque porte (moteur/dessin_portes) et son sens
       1. sols      outils\habillage\sols_photos.py logement         → logement-sols.json
       2. meubles   outils\habillage\reperer_meubles_photos.py       → logement-meuble.json
       3. maquette  python -m moteur.construire … --sans-images      → 3d\maquette.blend           (Blender)
@@ -217,7 +217,7 @@ def main() -> int:
             # fine quand elle existe), celui d'où le juge regarde ; refait à chaque passage, sur la fiche du calage
             fiche = appareils_verifies(fiche, sortie / "cameras-photos-verifiees.json", a.verifies, depart, bilan)
     if a.lecture_photos is not None and a.logement is None and not a.sortes_du_detecteur:
-        # LES LECTURES (30/11/2026) : chaque photo placée et chaque fenêtre qu'elle montre ont-elles été lues ? La chaîne le
+        # LES LECTURES (30/11/2026) : chaque photo placée, chaque fenêtre et chaque porte qu'elle montre ont-elles été lues ? La chaîne le
         # vérifie elle-même, prépare ce qui manque et s'arrête en le disant (à l'état des lieux du 29/11, quatre photos
         # jamais lues avaient laissé une salle d'eau vide sans que personne le voie).
         if "lectures" in faire:
@@ -225,10 +225,12 @@ def main() -> int:
                                     journaux, admis=(0, A_LIRE)))
             attendues = json.loads((a.lecture_photos / "lectures-a-faire.json").read_text(encoding="utf-8"))
             bilan["lectures"] = {"dossier": str(a.lecture_photos), "photos_a_lire": attendues["photos"],
-                                 "fenetres_a_lire": [f"{f['photo']} {f['baie']}" for f in attendues["fenetres"]]}
+                                 "fenetres_a_lire": [f"{f['photo']} {f['baie']}" for f in attendues["fenetres"]],
+                                 "portes_a_lire": [f"{p['photo']} {p.get('porte', '')}".strip() for p in attendues["portes"]]}
             note("lectures", bilan["durees_s"]["lectures"])
             if lancer.code == A_LIRE and not a.sans_attendre_les_lectures:
-                dire(f"LECTURES ATTENDUES : {len(attendues['photos'])} photo(s), {len(attendues['fenetres'])} fenêtre(s) ; "
+                dire(f"LECTURES ATTENDUES : {len(attendues['photos'])} photo(s), {len(attendues['fenetres'])} fenêtre(s), "
+                     f"{len(attendues['portes'])} image(s) de portes ; "
                      f"voir {a.lecture_photos / 'lectures-a-faire.json'} ; puis reprendre avec --depuis lectures")
                 return A_LIRE
         if not (a.lecture_photos / "lecture.json").is_file():
@@ -330,6 +332,20 @@ def main() -> int:
         if a.sans_verification and a.verifies is not None and (a.verifies / "pieces-des-photos.json").is_file():
             fiche = appareils_verifies(fiche, fiche, a.verifies, depart, bilan)  # (elle a pu être faite sans eux)
     lecture_seule = a.lecture_photos and not a.sortes_du_detecteur
+    if "baies" in faire:
+        # LE DESSIN DES PORTES (décision de NT, 26/12/2026 ; moteur/dessin_portes.py) : panneaux, vitre, couleur, poignée et
+        # encadrement lus sur les photos ; une porte qu'aucune ne montre prend le style des autres, et c'est dit (« supposé »). Avant
+        # le sens des portes : des gonds VUS passent avant ce que l'on déduit d'un rectangle. Sans lecture : des portes courantes.
+        sys.path.insert(0, str(RACINE / "outils" / "lecture_photos"))
+        import poser_portes_lues
+        portes_lues = a.lecture_photos / "portes.json" if lecture_seule else None
+        logement, portes_posees = poser_portes_lues.poser(
+            json.loads(depart.read_text(encoding="utf-8")), Path(fiche), portes_lues if portes_lues is not None and portes_lues.is_file() else None,
+            journal=lambda s: dire("   porte " + s))
+        depart.write_text(json.dumps(logement, ensure_ascii=False, indent=1), encoding="utf-8")
+        bilan["dessin_des_portes"] = portes_posees
+        dire(f"   {sum(p['statut'] == 'estime' for p in portes_posees)} porte(s) dessinée(s) d'après les photos, "
+             f"{sum(p['statut'] == 'ajoute' for p in portes_posees)} supposée(s)")
     if "baies" in faire and lecture_seule and (a.lecture_photos / "lecture.json").is_file():
         # LE SENS DES PORTES d'après les photos (moteur/sens_des_portes.py, 7/12/2026) : le plan lu ne dit pas de quel côté
         # s'ouvre une porte ; quand une photo montre son battant ouvert, c'est ce sens qui est écrit sur la porte (la maquette,

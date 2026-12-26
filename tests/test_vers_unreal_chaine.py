@@ -31,3 +31,26 @@ def test_photos_sans_lecture_des_fenetres_arrete(tmp_path):
 
 def test_sans_chaine_rien(tmp_path):
     assert vu.fichiers_de_la_chaine(None, tmp_path) == []
+
+
+def test_un_logement_deja_meuble_prend_ses_portes_sans_perdre_ses_meubles(tmp_path, monkeypatch):
+    """(26/12/2026) app-004 a été meublé avant la lecture de ses portes : elles sont dessinées au passage vers Unreal."""
+    d = json.loads((ICI.parents[2] / "exemples" / "cas-test-00" / "logement.json").read_text(encoding="utf-8"))
+    d["atelier"] = {"meubles": [{"meuble": "canape"}], "cuisine": []}
+
+    def portes(x: dict) -> dict:
+        return {o["id"]: o.get("dessin_porte") for o in x["ouvertures"] if o["type"] == "porte"}
+
+    monkeypatch.setattr(vu, "RACINE", tmp_path / "code")
+    monkeypatch.syspath_prepend(str(ICI.parents[1] / "lecture_photos"))
+    sortie, lectures = tmp_path / "sortie", tmp_path / "atelya" / "lectures-photos" / "app-004"
+    sortie.mkdir(); lectures.mkdir(parents=True)
+    courantes = vu.dessiner_les_portes(d, {"logement": "app-004"}, sortie, journal=lambda *_: None)  # aucune lecture
+    assert {p["statut"] for p in portes(courantes).values()} == {"ajoute"} and courantes["atelier"] == d["atelier"]
+    (sortie / "cameras-photos-affinees.json").write_text(json.dumps({"photos": str(tmp_path), "cameras": {}}), encoding="utf-8")
+    fiche = {"porte": "P_sejour", "coins": [[100, 50], [300, 60], [300, 640], [100, 650]], "gonds": "gauche", "rainures": {"sens": "debout", "nombre": 5}}
+    (lectures / "portes.json").write_text(json.dumps({"format": "portes-photos/0.1", "photos": {"photo-01": [fiche]}}), encoding="utf-8")
+    lues = vu.dessiner_les_portes(courantes, {"logement": "app-004"}, sortie, journal=lambda *_: None)
+    assert portes(lues)["P_sejour"]["statut"] == "estime" and len(portes(lues)["P_sejour"]["rainures_debout"]) == 5
+    (lectures / "portes.json").unlink()  # la lecture n'est plus là : celles que la chaîne avait dessinées restent
+    assert vu.dessiner_les_portes(lues, {"logement": "app-004"}, sortie, journal=lambda *_: None) == lues

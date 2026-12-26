@@ -337,9 +337,32 @@ def poignee(genre: str) -> list[Face]:
     return []
 
 
+# Ce que chaque poignée couvre au-dessous et au-dessus de son axe (m) : une rosette de clé n'y entre pas (a_l_ecart).
+HAUTEUR_DES_POIGNEES = {"bequille": (0.026, 0.026), "bequille_plaque": (0.1675, 0.0575), "bouton_rond": (0.029, 0.029),
+                        "bouton_ovale": (0.026, 0.026), "barre": (0.17, 0.17), "cuvette": (0.06, 0.06), "aucune": (0.0, 0.0)}
+RAYON_DE_SERRURE = 0.0255
+ENTRE_ROSETTES = 0.006  # m : ce qui reste entre deux pièces de serrurerie
+
+
+def a_l_ecart(genre: str, axe: float, serrures: list[float]) -> list[float]:
+    """Les hauteurs des serrures, poussées juste ce qu'il faut pour ne toucher ni la poignée (`genre`, son axe à la hauteur `axe`), ni
+    l'une l'autre : leur hauteur est lue à un ou deux centimètres près sur la photo, et deux rosettes l'une dans l'autre se verraient."""
+    dessous, dessus = HAUTEUR_DES_POIGNEES[genre]
+    pris = [(axe - dessous, axe + dessus)] if dessous else []
+    ecart, sortie = RAYON_DE_SERRURE + ENTRE_ROSETTES, []
+    for s in sorted(serrures, key=lambda s: abs(s - axe)):
+        sens = 1 if s > axe else -1  # une serrure au-dessus de la poignée y reste
+        for bas, haut in sorted(pris, key=lambda p: sens * p[0]):
+            if bas - ecart < s < haut + ecart:
+                s = haut + ecart if sens > 0 else bas - ecart
+        pris.append((s - RAYON_DE_SERRURE, s + RAYON_DE_SERRURE))
+        sortie.append(s)
+    return sorted(sortie)
+
+
 def serrure() -> list[Face]:
     """Une rosette de clé, de verrou ou de condamnation : un disque et son cylindre, l'axe en (0, 0)."""
-    return [*_tourner([(0.0255, 0.0), (0.0255, 0.0065), (0.0240, 0.0085)]), *_tourner([(0.0085, 0.0080), (0.0085, 0.0125), (0.0075, 0.0135)])]
+    return [*_tourner([(RAYON_DE_SERRURE, 0.0), (RAYON_DE_SERRURE, 0.0065), (0.0240, 0.0085)]), *_tourner([(0.0085, 0.0080), (0.0085, 0.0125), (0.0075, 0.0135)])]
 
 
 def judas() -> list[Face]:

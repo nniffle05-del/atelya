@@ -67,10 +67,15 @@ def cas_d_une_porte(logement: dict, o: dict) -> list[dict]:
     return sortie
 
 
+def _avec_battant(logement: dict) -> list[dict]:
+    """Les portes du logement, sans les passages où les photos ne montrent aucun battant (moteur/dessin_portes.py, 26/12/2026)."""
+    return [o for o in logement.get("ouvertures", []) if o.get("type") == "porte" and navigation._nombre_de_battants(o)]
+
+
 def lire(logement: dict, fiche: dict, objets: dict[str, list[dict]]) -> list[dict]:
     """Les voix : une par « porte » lue sur une photo et reconnue comme le battant OUVERT d'une porte du logement.
     {photo, numero, porte, gauche, au_debut, recouvrement, fermee (le meilleur recouvrement d'une porte fermée)}."""
-    portes = [o for o in logement.get("ouvertures", []) if o.get("type") == "porte"]
+    portes = _avec_battant(logement)
     murs = fp._murs_et_trous(logement)
     cas = {o["id"]: cas_d_une_porte(logement, o) for o in portes}
     voix = []
@@ -107,7 +112,7 @@ def contre(logement: dict, fiche: dict, objets: dict[str, list[dict]]) -> list[d
     battant est « visible » si aucun mur plein ne passe entre l'appareil et lui (sa porte laisse voir à travers)."""
     murs = fp._murs_et_trous(logement)
     sortie = []
-    for o in (o for o in logement.get("ouvertures", []) if o.get("type") == "porte"):
+    for o in _avec_battant(logement):
         for k in cas_d_une_porte(logement, o)[1:]:
             part, photos = 0.0, []
             for nom, liste in sorted(objets.items()):

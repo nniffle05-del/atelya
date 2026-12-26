@@ -78,6 +78,20 @@ def test_la_serrure_et_le_judas():
     assert fp.poignee("aucune") == []
 
 
+@pytest.mark.parametrize("genre", fp.HAUTEUR_DES_POIGNEES)
+def test_une_serrure_ne_touche_ni_la_poignee_ni_une_autre_serrure(genre):
+    """Leurs hauteurs sont lues à un ou deux centimètres près : elles sont poussées juste ce qu'il faut, chacune de son côté."""
+    axe, faces = 1.0, fp.poignee(genre)
+    dessous, dessus = (-min(v for f in faces for _, v, _ in f), max(v for f in faces for _, v, _ in f)) if faces else (0.0, 0.0)
+    rayon = max(u for f in fp.serrure() for u, _, _ in f)
+    for lues in ([0.99], [0.95, 0.94], [1.02, 1.05, 0.97], [0.6, 1.6]):
+        posees = fp.a_l_ecart(genre, axe, lues)
+        assert sum(s > axe for s in posees) == sum(s > axe for s in lues)
+        pieces = sorted([(axe - dessous, axe + dessus)] * bool(faces) + [(s - rayon, s + rayon) for s in posees])
+        assert all(b[0] - a[1] > 0.003 for a, b in zip(pieces, pieces[1:]))
+    assert fp.a_l_ecart(genre, axe, [0.6, 1.6]) == [0.6, 1.6]  # loin l'une de l'autre : rien ne bouge
+
+
 @pytest.mark.parametrize("genre", ["plat", "moulure"])
 def test_un_encadrement_est_ferme_et_suit_ses_largeurs(genre):
     points, suites, _ = fp.coudre(fp.chambranle(genre, (0.0, 0.86), 2.05, 0.0, (0.09, 0.05, 0.08)))

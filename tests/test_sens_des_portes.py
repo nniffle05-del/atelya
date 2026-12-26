@@ -117,3 +117,13 @@ def test_un_sens_vu_qui_barrerait_un_passage_est_ecarte():
     voix.append({**voix[0], "gauche": ailleurs["gauche"], "au_debut": False, "recouvrement": 0.4})
     neuf, changements = sp.appliquer(logement, voix)
     assert neuf["ouvertures"][0]["sens"] == {"charniere": "fin", "ouvre_vers": "gauche" if ailleurs["gauche"] else "droite"}
+
+
+def test_un_passage_sans_porte_ne_prend_pas_le_battant_d_une_autre():
+    """(26/12/2026) Les photos n'y montrent aucun battant (moteur/dessin_portes.py) : une « porte » lue par là est une autre porte."""
+    d = _logement()
+    portes = [o for o in d["ouvertures"] if o["type"] == "porte"]
+    assert len(sp._avec_battant(d)) == len(portes) > 0
+    portes[0]["dessin_porte"] = {"battants": 0, "statut": "estime", "source": "photo-01"}
+    assert portes[0]["id"] not in {o["id"] for o in sp._avec_battant(d)}
+    assert portes[0]["id"] not in {c["porte"] for c in sp.contre(d, {"cameras": {}}, {})}
