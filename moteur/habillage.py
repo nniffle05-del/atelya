@@ -396,10 +396,11 @@ def completer_plinthes(logement: dict) -> dict:
 
 
 def est_placard(piece: Piece) -> bool:
-    """Un placard : son choix de portes est écrit, ou son nom le dit et il est petit (un grand dressing est une pièce)."""
+    """Un placard : son choix de portes est écrit, ou son nom le dit et il est petit (un grand dressing est une pièce). Son identifiant
+    aussi (26/12/2026) : il porte la sorte de pièce que la lecture a reconnue (« placard_2 »), quand le plan n'écrit que « Pl. »."""
     if piece.placard is not None:
         return True
-    nom = sans_accents(piece.nom)
+    nom = sans_accents(f"{piece.nom} {piece.id}")
     return any(mot in nom for mot in MOTS_PLACARD) and piece.surface_calculee <= PLACARD_MAX
 
 

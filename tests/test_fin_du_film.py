@@ -1,6 +1,8 @@
 """La fin du film et les portes (22/12/2026) : le film découvre la dernière pièce en marchant et se pose devant sa fenêtre (NT :
 « une belle vue, bien mise en avant »), les portes y sont ouvertes en grand, et une vitre n'est pas un mur."""
+import json
 import math
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -97,6 +99,15 @@ def test_la_poignee_d_une_porte_ouverte_en_grand_n_entre_dans_rien():
         angles[haut] = abs({q["id"]: q for q in navigation.portes_ouvertes(log)}["Psej"]["angle_deg"])
         log["meubles"].pop()
     assert angles[2.0] < 170.0 and angles[0.6] == 170.0
+
+
+def test_une_porte_arretee_par_sa_poignee_ne_se_referme_que_de_quelques_degres(monkeypatch):
+    """Son battant tient à 110°, pas sa poignée : 105°, pas d'équerre (app-001 : à 90°, une chambre était moins bien montrée)."""
+    log = json.loads((Path(__file__).parents[1] / "exemples/cas-test-00/logement.json").read_text(encoding="utf-8"))
+    ouvrir = lambda: {p["id"]: abs(p["angle_deg"]) for p in navigation.portes_ouvertes(log, en_grand=True)}["P_chambre"]
+    assert ouvrir() == 105.0
+    monkeypatch.setattr(navigation, "POIGNEE_DEPASSE_M", 0.0)
+    assert ouvrir() == 110.0
 
 
 def test_le_controleur_met_les_battants_la_ou_le_film_les_met(film):

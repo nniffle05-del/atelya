@@ -52,9 +52,11 @@ retrouvés à 1 % près, gonds et sens justes, crème trop clair de 5 %.
 
 ## Limites connues
 
-- Portes de PLACARD : comme avant (chantier 84). Charnières non dessinées. Deux faces de couleurs différentes : possible à la main
+- Portes de PLACARD : comme avant (chantier 84). Un placard que le plan n'appelle que « Pl. » est reconnu à son identifiant (« placard_2 »),
+  sinon sa porte prenait le dessin d'une porte de chambre (app-005, 26/12). Charnières non dessinées. Deux faces de couleurs différentes : possible à la main
   (`couleur_autre_face`), pas lue.
 - Le juge (`note_d_ensemble.battants_ouverts`) ne connaît pas les portes à deux battants (il attend un vantail de toute la largeur).
 - Un sens lu sur les photos ouvre la porte d'équerre même si un meuble posé à la main est dans sa course : à regarder sur les images.
-  Ouverte « en grand » dans le film, elle s'arrête avant les meubles et avant le mur, poignée comprise (`navigation.POIGNEE_DEPASSE_M`).
+  Ouverte « en grand » dans le film, elle s'arrête avant les meubles et avant le mur, poignée comprise (`navigation.POIGNEE_DEPASSE_M`). Là où
+  seule la poignée touche, la porte se referme de 5° en 5° : passer d'un coup à 90° changeait l'ordre de visite d'app-001 (77,1 → 75,0).
 - Verre dépoli, partie vitrée au-dessus, deux battants : essayés sur des portes fabriquées, jamais vus sur les photos des cinq logements.

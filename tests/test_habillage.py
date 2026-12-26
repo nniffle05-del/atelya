@@ -350,9 +350,11 @@ def test_un_grand_dressing_n_est_pas_un_placard():
     from moteur.logement import Piece
 
     carre = lambda c: [[0, 0], [c, 0], [c, c], [0, c]]
-    piece = lambda nom, c: Piece(id="x", nom=nom, contour=carre(c), statut="mesure", source="test")
+    piece = lambda nom, c, id="x": Piece(id=id, nom=nom, contour=carre(c), statut="mesure", source="test")
     assert est_placard(piece("Placard 2", 1.0)) and est_placard(piece("Pièce 4 (rangement)", 1.2))
     assert not est_placard(piece("Dressing", 3.0))  # 9 m² : une pièce, avec une porte ordinaire
+    # (app-005) le plan n'écrit que « Pl. », la lecture a reconnu un placard : son identifiant le dit
+    assert est_placard(piece("Pl.", 0.64, "placard_2")) and not est_placard(piece("Pl.", 3.0, "placard_2"))
     assert not est_placard(piece("Chambre", 1.0))
 
 

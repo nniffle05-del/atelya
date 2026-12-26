@@ -298,9 +298,11 @@ def portes_ouvertes(logement: dict, visitees: set | None = None, film: bool = Tr
 PORTES_EN_GRAND = os.environ.get("ATELYA_PORTES_EN_GRAND", "1") != "0"  # (0 : d'équerre, comme avant)
 OUVERTURES_DEG = (170.0, 155.0, 140.0, 125.0, 110.0)
 BATTANT_JEU_M = 0.04  # entre le battant et un meuble
-# LA POIGNÉE dépasse du battant (26/12/2026) : elle n'entre ni dans un mur, ni dans un meuble qui monte jusqu'à elle.
+# LA POIGNÉE dépasse du battant (26/12/2026) : elle n'entre ni dans un mur, ni dans un meuble qui monte jusqu'à elle. Là où le battant
+# passe mais pas elle, la porte se referme de quelques degrés seulement, comme une vraie porte arrêtée par sa poignée.
 POIGNEE_DEPASSE_M = forme_portes.EPAISSEUR / 2 + 0.07  # depuis l'axe du battant (le bouton rond, le plus gros)
 POIGNEE_HAUTEUR_M = (0.90, 1.15)  # un meuble plus bas passe dessous, un meuble accroché plus haut passe dessus
+POIGNEE_PAS_DEG = 5.0
 
 
 def _en_grand(logement: dict, portes: list[dict], hauteur_camera: float) -> list[dict]:
@@ -320,8 +322,9 @@ def _en_grand(logement: dict, portes: list[dict], hauteur_camera: float) -> list
         gauche, au_debut = porte["_sens"]
         piece = gauche_p if gauche else droite_p
         genes = [*meubles, *(b for k, q in enumerate(sortie) if k != i for b in battants_de(q))]
-        for ouverture in OUVERTURES_DEG:
-            essai = _battant(o, a, d, n_gauche, gauche, au_debut, piece["id"], ouverture, float(m["epaisseur"]))
+
+        def a_la_place(essai: dict) -> tuple[bool, bool]:
+            """(le battant tient dans la pièce sans toucher un meuble, sa poignée aussi)"""
             places, poignees = [], []
             for q in (essai, essai.get("second")):
                 if q:
@@ -330,9 +333,17 @@ def _en_grand(logement: dict, portes: list[dict], hauteur_camera: float) -> list
                     places += [gond + axe * r for r in np.linspace(0.25, 1.0, 9)]
                     u = axe / np.linalg.norm(axe)
                     poignees += [gond + axe - u * forme_portes.AXE_DE_LA_POIGNEE + s * POIGNEE_DEPASSE_M * np.array([-u[1], u[0]]) for s in (1, -1)]
-            if all(rz._dedans(tuple(q), piece["contour"]) for q in places + poignees) and not any(
-                    rz._dedans(tuple(q), [tuple(c) for c in poly]) for poly in genes for q in places) and not any(
-                    rz._dedans(tuple(q), poly) for poly in a_sa_hauteur for q in poignees):
+            return tuple(all(rz._dedans(tuple(p), piece["contour"]) for p in points)
+                         and not any(rz._dedans(tuple(p), [tuple(c) for c in poly]) for poly in polys for p in points)
+                         for points, polys in ((places, genes), (poignees, a_sa_hauteur)))
+
+        for ouverture, suivante in zip(OUVERTURES_DEG, (*OUVERTURES_DEG[1:], 90.0)):
+            angle, essai, (battant, poignee) = ouverture, None, (True, False)
+            while battant and not poignee and angle > suivante:
+                essai = _battant(o, a, d, n_gauche, gauche, au_debut, piece["id"], angle, float(m["epaisseur"]))
+                battant, poignee = a_la_place(essai)
+                angle -= POIGNEE_PAS_DEG
+            if battant and poignee:
                 sortie[i] = {**porte, **essai}
                 break
     if any(q is not p for p, q in zip(portes, sortie)) and \
