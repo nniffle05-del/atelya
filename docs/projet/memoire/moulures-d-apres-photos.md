@@ -72,10 +72,13 @@ cache (la lampe) ; `relever` ; `ajouter`. Ce qui le permet :
 2. *Une photo en vaut huit* : chaque répétition du dessin est éclairée et vue d'un autre côté.
 3. *Par comparaison* : une carte des hauteurs, éclairée, photographiée de la même place, comparée, corrigée ; du plus gros au plus fin (12, 8, 5,5 mm).
 La forme (`Rosace.releve` : deux chiffres de 0 à f par point, une seule répétition) se construit au point près. Sous la lampe, on ne voit rien : anneau lisse, c'est supposé.
-**Ce que cela vaut**, sur des rosaces inventées dont on connaît la vraie forme, appareils faux de 1,5 cm et 0,3° : dessin ressemblant à 0,88 (feuillage), 0,93, 0,96 (1 = pareil),
-nombre de répétitions juste ; relief un peu trop faible (de 15 à 25 %). Vraie rosace d'app-002 : deux jeux de photos différents rendent les mêmes feuilles.
-**Limites connues** : des cannelures très peu profondes sous une lumière douce (compte 32 au lieu de 36) ; un dessin qui ne se répète pas ; une rosace ovale ; une photo où elle
-fait moins de 45 pixels. La taille vient de la hauteur de l'appareil sous le plafond : à 5 % près. REGARDER l'image `releve-….png` avant de poser.
+**Ce que cela vaut**, sur sept rosaces inventées dont on connaît la vraie forme, trois photos chacune, appareils faux de 1,5 cm et 0,3°. Cinq sont bien rendues : dessin
+ressemblant de 0,91 à 0,98 (1 = pareil), profil à 1 à 3 mm près, diamètre à 2 % près, nombre de répétitions juste. Le relief trouvé vaut 0,87 du vrai (le calcul lisse) :
+`ecrire` le rend. Deux ne le sont PAS : 36 cannelures très profondes (compte 26) ; un dessin qui ne se répète pas (compte 8). Cause commune : les anneaux font croire la
+photo prise 2 à 4° trop haut. Le nombre se vérifie sur le spectre autour du centre : des pointes à N, 2N, 3N ET des creux entre elles.
+**Le bord** : la carte ne sait pas tomber d'un coup, elle fait une rampe de la marche du bord ; la rosace s'arrête au milieu de cette rampe (`_bord`). Avant cela, le
+diamètre était 6 à 10 % trop grand, avec une bande plate que la photo ne montre pas.
+**Limites connues** : une rosace ovale ; une photo où elle fait moins de 45 pixels. La taille vient de la hauteur de l'appareil sous le plafond : à 5 % près. REGARDER l'image `releve-….png` avant de poser.
 
 Un profil de corniche COMMENCE par un trait couché (il quitte le mur) et FINIT debout contre le plafond ; l'inverse (une bande debout collée au
 mur, un trait couché collé au plafond) ne dit que le mur et le plafond eux-mêmes. Cela faisait des filets noirs dans Blender (app-004) ;

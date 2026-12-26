@@ -47,6 +47,9 @@ ESSAI = np.array([0.2, 0.2, 0.004, 0.3, 0.2, 0.3])
 MEME_JOUR = 0.25  # les photos d'une pièce ont la même lumière, à cela près
 BORD = 0.0006  # m : plus bas que cela, le plafond est encore nu
 GRAIN = 0.0003  # m : un anneau lisse, relevé sur une photo, garde ce relief-là
+MARCHE = 0.3  # une rosace finit d'ordinaire par une marche : la carte, lissée, en fait une rampe au moins aussi raide que cela…
+RAMPE = 0.025  # m : … et pas plus longue
+TROUVE = 0.87  # la part du dessin que le calcul retrouve : il lisse, donc il aplatit (cinq rosaces inventées : de 0,81 à 0,92)
 
 
 def _bosse(t: np.ndarray) -> np.ndarray:
@@ -474,6 +477,20 @@ def relever(photos: list[Photo], rayon: float, hsp: float, profil, nombre=1, sur
     return Relief(c, q, vues, restes, force)
 
 
+def _bord(r: np.ndarray, haut: np.ndarray) -> float:
+    """Où la rosace s'arrête : au milieu de la rampe que la carte a faite de sa marche, s'il y en a une ; sinon là où le plafond est nu."""
+    fin = int(np.nonzero(haut > BORD)[0][-1])
+    pente = -np.gradient(haut, r)
+    ici = [k for k in range(1, min(fin + 1, len(r) - 1)) if r[k] > r[fin] - RAMPE]
+    raide = max(MARCHE, 0.5 * max(pente[k] for k in ici))
+    marches = [k for k in ici if pente[k] >= raide and pente[k] == pente[k - 1:k + 2].max()]
+    if not marches:
+        return float(r[fin]) + FIN
+    k = marches[-1]  # (la plus au large)
+    a, b, c = pente[k - 1:k + 2]
+    return float(r[k] + (r[k + 1] - r[k]) * np.clip(0.5 * (a - c) / min(a - 2 * b + c, -1e-9), -1, 1))
+
+
 def ecrire(relief: Relief, echelle: float = 1.0) -> dict:
     """Ce relief, agrandi d'`echelle`, tel que le garde le logement (moteur/logement.py, Rosace) : {diametre, epaisseur, releve}. Là où les photos montrent à peine le
     dessin (sous la lampe, dans son ombre), il n'y en a pas : un anneau lisse, à la hauteur moyenne. Un dessin de quelques dixièmes de millimètre n'est que le grain de la photo : lisse aussi."""
@@ -482,9 +499,9 @@ def ecrire(relief: Relief, echelle: float = 1.0) -> dict:
     vu = sum((_clartes(c, [v], w)[1] > 0.05).mean(1) for v in relief.vues)
     grain = w.var(1) / (w.var(1) + GRAIN ** 2)
     dessin = (np.clip((vu / vu.max() - 0.6) / 0.2, 0, 1) * grain)[:, None]
-    w = dessin * w + (1 - dessin) * w.mean(1, keepdims=True)
     haut = w.mean(1)
-    rayon = min(c.rayon, float(c.r[np.nonzero(haut > BORD)[0][-1]]) + FIN)
+    w = np.maximum(haut[:, None] + dessin * (w - haut[:, None]) / TROUVE, 0)
+    rayon = min(c.rayon, _bord(c.r, haut))
     n, epaisseur, lignes = max(4, round(rayon / FIN)), float(w.max()), []
     for r in (np.arange(n) + 0.5) / n * rayon:
         points = max(4, math.ceil(2 * math.pi * r / nombre / FIN))

@@ -7,7 +7,7 @@ r"""LE RELIEF D'UNE ROSACE, PRIS SUR LES PHOTOS (26/12/2026).
 1. MORCEAUX : pour chaque luminaire, le morceau de chaque photo qui montre le plafond autour de lui, pixel pour pixel (PNG), et l'appareil qui l'a pris, sa place
    comptée depuis le luminaire (rosaces.json) ; ni l'adresse, ni le plan n'y sont.
 2. L'ŒIL (Claude) regarde les morceaux et écrit vu.json : quelles photos montrent une rosace, et ce qui la cache (la lampe), en pixels du morceau :
-     {"format": "rosaces-vues/0.1", "rosaces": [{"piece": "sejour_1", "photos": [{"luminaire": 1, "photo": "photo-04", "cache": [[[75, 73], [77, 68], …], …]}, …]}]}
+     {"format": "rosaces-vues/0.1", "rosaces": [{"piece": "sejour_1", "photos": [{"luminaire": 1, "photo": "photo-02", "cache": [[[10, 20], [30, 20], …], …]}, …]}]}
    Deux luminaires d'une pièce qui portent la même rosace vont ensemble : leurs photos s'ajoutent, et le relief sert aux deux.
 3. RELEVER : les places des photos, le nombre de répétitions du dessin et le relief (moteur/place_rosace.py, moteur/relief_photo.py), sans modèle connu. Deux minutes par
    rosace. Écrit releves.json : la moulure, et la place retrouvée de chaque appareil, comptée depuis le centre de la rosace ; et une image par rosace, à REGARDER : la

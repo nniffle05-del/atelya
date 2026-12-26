@@ -93,6 +93,14 @@ def test_le_relief_se_prend_sur_la_photo(photos):
     assert max(centre) - min(centre) <= 2  # sous la lampe, on ne voit rien : on n'invente pas de dessin
 
 
+def test_la_rosace_finit_ou_sa_marche_tombe():
+    r = np.arange(0.015, 0.3, 0.004)
+    rampe = lambda bord, large: 0.010 / (1 + np.exp((r - bord) / large))  # noqa: E731
+    assert abs(rp._bord(r, rampe(0.25, 0.003)) - 0.25) < 0.002  # une marche de 1 cm, telle que la carte la lisse
+    assert abs(rp._bord(r, rampe(0.25, 0.003) + 0.020 * np.clip((0.236 - r) / 0.02, 0, 1)) - 0.25) < 0.002  # une plus haute la suit : c'est la plus au large qui compte
+    assert rp._bord(r, 0.010 * np.clip((0.25 - r) / 0.2, 0, 1)) > 0.23  # une pente douce : jusqu'où le plafond est nu
+
+
 def releve(n=20, fois=8):
     return [("".join(f"{int(120 + 100 * math.sin(2 * math.pi * k / 12) * (i > 6)):02x}" for k in range(12))) for i in range(n)], fois
 
