@@ -32,6 +32,7 @@ TOUT_DROIT = math.radians(2.0)  # deux côtés du contour qui tournent de moins 
 PRES_DU_MUR = 0.12  # m : les deux bouts d'un pan sont posés sur le contour de la pièce, à cette distance près (comme les revêtements)
 MI_HAUTEUR = (1.20, 1.90)  # m : là où une fenêtre interrompt un mur
 JEU_DES_LAMES = 0.002  # m : la fente entre deux lames d'un lambris
+LAMBRIS_MIN = 0.15  # m : sous une fenêtre, un morceau de lambris moins haut ne se pose pas
 PRES_DU_LUSTRE = 0.6  # m : une rosace dessinée remplace la rosace en anneaux posée à cette distance de son centre
 ANGLE_VIF = 30.0  # degrés : au-delà, une arête reste vive
 ANGLE_VIF_MOTIF = 55.0  # un motif est modelé dans le plâtre : ses arêtes sont fondues
@@ -159,8 +160,10 @@ def moulures_du_plan(briques: list[Brique], logement: Logement) -> list[dict]:
                 if m.sorte == "cadres":
                     a_mi_hauteur = ha.cotes_contre_les_murs(contour, ha.murs_a_la_hauteur(briques, pied + MI_HAUTEUR[0], pied + MI_HAUTEUR[1]), ha.places_des_portes(logement))
                     sortie += _cadres(nom, piece, m, suites, pied, murs_droits(chaines(contour, a_mi_hauteur)))
+                elif m.sorte == "cimaise":
+                    sortie += _cimaise(nom, piece, m, suites, pied)
                 else:
-                    sortie += {"cimaise": _cimaise, "lambris": _lambris}[m.sorte](nom, piece, m, suites, pied)
+                    sortie += _lambris(nom, piece, m, _hauteurs_du_lambris(briques, piece, m, contour, _pans(suites, m), pied, logement), pied)
             else:
                 pose = {"cadre_plafond": _cadre_plafond, "caissons": _caissons, "rosace": _rosace}[m.sorte]
                 sortie += pose(nom, piece, m, contour, hsp, logement)
@@ -276,18 +279,36 @@ def _cadres(nom, piece, m, suites, pied, pleins) -> list[dict]:
     return sortie
 
 
-def _lambris(nom, piece, m, suites, pied) -> list[dict]:
+def _hauteurs_du_lambris(briques, piece, m, contour, entiers, pied, logement) -> list[tuple[Point, Point, float]]:
+    """Les bouts de mur que couvre un lambris, et jusqu'où : `entiers`, en entier ; sous une fenêtre, jusqu'à son appui."""
+    from moteur import habillage as ha
+
+    sortie = [(a, b, m.haut) for a, b in entiers]
+    for haut in sorted({b.z_haut - pied for b in briques if b.categorie == "mur" and m.bas + LAMBRIS_MIN < b.z_haut - pied < m.haut - 1e-6}, reverse=True):
+        murs = ha.murs_a_la_hauteur(briques, pied + m.bas, pied + haut)
+        for a, b in _pans(chaines(contour, ha.cotes_contre_les_murs(contour, murs, ha.places_des_portes(logement), minimum=MORCEAU_MIN)), m):
+            ici, longueur = 0.0, math.dist(a, b)
+            point = lambda s: (a[0] + (b[0] - a[0]) * s / longueur, a[1] + (b[1] - a[1]) * s / longueur)
+            deja = sorted(s for p, q, _ in sortie if (s := _morceau_du_pan(a, b, p, q)))
+            for s0, s1 in [*deja, (longueur, longueur)]:
+                if s0 - ici >= MORCEAU_MIN:
+                    sortie.append((point(ici), point(s0), haut))
+                ici = max(ici, s1)
+    return sortie
+
+
+def _lambris(nom, piece, m, bouts, pied) -> list[dict]:
     sortie = []
-    for j, (a, b) in enumerate(_pans(suites, m)):
+    for j, (a, b, haut) in enumerate(bouts):
         longueur = math.dist(a, b)
         u = ((b[0] - a[0]) / longueur, (b[1] - a[1]) / longueur)
         n = max(1, round(longueur / m.pas))
         faces = []
         for k in range(n):
             u0, u1 = longueur * k / n + JEU_DES_LAMES / 2, longueur * (k + 1) / n - JEU_DES_LAMES / 2
-            faces += fp.prisme([(u0, m.bas), (u1, m.bas), (u1, m.haut), (u0, m.haut)], 0.0, m.epaisseur, min(0.004, m.epaisseur / 3))
+            faces += fp.prisme([(u0, m.bas), (u1, m.bas), (u1, haut), (u0, haut)], 0.0, m.epaisseur, min(0.004, m.epaisseur / 3))
         sortie += _piece(f"{nom}_{j}", piece.id, fp.poser(faces, (a[0], a[1], pied), u, (-u[1], u[0])),
-                         _du_mur(piece, m, a, b, m.bas, m.haut), "menuiserie")
+                         _du_mur(piece, m, a, b, m.bas, haut), "menuiserie")
     return sortie
 
 

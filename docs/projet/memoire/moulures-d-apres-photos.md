@@ -35,6 +35,10 @@ Une bande dont les lignes penchent encore, ou décalée de plus de 5 cm : l'appa
 `{"note": "…"}` pour cette pièce, et la chaîne ne la redemande plus. Un profil vu dans une pièce sert aux autres pièces qui ont la même sorte de
 corniche ou de plinthe : c'est écrit « supposé ».
 
+## Les moulures que nos logements n'ont pas
+`exemples/moulures/*.json` : six pièces inventées (haussmannien, soubassement anglais, années 1930, plafond à caissons, lambris de campagne,
+contemporain), construites à chaque passage des tests. Pour les voir : depuis (0,45 ; 0,45 ; 1,45) vers (3,6 ; 5,2 ; 1,65), 84° de large.
+
 ## Pièges payés
 - **Le chemin a l'intérieur de la pièce à sa GAUCHE** ; une bande de motif a la matière à sa gauche (sur un mur : de bas en haut). Sinon les
   faces regardent dedans et le motif est noir.

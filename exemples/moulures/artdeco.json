@@ -1,0 +1,97 @@
+{
+ "schema": "logement/0.1",
+ "projet_id": "exemple-artdeco",
+ "hauteur_sous_plafond": 2.8,
+ "murs": [
+  {"id": "S", "debut": [-0.1, -0.1], "fin": [4.7, -0.1], "epaisseur": 0.2, "statut": "estime", "source": "exemple"},
+  {"id": "E", "debut": [4.7, -0.1], "fin": [4.7, 5.5], "epaisseur": 0.2, "statut": "estime", "source": "exemple"},
+  {"id": "N", "debut": [4.7, 5.5], "fin": [-0.1, 5.5], "epaisseur": 0.2, "statut": "estime", "source": "exemple"},
+  {"id": "O", "debut": [-0.1, 5.5], "fin": [-0.1, -0.1], "epaisseur": 0.2, "statut": "estime", "source": "exemple"}
+ ],
+ "ouvertures": [
+  {
+   "id": "f1",
+   "type": "porte_fenetre",
+   "mur": "N",
+   "position": 1.75,
+   "largeur": 1.3,
+   "hauteur": 2.35,
+   "allege": 0,
+   "statut": "estime",
+   "source": "exemple"
+  },
+  {"id": "p1", "type": "porte", "mur": "E", "position": 3.6, "largeur": 0.83, "hauteur": 2.04, "allege": 0, "statut": "estime", "source": "exemple"}
+ ],
+ "pieces": [
+  {
+   "id": "sejour",
+   "nom": "Années 1930",
+   "contour": [[0, 0], [4.6, 0], [4.6, 5.4], [0, 5.4]],
+   "sol": {"matiere": "batons_rompus_clair", "statut": "estime", "source": "exemple"},
+   "statut": "estime",
+   "source": "exemple",
+   "revetements": [],
+   "corniche": {
+    "choix": "moulure",
+    "statut": "estime",
+    "source": "exemple",
+    "profil": {
+     "traits": [
+      {"forme": "droit", "long": 0, "avance": 12},
+      {"forme": "droit", "long": 46, "avance": 0, "motif": {"genre": "grecque"}},
+      {"forme": "droit", "long": 0, "avance": 16},
+      {"forme": "droit", "long": 18, "avance": 0},
+      {"forme": "droit", "long": 0, "avance": 20},
+      {"forme": "droit", "long": 18, "avance": 0},
+      {"forme": "droit", "long": 0, "avance": 24},
+      {"forme": "droit", "long": 18, "avance": 0},
+      {"forme": "droit", "long": 0, "avance": 28},
+      {"forme": "droit", "long": 14, "avance": 0}
+     ],
+     "hauteur": 0.17,
+     "avancee": 0.17
+    }
+   },
+   "plinthes": {
+    "choix": "bois",
+    "statut": "estime",
+    "source": "exemple",
+    "profil": {
+     "traits": [
+      {"forme": "droit", "long": 0, "avance": 8},
+      {"forme": "droit", "long": 20, "avance": 0},
+      {"forme": "droit", "long": 0, "avance": 6},
+      {"forme": "droit", "long": 20, "avance": 0},
+      {"forme": "droit", "long": 0, "avance": 6},
+      {"forme": "droit", "long": 100, "avance": 0}
+     ],
+     "hauteur": 0.14,
+     "avancee": 0.022
+    }
+   },
+   "moulures": [
+    {
+     "sorte": "cadres",
+     "bas": 0.32,
+     "haut": 2.42,
+     "largeurs": [0.42, 1.3, 0.42],
+     "coins": "creux",
+     "taille_des_coins": 0.12,
+     "profil": {"famille": "gorge", "hauteur": 0.035, "avancee": 0.016},
+     "statut": "estime",
+     "source": "exemple"
+    },
+    {
+     "sorte": "cadre_plafond",
+     "retrait": 0.45,
+     "coins": "creux",
+     "taille_des_coins": 0.28,
+     "profil": {"famille": "demi_rond", "hauteur": 0.05, "avancee": 0.022},
+     "statut": "estime",
+     "source": "exemple"
+    },
+    {"sorte": "rosace", "famille": "godrons", "diametre": 0.7, "epaisseur": 0.05, "statut": "estime", "source": "exemple"}
+   ]
+  }
+ ]
+}

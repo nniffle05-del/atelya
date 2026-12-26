@@ -1,0 +1,54 @@
+{
+ "schema": "logement/0.1",
+ "projet_id": "exemple-campagne",
+ "hauteur_sous_plafond": 2.45,
+ "murs": [
+  {"id": "S", "debut": [-0.1, -0.1], "fin": [4.7, -0.1], "epaisseur": 0.2, "statut": "estime", "source": "exemple"},
+  {"id": "E", "debut": [4.7, -0.1], "fin": [4.7, 5.5], "epaisseur": 0.2, "statut": "estime", "source": "exemple"},
+  {"id": "N", "debut": [4.7, 5.5], "fin": [-0.1, 5.5], "epaisseur": 0.2, "statut": "estime", "source": "exemple"},
+  {"id": "O", "debut": [-0.1, 5.5], "fin": [-0.1, -0.1], "epaisseur": 0.2, "statut": "estime", "source": "exemple"}
+ ],
+ "ouvertures": [
+  {
+   "id": "f1",
+   "type": "fenetre",
+   "mur": "N",
+   "position": 1.75,
+   "largeur": 1.3,
+   "hauteur": 1.35,
+   "allege": 0.85,
+   "statut": "estime",
+   "source": "exemple"
+  },
+  {"id": "p1", "type": "porte", "mur": "E", "position": 3.6, "largeur": 0.83, "hauteur": 2.04, "allege": 0, "statut": "estime", "source": "exemple"}
+ ],
+ "pieces": [
+  {
+   "id": "sejour",
+   "nom": "Lambris de campagne",
+   "contour": [[0, 0], [4.6, 0], [4.6, 5.4], [0, 5.4]],
+   "sol": {"matiere": "pin_clair_larges", "statut": "estime", "source": "exemple"},
+   "statut": "estime",
+   "source": "exemple",
+   "revetements": [
+    {"de": [0, 0], "a": [4.6, 0], "matiere": "peinture", "couleur": [236, 232, 222], "statut": "estime", "source": "exemple"},
+    {"de": [4.6, 0], "a": [4.6, 5.4], "matiere": "peinture", "couleur": [236, 232, 222], "statut": "estime", "source": "exemple"},
+    {"de": [4.6, 5.4], "a": [0, 5.4], "matiere": "peinture", "couleur": [236, 232, 222], "statut": "estime", "source": "exemple"},
+    {"de": [0, 5.4], "a": [0, 0], "matiere": "peinture", "couleur": [236, 232, 222], "statut": "estime", "source": "exemple"}
+   ],
+   "corniche": {"choix": "moulure", "statut": "estime", "source": "exemple", "profil": {"famille": "gorge", "hauteur": 0.06, "avancee": 0.06}},
+   "plinthes": {"choix": "bois", "statut": "estime", "source": "exemple", "profil": {"famille": "arrondie", "hauteur": 0.1, "avancee": 0.022}},
+   "moulures": [
+    {"sorte": "lambris", "bas": 0.1, "haut": 1.05, "pas": 0.09, "couleur": [150, 170, 175], "statut": "estime", "source": "exemple"},
+    {
+     "sorte": "cimaise",
+     "bas": 1.05,
+     "couleur": [150, 170, 175],
+     "profil": {"famille": "cimaise", "hauteur": 0.045, "avancee": 0.035},
+     "statut": "estime",
+     "source": "exemple"
+    }
+   ]
+  }
+ ]
+}

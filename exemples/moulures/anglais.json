@@ -1,0 +1,57 @@
+{
+ "schema": "logement/0.1",
+ "projet_id": "exemple-anglais",
+ "hauteur_sous_plafond": 2.6,
+ "murs": [
+  {"id": "S", "debut": [-0.1, -0.1], "fin": [4.7, -0.1], "epaisseur": 0.2, "statut": "estime", "source": "exemple"},
+  {"id": "E", "debut": [4.7, -0.1], "fin": [4.7, 5.5], "epaisseur": 0.2, "statut": "estime", "source": "exemple"},
+  {"id": "N", "debut": [4.7, 5.5], "fin": [-0.1, 5.5], "epaisseur": 0.2, "statut": "estime", "source": "exemple"},
+  {"id": "O", "debut": [-0.1, 5.5], "fin": [-0.1, -0.1], "epaisseur": 0.2, "statut": "estime", "source": "exemple"}
+ ],
+ "ouvertures": [
+  {
+   "id": "f1",
+   "type": "fenetre",
+   "mur": "N",
+   "position": 1.75,
+   "largeur": 1.3,
+   "hauteur": 1.35,
+   "allege": 0.85,
+   "statut": "estime",
+   "source": "exemple"
+  },
+  {"id": "p1", "type": "porte", "mur": "E", "position": 3.6, "largeur": 0.83, "hauteur": 2.04, "allege": 0, "statut": "estime", "source": "exemple"}
+ ],
+ "pieces": [
+  {
+   "id": "sejour",
+   "nom": "Soubassement anglais",
+   "contour": [[0, 0], [4.6, 0], [4.6, 5.4], [0, 5.4]],
+   "sol": {"matiere": "chene_naturel_photo", "statut": "estime", "source": "exemple"},
+   "statut": "estime",
+   "source": "exemple",
+   "revetements": [
+    {"de": [0, 0], "a": [4.6, 0], "matiere": "peinture", "couleur": [112, 128, 118], "statut": "estime", "source": "exemple"},
+    {"de": [4.6, 0], "a": [4.6, 5.4], "matiere": "peinture", "couleur": [112, 128, 118], "statut": "estime", "source": "exemple"},
+    {"de": [4.6, 5.4], "a": [0, 5.4], "matiere": "peinture", "couleur": [112, 128, 118], "statut": "estime", "source": "exemple"},
+    {"de": [0, 5.4], "a": [0, 0], "matiere": "peinture", "couleur": [112, 128, 118], "statut": "estime", "source": "exemple"}
+   ],
+   "corniche": {"choix": "moulure", "statut": "estime", "source": "exemple", "profil": {"famille": "doucine", "hauteur": 0.1, "avancee": 0.09}},
+   "plinthes": {"choix": "bois", "statut": "estime", "source": "exemple", "profil": {"famille": "doucine", "hauteur": 0.15, "avancee": 0.02}},
+   "moulures": [
+    {"sorte": "cimaise", "bas": 0.95, "profil": {"famille": "cimaise", "hauteur": 0.07, "avancee": 0.04}, "statut": "estime", "source": "exemple"},
+    {
+     "sorte": "cadres",
+     "bas": 0.26,
+     "haut": 0.84,
+     "largeur": 0.62,
+     "ecart": 0.1,
+     "marge": 0.1,
+     "profil": {"famille": "cadre", "hauteur": 0.03, "avancee": 0.015},
+     "statut": "estime",
+     "source": "exemple"
+    }
+   ]
+  }
+ ]
+}

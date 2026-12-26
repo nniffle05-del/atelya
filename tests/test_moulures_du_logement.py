@@ -1,4 +1,7 @@
 """LES MOULURES D'UN LOGEMENT (moteur/moulures_du_logement.py, 26/12/2026) : elles suivent les vrais murs, et rien d'autre."""
+import json
+from pathlib import Path
+
 import pytest
 from pydantic import ValidationError
 
@@ -7,6 +10,7 @@ from moteur.habillage import choix_plinthes, plan_habille
 from moteur.logement import Logement
 from test_habillage import _piece_simple
 
+EXEMPLES = sorted((Path(__file__).resolve().parents[1] / "exemples" / "moulures").glob("*.json"))
 VU = {"statut": "estime", "source": "photo"}
 CADRE = {"famille": "cadre", "hauteur": 0.03, "avancee": 0.014}
 
@@ -91,6 +95,18 @@ def test_cimaise_cadres_et_lambris_evitent_les_ouvertures():
     assert min(x) >= -1e-6 and max(x) <= 4 + 1e-6 and min(y) >= -1e-6 and max(y) <= 3 + 1e-6 and max(z) <= 2.2 + 1e-6
 
 
+def test_un_lambris_continue_sous_la_fenetre_jusqu_a_son_appui():
+    log = _logement(moulures=[{"sorte": "lambris", "haut": 1.1, **VU}])
+    lambris = _moulures(log, "moulure__")
+    _pleines(lambris)
+    assert not _dans_les_ouvertures(log, lambris)
+    sous = [m for m in lambris if min(p[0] for p in m["sommets"]) > 3.9 and max(p[2] for p in m["sommets"]) == pytest.approx(0.9)]
+    assert len(sous) == 1  # d'un bord à l'autre de la fenêtre (y de 0,9 à 2,1), sous son appui
+    ys = [p[1] for p in sous[0]["sommets"]]
+    assert min(ys) == pytest.approx(0.9, abs=0.002) and max(ys) == pytest.approx(2.1, abs=0.002)
+    assert max(p[2] for m in lambris for p in m["sommets"]) == pytest.approx(1.1)
+
+
 def test_un_cadre_prend_la_couleur_du_mur_qui_le_porte_et_ne_va_que_sur_le_pan_dit():
     pan = {"de": [0, 3], "a": [0, 0]}
     log = _logement(revetements=[{**pan, "matiere": "peinture", "couleur": [60, 80, 70], **VU}],
@@ -145,3 +161,16 @@ def test_une_corniche_a_frise_porte_son_motif():
 def test_un_profil_mal_dit_est_refuse(profil):
     with pytest.raises(ValidationError):
         _logement(corniche={"choix": "moulure", "profil": profil, **VU})
+
+
+@pytest.mark.parametrize("fichier", EXEMPLES, ids=lambda f: f.stem)
+def test_les_pieces_d_exemple_se_construisent(fichier):
+    """Des moulures que nos logements n'ont pas (exemples/moulures) : tout est fermé, dans la pièce, et rien devant une ouverture."""
+    log = Logement.model_validate(json.loads(fichier.read_text(encoding="utf-8")))
+    moulures = plan_habille(log)["moulures"]
+    assert len(moulures) >= len(log.pieces[0].moulures) + 1
+    _pleines(moulures)
+    sur_les_murs = [m for m in moulures if m["categorie"] == "menuiserie"]
+    assert not _dans_les_ouvertures(log, sur_les_murs)
+    x, y, z = zip(*[p for m in moulures for p in m["sommets"]])
+    assert min(x) >= -1e-6 and max(x) <= 4.6 + 1e-6 and min(y) >= -1e-6 and max(y) <= 5.4 + 1e-6 and min(z) >= 0 and max(z) <= log.hauteur_sous_plafond + 0.002
