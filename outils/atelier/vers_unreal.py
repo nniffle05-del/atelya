@@ -4,7 +4,7 @@
 
 1. LE LOGEMENT : `logement-base.json` + les cloisons ajoutées (de vrais murs, statut « ajoute ») + les meubles et la cuisine posés
    (rubrique « atelier » ; après l'étape des meubles, s'y ajoute la boîte de chaque meuble posé, pour la caméra du film), et ses portes
-   dessinées d'après les photos (moteur/dessin_portes.py) → <sortie>/logement-meuble.json ;
+   et ses moulures dessinées d'après les photos (moteur/dessin_portes.py, moteur/moulures_photos.py) → <sortie>/logement-meuble.json ;
 2. LA MAQUETTE : le moteur reconstruit le logement (moteur/construire.py), cloisons, plinthes et vue par les fenêtres comprises ;
 3. LES MEUBLES : le panneau de l'atelier y repose tout, avec les retouches, puis les matières sont rendues lisibles par glTF ;
 4. LE PAQUET : outils/unreal/exporter_pour_unreal.py → <sortie>/export.
@@ -105,6 +105,16 @@ def dessiner_les_portes(d: dict, fiche_atelier: dict, sortie: Path, journal=prin
     return poser_portes_lues.poser(d, sortie, None, journal=journal)[0]
 
 
+def dessiner_les_moulures(d: dict, fiche_atelier: dict, journal=print) -> dict:
+    """Le logement avec ses moulures dessinées d'après les photos : même raison que ses portes (la corniche d'app-004 n'est que dans la maquette de
+    l'atelier, et celle-ci est refaite ici). La lecture ne dit que ce que NT a accepté pour ce logement. Sans lecture : celles que la chaîne a posées."""
+    sys.path.insert(0, str(RACINE / "outils" / "lecture_photos"))
+    import poser_moulures_lues
+
+    lues = RACINE.parent / "atelya" / "lectures-photos" / str(fiche_atelier.get("logement") or "") / "moulures.json"
+    return poser_moulures_lues.poser(d, lues, journal=journal)[0] if lues.is_file() else d
+
+
 def _lire(f, cle):
     return json.loads(f.read_text(encoding="utf-8")).get(cle, []) if f.is_file() else []
 
@@ -140,6 +150,7 @@ def main() -> int:
         copies = fichiers_de_la_chaine(dossier_de_la_chaine(fiche_atelier), sortie)
         dit(f"lu sur les photos, recopié à côté du logement : {', '.join(copies) or 'rien'}")
         d = dessiner_les_portes(d, fiche_atelier, sortie, journal=lambda s: dit("porte " + s))
+        d = dessiner_les_moulures(d, fiche_atelier, journal=lambda s: dit("moulure : " + s))
         (sortie / "logement-meuble.json").write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
         charger_logement(sortie / "logement-meuble.json")
         dit(f"logement : {len(d['murs']) - len(base['murs'])} cloison(s) ajoutée(s) au plan, {len(d['atelier']['meubles'])} meubles, "

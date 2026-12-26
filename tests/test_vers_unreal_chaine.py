@@ -54,3 +54,19 @@ def test_un_logement_deja_meuble_prend_ses_portes_sans_perdre_ses_meubles(tmp_pa
     assert portes(lues)["P_sejour"]["statut"] == "estime" and len(portes(lues)["P_sejour"]["rainures_debout"]) == 5
     (lectures / "portes.json").unlink()  # la lecture n'est plus là : celles que la chaîne avait dessinées restent
     assert vu.dessiner_les_portes(lues, {"logement": "app-004"}, sortie, journal=lambda *_: None) == lues
+
+
+def test_un_logement_deja_meuble_prend_ses_moulures_sans_perdre_ses_meubles(tmp_path, monkeypatch):
+    """(26/12/2026) la corniche d'app-004 a été dessinée après ses meubles : elle est posée au passage vers Unreal, elle aussi."""
+    d = json.loads((ICI.parents[2] / "exemples" / "cas-test-00" / "logement.json").read_text(encoding="utf-8"))
+    d["atelier"] = {"meubles": [{"meuble": "canape"}], "cuisine": []}
+    monkeypatch.setattr(vu, "RACINE", tmp_path / "code")
+    monkeypatch.syspath_prepend(str(ICI.parents[1] / "lecture_photos"))
+    lectures = tmp_path / "atelya" / "lectures-photos" / "app-004"
+    lectures.mkdir(parents=True)
+    assert vu.dessiner_les_moulures(d, {"logement": "app-004"}, journal=lambda *_: None) == d  # aucune lecture
+    piece = d["pieces"][0]["id"]
+    profil = {"traits": [{"forme": "droit", "long": 0, "avance": 10}, {"forme": "creux", "long": 60, "avance": 50}], "hauteur": 0.06, "avancee": 0.06}
+    (lectures / "moulures.json").write_text(json.dumps({"format": "moulures-photos/0.1", "pieces": {piece: {"corniche": {"choix": "moulure", "profil": profil}}}}), encoding="utf-8")
+    pose = vu.dessiner_les_moulures(d, {"logement": "app-004"}, journal=lambda *_: None)
+    assert next(p for p in pose["pieces"] if p["id"] == piece)["corniche"]["profil"] == profil and pose["atelier"] == d["atelier"]
