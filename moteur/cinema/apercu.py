@@ -15,7 +15,7 @@ import math
 import numpy as np
 
 from moteur import realisateur as rz
-from moteur.cinema.navigation import BATTANT_EP, battants_du_vol, etendue, portes_ouvertes
+from moteur.cinema.navigation import BATTANT_EP, battants_de, battants_du_vol, etendue, portes_ouvertes
 
 HAUT_PORTE_M = 2.05
 MUR, VITRE, PORTE, PLAFOND = (222, 220, 216), (150, 190, 230), (196, 178, 150), (240, 240, 238)
@@ -71,8 +71,7 @@ def boites(logement: dict, ids_ouvertes: set, portes: list[dict] | None = None) 
         if debut < long:
             sortie.append(_boite(a + d * debut, b, ep, 0.0, hsp, MUR))
     for p in portes_ouvertes(logement) if portes is None else battants_du_vol(logement, portes):
-        if p["id"] in ids_ouvertes and "battant" in p:
-            coins = np.asarray(p["battant"], float)
+        for coins in (np.asarray(b, float) for b in (battants_de(p) if p["id"] in ids_ouvertes else [])):
             sortie.append(_boite((coins[0] + coins[3]) / 2, (coins[1] + coins[2]) / 2, BATTANT_EP, 0.0, HAUT_PORTE_M, PORTE))
     for m in rz.meubles_du_logement(logement):
         coins = rz._rectangle_meuble(m)

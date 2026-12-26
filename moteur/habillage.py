@@ -176,6 +176,8 @@ def plan_habille(logement: Logement) -> dict:
         "rideaux": rideaux_du_plan(logement),
         # les ferronneries des garde-corps recopiées des photos (moteur/ferronnerie.py) : du métal découpé, pas des briques
         "ferronneries": ferronneries_du_plan(logement),
+        # les portes dessinées d'après les photos (moteur/dessin_portes.py) : du relief, pas des briques
+        "portes": portes_du_plan(logement),
     }
 
 
@@ -515,7 +517,9 @@ def menuiseries(logement: Logement) -> list[Brique]:
     briques: list[Brique] = []
     for o in logement.ouvertures:
         mur = murs[o.mur]
-        if o.type == "porte":
+        if o.type == "porte" and o.dessin_porte is not None:  # le battant, sa poignée et l'encadrement : portes_du_plan
+            briques += _bati_de_la_porte(o, mur)
+        elif o.type == "porte":
             porte = _porte(o, mur, entree=_donne_dehors(o, mur, logement), hsp=logement.hauteur_sous_plafond,
                            libres=_place_de_chaque_cote(o, mur, logement))
             placard = _placard_derriere(o, mur, logement)
@@ -880,6 +884,172 @@ def _porte(o: Ouverture, mur: Mur, entree: bool, hsp: float = 99.0,
             briques.append(_boite(o, mur, f"chambranle_{nom}_haut", (recouvre, l - recouvre), n,
                                   (haut - recouvre, z_haut), m))
     return briques
+
+
+# LA PORTE DESSINÉE D'APRÈS LES PHOTOS (o.dessin_porte, moteur/dessin_portes.py ; 26/12/2026, décision de NT). Ce qui est scellé au
+# mur reste en briques (le bâti) ; le battant, la poignée et l'encadrement ont du relief : des formes à part (moteur/forme_portes.py).
+BATI_PORTE = 0.04  # m : largeur vue du bâti, plus mince que PROFIL : une huisserie ordinaire, presque toute sous l'encadrement
+RECOUVRE_BATI = 0.028  # m : ce que l'encadrement en cache
+JEU_BATTANT = 0.003  # m : la fente tout autour d'un battant
+BUTEE = 0.012  # m : la feuillure, contre laquelle le battant vient fermer (elle arrête aussi la lumière de la fente)
+TRAVERSE_IMPOSTE = 0.05  # m : la traverse entre la porte et la partie vitrée du dessus
+BATTEMENT = (0.04, 0.008)  # m : la baguette qui couvre la fente entre deux battants (largeur, saillie)
+FINITIONS_PORTE = {"mate": "porte_mate", "satinee": "porte", "laquee": "porte_laquee"}
+
+
+def _place_du_battant(o: Ouverture, mur: Mur) -> dict:
+    """Où est le battant d'une porte dessinée, en mètres : le long du mur (t0, t1), en hauteur (z0, z1), le milieu de son
+    épaisseur (n, vers la gauche du mur), ses gonds au début du mur ou à la fin, et de quel côté il s'ouvre (+1 gauche, −1 droite)."""
+    bas, haut = o.allege, o.allege + o.hauteur
+    if o.dessin_porte.imposte is not None:
+        haut = max(bas + o.dessin_porte.imposte.bas * o.hauteur, bas + 1.8)
+    else:
+        haut -= BATI_PORTE
+    cote = 1 if o.sens is None or o.sens.ouvre_vers == "gauche" else -1
+    n = 0.0 if o.sens is None else cote * max(0.0, mur.epaisseur / 2 - EPAISSEUR_PORTE / 2 - 0.005)
+    return {"t0": BATI_PORTE + JEU_BATTANT, "t1": o.largeur - BATI_PORTE - JEU_BATTANT, "z0": bas + JEU_SOL, "z1": haut - JEU_BATTANT,
+            "n": n, "au_debut": o.sens is None or o.sens.charniere == "debut", "cote": cote}
+
+
+def couleur_de_porte(couleur, finition: str = "satinee", matiere: str = "peinture") -> str:
+    """Le nom du matériau d'une porte de cette couleur : « porte#3f4a52 » (la couleur est dans le nom, comme « peinture#… »)."""
+    nom = "porte_bois" if matiere == "bois" else FINITIONS_PORTE[finition]
+    return nom + "#%02x%02x%02x" % tuple(int(c) for c in couleur)
+
+
+def _materiau_du_bati(o: Ouverture) -> str:
+    e = o.dessin_porte.encadrement
+    return couleur_de_porte(e.couleur) if e.couleur is not None else "menuiserie_blanche"
+
+
+def _bati_de_la_porte(o: Ouverture, mur: Mur) -> list[Brique]:
+    """Ce qui est scellé au mur autour d'une porte dessinée : deux montants et une traverse sur toute l'épaisseur du mur, la
+    feuillure derrière le battant, et la partie vitrée du dessus quand il y en a une. Un passage sans porte n'a que le tour
+    (et rien du tout, l'ouverture nue, quand les photos n'y montrent pas d'encadrement)."""
+    l, p, m = o.largeur, BATI_PORTE, _materiau_du_bati(o)
+    b = _place_du_battant(o, mur)
+    bas, haut, demi = o.allege, o.allege + o.hauteur, mur.epaisseur / 2
+    if o.dessin_porte.battants == 0:
+        return [] if o.dessin_porte.encadrement.genre == "aucun" else [
+            _boite(o, mur, "montant_1", (0, p), (-demi, demi), (bas, haut), m),
+            _boite(o, mur, "montant_2", (l - p, l), (-demi, demi), (bas, haut), m),
+            _boite(o, mur, "traverse_haut", (p, l - p), (-demi, demi), (haut - p, haut), m)]
+    sous = b["z1"] + JEU_BATTANT  # le bas de la traverse
+    dos = b["n"] - b["cote"] * EPAISSEUR_PORTE / 2  # la face du battant du côté où il ne s'ouvre pas
+    n_butee = tuple(sorted((dos - b["cote"] * 0.0005, -b["cote"] * demi)))
+    briques = [
+        _boite(o, mur, "montant_1", (0, p), (-demi, demi), (bas, haut), m),
+        _boite(o, mur, "montant_2", (l - p, l), (-demi, demi), (bas, haut), m),
+        _boite(o, mur, "traverse_haut", (p, l - p), (-demi, demi), (haut - p, haut), m),
+        _boite(o, mur, "butee_1", (p, p + BUTEE), n_butee, (bas, sous), m),
+        _boite(o, mur, "butee_2", (l - p - BUTEE, l - p), n_butee, (bas, sous), m),
+        _boite(o, mur, "butee_haut", (p + BUTEE, l - p - BUTEE), n_butee, (sous - BUTEE, sous), m),
+    ]
+    imposte = o.dessin_porte.imposte
+    if imposte is not None and haut - p - sous - TRAVERSE_IMPOSTE > 0.05:
+        z = (sous + TRAVERSE_IMPOSTE, haut - p)
+        briques += [_boite(o, mur, "traverse_imposte", (p, l - p), (-demi, demi), (sous, z[0]), m),
+                    _boite(o, mur, "vitre_imposte", (p, l - p), (-EPAISSEUR_VITRE / 2, EPAISSEUR_VITRE / 2), z, "verre")]
+        for k, (g, d) in enumerate(imposte.montants, start=1):
+            if g * l > p and d * l < l - p:
+                briques.append(_boite(o, mur, f"petit_bois_imposte_{k}", (g * l, d * l), (-PROFONDEUR_PETIT_BOIS / 2, PROFONDEUR_PETIT_BOIS / 2), z, m))
+    return briques
+
+
+def largeur_du_chambranle(o: Ouverture) -> float:
+    """La largeur de l'encadrement d'une porte, vue de face, au-delà de l'ouverture : 6,5 cm, ou celle que montrent les photos
+    (en part d'un battant) ; 0 pour une porte sans encadrement."""
+    d = o.dessin_porte
+    if d is None or d.encadrement.genre == "plat" and d.encadrement.largeur is None:
+        return LARGEUR_CHAMBRANLE
+    if d.encadrement.genre == "aucun":
+        return 0.0
+    un_battant = (o.largeur - 2 * (BATI_PORTE + JEU_BATTANT)) / max(1, d.battants)
+    vue = d.encadrement.largeur * un_battant if d.encadrement.largeur is not None else 0.08 + RECOUVRE_BATI
+    return min(max(vue - RECOUVRE_BATI, 0.02), 0.20)
+
+
+def portes_du_plan(logement: Logement) -> list[dict]:
+    """Les portes DESSINÉES d'après les photos (o.dessin_porte), prêtes pour Blender (moteur/blender/portes.py) : battant, vitres,
+    poignées et encadrements, en points et en faces dans le logement (moteur/forme_portes.piece). Les noms disent ce qui tourne
+    quand la porte s'ouvre : « …__battant… » et « …__poignee… » (rendre.ouvrir_portes, preparer_cinematique.ouvrir_portes) ; le
+    second battant d'une porte à deux battants porte « _second » dans le sien."""
+    from moteur import forme_portes as fp
+
+    murs = {m.id: m for m in logement.murs}
+    sortie: list[dict] = []
+    for o in logement.ouvertures:
+        d = o.dessin_porte
+        if o.type != "porte" or d is None:
+            continue
+        mur, b = murs[o.mur], _place_du_battant(o, murs[o.mur])
+        (x0, y0), (x1, y1) = mur.debut, mur.fin
+        ux, uy = (x1 - x0) / mur.longueur, (y1 - y0) / mur.longueur
+
+        def point(t: float, n: float, z: float) -> tuple[float, float, float]:
+            """t le long du mur depuis le bord de l'ouverture, n vers la gauche du mur, z depuis le sol."""
+            return x0 + ux * (o.position + t) - uy * n, y0 + uy * (o.position + t) + ux * n, z
+
+        def vers(s: int) -> tuple[float, float]:
+            return s * ux, s * uy
+
+        gauche = (-uy, ux)
+        haut_b = b["z1"] - b["z0"]
+        large = (b["t1"] - b["t0"] - (max(1, d.battants) - 1) * JEU_BATTANT) / max(1, d.battants)
+        faces_ = [couleur_de_porte(c, d.finition, d.matiere) if c is not None else "porte_interieure" for c in (d.couleur, d.couleur_autre_face or d.couleur)]
+        materiaux = faces_[:1] if faces_[0] == faces_[1] else faces_
+        forme = fp.battant([p.model_dump() for p in d.panneaux], large, haut_b, tuple(d.rainures_debout), tuple(d.rainures_couchees))
+        cotes = {0: [], 1: [b["au_debut"]], 2: [True, False]}[d.battants]
+        for au_debut in cotes:
+            # le battant qui porte la poignée est « le » battant ; l'autre, sur les gonds d'en face, est le « _second »
+            second = "" if au_debut == b["au_debut"] else "_second"
+            origine = point(b["t0"] if au_debut else b["t1"], b["n"], b["z0"])
+            du = vers(1 if au_debut else -1)
+            plaque = forme["battant"] if len(materiaux) > 1 else [f for f, _ in forme["battant"]]
+            if d.battants == 2 and not second:  # la baguette qui couvre la fente du milieu
+                plaque = plaque + _battement(fp, large, haut_b, len(materiaux) > 1)
+            sortie.append(fp.piece(f"{o.id}__battant{second}", o.id, fp.poser(plaque, origine, du, gauche), materiaux))
+            for verre in fp.VITRES:
+                if forme[verre]:
+                    sortie.append(fp.piece(f"{o.id}__battant{second}_{verre}", o.id, fp.poser(forme[verre], origine, du, gauche),
+                                           ["verre" if verre == "vitre" else "verre_depoli"]))
+            devant = _quincaillerie(fp, d, large, haut_b) if not second else []
+            for k, cote in enumerate((devant, fp.derriere(devant)) if devant else (), start=1):
+                sortie.append(fp.piece(f"{o.id}__poignee_{k}", o.id, fp.poser(cote, origine, du, gauche), [POIGNEES[d.poignee.couleur]]))
+        if d.encadrement.genre != "aucun":
+            libres = _place_de_chaque_cote(o, mur, logement)
+            lc = largeur_du_chambranle(o)
+            haut = o.allege + o.hauteur
+            dessus = min(lc, max(0.0, logement.hauteur_sous_plafond - 0.001 - haut)) + RECOUVRE_BATI
+            montants = tuple(min(lc, libre) + RECOUVRE_BATI for libre in libres)
+            for nom, s in (("a", 1), ("b", -1)):  # vue de la gauche du mur, son début est à droite
+                larges = (montants[1], montants[0], dessus) if s > 0 else (montants[0], montants[1], dessus)
+                forme_c = fp.chambranle(d.encadrement.genre, (RECOUVRE_BATI, o.largeur - RECOUVRE_BATI), haut - RECOUVRE_BATI, o.allege, larges)
+                sortie.append(fp.piece(f"{o.id}__chambranle_{nom}", o.id,
+                                       fp.poser(forme_c, point(o.largeur if s > 0 else 0.0, s * mur.epaisseur / 2, 0.0), vers(-s),
+                                                (s * gauche[0], s * gauche[1])), [_materiau_du_bati(o)]))
+    return sortie
+
+
+POIGNEES = {"metal": "metal", "laiton": "laiton", "noir": "noir_mat", "blanc": "porcelaine", "bronze": "bronze"}
+
+
+def _quincaillerie(fp, d, large: float, haut: float) -> list:
+    """La poignée d'un battant, ses rosettes de clé et son judas, posés sur sa face avant."""
+    au_bord = large - fp.AXE_DE_LA_POIGNEE
+    v = d.poignee.hauteur * haut if d.poignee.hauteur is not None else HAUTEUR_POIGNEE - JEU_SOL
+    pieces = [(fp.poignee(d.poignee.genre), au_bord, v), *((fp.serrure(), au_bord, s * haut) for s in d.serrures)]
+    if d.judas is not None:
+        pieces.append((fp.judas(), large / 2, d.judas * haut))
+    return [[(u + du, y + dv, w + fp.EPAISSEUR / 2) for u, y, w in f] for faces, du, dv in pieces for f in faces]
+
+
+def _battement(fp, large: float, haut: float, deux_matieres: bool) -> list:
+    """La baguette posée sur le bord libre d'un battant, devant et derrière : elle couvre la fente entre deux battants."""
+    l, e = BATTEMENT
+    contour = [(large - l / 2, 0.0), (large + l / 2, 0.0), (large + l / 2, haut), (large - l / 2, haut)]
+    devant = fp.prisme(contour, fp.EPAISSEUR / 2 - 0.0005, fp.EPAISSEUR / 2 + e, 0.002)
+    return [*((f, 0) for f in devant), *((f, 1) for f in fp.derriere(devant))] if deux_matieres else [*devant, *fp.derriere(devant)]
 
 
 def _placard_derriere(o: Ouverture, mur: Mur, logement: Logement) -> tuple[Piece, int] | None:
@@ -1434,7 +1604,7 @@ def _place_du_chambranle(a: Point, u: Point, longueur: float, o: Ouverture, mur:
         return None
     t_a = (a[0] - mur.debut[0]) * w[0] + (a[1] - mur.debut[1]) * w[1]
     sens = u[0] * w[0] + u[1] * w[1]  # ±1 : le côté de pièce va dans le sens du mur ou à l'envers
-    marge = LARGEUR_CHAMBRANLE + JEU_PLINTHE
+    marge = largeur_du_chambranle(o) + JEU_PLINTHE
     s1, s2 = ((o.position - marge - t_a) / sens, (o.position + o.largeur + marge - t_a) / sens)
     return min(s1, s2), max(s1, s2)
 

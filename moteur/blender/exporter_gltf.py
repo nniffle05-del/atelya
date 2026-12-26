@@ -32,6 +32,7 @@ import bpy
 
 UV_MONDE = "atelya_monde"  # la carte UV calculée par ce script
 ALPHA_VERRE = 0.06  # la part de reflet du verre de la maquette (moteur/blender/materiaux._verre)
+ALPHA_DEPOLI = 0.6  # la vitre dépolie d'une porte (moteur/blender/materiaux._verre_depoli) : on n'y voit plus ce qu'il y a derrière
 
 
 def _amont(entree, type_noeud):
@@ -134,6 +135,20 @@ def calculer_les_placages(scene) -> dict:
             arbre.links.new(carte.outputs["UV"], photo.inputs["Vector"])
             photo.projection = "FLAT"
     return {"materiaux_plaques": sorted(placages), "objets": objets}
+
+
+def depoli_standard(materiau) -> None:
+    """La vitre DÉPOLIE d'une porte (translucide dans la maquette) → une surface blanchâtre que glTF et Unreal savent lire : elle
+    laisse passer une part de la lumière et ne montre plus d'image. Pour l'export seulement, comme verre_standard."""
+    arbre = materiau.node_tree
+    couleur = next((tuple(n.inputs["Base Color"].default_value) for n in arbre.nodes if n.type == "BSDF_PRINCIPLED"), (0.86, 0.9, 0.9, 1.0))
+    arbre.nodes.clear()
+    sortie = arbre.nodes.new("ShaderNodeOutputMaterial")
+    bsdf = arbre.nodes.new("ShaderNodeBsdfPrincipled")
+    bsdf.inputs["Base Color"].default_value = couleur
+    bsdf.inputs["Roughness"].default_value = 0.35
+    bsdf.inputs["Alpha"].default_value = ALPHA_DEPOLI
+    arbre.links.new(bsdf.outputs["BSDF"], sortie.inputs["Surface"])
 
 
 def verre_standard(materiau) -> None:
@@ -319,6 +334,8 @@ def main() -> None:
     for m in bpy.data.materials:
         if m.name.split(".")[0] == "verre" and m.use_nodes:
             verre_standard(m)
+        elif m.name.split(".")[0] == "verre_depoli" and m.use_nodes:
+            depoli_standard(m)
     brillances = cuire_les_brillances(bpy.data.materials)
     teintes = cuire_les_teintes(bpy.data.materials)
     for i in bpy.data.images:  # « Cuisine_bois:CBAA80_base » : Windows refuse « : », le fichier sortait VIDE et le bois blanc (21/12/2026)

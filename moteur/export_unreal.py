@@ -42,6 +42,7 @@ ROTATION_PHOTO = {"carrelage_interieur": 45.0, "stratifie": 90.0, "chene_clair_m
 RUGOSITE_PEINTURE = (0.8, 0.95)  # moteur/blender/materiaux._enduit : une peinture mate
 RELIEF_PEINTURE = 0.25
 ALPHA_VERRE = 0.06  # moteur/blender/exporter_gltf.ALPHA_VERRE
+ALPHA_DEPOLI = 0.6  # moteur/blender/exporter_gltf.ALPHA_DEPOLI : la vitre dépolie d'une porte
 UNIES = {  # nom : (couleur, rugosité, métal)
     "menuiserie_blanche": ((0.92, 0.92, 0.91), 0.35, 0.0),
     "porte_interieure": ((0.88, 0.87, 0.84), 0.45, 0.0),
@@ -49,7 +50,14 @@ UNIES = {  # nom : (couleur, rugosité, métal)
     "metal": ((0.75, 0.75, 0.76), 0.25, 1.0),
     "fer_forge": ((0.035, 0.035, 0.04), 0.5, 0.0),  # ferronnerie peinte en noir (garde-corps de fenêtre)
     "seuil": ((0.55, 0.53, 0.5), 0.6, 0.0),
+    "laiton": ((0.78, 0.55, 0.25), 0.28, 1.0),  # poignées des portes dessinées d'après les photos
+    "bronze": ((0.24, 0.15, 0.09), 0.4, 1.0),
+    "noir_mat": ((0.02, 0.02, 0.022), 0.5, 0.0),
+    "porcelaine": ((0.88, 0.87, 0.83), 0.12, 0.0),
 }
+# Les PORTES dessinées d'après les photos : la rugosité de chaque finition (moteur/blender/materiaux.PORTES) ; leur couleur est
+# dans le nom du matériau (« porte#3f4a52 », moteur.habillage.couleur_de_porte).
+PORTES = {"porte": 0.38, "porte_mate": 0.65, "porte_laquee": 0.16, "porte_bois": 0.42}
 PEINTURES = {"mur_blanc": COULEUR_PEINTURE, "plafond_blanc": (0.9, 0.9, 0.9)}
 # Motifs dessinés par calcul dans Blender (moteur/blender/materiaux.py) : leurs dimensions, pour les refaire ou les cuire.
 DESSINS = {
@@ -100,6 +108,13 @@ def teintes_reglees(construction: dict, reglages: list | None) -> dict:
     return {k: v for k, v in finales.items() if v}
 
 
+def _couleur_du_nom(nom: str) -> list[float]:
+    """La couleur écrite après le « # » d'un nom de matériau (« peinture#2f4a3c »), en valeurs linéaires."""
+    h = nom.partition("#")[2][:6]
+    return _arrondi([((v / 255.0) / 12.92 if v / 255.0 <= 0.04045 else ((v / 255.0 + 0.055) / 1.055) ** 2.4)
+                     for v in (int(h[i:i + 2], 16) for i in (0, 2, 4))])
+
+
 def fiche_materiau(nom: str, fiches_bibliotheque: dict, teintes: dict, orientation_deg: float, sortes: dict,
                    linge: dict) -> dict:
     """Comment refaire un matériau de la maquette dans Unreal (voir le module)."""
@@ -107,16 +122,19 @@ def fiche_materiau(nom: str, fiches_bibliotheque: dict, teintes: dict, orientati
         return {"genre": "peinture", "couleur": list(PEINTURES[nom]), "rugosite": list(RUGOSITE_PEINTURE),
                 "grain": "enduit_peint_blanc", "relief_force": RELIEF_PEINTURE, "placage": "monde"}
     if nom.startswith("peinture#"):  # un pan de mur peint (moteur.habillage.revetements_des_murs) : sa couleur est dans son nom
-        h = nom[len("peinture#"):len("peinture#") + 6]
-        lin = [((v / 255.0) / 12.92 if v / 255.0 <= 0.04045 else ((v / 255.0 + 0.055) / 1.055) ** 2.4) for v in (int(h[i:i + 2], 16) for i in (0, 2, 4))]
-        return {"genre": "peinture", "couleur": _arrondi(lin), "rugosite": list(RUGOSITE_PEINTURE),
+        return {"genre": "peinture", "couleur": _couleur_du_nom(nom), "rugosite": list(RUGOSITE_PEINTURE),
                 "grain": "enduit_peint_blanc", "relief_force": RELIEF_PEINTURE, "placage": "monde", "de_couleur": True}
+    if "#" in nom and nom.partition("#")[0] in PORTES:  # une porte dessinée d'après les photos
+        return {"genre": "uni", "couleur": _couleur_du_nom(nom), "rugosite": PORTES[nom.partition("#")[0]], "metal": 0.0}
     if nom in UNIES:
         couleur, rugosite, metal = UNIES[nom]
         return {"genre": "uni", "couleur": list(couleur), "rugosite": rugosite, "metal": metal}
     if nom == "verre":
         return {"genre": "verre", "alpha": ALPHA_VERRE, "rugosite": 0.02, "projette_ombre": False,
                 "note": "dans Unreal : matériau translucide (ou « Thin Translucent »), qui laisse passer le soleil"}
+    if nom == "verre_depoli":
+        return {"genre": "verre", "depoli": True, "alpha": ALPHA_DEPOLI, "rugosite": 0.35, "projette_ombre": False,
+                "note": "la vitre dépolie d'une porte : clarté sans image, jamais remplacée par la vitre claire"}
     m = LINGE.match(nom)
     if m:
         couleur = linge.get(nom)

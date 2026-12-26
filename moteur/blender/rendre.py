@@ -85,17 +85,27 @@ def ouvrir_portes(portes: list) -> int:
         if objet is not None:
             objet.matrix_world = origine
     _ORIGINES.clear()
+    def autour(centre, degres: float):
+        x, y = (float(v) for v in centre[:2])
+        return Matrix.Translation((x, y, 0.0)) @ Matrix.Rotation(math.radians(degres), 4, "Z") @ Matrix.Translation((-x, -y, 0.0))
+
     n = 0
     for p in portes:
-        gx, gy = (float(v) for v in p["gond"][:2])
-        tour = (Matrix.Translation((gx, gy, 0.0)) @ Matrix.Rotation(math.radians(float(p["angle_deg"])), 4, "Z")
-                @ Matrix.Translation((-gx, -gy, 0.0)))
-        # gonds mis à l'autre bout (moteur/cinema/navigation._glisser_la_poignee) : la poignée passe de l'autre côté du battant
-        poignee = tour @ Matrix.Translation((*(float(v) for v in p.get("glisser_poignee") or (0.0, 0.0)), 0.0))
+        if "gond" not in p:
+            continue  # un passage sans porte : rien ne tourne
+        # gonds mis à l'autre bout (moteur/cinema/navigation._passer_les_gonds) : une porte dessinée fait d'abord un demi-tour sur
+        # place ; la poignée de la porte plate passe de l'autre côté du battant
+        sur_place = autour(p["demi_tour"], 180.0) if p.get("demi_tour") else Matrix.Identity(4)
+        glisse = Matrix.Translation((*(float(v) for v in p.get("glisser_poignee") or (0.0, 0.0)), 0.0))
+        tours = {"battant": autour(p["gond"], float(p["angle_deg"])) @ sur_place}
+        tours["poignee"] = tours["battant"] @ glisse
+        second = p.get("second") or p  # l'autre battant d'une porte à deux battants tourne sur ses gonds à lui
+        tours["second"] = autour(second["gond"], float(second["angle_deg"])) @ sur_place
         for objet in bpy.data.objects:
             if objet.name.startswith((f"{p['id']}__battant", f"{p['id']}__poignee")):
                 _ORIGINES[objet.name] = objet.matrix_world.copy()
-                objet.matrix_world = (poignee if "__poignee" in objet.name else tour) @ objet.matrix_world
+                quoi = "second" if "__battant_second" in objet.name else "poignee" if "__poignee" in objet.name else "battant"
+                objet.matrix_world = tours[quoi] @ objet.matrix_world
                 n += 1
     return n
 

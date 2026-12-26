@@ -27,7 +27,7 @@ import numpy as np
 from moteur import realisateur as rz
 from moteur.cinema import rythme
 from moteur.cinema.camera import hauteurs_du_vol, trajet_du_vol
-from moteur.cinema.navigation import Carte, _cotes, _hauteur_meuble, _rect, porte_palliere, portes_ouvertes  # noqa: F401
+from moteur.cinema.navigation import Carte, _cotes, _hauteur_meuble, _rect, porte_palliere, portes_ouvertes, sans_rectangles  # noqa: F401
 from moteur.cinema.controle import controler
 from moteur.cinema.parcours import parcours_du_vol
 from moteur.cinema.planificateur import PIECES_DE_VIE, planifier
@@ -207,8 +207,7 @@ def balade(logement: dict, savoir: dict | None = None, format_image=(1920, 1080)
     if scene_eclairage:
         trajet["scene"] = scene_eclairage
     sans_fenetre = [p["id"] for p in logement["pieces"] if not scene.a_une_fenetre(p)]
-    return {"trajet": trajet, "etapes": etapes, "portes_ouvertes": [{k: v for k, v in p.items() if k != "battant"}
-                                                                     for p in portes],
+    return {"trajet": trajet, "etapes": etapes, "portes_ouvertes": [sans_rectangles(p) for p in portes],
             "pieces_sans_fenetre": sans_fenetre, "duree_s": round(nb_images / IPS, 1),
             "longueur_m": round(float(np.sum(np.linalg.norm(np.diff(xy, axis=0), axis=1))), 1)}
 
@@ -258,7 +257,7 @@ def _construire(logement: dict, parcours, s: dict, format_image, scene_eclairage
     trajet = trajet_du_vol(positions, hauteurs, caps, tangages, s["focale_mm"], format_image, scene_eclairage)
     sans_fenetre = [p["id"] for p in logement["pieces"] if not parcours.scene.a_une_fenetre(p)]
     return {"trajet": trajet, "etapes": parcours.etapes,
-            "portes_ouvertes": [{k: v for k, v in p.items() if k != "battant"} for p in parcours.portes],
+            "portes_ouvertes": [sans_rectangles(p) for p in parcours.portes],
             "pieces_sans_fenetre": sans_fenetre, "duree_s": round(trajet["images"] / IPS, 1), "longueur_m": round(longueur, 1),
             "passages_vifs": vifs}
 

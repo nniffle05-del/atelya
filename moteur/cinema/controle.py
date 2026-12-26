@@ -131,7 +131,8 @@ def controler(logement: dict, vol: dict, budget_s: float | None = None) -> dict:
     n = len(f["x"])
     xy = np.stack([f["x"], f["y"]], 1)
     ids_ouvertes = {p["id"] for p in vol.get("portes_ouvertes", [])}
-    portes = [p for p in battants_du_vol(logement, vol.get("portes_ouvertes", [])) if "battant" in p]  # là où CE film les met
+    portes = [p for p in battants_du_vol(logement, vol.get("portes_ouvertes", []))  # là où CE film les met
+              if "battant" in p or p.get("sans_battant")]
     voir = rz.Scene2D({**logement, "ouvertures": [o for o in logement.get("ouvertures", [])
                                                   if o["type"] != "porte" or o["id"] in ids_ouvertes],
                           "meubles": logement.get("meubles", []) + battants_vus(portes)}, portes_fermees=False)

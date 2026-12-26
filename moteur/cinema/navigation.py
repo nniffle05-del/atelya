@@ -42,14 +42,24 @@ def battants_vus(portes: list) -> list[dict]:
     les VOIENT comme dans le film (22/12/2026 : un battant cachait la moitié de l'image d'app-004, 0:31-0:34, sans être compté)."""
     sortie = []
     for p in portes:
-        if "battant" not in p:
-            continue
-        q = np.asarray(p["battant"], float)
-        long = q[1] - q[0]
-        sortie.append({"id": f"battant-{p['id']}", "position": [float(v) for v in q.mean(0)],
-                       "dimensions": [float(np.linalg.norm(long)), BATTANT_EP, 2.05],
-                       "face": math.degrees(math.atan2(long[1], long[0])) - 90.0})  # sa largeur est en travers de sa face
+        for k, coins in enumerate(battants_de(p)):
+            q = np.asarray(coins, float)
+            long = q[1] - q[0]
+            sortie.append({"id": f"battant-{p['id']}" + ("-second" if k else ""), "position": [float(v) for v in q.mean(0)],
+                           "dimensions": [float(np.linalg.norm(long)), BATTANT_EP, 2.05],
+                           "face": math.degrees(math.atan2(long[1], long[0])) - 90.0})  # sa largeur est en travers de sa face
     return sortie
+
+
+def battants_de(p: dict) -> list:
+    """Les rectangles au sol des battants OUVERTS d'une porte : un, deux pour une porte à deux battants, aucun pour un passage
+    sans porte (ou quand le vol n'a gardé que les gonds et l'angle : battants_du_vol les refait)."""
+    return [q["battant"] for q in (p, p.get("second") or {}) if "battant" in q]
+
+
+def _nombre_de_battants(o: dict) -> int:
+    """Combien de battants a cette porte : un, sauf si les photos en montrent deux, ou aucun (moteur/dessin_portes.py)."""
+    return int((o.get("dessin_porte") or {}).get("battants", 1))
 
 
 def _rect(centre_a, centre_b, ep):
@@ -72,7 +82,20 @@ def _battant(o: dict, a, d, n_gauche, gauche: bool, au_debut: bool, vers_id: str
              epaisseur: float = 0.0) -> dict:
     """La porte ouverte de `ouverture` degrés (90 : d'équerre) : gonds au début ou à la fin de l'ouverture, battant vers la gauche
     ou la droite du mur. Au-delà de 90°, elle tourne autour du bord du mur (d'`epaisseur`), comme sur ses vrais gonds : autour de
-    l'axe du mur, elle entrerait dedans."""
+    l'axe du mur, elle entrerait dedans. Une porte à deux battants (26/12/2026) : chacun tourne sur ses gonds, l'autre est « second »."""
+    if _nombre_de_battants(o) == 2:
+        un, autre = (_un_battant(_moitie(o, bout), a, d, n_gauche, gauche, bout, vers_id, ouverture, epaisseur) for bout in (au_debut, not au_debut))
+        return {**un, "second": {k: autre[k] for k in ("gond", "angle_deg", "battant")}}
+    return _un_battant(o, a, d, n_gauche, gauche, au_debut, vers_id, ouverture, epaisseur)
+
+
+def _moitie(o: dict, au_debut: bool) -> dict:
+    """La moitié d'une ouverture que ferme un battant d'une porte à deux battants, du côté de ses gonds."""
+    l = float(o["largeur"]) / 2
+    return {**o, "largeur": l, "position": float(o["position"]) + (0.0 if au_debut else l)}
+
+
+def _un_battant(o: dict, a, d, n_gauche, gauche: bool, au_debut: bool, vers_id: str, ouverture: float, epaisseur: float) -> dict:
     s = o["position"] if au_debut else o["position"] + o["largeur"]
     vers = n_gauche if gauche else -n_gauche
     ferme = d if au_debut else -d
@@ -94,12 +117,16 @@ def battants_du_vol(logement: dict, portes: list[dict]) -> list[dict]:
             sortie.append(p)
             continue
         _, a, d, _, _ = _cotes(logement, o)
-        gond = np.asarray(p["gond"], float)
         milieu = a + d * (o["position"] + o["largeur"] / 2)
-        ferme = d if float(np.dot(milieu - gond, d)) > 0 else -d
-        t = math.radians(float(p.get("angle_deg") or 0.0))
-        ouvert = np.array([ferme[0] * math.cos(t) - ferme[1] * math.sin(t), ferme[0] * math.sin(t) + ferme[1] * math.cos(t)])
-        sortie.append({**p, "battant": _rect(gond + ouvert * 0.03, gond + ouvert * o["largeur"], BATTANT_EP)})
+        long = float(o["largeur"]) / (2 if "second" in p else 1)
+
+        def pose(q: dict) -> dict:
+            gond = np.asarray(q["gond"], float)
+            ferme = d if float(np.dot(milieu - gond, d)) > 0 else -d
+            t = math.radians(float(q.get("angle_deg") or 0.0))
+            ouvert = np.array([ferme[0] * math.cos(t) - ferme[1] * math.sin(t), ferme[0] * math.sin(t) + ferme[1] * math.cos(t)])
+            return {**q, "battant": _rect(gond + ouvert * 0.03, gond + ouvert * long, BATTANT_EP)}
+        sortie.append({**pose(p), **({"second": pose(p["second"])} if "second" in p else {})})
     return sortie
 
 
@@ -154,6 +181,9 @@ def _portes(logement: dict, visitees: set | None, choisis: dict, film: bool = Tr
         (gauche_p, droite_p), a, d, n_gauche, m = _cotes(logement, o)
         if gauche_p is None or droite_p is None:
             continue  # porte palière ou porte vers dehors
+        if _nombre_de_battants(o) == 0:  # un passage sans porte (vu sur les photos) : on y passe toujours, et rien n'y tourne
+            sortie.append({"id": o["id"], "angle_deg": 0.0, "vers": gauche_p["id"], "sans_battant": True, "_sens": (True, True)})
+            continue
         if visitees is not None and not all(p["id"] in visitees or rz._type(p) in CIRCULATION for p in (gauche_p, droite_p)):
             continue
         sens = o.get("sens") or {}
@@ -163,7 +193,8 @@ def _portes(logement: dict, visitees: set | None, choisis: dict, film: bool = Tr
             def rang(p):  # la pièce où s'ouvre la porte : pas une circulation, la plus petite
                 return (rz._type(p) in CIRCULATION, rz._aire(p["contour"]))
             gauche = rang(gauche_p) < rang(droite_p)
-        if "charniere" in sens or not (film and GONDS_CONTRE_LE_MUR):
+        if "charniere" in sens or not (film and GONDS_CONTRE_LE_MUR) or (o.get("dessin_porte") or {}).get("couleur_autre_face"):
+            # (une porte de deux couleurs garde ses gonds : le demi-tour de _passer_les_gonds échangerait ses faces)
             au_debut = sens.get("charniere", "debut") == "debut"
         else:
             au_debut = _gonds_au_debut(logement, o, gauche_p if gauche else droite_p, a, d, n_gauche if gauche else -n_gauche)
@@ -172,9 +203,20 @@ def _portes(logement: dict, visitees: set | None, choisis: dict, film: bool = Tr
         porte = {**_battant(o, a, d, n_gauche, gauche, au_debut, (gauche_p if gauche else droite_p)["id"]),
                  "_sens": (gauche, au_debut)}
         if not au_debut and "charniere" not in sens:
-            porte["glisser_poignee"] = _glisser_la_poignee(o, d)
+            porte |= _passer_les_gonds(o, a, d)
         sortie.append(porte)
     return sortie
+
+
+def _passer_les_gonds(o: dict, a, d) -> dict:
+    """La maquette met les gonds au début du mur quand personne n'a dit le sens de la porte ; si le film les met à l'autre bout,
+    la porte doit suivre (ouvrir_portes, dans Blender et dans Unreal). Une porte DESSINÉE (o.dessin_porte, 26/12/2026) fait un
+    demi-tour sur place, autour du milieu de l'ouverture, avant de tourner : ses panneaux restent comptés depuis les gonds et sa
+    béquille pointe toujours vers eux. La porte plate d'avant : seule sa poignée change de côté."""
+    if not o.get("dessin_porte"):
+        return {"glisser_poignee": _glisser_la_poignee(o, d)}
+    milieu = a + d * (float(o["position"]) + float(o["largeur"]) / 2)
+    return {"demi_tour": [round(float(milieu[0]), 4), round(float(milieu[1]), 4)]}
 
 
 def _glisser_la_poignee(o: dict, d) -> list[float]:
@@ -217,8 +259,8 @@ def sens_des_battants(logement: dict, hauteur_camera: float | None = None, film:
     choisis, base = {}, plus_grande_zone(toutes)
     for i, porte in enumerate(toutes):
         o = par_id[porte["id"]]
-        if o.get("sens"):
-            continue  # (un sens donné par quelqu'un ne se discute pas)
+        if o.get("sens") or "gond" not in porte:
+            continue  # (un sens donné par quelqu'un ne se discute pas ; un passage sans porte n'en a pas)
         gauche, au_debut = porte["_sens"]
         (gauche_p, droite_p), a, d, n_gauche, _ = _cotes(logement, o)
         mieux = None
@@ -266,16 +308,21 @@ def _en_grand(logement: dict, portes: list[dict], hauteur_camera: float) -> list
                for m in rz.meubles_du_logement(logement) if etendue(m)[0] < 2.0]
     sortie = list(portes)
     for i, porte in enumerate(portes):
+        if "gond" not in porte:
+            continue  # un passage sans porte
         o = par_id[porte["id"]]
         (gauche_p, droite_p), a, d, n_gauche, m = _cotes(logement, o)
         gauche, au_debut = porte["_sens"]
         piece = gauche_p if gauche else droite_p
-        genes = [*meubles, *(q["battant"] for k, q in enumerate(sortie) if k != i)]
+        genes = [*meubles, *(b for k, q in enumerate(sortie) if k != i for b in battants_de(q))]
         for ouverture in OUVERTURES_DEG:
             essai = _battant(o, a, d, n_gauche, gauche, au_debut, piece["id"], ouverture, float(m["epaisseur"]))
-            gond, coins = np.asarray(essai["gond"]), np.asarray(essai["battant"], float)
-            axe = (coins[1] + coins[2]) / 2 - gond
-            places = [gond + axe * r for r in np.linspace(0.25, 1.0, 9)]
+            places = []
+            for q in (essai, essai.get("second")):
+                if q:
+                    gond, coins = np.asarray(q["gond"]), np.asarray(q["battant"], float)
+                    axe = (coins[1] + coins[2]) / 2 - gond
+                    places += [gond + axe * r for r in np.linspace(0.25, 1.0, 9)]
             if all(rz._dedans(tuple(q), piece["contour"]) for q in places) and not any(
                     rz._dedans(tuple(q), [tuple(c) for c in poly]) for poly in genes for q in places):
                 sortie[i] = {**porte, **essai}
@@ -308,13 +355,21 @@ def portes_du_seuil(logement: dict, x: float, y: float, seuil: float = SEUIL_PHO
         p0, p1 = a + d * o["position"], a + d * (o["position"] + o["largeur"])
         t = float(np.clip(np.dot(c - p0, p1 - p0) / np.dot(p1 - p0, p1 - p0), 0.0, 1.0))
         if float(np.linalg.norm(c - (p0 + t * (p1 - p0)))) < seuil:
-            if cap is not None and not (o.get("sens") or {}).get("ouvre_vers"):
+            if cap is not None and "gond" in p and not (o.get("sens") or {}).get("ouvre_vers"):
                 (gauche_p, droite_p), a_, d_, n_gauche, _ = _cotes(logement, o)
                 regard = np.array([math.cos(math.radians(cap)), math.sin(math.radians(cap))])
                 gauche = float(np.dot(n_gauche, regard)) < 0  # le battant part du côté opposé au regard
                 au_debut = (o.get("sens") or {}).get("charniere", "debut") == "debut"
                 p = _battant(o, a_, d_, n_gauche, gauche, au_debut, ((gauche_p if gauche else droite_p) or {}).get("id"))
-            sortie.append({k: v for k, v in p.items() if k != "battant"})
+            sortie.append(sans_rectangles(p))
+    return sortie
+
+
+def sans_rectangles(p: dict) -> dict:
+    """Une porte ouverte prête à écrire pour le film : ses gonds et son angle, sans le rectangle de ses battants."""
+    sortie = {k: v for k, v in p.items() if k != "battant"}
+    if "second" in p:
+        sortie["second"] = {k: v for k, v in p["second"].items() if k != "battant"}
     return sortie
 
 
@@ -365,14 +420,18 @@ def portes_pour_une_photo(logement: dict, x: float, y: float, cap: float | None 
     for p in portes_ouvertes(logement, montrees, film=False):
         if p["id"] in sortie:
             continue
-        coins = np.asarray(p["battant"], float)
-        pres = min(_distance_au_segment(c, coins[i], coins[(i + 1) % len(coins)]) for i in range(len(coins)))
-        if pres < PRES_DU_BATTANT_M or rz._dedans(tuple(c), [tuple(q) for q in coins]):
+        if any(_bouche_la_vue(c, cap, np.asarray(coins, float)) for coins in battants_de(p)):
             continue
-        if cap is not None and part_de_vue_bouchee(c, cap, coins) > BATTANT_DEVANT_PART:
-            continue
-        sortie[p["id"]] = {k: v for k, v in p.items() if k != "battant"}
+        sortie[p["id"]] = sans_rectangles(p)
     return list(sortie.values())
+
+
+def _bouche_la_vue(c, cap: float | None, coins) -> bool:
+    """Un battant ouvert trop près de l'appareil, ou juste devant lui (portes_pour_une_photo)."""
+    pres = min(_distance_au_segment(c, coins[i], coins[(i + 1) % len(coins)]) for i in range(len(coins)))
+    if pres < PRES_DU_BATTANT_M or rz._dedans(tuple(c), [tuple(q) for q in coins]):
+        return True
+    return cap is not None and part_de_vue_bouchee(c, cap, coins) > BATTANT_DEVANT_PART
 
 
 def _distance_au_segment(c, a, b) -> float:
@@ -428,7 +487,7 @@ class Carte:
         # un meuble assez bas pour être SURVOLÉ, ou suspendu assez haut pour passer dessous (caméra volante), n'est pas un
         # obstacle ; un meuble accroché à hauteur de caméra (meuble haut de cuisine) en est un
         meubles = [poly for m, poly in scene.meubles if hauteur_camera is None or bloque_le_vol(m, hauteur_camera)]
-        for poly in scene.pleins + scene.fenetres + meubles + [p["battant"] for p in portes]:
+        for poly in scene.pleins + scene.fenetres + meubles + [b for p in portes for b in battants_de(p)]:
             cv2.fillPoly(obstacles, [self._pixels(poly)], 1)
         # murs des portes fermées (porte palière) : obstacles
         for o in logement.get("ouvertures", []):

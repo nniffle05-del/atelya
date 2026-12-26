@@ -838,17 +838,23 @@ def ouvrir_portes(portes):
         p = par_id.get(ident)
         if p is None or not (etiquette.startswith(f"{ident}__battant") or etiquette.startswith(f"{ident}__poignee")):
             continue
-        psi = math.radians(-float(p["angle_deg"]))
-        g = vers_unreal(p["gond"][0], p["gond"][1], 0.0)
+        q = (p.get("second") or p) if "__battant_second" in etiquette else p  # l'autre battant d'une porte à deux battants
+        psi = math.radians(-float(q["angle_deg"]))
+        g = vers_unreal(q["gond"][0], q["gond"][1], 0.0)
         loc = a.get_actor_location()
         rot = a.get_actor_rotation()
         a.tags = list(a.tags) + [unreal.Name(f"{ORIGINE}{loc.x},{loc.y},{loc.z},{rot.roll},{rot.pitch},{rot.yaw}")]
-        # (gonds mis à l'autre bout par le film : la poignée passe d'abord de l'autre côté du battant)
+        # (gonds mis à l'autre bout par le film : la poignée de la porte plate passe d'abord de l'autre côté du battant ; une porte
+        # dessinée d'après les photos fait un demi-tour sur place, moteur/cinema/navigation._passer_les_gonds)
         glisse = vers_unreal(*(p.get("glisser_poignee") or (0.0, 0.0)), 0.0) if "__poignee" in etiquette else unreal.Vector(0, 0, 0)
-        dx, dy = loc.x + glisse.x - g.x, loc.y + glisse.y - g.y
+        x, y, lacet = loc.x + glisse.x, loc.y + glisse.y, rot.yaw
+        if p.get("demi_tour"):
+            c = vers_unreal(p["demi_tour"][0], p["demi_tour"][1], 0.0)
+            x, y, lacet = 2 * c.x - x, 2 * c.y - y, lacet + 180.0
+        dx, dy = x - g.x, y - g.y
         nouveau = unreal.Vector(g.x + dx * math.cos(psi) - dy * math.sin(psi), g.y + dx * math.sin(psi) + dy * math.cos(psi), loc.z)
         a.set_actor_location_and_rotation(nouveau, unreal.Rotator(roll=rot.roll, pitch=rot.pitch,
-                                                                  yaw=rot.yaw + math.degrees(psi)), False, False)
+                                                                  yaw=lacet + math.degrees(psi)), False, False)
         n += 1
     return n
 
@@ -907,6 +913,8 @@ def verre_clair(racine, actif=True):
         comp = a.static_mesh_component
         for i in range(comp.get_num_materials()):
             mi = comp.get_material(i)
+            if mi and "depoli" in mi.get_name().lower():
+                continue  # la vitre dépolie d'une porte (26/12/2026) : elle ne montre pas ce qu'il y a derrière
             if mi and mi.get_name().lower().startswith(("verre", "mi_verre", "m_verreclair")):
                 comp.set_material(i, m if actif else origine)
                 n += 1

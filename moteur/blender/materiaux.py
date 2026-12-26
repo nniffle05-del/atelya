@@ -63,6 +63,8 @@ class Materiaux(dict):
         materiau.use_nodes = True
         if nom.startswith(PEINTURE):  # « peinture#2f4a3c » : un pan de mur peint (moteur.habillage.revetements_des_murs)
             _peinture(couleur_de_peinture(nom), 0.9)(materiau, self)
+        elif nom.partition("#")[0] in PORTES and "#" in nom:  # « porte#3f4a52 » : une porte dessinée (moteur.habillage.couleur_de_porte)
+            _uni(materiau, couleur_du_nom(nom), PORTES[nom.partition("#")[0]])
         else:
             _FABRIQUES.get(nom, _sol)(materiau, self)
         self[nom] = materiau
@@ -86,10 +88,19 @@ def creer_materiaux(bibliotheque=None, orientation=0.0, sur_mesure=None) -> dict
 PEINTURE = "peinture#"
 
 
+# Les PORTES dessinées d'après les photos (26/12/2026) : la rugosité de chaque finition ; la couleur est dans le nom du matériau.
+PORTES = {"porte": 0.38, "porte_mate": 0.65, "porte_laquee": 0.16, "porte_bois": 0.42}
+
+
 def couleur_de_peinture(nom: str) -> tuple[float, float, float]:
     """« peinture#2f4a3c » → la couleur de la peinture en valeurs LINÉAIRES (ce que le moteur de rendu attend) : le nom porte
     la couleur telle qu'on l'écrit (sRGB, 0 à 255 par canal)."""
-    h = nom[len(PEINTURE):len(PEINTURE) + 6]
+    return couleur_du_nom(nom)
+
+
+def couleur_du_nom(nom: str) -> tuple[float, float, float]:
+    """La couleur écrite après le « # » d'un nom de matériau, en valeurs linéaires."""
+    h = nom.partition("#")[2][:6]
     def lineaire(v: int) -> float:
         c = v / 255.0
         return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
@@ -172,10 +183,15 @@ def _fabriques_simples():
         "porte_entree": lambda m, _: _uni(m, (0.12, 0.13, 0.14), rugosite=0.4),
         "metal": lambda m, _: _uni(m, (0.75, 0.75, 0.76), rugosite=0.25, metal=1.0),
         "fer_forge": lambda m, _: _uni(m, (0.035, 0.035, 0.04), rugosite=0.5),  # ferronnerie peinte en noir (garde-corps de fenêtre)
+        "laiton": lambda m, _: _uni(m, (0.78, 0.55, 0.25), rugosite=0.28, metal=1.0),  # poignées des portes dessinées
+        "bronze": lambda m, _: _uni(m, (0.24, 0.15, 0.09), rugosite=0.4, metal=1.0),
+        "noir_mat": lambda m, _: _uni(m, (0.02, 0.02, 0.022), rugosite=0.5),
+        "porcelaine": lambda m, _: _uni(m, (0.88, 0.87, 0.83), rugosite=0.12),
         "seuil": lambda m, _: _uni(m, (0.55, 0.53, 0.5), rugosite=0.6),
         "parquet": lambda m, _: _parquet(m),
         "carrelage": lambda m, _: _carrelage(m),
         "verre": lambda m, _: _verre(m),
+        "verre_depoli": lambda m, _: _verre_depoli(m),
     }
 
 
@@ -282,6 +298,25 @@ def _verre(materiau):
     liens.new(reflet.outputs["BSDF"], melange.inputs[2])
     liens.new(melange.outputs["Shader"], sortie.inputs["Surface"])
     materiau.diffuse_color = (0.6, 0.75, 0.8, 0.3)
+
+
+def _verre_depoli(materiau):
+    """La vitre dépolie ou martelée d'une porte : la lumière la traverse, on ne voit pas ce qu'il y a derrière."""
+    noeuds, liens, sortie = _noeuds(materiau)
+    traverse = noeuds.new("ShaderNodeBsdfTranslucent")
+    traverse.inputs["Color"].default_value = (*COULEUR_DEPOLI, 1.0)
+    surface = noeuds.new("ShaderNodeBsdfPrincipled")
+    surface.inputs["Base Color"].default_value = (*COULEUR_DEPOLI, 1.0)
+    surface.inputs["Roughness"].default_value = 0.35
+    melange = noeuds.new("ShaderNodeMixShader")
+    melange.inputs["Fac"].default_value = 0.35
+    liens.new(traverse.outputs["BSDF"], melange.inputs[1])
+    liens.new(surface.outputs["BSDF"], melange.inputs[2])
+    liens.new(melange.outputs["Shader"], sortie.inputs["Surface"])
+    materiau.diffuse_color = (*COULEUR_DEPOLI, 0.7)
+
+
+COULEUR_DEPOLI = (0.86, 0.90, 0.90)
 
 
 def _melange_multiplier(noeuds):

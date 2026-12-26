@@ -221,6 +221,105 @@ class DessinFenetre(BaseModel):
         return self
 
 
+class PanneauPorte(BaseModel):
+    """Un PANNEAU d'un battant de porte (26/12/2026) : sa place et ce qu'il est. En PARTS du battant (0 à 1) : en largeur depuis
+    le bord des GONDS vers celui de la poignée, en hauteur depuis le bas. Compté depuis les gonds, le dessin suit le battant
+    quand quelqu'un change le côté des gonds, comme une vraie porte."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    debut: Part = Field(description="Son bord du côté des gonds")
+    fin: Part = Field(description="Son bord du côté de la poignée")
+    bas: Part
+    haut: Part
+    genre: Literal["creux", "plate_bande", "grand_cadre", "baguette", "vitre", "vitre_depolie"] = Field(
+        description="« creux » (panneau plat en retrait), « plate_bande » (en retrait, au centre bombé), « grand_cadre » (moulure "
+                    "ancienne qui dépasse du battant), « baguette » (moulure rapportée sur une porte plate), ou une vitre")
+    montants: list[tuple[Part, Part]] = Field(default_factory=list, description="Petits bois debout d'une vitre : (début, fin)")
+    traverses: list[tuple[Part, Part]] = Field(default_factory=list, description="Petits bois couchés d'une vitre : (bas, haut)")
+    cintre: Part = Field(default=0.0, description="Haut arrondi : la montée de l'arc, en part de la hauteur du battant (0 : droit)")
+
+    @model_validator(mode="after")
+    def _dans_l_ordre(self) -> "PanneauPorte":
+        if not (self.debut < self.fin and self.bas < self.haut):
+            raise ValueError("un panneau de porte finit après son début, et son haut est au-dessus de son bas")
+        if self.cintre > self.haut - self.bas:
+            raise ValueError("l'arc d'un panneau de porte est plus haut que le panneau")
+        return self
+
+
+class PoigneePorte(BaseModel):
+    """La poignée d'une porte (26/12/2026) : une sorte parmi quelques modèles, sa couleur, sa hauteur."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    genre: Literal["bequille", "bequille_plaque", "bouton_rond", "bouton_ovale", "barre", "cuvette", "aucune"] = "bequille"
+    couleur: Literal["metal", "laiton", "noir", "blanc", "bronze"] = "metal"
+    hauteur: Part | None = Field(default=None, description="Son axe, en part de la hauteur du battant (absente : 1 m du sol)")
+
+
+class EncadrementPorte(BaseModel):
+    """L'encadrement posé autour d'une porte, sur les deux faces du mur (26/12/2026)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    genre: Literal["aucun", "plat", "moulure"] = "plat"
+    largeur: Annotated[float, Field(gt=0, le=0.5)] | None = Field(
+        default=None, description="Sa largeur vue de face, en part de la largeur d'un battant (absente : 6,5 cm)")
+    couleur: Couleur | None = Field(default=None, description="Sa couleur (absente : le blanc des menuiseries)")
+
+
+class ImpostePorte(BaseModel):
+    """La partie vitrée au-dessus d'une porte, dans la même ouverture (26/12/2026)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    bas: Part = Field(description="Son bas, en part de la hauteur de l'ouverture")
+    montants: list[tuple[Part, Part]] = Field(default_factory=list, description="Petits bois debout : (début, fin), du début vers "
+                                              "la fin du mur, en parts de la largeur de l'ouverture")
+
+
+class DessinPorte(BaseModel):
+    """Le DESSIN d'une porte lu sur les photos du client (26/12/2026 ; décision de NT : « Atelya dessine chaque porte d'après la
+    photo », moteur/dessin_portes.py) : ses panneaux, ses vitres, sa couleur, sa poignée, son encadrement. En PARTS du battant,
+    pas en mètres : la porte du logement garde sa place, sa taille et son sens. Sans ce champ : la porte d'avant, plate
+    (moteur.habillage._porte). Même provenance que Plinthes : « ajoute » (supposé : le style des autres portes du logement),
+    « estime » (vu sur une photo), « mesure » (dit par une personne, jamais remplacé)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    battants: Literal[0, 1, 2] = Field(default=1, description="Aucun : un passage sans porte (les photos ne montrent ni battant ni "
+                                       "charnière) ; deux : deux battants égaux, le second en miroir du premier")
+    panneaux: Annotated[list[PanneauPorte], Field(max_length=24)] = Field(default_factory=list, description="Ceux d'UN battant ; aucun : porte plate")
+    rainures_debout: Annotated[list[Part], Field(max_length=30)] = Field(
+        default_factory=list, description="Fines rainures du haut en bas du battant : leur place, des gonds vers la poignée (une porte plate seulement)")
+    rainures_couchees: Annotated[list[Part], Field(max_length=30)] = Field(
+        default_factory=list, description="Fines rainures en travers du battant : leur hauteur (une porte plate seulement)")
+    couleur: Couleur | None = Field(default=None, description="La couleur du battant (absente : le blanc cassé des portes)")
+    couleur_autre_face: Couleur | None = Field(default=None, description="Celle de la face vue de la DROITE du mur, si elle est différente")
+    matiere: Literal["peinture", "bois"] = "peinture"
+    finition: Literal["mate", "satinee", "laquee"] = "satinee"
+    poignee: PoigneePorte = Field(default_factory=PoigneePorte)
+    serrures: Annotated[list[Part], Field(max_length=4)] = Field(
+        default_factory=list, description="Rosettes de clé, de verrou ou de condamnation, à l'aplomb de la poignée : leur hauteur")
+    judas: Part | None = Field(default=None, description="L'œil d'une porte d'entrée : sa hauteur, au milieu du battant")
+    encadrement: EncadrementPorte = Field(default_factory=EncadrementPorte)
+    imposte: ImpostePorte | None = None
+    statut: Statut
+    source: str = Field(min_length=1)
+    confiance: float = Field(default=1.0, ge=0, le=1)
+
+    @model_validator(mode="after")
+    def _coherent(self) -> "DessinPorte":
+        for i, a in enumerate(self.panneaux):
+            for b in self.panneaux[i + 1:]:
+                if min(a.fin, b.fin) - max(a.debut, b.debut) > 1e-6 and min(a.haut, b.haut) - max(a.bas, b.bas) > 1e-6:
+                    raise ValueError("dessin de porte : deux panneaux se recouvrent")
+        if bool(self.panneaux) + bool(self.rainures_debout) + bool(self.rainures_couchees) > 1:
+            raise ValueError("dessin de porte : des panneaux, ou des rainures debout, ou des rainures couchées, pas ensemble")
+        return self
+
+
 class Ouverture(Element):
     """Une porte, une porte-fenêtre ou une fenêtre percée dans un mur."""
 
@@ -238,6 +337,8 @@ class Ouverture(Element):
     sens: SensPorte | None = Field(default=None, description="Gonds et côté d'ouverture (portes) ; sinon, réglage par défaut")
     dessin: DessinFenetre | None = Field(default=None, description="Vantaux, petits bois, cadre et garde-corps lus sur les "
                                          "photos (fenêtres seulement) ; sinon, le cadre par défaut")
+    dessin_porte: DessinPorte | None = Field(default=None, description="Panneaux, vitres, couleur, poignée et encadrement lus sur "
+                                             "les photos (portes seulement) ; sinon, la porte plate par défaut")
     ouverte: bool = Field(default=False, description="Fenêtre ou porte-fenêtre que les photos montrent OUVERTE (7/12/2026) : ses "
                           "battants sont construits ouverts vers la pièce, à angle droit (moteur/habillage.py), si son dessin "
                           "est connu et s'il a un ou deux vantaux.")

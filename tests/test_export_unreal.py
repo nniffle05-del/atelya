@@ -37,9 +37,11 @@ def test_les_valeurs_de_la_fiche_sont_celles_de_blender():
         ligne = next(l for l in texte.splitlines() if f'"{nom}":' in l)
         assert str(couleur) in ligne and f"rugosite={rugosite}" in ligne, nom
         assert ("metal=1.0" in ligne) == (metal == 1.0), nom
+    assert m.PORTES == eu.PORTES  # la brillance des portes dessinées d'après les photos (26/12/2026)
     assert "To Min\"].default_value = 0.8" in texte and "To Max\"].default_value = 0.95" in texte  # RUGOSITE_PEINTURE
     assert 'inputs["Fac"].default_value = 0.06' in texte  # ALPHA_VERRE : la part de reflet du verre
     assert _script_blender("exporter_gltf").ALPHA_VERRE == eu.ALPHA_VERRE
+    assert _script_blender("exporter_gltf").ALPHA_DEPOLI == eu.ALPHA_DEPOLI
 
 
 def test_fiche_materiau_par_genre():
@@ -54,6 +56,9 @@ def test_fiche_materiau_par_genre():
     assert f("mur_blanc")["genre"] == "peinture" and f("mur_blanc")["grain"] == "enduit_peint_blanc"
     assert f("metal") == {"genre": "uni", "couleur": [0.75, 0.75, 0.76], "rugosite": 0.25, "metal": 1.0}
     assert f("verre")["genre"] == "verre" and f("verre")["projette_ombre"] is False
+    assert f("verre_depoli")["depoli"] is True and f("verre_depoli")["alpha"] > 0.5
+    porte = f("porte_laquee#3f4a52")  # une porte dessinée d'après les photos : sa couleur est dans le nom de la matière
+    assert porte == {"genre": "uni", "couleur": f("peinture#3f4a52")["couleur"], "rugosite": 0.16, "metal": 0.0}
     bois = f("parquet_diagonal@1.20~1.14,1.74,3.21")
     assert bois["genre"] == "photo" and bois["matiere"] == "parquet_diagonal"
     assert bois["teinte"] == [0.3, 0.25, 0.15]  # la teinte réglée au rendu prime sur celle du nom
