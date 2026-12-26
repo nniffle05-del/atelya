@@ -1,13 +1,18 @@
 r"""LES MOULURES, à faire lire (26/12/2026) : Atelya déplie l'angle des murs et du plafond de chaque pièce, puis contrôle la lecture.
 
     ..\atelya\.venv\Scripts\python.exe outils\lecture_photos\preparer_moulures.py <logement.json> <cameras-photos.json> <sortie> [sejour_1 …]
+    ..\atelya\.venv\Scripts\python.exe outils\lecture_photos\preparer_moulures.py mesurer <logement.json> <cameras-photos.json> <moulures.json> <sortie>
     ..\atelya\.venv\Scripts\python.exe outils\lecture_photos\preparer_moulures.py controle <logement.json> <cameras-photos.json> <moulures.json> <sortie>
 
 1re forme : pour chaque pièce où une photo a été prise (ou les seules pièces dites), jusqu'à cinq images : <pièce>-haut.jpg (l'angle du mur et
 du plafond déplié, vu des meilleures photos), <pièce>-bas.jpg (le pied du mur), <pièce>-murs.jpg (les murs vus de face), <pièce>-plafond.jpg, et
 <pièce>-luminaire.jpg (le plafond autour de chaque luminaire, de près : une rosace s'y verrait).
 liste.json dit quoi lire et comment (moteur/moulures_photos.consigne).
-2e forme : la lecture dessinée sur les mêmes images, à REGARDER avant de s'en servir. <pièce>-haut-controle.jpg et <pièce>-bas-controle.jpg :
+2e forme, après la lecture : l'œil a dit la SUITE des traits, à peu près leur taille ; la photo donne leur taille vraie (moteur/mesure_moulures.py).
+Écrit moulures-mesurees.json (la même lecture, chaque trait à sa taille) et, par profil, une image : la clarté relevée en travers de la moulure
+sur chaque photo (bleu), celle que donne le profil mesuré (vert) : les deux doivent se suivre, creux pour creux. Une ligne bleue que le vert n'a
+pas : il manque un trait à la lecture ; l'ajouter et recommencer. Les pièces à qui la lecture donne le même profil sont mesurées ensemble.
+3e forme : la lecture dessinée sur les mêmes images, à REGARDER avant de s'en servir. <pièce>-haut-controle.jpg et <pièce>-bas-controle.jpg :
 chaque arête du profil lu doit tomber sur une ligne de la photo ; à droite, sa coupe. <pièce>-moulures-controle.jpg : toutes les autres (rosace,
 cadres, cimaise, pilastres…), telles qu'elles seront construites, leurs arêtes dessinées sur la photo
 (décalées d'un bloc de quelques centimètres : l'appareil ; ce qui compte est leur forme, leur taille et leur nombre). Chaque bande est d'abord recalée sur le profil (de quelques dixièmes de degré, l'écart de la place de
@@ -34,7 +39,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-from moteur import fidelite_photos, moulures, moulures_photos  # noqa: E402
+from moteur import fidelite_photos, mesure_moulures, moulures, moulures_photos  # noqa: E402
 from moteur.camera_photo import axes, camera_depuis_dict  # noqa: E402
 from moteur.geometrie import calculer_briques, logement_construit  # noqa: E402
 from moteur.habillage import _dans, choix_plinthes, plan_habille  # noqa: E402
@@ -51,7 +56,7 @@ FINESSE = (240.0, 900.0)  # pixels par mètre d'une bande, au moins et au plus (
 DEBOUT = 2.4  # une bande est étirée d'autant dans l'autre sens : ses arêtes sont couchées, c'est leur écart qui se lit
 MEDIANE = 170  # pixels : la largeur de la bande du bout
 VISIBLE_MIN = 0.5  # m : un morceau de mur plus court n'apprend rien
-PENTE_MAX, PLUS_NET = 0.025, 1.10  # une bande se redresse d'autant au plus (radians par mètre de mur), et si ses lignes y gagnent au moins cela
+PENTE_MAX, PLUS_NET = 0.09, 1.10  # une bande se redresse d'autant au plus (radians par mètre de mur), et si ses lignes y gagnent au moins cela
 ROUGE, JAUNE, VERT, GRIS = (40, 40, 230), (0, 200, 255), (60, 170, 40), (90, 90, 90)
 
 
@@ -180,24 +185,35 @@ def tourner(v: Vue, cote: Cote, t, en_haut: bool, angle) -> np.ndarray:
     return signe * np.where(d * pris <= haut, d * pris - haut, d - haut / np.maximum(pris, 1e-6))
 
 
+def _rang(vue: np.ndarray) -> np.ndarray:
+    """La clarté de chaque rangée d'une bande : la moyenne de sa longueur, sans le cinquième le plus sombre ni le plus clair (un meuble, un
+    reflet), ni ce qui est hors de la photo."""
+    hors = (vue == np.array(GRIS)).all(-1)
+    clair = np.where(hors, np.nan, vue.astype(np.float32).mean(-1))
+    q = np.sort(clair, axis=1)  # (les places hors de la photo vont au bout)
+    n = (~hors).sum(1)
+    cumul = np.concatenate([np.zeros((len(q), 1)), np.nancumsum(q, axis=1)], 1)
+    de, jusqu = n // 5, n - n // 5
+    r = np.arange(len(q))
+    return np.where(n > 0.4 * vue.shape[1], (cumul[r, jusqu] - cumul[r, de]) / np.maximum(1, jusqu - de), np.nan)
+
+
 def pente(v: Vue, cote: Cote, b: dict, en_haut: bool) -> float:
     """De combien les lignes de ce morceau penchent sur l'angle déplié (radians par mètre de mur, vus de l'appareil) : l'écart de sa place.
     C'est la pente où la moyenne le long du mur est la plus contrastée ; 0 si aucune n'est nettement meilleure."""
-    dessus, dessous = (0.16, 0.24) if en_haut else (0.20, 0.03)
+    dessus, dessous = (0.24, 0.32) if en_haut else (0.26, 0.05)
     s = np.linspace(b["s0"], b["s1"], 160)[None, :]
-    t = np.arange(dessus, -dessous, -0.002)[:, None]
+    t = np.arange(dessus, -dessous, -0.003)[:, None]
 
     def nettete(p: float) -> float:
-        vue = v.prendre(cote.de_l_angle(s, tourner(v, cote, t, en_haut, p * (s - s.mean())), en_haut)).astype(np.float32).mean(-1)
-        n = vue.shape[1] // 5
-        rang = np.sort(vue, axis=1)[:, n:-n].mean(1)  # (sans un meuble ni un reflet)
-        return float((np.diff(rang[2:-2]) ** 2).sum())
+        rang = _rang(v.prendre(cote.de_l_angle(s, tourner(v, cote, t, en_haut, p * (s - s.mean())), en_haut)))
+        return float(np.nansum(np.diff(rang[2:-2]) ** 2))
 
-    essais = {p: nettete(p) for p in np.linspace(-PENTE_MAX, PENTE_MAX, 41)}
+    essais = {p: nettete(p) for p in np.linspace(-PENTE_MAX, PENTE_MAX, 91)}
     p = max(essais, key=essais.get)
-    fins = {q: nettete(q) for q in p + np.linspace(-0.001, 0.001, 9)}
+    fins = {q: nettete(q) for q in p + np.linspace(-0.002, 0.002, 17)}
     p = max(fins, key=fins.get)
-    return float(p) if fins[p] > PLUS_NET * essais[min(essais, key=abs)] and abs(p) < PENTE_MAX else 0.0
+    return float(p) if fins[p] > PLUS_NET * essais[min(essais, key=abs)] and abs(p) < 0.98 * PENTE_MAX else 0.0
 
 
 def deplier(v: Vue, cote: Cote, b: dict, en_haut: bool, angle: float = 0.0) -> tuple[np.ndarray, float]:
@@ -518,6 +534,110 @@ def meilleures_mesures(bandes: list[Bande], profil, sorte: str) -> tuple[float, 
     return depart, h, a, mieux
 
 
+RELEVE = (0.46, 0.46)  # m : ce qu'une courbe de clarté couvre du mur et du plafond (ou du sol)
+MESUREES = 6  # courbes par pièce, au plus
+
+
+def relever(v: Vue, cote: Cote, b: dict, en_haut: bool) -> mesure_moulures.Courbe:
+    """La clarté en travers de la moulure, le long de ce morceau de mur : la bande redressée, rangée par rangée."""
+    if "pente" not in b:
+        b["pente"] = pente(v, cote, b, en_haut)
+    t = np.arange(-RELEVE[0], RELEVE[1], 0.001)
+    s = np.linspace(b["s0"], b["s1"], 400)[None, :]
+    signe = 1.0 if en_haut else -1.0
+    rang = _rang(v.prendre(cote.de_l_angle(s, tourner(v, cote, signe * t[:, None], en_haut, b["pente"] * (s - s.mean())), en_haut)))
+    bon = np.isfinite(rang)
+    # le morceau d'un seul tenant autour de l'angle
+    i = len(t) // 2
+    de, jusqu = i, i
+    while de > 0 and bon[de - 1]:
+        de -= 1
+    while jusqu < len(t) and bon[jusqu]:
+        jusqu += 1
+    distance = float((v.ici[:2] - cote.a) @ cote.g)
+    haut = float(cote.hsp - v.ici[2] if en_haut else v.ici[2] - cote.pied)
+    return mesure_moulures.Courbe(t[de:jusqu], rang[de:jusqu], distance, haut, grain=1 / b["finesse"], nom=f"{cote.piece} cote {cote.rang} {v.nom}")
+
+
+def dessiner_courbes(m: mesure_moulures.Mesure, courbes: list[mesure_moulures.Courbe], fenetre: tuple[float, float], h: int = 420) -> np.ndarray:
+    """Pour chaque photo, la clarté relevée (bleu) et celle que donne le profil mesuré (vert), de bas en haut ; à gauche, sa coupe."""
+    points = moulures.profil_brut(m.traits)
+    p, voit = mesure_moulures.tranches(points, fenetre)
+    k = 0.80 * h / max(m.hauteur, m.avancee, 0.05)
+    coupe = np.full((h, h, 3), 255, np.uint8)
+    q = np.array([[30 + a * k, 30 + (points[-1][0] - x) * k] for x, a in points] + [[30, 30]])
+    cv2.fillPoly(coupe, [q.astype(np.int32)], (205, 200, 190))
+    cv2.polylines(coupe, [q[:-1].astype(np.int32)], False, (40, 40, 40), 2, cv2.LINE_AA)
+    for cm in range(1, 40):
+        d = int(30 + cm * k / 100)
+        cv2.line(coupe, (22, d), (30, d), ROUGE, 1)
+        cv2.line(coupe, (d, 22), (d, 30), ROUGE, 1)
+    cv2.putText(coupe, f"{100 * m.hauteur:.1f} x {100 * m.avancee:.1f} cm", (h // 2 - 40, h - 14), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 0), 1, cv2.LINE_AA)
+    pages = [coupe]
+    for c in courbes:
+        _, note, biais, traces = mesure_moulures.expliquer(p, voit, c, fenetre, toutes=True)
+        page = np.full((h, 330, 3), 255, np.uint8)
+        if traces is not None:
+            z, calcule = traces
+            bas, haut = float(z.min()), float(z.max())
+            y = np.linspace(h - 16, 34, len(z))
+            for courbe, teinte in ((z, (170, 80, 0)), (np.clip(calcule, bas - 4, haut + 4), VERT)):
+                x = 16 + (courbe - bas) / max(1e-3, haut - bas) * 296
+                cv2.polylines(page, [np.stack([x, y], 1).astype(np.int32)], False, teinte, 2, cv2.LINE_AA)
+        cv2.putText(page, f"{c.nom[-26:]}", (6, 13), cv2.FONT_HERSHEY_SIMPLEX, 0.40, (0, 0, 0), 1, cv2.LINE_AA)
+        cv2.putText(page, f"expliquee {100 * note:.0f} %, biais {np.degrees(biais):+.1f}", (6, 28), cv2.FONT_HERSHEY_SIMPLEX, 0.40, (0, 0, 0), 1, cv2.LINE_AA)
+        pages.append(page)
+    return np.hstack(pages)
+
+
+def mesurer(logement_json: Path, cameras_json: Path, moulures_json: Path, sortie: Path, processus: int = 4) -> int:
+    """Reprend la lecture et donne à chaque trait des corniches et des plinthes la taille que mesurent les photos. Les pièces à qui la lecture
+    donne le même profil sont mesurées ensemble. Écrit moulures-mesurees.json, et une image des courbes par profil."""
+    logement, cotes, _, photos, murs = _tout(logement_json, cameras_json)
+    lecture = json.loads(moulures_json.read_text(encoding="utf-8"))
+    sortie.mkdir(parents=True, exist_ok=True)
+    if defauts := moulures_photos.controler(lecture, logement):
+        print("\n".join(f"DÉFAUT : {d}" for d in defauts), flush=True)
+        return 1
+    lots: dict[str, list[tuple[str, dict]]] = {}
+    for piece, dit in lecture["pieces"].items():
+        for champ in ("corniche", "plinthes"):
+            q = (dit.get(champ) or {}).get("profil") or {}
+            if q.get("traits"):
+                lots.setdefault(champ + json.dumps(q, sort_keys=True), []).append((piece, q))
+    for rang, (cle, siens) in enumerate(lots.items(), start=1):
+        en_haut, lu = cle.startswith("corniche"), siens[0][1]
+        courbes = []
+        for piece, _ in siens:
+            for v, c, b in meilleures(piece, cotes[piece], photos.get(piece, []), murs, en_haut, MESUREES):
+                courbe = relever(v, c, b, en_haut)
+                if len(courbe.t) > 200:
+                    courbes.append(courbe)
+        nom = f"{'corniche' if en_haut else 'plinthe'}-{'-'.join(p for p, _ in siens)}"
+        if not courbes:
+            print(f"{nom} : aucune photo ne la montre assez", flush=True)
+            continue
+        # une plinthe se dit du mur (en haut) au sol : c'est déjà une corniche à l'envers
+        m = mesure_moulures.mesurer([(t["forme"], t["long"], t.get("avance", 0.0)) for t in lu["traits"]], lu["hauteur"], lu["avancee"], courbes,
+                                    processus=processus)
+        print(f"{nom} : {len(courbes)} courbe(s), expliquées à {100 * m.note:.0f} % ({100 * m.depart:.0f} % avec les tailles lues à l'œil) ; "
+              f"{100 * m.hauteur:.1f} × {100 * m.avancee:.1f} cm", flush=True)
+        for t, (forme, long, avance) in zip(lu["traits"], m.traits):
+            print(f"      {forme:8s} {1000 * long:6.1f} mm le long, {1000 * avance:6.1f} mm d'avance", flush=True)
+        for c, note, biais in m.par_courbe:
+            print(f"      {c} : expliquée à {100 * note:.0f} %, appareil {biais:+.1f} degré", flush=True)
+        fenetre = tuple(mesure_moulures.AUTOUR[0] * q + mesure_moulures.AUTOUR[1] for q in (lu["hauteur"], lu["avancee"]))
+        ecrire_image(sortie / f"mesure-{rang}-{nom}.jpg", dessiner_courbes(m, courbes, fenetre))
+        np.savez(sortie / f"mesure-{rang}-{nom}.npz", noms=[c.nom for c in courbes], camera=[(c.distance, c.hauteur, c.grain) for c in courbes],
+                 **{f"t{i}": c.t for i, c in enumerate(courbes)}, **{f"clarte{i}": c.clarte for i, c in enumerate(courbes)})
+        for _, q in siens:
+            q["hauteur"], q["avancee"] = round(m.hauteur, 4), round(m.avancee, 4)
+            for t, (_, long, avance) in zip(q["traits"], m.traits):
+                t["long"], t["avance"] = round(1000 * long, 1), round(1000 * avance, 1)
+    (sortie / "moulures-mesurees.json").write_text(json.dumps(lecture, ensure_ascii=False, indent=1), encoding="utf-8")
+    return 0
+
+
 def dessiner(vue: np.ndarray, k: float, dessus: float, places: list[float], points: list[tuple[float, float]], en_haut: bool) -> np.ndarray:
     """Les arêtes vues du profil lu, sur la bande ; à côté, sa coupe à la même échelle."""
     vue = vue.copy()
@@ -643,7 +763,9 @@ def controle(logement_json: Path, cameras_json: Path, moulures_json: Path, sorti
 if __name__ == "__main__":
     if len(sys.argv) == 6 and sys.argv[1] == "controle":
         sys.exit(controle(*(Path(a) for a in sys.argv[2:])))
-    if len(sys.argv) < 4 or sys.argv[1] == "controle":
+    if len(sys.argv) == 6 and sys.argv[1] == "mesurer":
+        sys.exit(mesurer(*(Path(a) for a in sys.argv[2:])))
+    if len(sys.argv) < 4 or sys.argv[1] in ("controle", "mesurer"):
         print(__doc__)
         sys.exit(2)
     preparer(Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]), set(sys.argv[4:]) or None)

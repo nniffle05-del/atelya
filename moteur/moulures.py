@@ -141,6 +141,11 @@ def profil(traits: list[Trait], hauteur: float, avancee: float) -> tuple[list[tu
     return [(x, y * aplatir) for x, y in points], bornes
 
 
+def profil_brut(traits: list[Trait]) -> list[tuple[float, float]]:
+    """Les points d'un profil dont les traits sont déjà en mètres."""
+    return _tracer(traits, 1.0, 1.0)[0]
+
+
 def adoucir(points: list[tuple[float, float]], rayon: float = ADOUCI) -> list[tuple[float, float]]:
     """Le même profil, chaque arête franche cassée sur `rayon` de part et d'autre (les deux bouts restent en place)."""
     sortie = [points[0]]

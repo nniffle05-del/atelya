@@ -15,6 +15,7 @@ guirlande, feuillage d'angle, ou un dessin relevé sur la photo.
 | `moteur/moulures.py` | les formes : traits (droit, creux, bombe, doucine, talon, boudin, scotie), familles courantes, 12 motifs, pilastres, rosaces |
 | `moteur/ornements.py` | les pièces de staff posées seules |
 | `moteur/moulures_du_logement.py` | où elles vont : contre les vrais murs, arrêtées aux portes et aux fenêtres |
+| `moteur/mesure_moulures.py` | les tailles vraies des traits, mesurées en travers des photos |
 | `moteur/moulures_photos.py` | ce que dit la lecture (« moulures-photos/0.1 »), son contrôle, ce qu'elle change au logement |
 | `outils/lecture_photos/preparer_moulures.py` | les images à lire, puis la lecture dessinée dessus |
 | `outils/lecture_photos/poser_moulures_lues.py` | une COPIE d'un logement déjà fait, avec ses moulures |
@@ -22,19 +23,27 @@ guirlande, feuillage d'angle, ou un dessin relevé sur la photo.
 Dans la chaîne : `lectures_a_faire.py` demande `moulures.json` pour chaque pièce photographiée ; l'étape « murs » le pose. Sans lecture : les
 profils courants (`PAR_DEFAUT` : « simple » = une gorge de 7 × 6 cm, « moulure » = une corniche à ressauts de 13 × 11 cm).
 
-## Lire une moulure sur une photo : l'angle DÉPLIÉ
-Redressée sur le plan du mur puis sur celui du plafond, une corniche est une suite de lignes droites et couchées ; la médiane le long du mur
-les donne sans le grain de la photo. Précision sur de fausses photos (9 mm par pixel) : 2 à 3 mm sur la hauteur des ressauts, 2 cm sur
-l'avancée au plafond (vue rasante). Deux profils un peu différents peuvent donner la MÊME image : c'est sans conséquence, vu de la photo.
+## Lire une moulure : l'œil dit la SUITE des traits, l'ordinateur en donne les TAILLES
+Redressée sur le plan du mur puis sur celui du plafond, une corniche est une suite de lignes droites et couchées (l'angle DÉPLIÉ) ; la moyenne le
+long du mur donne une courbe de clarté sans le grain de la photo.
 
-1. `preparer_moulures.py <logement.json> <cameras-photos.json> <sortie> [pièces…]` ; lire `liste.json` (la consigne) et les images.
-   Compter d'abord les lignes sur la bande au contraste renforcé, puis dire le profil du MUR vers le PLAFOND (une plinthe : du mur vers le sol).
-2. `preparer_moulures.py controle <logement.json> <cameras-photos.json> <moulures.json> <sortie>` : les traits verts (les arêtes du profil lu)
-   doivent tomber sur les lignes de la photo. L'outil recale chaque bande (écart de la place de l'appareil) et propose une hauteur et une
-   avancée. L'IMAGE décide, pas la note : reprendre les mesures si elle le confirme, changer les traits sinon, puis recommencer.
-   Les autres moulures (rosace, cadres, cimaise, pilastres, ornements) : `<pièce>-moulures-controle.jpg`, leurs arêtes dessinées sur la photo.
-   Un décalage d'un bloc de quelques centimètres vient de l'appareil ; juger la forme, la taille, le nombre.
-3. `poser_moulures_lues.py <logement.json> <moulures.json> <sortie.json>`.
+1. `preparer_moulures.py <logement.json> <cameras-photos.json> <sortie> [pièces…]` ; lire `liste.json` (la consigne) et les images. Compter les
+   lignes sur la bande au contraste renforcé, puis dire la suite des traits du MUR vers le PLAFOND (une plinthe : du mur vers le sol), tailles à peu près.
+2. `preparer_moulures.py mesurer <logement.json> <cameras-photos.json> <moulures.json> <sortie>` : la clarté de chaque point d'un profil se CALCULE (ce
+   qu'il voit de la pièce, le reste lui étant caché par la moulure) ; on cherche les tailles qui expliquent toutes les photos à la fois. REGARDER
+   `mesure-…jpg` : bleu = relevé, vert = calculé ; chaque creux bleu doit avoir son creux vert. Sinon il manque un trait : l'ajouter, recommencer.
+   Sort `moulures-mesurees.json`. Donner le même profil aux pièces qui ont la même moulure : elles sont mesurées ensemble.
+   Précision : 1 à 2 mm sur des courbes calculées, 5 mm sur la hauteur de chaque trait et 1 cm sur les avancées avec de fausses photos (9 mm par
+   pixel, appareil faux de 2° et de 15 cm) ; le haut d'une plinthe, vu de loin, reste approché.
+3. `preparer_moulures.py controle <logement.json> <cameras-photos.json> <moulures-mesurees.json> <sortie>` : les arêtes sur les bandes, et toutes les autres
+   moulures (rosace, cadres, cimaise, pilastres, ornements) sur `<pièce>-moulures-controle.jpg`. Un décalage d'un bloc de quelques centimètres vient de
+   l'appareil ; juger la forme, la taille, le nombre.
+4. `poser_moulures_lues.py <logement.json> <moulures-mesurees.json> <sortie.json>`, puis REGARDER à côté de la photo, contraste poussé des deux côtés.
+
+**Erreur payée (app-004, 26/12/2026).** Première lecture à l'œil : bonne taille, dessin faux (bandeau 2,5 fois trop mince, filets 3 fois trop petits,
+haut de plinthe oublié). Les appareils étaient faux de 2 à 3° (8 à 12 cm sur le mur), le contrôle n'en permettait que 1,3 : chaque arête avait trouvé
+une ligne qui n'était pas la sienne, avec un « accord » de 0,43 à 0,69 pris pour bon. Une ligne seule ne dit pas qui elle est ; la clarté entre
+les lignes, si. Et une bande qui penchait de 15° était restée de travers (`PENTE_MAX`, portée de 0,025 à 0,09).
 
 Une rosace se lit sur `<pièce>-luminaire.jpg` (de près, redressée, un repère tous les 10 cm) : son diamètre au nu du plafond, ses anneaux du bord
 vers le centre, le nombre de feuilles ou de perles sur un quart de tour. Ses parties en relief y paraissent décalées à l'opposé de l'appareil.
@@ -42,7 +51,7 @@ Un profil de corniche COMMENCE par un trait couché (il quitte le mur) et FINIT 
 mur, un trait couché collé au plafond) ne dit que le mur et le plafond eux-mêmes. Cela faisait des filets noirs dans Blender (app-004) ;
 `moulures._decolle` les retire maintenant, mais la hauteur lue compte alors ce qui n'est pas la moulure : la relire.
 
-Une bande dont les lignes penchent encore, ou décalée de plus de 5 cm : l'appareil est mal placé ; se fier aux autres photos. Rien de lisible :
+Rien de lisible :
 `{"note": "…"}` pour cette pièce, et la chaîne ne la redemande plus. Un profil vu dans une pièce sert aux autres pièces qui ont la même sorte de
 corniche ou de plinthe : c'est écrit « supposé ».
 
@@ -62,4 +71,4 @@ lambris de campagne, contemporain), construites à chaque passage des tests. Pou
 
 ## Pas fait
 Retours des corniches autour des poutres et des poteaux ; plafonds en pente et murs arrondis (étape « atypique » du plan) ; colonnes rondes ;
-un ornement unique reproduit à l'identique (son dessin en chiffres n'en donne que l'allure) ; moulures des portes de placard (chantier 84) ; mesure automatique du profil sans lecture (la lumière sur chaque trait dit sa pente : à essayer).
+un ornement unique reproduit à l'identique (son dessin en chiffres n'en donne que l'allure) ; moulures des portes de placard (chantier 84)  ; trouver la SUITE des traits sans lecture (essayer chaque famille et garder celle qui explique le mieux : possible avec `mesure_moulures`).
