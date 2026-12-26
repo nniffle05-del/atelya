@@ -46,7 +46,6 @@ retrouvés à 1 % près, gonds et sens justes, crème trop clair de 5 %.
 
 - Portes de PLACARD : comme avant (chantier 84). Charnières non dessinées. Deux faces de couleurs différentes : possible à la main
   (`couleur_autre_face`), pas lue.
-- Le juge (`note_d_ensemble.battants_ouverts`) ne connaît ni les portes à deux battants ni les passages sans porte ;
-  `sens_des_portes.cas_d_une_porte` essaie un seul battant, même pour une porte à deux battants.
+- Le juge (`note_d_ensemble.battants_ouverts`) ne connaît pas les portes à deux battants (il attend un vantail de toute la largeur).
 - Un sens lu sur les photos ouvre la porte d'équerre même si un meuble posé à la main est dans sa course : à regarder sur les images.
 - Verre dépoli, partie vitrée au-dessus, deux battants : essayés sur des portes fabriquées, jamais vus sur les photos des cinq logements.

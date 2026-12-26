@@ -385,6 +385,8 @@ def appliquer(logement: dict, lecture: dict | None = None, fiche: dict | None = 
                 continue
             if image is not None and f.get("couleur_ici") and photo not in images:
                 images[photo] = image(photo)
+                if images[photo] is None:
+                    journal(f"{photo} : photo introuvable : la couleur de ses portes est celle que dit la lecture, pas une mesure")
             vu = d_une_photo(f, images.get(photo))
             par_porte.setdefault(f["porte"], []).append((photo, vu))
             camera = ((fiche or {}).get("cameras") or {}).get(photo)

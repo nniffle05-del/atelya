@@ -1,4 +1,6 @@
 """Le sens des portes d'après les photos (moteur/sens_des_portes.py, 7/12/2026)."""
+import numpy as np
+
 from moteur import fidelite_photos as fp
 from moteur import sens_des_portes as sp
 from moteur.camera_photo import camera_depuis_dict
@@ -117,6 +119,16 @@ def test_un_sens_vu_qui_barrerait_un_passage_est_ecarte():
     voix.append({**voix[0], "gauche": ailleurs["gauche"], "au_debut": False, "recouvrement": 0.4})
     neuf, changements = sp.appliquer(logement, voix)
     assert neuf["ouvertures"][0]["sens"] == {"charniere": "fin", "ouvre_vers": "gauche" if ailleurs["gauche"] else "droite"}
+
+
+def test_chaque_battant_d_une_porte_double_fait_la_moitie_de_l_ouverture():
+    d = _logement()
+    o = d["ouvertures"][0]
+    o.update(largeur=1.4, dessin_porte={"battants": 2, "statut": "estime", "source": "photo-01"})
+    for k in sp.cas_d_une_porte(d, o)[1:]:
+        x, y = k["points"][:, 0], k["points"][:, 1]
+        assert abs(x.max() - x.min() - 0.7) < 1e-6 and abs(y[0] - (1.5 if k["au_debut"] else 2.9)) < 1e-6
+    assert abs(np.ptp(sp.cas_d_une_porte(d, o)[0]["points"][:, 1]) - 1.4) < 1e-6  # fermée : toute la largeur
 
 
 def test_un_passage_sans_porte_ne_prend_pas_le_battant_d_une_autre():

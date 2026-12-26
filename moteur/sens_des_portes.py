@@ -53,16 +53,18 @@ def _points(depart, bout, haut: float) -> np.ndarray:
 
 
 def cas_d_une_porte(logement: dict, o: dict) -> list[dict]:
-    """La porte fermée et ses quatre battants ouverts : {gauche, au_debut (None, None = fermée), points, centre}."""
+    """La porte fermée et ses quatre battants ouverts : {gauche, au_debut (None, None = fermée), points, centre}. Une porte à deux
+    battants (moteur/dessin_portes.py) : chacun fait la moitié de l'ouverture, « au_debut » dit lequel."""
     (gauche_p, droite_p), a, d, n_gauche, _ = navigation._cotes(logement, o)
     haut = float(o.get("hauteur") or HAUTEUR_PORTE)
     p0, p1 = a + d * float(o["position"]), a + d * (float(o["position"]) + float(o["largeur"]))
+    long = float(o["largeur"]) / (2 if navigation._nombre_de_battants(o) == 2 else 1)
     sortie = [{"gauche": None, "au_debut": None, "points": _points(p0, p1, haut), "centre": (p0 + p1) / 2}]
     for gauche in (True, False):
         for au_debut in (True, False):
             b = navigation._battant(o, a, d, n_gauche, gauche, au_debut, "")
             gond = np.asarray(b["gond"], float)
-            bout = gond + (n_gauche if gauche else -n_gauche) * float(o["largeur"])
+            bout = gond + (n_gauche if gauche else -n_gauche) * long
             sortie.append({"gauche": gauche, "au_debut": au_debut, "points": _points(gond, bout, haut), "centre": (gond + bout) / 2})
     return sortie
 

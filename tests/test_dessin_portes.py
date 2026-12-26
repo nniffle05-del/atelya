@@ -237,6 +237,12 @@ def test_la_teinte_se_mesure_a_cote_d_un_mur_blanc_et_la_clarte_reste_pres_du_mo
     assert murs_photos.lineaire(np.array(a_l_ombre, float)) @ dp.CLARTE == pytest.approx(dite / dp.CLARTE_TENUE, rel=.03)
 
 
+def test_sans_la_photo_la_couleur_dite_est_posee_et_c_est_dit():
+    f = fiche("P_sejour", couleur="bleu_fonce", couleur_ici=[900, 400], blanc_ici=[300, 400])
+    portes, _, journal = poser(essai(), lecture(photo_01=[f]), image=lambda nom: None)
+    assert portes["P_sejour"]["dessin_porte"]["couleur"] == list(dp.COULEURS["bleu_fonce"]) and any("introuvable" in ligne for ligne in journal)
+
+
 def test_un_reflet_d_une_autre_teinte_laisse_la_couleur_du_mot():
     posee, doutes = couleur_de("rouge", (60, 90, 140))
     assert posee == list(dp.COULEURS["rouge"]) and len(doutes) == 1 and "rouge" in doutes[0]
