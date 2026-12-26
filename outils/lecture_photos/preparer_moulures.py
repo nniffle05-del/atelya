@@ -640,10 +640,10 @@ def relever(v: Vue, cote: Cote, b: dict, en_haut: bool) -> mesure_moulures.Courb
     return mesure_moulures.Courbe(t[de:jusqu], rang[de:jusqu], distance, haut, grain=1 / b["finesse"], nom=f"{cote.piece} cote {cote.rang} {v.nom}")
 
 
-def dessiner_courbes(m: mesure_moulures.Mesure, courbes: list[mesure_moulures.Courbe], fenetre: tuple[float, float], h: int = 420) -> np.ndarray:
+def dessiner_courbes(m: mesure_moulures.Mesure, courbes: list[mesure_moulures.Courbe], fenetre: tuple[float, float], motifs: list[int], h: int = 420) -> np.ndarray:
     """Pour chaque photo, la clarté relevée (bleu) et celle que donne le profil mesuré (vert), de bas en haut ; à gauche, sa coupe."""
-    points = moulures.profil_brut(m.traits)
-    p, voit = mesure_moulures.tranches(points, fenetre)
+    points, bornes = moulures.profil_brut(m.traits), moulures.bornes_brutes(m.traits)
+    p, voit = mesure_moulures.tranches(points, fenetre, motifs=[bornes[i] for i in motifs])
     k = 0.80 * h / max(m.hauteur, m.avancee, 0.05)
     coupe = np.full((h, h, 3), 255, np.uint8)
     q = np.array([[30 + a * k, 30 + (points[-1][0] - x) * k] for x, a in points] + [[30, 30]])
@@ -669,6 +669,17 @@ def dessiner_courbes(m: mesure_moulures.Mesure, courbes: list[mesure_moulures.Co
         cv2.putText(page, f"expliquee {100 * note:.0f} %, biais {np.degrees(biais):+.1f}", (6, 28), cv2.FONT_HERSHEY_SIMPLEX, 0.40, (0, 0, 0), 1, cv2.LINE_AA)
         pages.append(page)
     return np.hstack(pages)
+
+
+def place_libre(dit: dict, hauteur: float, en_haut: bool, hsp: float) -> float:
+    """Jusqu'où regarder le mur autour d'une corniche ou d'une plinthe : pas au-delà de la moulure suivante (le bas d'un cadre, une cimaise)."""
+    autres = []
+    for m in dit.get("moulures") or []:
+        if m["sorte"] in ("cadres", "cimaise", "lambris"):
+            bas = float(m.get("bas", 0.0))
+            haut = float(m.get("haut", bas + (m.get("profil") or {}).get("hauteur", 0.05)))
+            autres.append(hsp - haut if en_haut else bas)
+    return min((a - 0.015 for a in autres if a > hauteur), default=9.0)
 
 
 def mesurer(logement_json: Path, cameras_json: Path, moulures_json: Path, sortie: Path, processus: int = 4) -> int:
@@ -699,16 +710,17 @@ def mesurer(logement_json: Path, cameras_json: Path, moulures_json: Path, sortie
             print(f"{nom} : aucune photo ne la montre assez", flush=True)
             continue
         # une plinthe se dit du mur (en haut) au sol : c'est déjà une corniche à l'envers
+        au_plus = min(place_libre(lecture["pieces"][piece], lu["hauteur"], en_haut, float(logement.get("hauteur_sous_plafond", 2.5))) for piece, _ in siens)
         m = mesure_moulures.mesurer([(t["forme"], t["long"], t.get("avance", 0.0)) for t in lu["traits"]], lu["hauteur"], lu["avancee"], courbes,
-                                    processus=processus)
+                                    processus=processus, motifs=tuple(i for i, t in enumerate(lu["traits"]) if t.get("motif")), au_plus=au_plus)
         print(f"{nom} : {len(courbes)} courbe(s), expliquées à {100 * m.note:.0f} % ({100 * m.depart:.0f} % avec les tailles lues à l'œil) ; "
               f"{100 * m.hauteur:.1f} × {100 * m.avancee:.1f} cm", flush=True)
         for t, (forme, long, avance) in zip(lu["traits"], m.traits):
             print(f"      {forme:8s} {1000 * long:6.1f} mm le long, {1000 * avance:6.1f} mm d'avance", flush=True)
         for c, note, biais in m.par_courbe:
             print(f"      {c} : expliquée à {100 * note:.0f} %, appareil {biais:+.1f} degré", flush=True)
-        fenetre = tuple(mesure_moulures.AUTOUR[0] * q + mesure_moulures.AUTOUR[1] for q in (lu["hauteur"], lu["avancee"]))
-        ecrire_image(sortie / f"mesure-{rang}-{nom}.jpg", dessiner_courbes(m, courbes, fenetre))
+        ecrire_image(sortie / f"mesure-{rang}-{nom}.jpg", dessiner_courbes(m, courbes, mesure_moulures.fenetre(lu["hauteur"], lu["avancee"], au_plus),
+                                                                           [i for i, t in enumerate(lu["traits"]) if t.get("motif")]))
         np.savez(sortie / f"mesure-{rang}-{nom}.npz", noms=[c.nom for c in courbes], camera=[(c.distance, c.hauteur, c.grain) for c in courbes],
                  **{f"t{i}": c.t for i, c in enumerate(courbes)}, **{f"clarte{i}": c.clarte for i, c in enumerate(courbes)})
         for _, q in siens:

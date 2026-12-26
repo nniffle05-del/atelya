@@ -29,6 +29,7 @@ from moteur import moulures
 VERSION = "0.1.0"
 
 DIRECTIONS = np.radians([-90.0, 0.0, 30.0, 60.0, 90.0, 180.0])  # les tranches : 0 = droit vers le bas, 90 = vers la pièce, négatif = vers le mur
+VOIT = len(DIRECTIONS)  # colonnes : ces tranches, et ce qui donne sur la moulure elle-même
 PAS = 0.0015  # m : la finesse du profil calculé
 FINESSE = 0.0012  # m : celle des courbes, vue de l'appareil
 AUTOUR = (1.3, 0.12)  # ce qui doit être expliqué, sur le mur et sur le plafond : la taille lue à l'œil, tant de fois, plus tant de mètres
@@ -84,18 +85,21 @@ def _lisser(q: np.ndarray, sigma: float, gros: int = 1) -> np.ndarray:
     return np.stack([np.convolve(p[:, i], k / k.sum(), "valid") for i in range(q.shape[1])], 1)
 
 
-def tranches(points: list[tuple[float, float]], jusqu_ou: tuple[float, float] = (0.40, 0.40), pas: float = PAS) -> tuple[np.ndarray, np.ndarray]:
-    """(les points serrés du mur, de la moulure et du plafond : n × (écart, hauteur sous le plafond), ce que chacun voit : n × 8).
+def tranches(points: list[tuple[float, float]], jusqu_ou: tuple[float, float] = (0.40, 0.40), pas: float = PAS,
+             motifs: list[tuple[int, int]] = ()) -> tuple[np.ndarray, np.ndarray]:
+    """(les points serrés du mur, de la moulure et du plafond : n × (écart, hauteur sous le plafond), ce que chacun voit : n × VOIT et plus).
 
     Les colonnes : la part de chaque tranche de direction (0 à 1, pesée par l'angle où elle arrive), puis la part qui donne sur la moulure
-    elle-même ou sur le plafond, puis « c'est le mur », « c'est le plafond ». `points` : le profil, [(le long du mur depuis le bas, écart)] ; `jusqu_ou` : le
-    morceau de mur (sous le plafond) et de plafond (depuis le mur) que l'on prend, moulure comprise."""
+    elle-même ou sur le plafond, puis « c'est le mur », « c'est le plafond », et « c'est ce motif », un par motif. `points` : le profil, [(le long
+    du mur depuis le bas, écart)] ; `jusqu_ou` : le morceau de mur (sous le plafond) et de plafond (depuis le mur) que l'on prend, moulure
+    comprise ; `motifs` : entre quels points du profil un motif se répète (ses creux l'assombrissent, d'autant qu'on ne sait pas)."""
     q = np.array([[a, x] for x, a in points], float)
     q[:, 1] -= q[-1, 1]
     bouts = np.vstack([[0.0, min(-jusqu_ou[0], q[0, 1] - 0.01)], q, [max(jusqu_ou[1], q[-1, 0] + 0.01), 0.0]])
+    premier = 1
     if q[0, 0] > 1e-9:  # (un profil qui ne part pas du mur : son dessous y va)
-        bouts = np.insert(bouts, 1, [0.0, q[0, 1]], 0)
-    places, sens, ou = [], [], []
+        bouts, premier = np.insert(bouts, 1, [0.0, q[0, 1]], 0), 2
+    places, sens, ou, lequel = [], [], [], []
     for i, (a, b) in enumerate(zip(bouts, bouts[1:])):
         d = b - a
         long = float(np.hypot(*d))
@@ -106,7 +110,8 @@ def tranches(points: list[tuple[float, float]], jusqu_ou: tuple[float, float] = 
         places.append(a + d * ((np.arange(n) + 0.5) / n)[:, None])
         sens.append(np.repeat([d / long], n, 0))
         ou.append(np.full(n, -1 if i == 0 else 1 if i == len(bouts) - 2 else 0))
-    p, d, ou = np.concatenate(places), np.concatenate(sens), np.concatenate(ou)
+        lequel.append(np.full(n, i - premier))
+    p, d, ou, lequel = np.concatenate(places), np.concatenate(sens), np.concatenate(ou), np.concatenate(lequel)
     normale = np.stack([d[:, 1], -d[:, 0]], 1)  # vers la pièce : le profil se parcourt du bas du mur vers le plafond
     loin = np.vstack([[0.0, -2.5], p, [2.5, 0.0]])  # la pièce autour
     angle = np.arctan2(loin[None, :, 0] - p[:, None, 0], -(loin[None, :, 1] - p[:, None, 1]))
@@ -119,7 +124,7 @@ def tranches(points: list[tuple[float, float]], jusqu_ou: tuple[float, float] = 
         de, jusqu = np.maximum(a, bas), np.minimum(b, haut)
         vu.append(np.where(jusqu > de, normale[:, 0] * (np.cos(de) - np.cos(jusqu)) + normale[:, 1] * (np.sin(de) - np.sin(jusqu)), 0.0) / 2)
     vu = np.stack(vu, 1)
-    return p, np.column_stack([vu, np.clip(1 - vu.sum(1), 0, 1), ou == -1, ou == 1])
+    return p, np.column_stack([vu, np.clip(1 - vu.sum(1), 0, 1), ou == -1, ou == 1, *((lequel >= a) & (lequel < b) for a, b in motifs)])
 
 
 def expliquer(p: np.ndarray, voit: np.ndarray, c: Courbe, fenetre: tuple[float, float], gros: int = 1, autour: float | None = None,
@@ -153,13 +158,13 @@ def expliquer(p: np.ndarray, voit: np.ndarray, c: Courbe, fenetre: tuple[float, 
     cible = np.concatenate([z0, np.sqrt(autant) * zf])
     a, b, total = tout @ tout.transpose(0, 2, 1), tout @ cible, float(cible @ cible)
     diag = np.einsum("jkk->jk", a) + 1e-9 * total + 1e-12
-    diag[:, -2:] *= 1 + PEINTURE
-    # moindres carrés aux parts positives (les deux dernières, la peinture, sont libres) : chacune à son tour, jusqu'à ce que rien ne bouge
+    diag[:, VOIT:] *= 1 + PEINTURE
+    # moindres carrés aux parts positives (sauf les dernières, la peinture et les motifs) : chacune à son tour, jusqu'à ce que rien ne bouge
     w, manque, plus = np.zeros(b.shape), b.copy(), diag - np.einsum("jkk->jk", a)
     for _ in range(14):
         for k in range(b.shape[1]):
             neuf = w[:, k] + (manque[:, k] - plus[:, k] * w[:, k]) / diag[:, k]
-            if k < b.shape[1] - 2:
+            if k < VOIT:
                 np.maximum(neuf, 0, out=neuf)
             manque -= a[:, k] * (neuf - w[:, k])[:, None]
             w[:, k] = neuf
@@ -225,6 +230,12 @@ def en_metres(traits: list[tuple[str, float, float]], hauteur: float, avancee: f
     return [(f, long * kx, avance * ky) for f, long, avance in traits]
 
 
+def fenetre(hauteur: float, avancee: float, au_plus: float = 9.0) -> tuple[float, float]:
+    """Ce que l'on regarde du mur et du plafond autour d'une moulure de cette taille ; `au_plus` : la moulure suivante sur le mur (le bas d'un
+    cadre, une cimaise), que ce profil n'a pas à expliquer."""
+    return min(AUTOUR[0] * hauteur + AUTOUR[1], max(1.05 * hauteur, au_plus)), AUTOUR[0] * avancee + AUTOUR[1]
+
+
 DEPARTS = ((1.0, 1.0), (1.0, 0.6), (0.8, 0.8), (1.25, 1.2))  # de quelles tailles on part : celle que l'œil a lue, et autour
 
 
@@ -237,10 +248,11 @@ def _a_part(tache: tuple) -> tuple[float, np.ndarray]:
 class _Recherche:
     """Ce que l'œil a lu, et l'essai d'autres tailles."""
 
-    def __init__(self, traits: list[tuple[str, float, float]], hauteur: float, avancee: float, courbes: list[Courbe]):
-        self.courbes, self.dit = courbes, (traits, hauteur, avancee, courbes)
-        self.lus = en_metres(traits, hauteur, avancee)
-        self.fenetre = (AUTOUR[0] * hauteur + AUTOUR[1], AUTOUR[0] * avancee + AUTOUR[1])
+    def __init__(self, traits: list[tuple[str, float, float]], hauteur: float, avancee: float, courbes: list[Courbe], motifs: tuple[int, ...] = (),
+                 au_plus: float = 9.0):
+        self.courbes, self.dit = courbes, (traits, hauteur, avancee, courbes, motifs, au_plus)
+        self.lus, self.motifs = en_metres(traits, hauteur, avancee), motifs
+        self.fenetre = fenetre(hauteur, avancee, au_plus)
         self.cles = [(i, j) for i, t in enumerate(self.lus) for j in (1, 2) if abs(t[j]) > 1e-9]
         self.x0 = np.log(np.array([abs(self.lus[i][j]) for i, j in self.cles]))
         self.couche = np.array([j == 2 for _, j in self.cles])
@@ -253,10 +265,12 @@ class _Recherche:
 
     def notes(self, x: np.ndarray, quelles: list[int], gros: int = 1, biais: list[float] | None = None) -> np.ndarray | None:
         """Pour chaque courbe : (ce qui reste, part expliquée, biais) ; None : ce profil n'en est pas un."""
-        points = moulures.profil_brut(self.refaire(x))
+        traits = self.refaire(x)
+        points = moulures.profil_brut(traits)
         if min(a for _, a in points) < -1e-6 or not 0.01 < points[-1][0] < self.fenetre[0] or max(a for _, a in points) > self.fenetre[1]:
             return None
-        p, voit = tranches(points, self.fenetre, PAS * (2 if gros > 1 else 1))
+        bornes = moulures.bornes_brutes(traits) if self.motifs else ()
+        p, voit = tranches(points, self.fenetre, PAS * (2 if gros > 1 else 1), [bornes[i] for i in self.motifs])
         return np.array([expliquer(p, voit, self.courbes[i], self.fenetre, gros, None if biais is None else biais[k]) for k, i in enumerate(quelles)])
 
     def chercher(self, quelles: list[int], depart: np.ndarray, large: float, tours: int, graine: int, gros: int = 1, monde: int = 16) -> tuple[float, np.ndarray]:
@@ -274,11 +288,12 @@ class _Recherche:
         return _es(f, depart, np.full(len(depart), large), tours, graine, monde)
 
 
-def mesurer(traits: list[tuple[str, float, float]], hauteur: float, avancee: float, courbes: list[Courbe], tours: int = 50, processus: int = 1) -> Mesure:
+def mesurer(traits: list[tuple[str, float, float]], hauteur: float, avancee: float, courbes: list[Courbe], tours: int = 50, processus: int = 1,
+            motifs: tuple[int, ...] = (), au_plus: float = 9.0) -> Mesure:
     """Les tailles des traits qui expliquent le mieux toutes ces courbes, en partant de ce que l'œil a lu. Un trait garde sa forme et son
     sens ; un droit couché reste couché, un droit debout reste debout. Une photo que rien n'explique (une tringle, une lampe devant) est
-    écartée, et c'est dit (`par_courbe` la garde, avec sa note)."""
-    r = _Recherche(traits, hauteur, avancee, courbes)
+    écartée, et c'est dit (`par_courbe` la garde, avec sa note). `motifs` : les traits qui portent un motif ; `au_plus` : voir `fenetre`."""
+    r = _Recherche(traits, hauteur, avancee, courbes, motifs, au_plus)
     toutes = list(range(len(courbes)))
     debut = r.notes(r.x0, toutes)
     taches = [(r.dit, toutes, r.x0 + np.log(np.where(r.couche, ka, kh)), 0.35, tours, i, 3, 22) for i, (kh, ka) in enumerate(DEPARTS)]

@@ -146,6 +146,11 @@ def profil_brut(traits: list[Trait]) -> list[tuple[float, float]]:
     return _tracer(traits, 1.0, 1.0)[0]
 
 
+def bornes_brutes(traits: list[Trait]) -> list[tuple[int, int]]:
+    """Le premier et le dernier point de chaque trait dans `profil_brut`."""
+    return _tracer(traits, 1.0, 1.0)[1]
+
+
 def adoucir(points: list[tuple[float, float]], rayon: float = ADOUCI) -> list[tuple[float, float]]:
     """Le même profil, chaque arête franche cassée sur `rayon` de part et d'autre (les deux bouts restent en place)."""
     sortie = [points[0]]
