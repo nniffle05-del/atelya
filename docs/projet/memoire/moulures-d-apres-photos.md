@@ -64,7 +64,8 @@ lambris de campagne, contemporain), construites à chaque passage des tests. Pou
   faces regardent dedans et le motif est noir.
 - **Plinthe et corniche suivent le contour du SOL.** Un sol qui entre dans un mur les cache (passe-plat d'app-004 : le vide du plan refermé en
   muret gardait deux sols qui se rejoignaient au milieu). Réparé dans `geometrie._caler_sur_les_murs` : un côté enfoui dans un mur
-  construit remonte à sa face.
+  construit remonte à sa face ; un petit côté lu de travers (10° et 3 cm au plus) se pose sur la face ou le bout du mur (fente de 1,3 cm dans la
+  plinthe de l'entrée d'app-004).
 - **Une plinthe « par défaut » suit le sol d'AUJOURD'HUI** (`habillage.choix_plinthes`) : l'entrée d'app-004 gardait une plinthe de carrelage
   brun, écrite d'après le nom de la pièce avant que les photos disent parquet.
 - La version que NT lance (`atelya-code`, 4f49ad9) refuse les champs `profil` et `moulures` (comme `dessin_porte`).

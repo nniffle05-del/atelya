@@ -2,6 +2,7 @@
 
 import copy
 import json
+import math
 from itertools import combinations
 from pathlib import Path
 
@@ -366,6 +367,29 @@ def test_un_cote_de_piece_enfoui_dans_un_mur_remonte_a_sa_face():
     assert {round(x, 6) for x, _ in sols["sejour_1"]} == {0.0, 3.0} and {round(x, 6) for x, _ in sols["entree_1"]} == {3.26, 6.26}
     for contour in sols.values():
         assert all(abs(p[0] - q[0]) + abs(p[1] - q[1]) > 1e-3 for p, q in zip(contour, contour[1:] + contour[:1]))  # aucun point en double
+
+
+def _b1_bout_de_mur(haut):
+    """Un logement de 8 × 6 m : un mur de 26 cm (x de 4,00 à 4,26), puis une cloison de 10 cm qui part de son bout, lue 4 cm trop bas (réunis,
+    les deux murs sont coupés d'onglet) ; l'entrée, à gauche, tourne autour du bout du mur : son sol y passe de (4,00 ; `haut`) à
+    (4,14 ; 3,031). Rend l'angle du mur tel qu'il est construit, et les sols."""
+    murs = [_b1_mur("S", (-0.1, -0.1), (8.1, -0.1)), _b1_mur("E", (8.1, -0.1), (8.1, 6.1)), _b1_mur("N", (8.1, 6.1), (-0.1, 6.1)),
+            _b1_mur("O", (-0.1, 6.1), (-0.1, -0.1)), _b1_mur("M", (4.13, 0.0), (4.13, 3.003), 0.26), _b1_mur("C", (4.137, 2.96), (8.0, 2.96), 0.10)]
+    pieces = [_b1_piece([(0, 0), (4.0, 0), (4.0, haut), (4.14, 3.031), (4.14, 6.0), (0, 6.0)], "entree_1"),
+              _b1_piece([(4.14, 3.03), (8.0, 3.01), (8.0, 6.0), (4.14, 6.0)], "sejour_1")]
+    briques = calculer_briques(_b1_logement(murs, pieces))
+    angle = min((p for b in briques if b.element == "M" for p in b.contour), key=lambda p: math.dist(p, (4.0, 3.03)))
+    return angle, {b.element: b.contour for b in briques if b.id.startswith("sol__")}
+
+
+def test_un_petit_cote_lu_de_travers_se_pose_sur_le_bout_du_mur():
+    """(26/12/2026) Entrée d'app-004 : le côté de 13 cm devant le bout du mur était lu à 5° ; la plinthe s'arrêtait 1,3 cm avant l'angle."""
+    angle, sols = _b1_bout_de_mur(3.018)  # 1,3 cm de travers sur 14 cm
+    assert min(math.dist(angle, p) for p in sols["entree_1"]) < 2e-3  # la plinthe va jusqu'à l'angle du mur…
+    bout = min(sols["sejour_1"], key=lambda p: math.dist(p, (4.14, 3.03)))
+    assert min(math.dist(bout, p) for p in sols["entree_1"]) < 1e-6  # … et y rejoint celle de l'autre pièce
+    _, sols = _b1_bout_de_mur(2.983)  # 4,8 cm de travers : un vrai pan coupé, pas une imprécision
+    assert min(math.dist((4.0, 2.983), p) for p in sols["entree_1"]) < 5e-3
 
 
 def test_un_petit_decrochement_dans_un_mur_ne_bouge_pas():

@@ -529,7 +529,12 @@ def _caler_sur_les_murs(contour: list[Point], murs: list[Mur], ajustements: dict
     (26/12/2026) UN CÔTÉ ENFOUI DANS LE MUR remonte à sa face, même à plus de CALAGE_SOL (jusqu'à l'axe du mur, et ENFOUI au-delà), s'il a
     au moins COTE_ENFOUI de long et si le mur est CONSTRUIT tout du long. Séjour et entrée d'app-004 : le vide du plan refermé en
     muret autour du passe-plat (moteur/equipements.py) avait deux sols qui se rejoignaient au milieu, comme sous un passage ;
-    à 11 et 14 cm sous la face d'un mur de 26, la plinthe et la corniche, qui suivent le contour, étaient cachées dans le mur."""
+    à 11 et 14 cm sous la face d'un mur de 26, la plinthe et la corniche, qui suivent le contour, étaient cachées dans le mur.
+
+    (26/12/2026) UN PETIT CÔTÉ LU DE TRAVERS est parallèle lui aussi : jusqu'à 10° (BIAIS_BOUT), tant que ses deux bouts ne s'écartent pas
+    de plus de TOLERANCE_NOEUD de la direction du mur. Entrée d'app-004 : le côté de 13 cm qui passe devant le bout d'un mur était lu à
+    5° (1,2 cm d'un bout à l'autre) et gardé tel quel ; la plinthe s'arrêtait 1,3 cm avant l'angle, une fente claire. Une face
+    vraiment parallèle passe toujours avant."""
     pts = _sens_direct(contour)
     n = len(pts)
     if n < 3:
@@ -561,9 +566,11 @@ def _caler_sur_les_murs(contour: list[Point], murs: list[Mur], ajustements: dict
         d = ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
         dedans = (-d[1], d[0])  # contour dans le sens direct : la pièce est à gauche du côté
         milieu = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
-        meilleure, ecart_min = None, math.inf
+        meilleure, rang_min = None, (True, math.inf)
         for origine, u, normale, t0, t1, fond, construit in faces:
-            if abs(d[0] * u[1] - d[1] * u[0]) > sin_max or _scalaire(normale, dedans) < 0.99:
+            biais = abs(d[0] * u[1] - d[1] * u[0])
+            de_travers = biais > sin_max
+            if _scalaire(normale, dedans) < BIAIS_BOUT or (de_travers and L * biais > TOLERANCE_NOEUD):
                 continue
             ecart = _scalaire((milieu[0] - origine[0], milieu[1] - origine[1]), normale)
             if abs(ecart) > CALAGE_SOL:
@@ -574,8 +581,8 @@ def _caler_sur_les_murs(contour: list[Point], murs: list[Mur], ajustements: dict
             ta = _scalaire((a[0] - origine[0], a[1] - origine[1]), u)
             tb = _scalaire((b[0] - origine[0], b[1] - origine[1]), u)
             commun = min(max(ta, tb), t1) - max(min(ta, tb), t0)
-            if ecart <= ecart_min and commun >= 0.9 * L:
-                meilleure, ecart_min = (origine, u), ecart
+            if (de_travers, ecart) <= rang_min and commun >= 0.9 * L:
+                meilleure, rang_min = (origine, u), (de_travers, ecart)
         portee = 2 * CALAGE_SOL
         if meilleure is None:  # aucune face : le bout d'un mur ?
             au_plus_pres = None
