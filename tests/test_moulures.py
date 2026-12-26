@@ -5,6 +5,7 @@ import pytest
 
 from moteur import moulures as mo
 from moteur.forme_portes import aretes_ouvertes, coudre, volume
+from moteur.logement import ProfilMoulure
 
 CARRE = [(0.0, 0.0), (4.0, 0.0), (4.0, 3.0), (0.0, 3.0)]
 CONDUIT = [(0.0, 0.0), (4.0, 0.0), (4.0, 1.2), (3.6, 1.2), (3.6, 2.2), (4.0, 2.2), (4.0, 3.0), (0.0, 3.0)]  # une cheminée dépasse du mur
@@ -163,3 +164,10 @@ def test_un_profil_qui_longe_le_mur_ou_le_plafond_ne_s_y_colle_pas():
         assert sum(abs(e) < 1e-6 for e, _ in coupe) == 2 and sum(abs(z - fond) < 1e-6 for _, z in coupe) == 2  # l'angle, et son bord : rien d'autre
         faces = mo.tirer(coupe, [(0, 0), (4, 0), (4, 3), (0, 3)], True)
         assert _fermee(faces) > 0
+
+
+def test_une_moulure_riche_a_plus_de_24_traits():
+    """Chaque rainure demande quatre traits : une corniche ancienne en compte vite trente."""
+    rainure = [{"forme": "droit", "long": 6, "avance": 2}, {"forme": "droit", "long": 0, "avance": -1}, {"forme": "droit", "long": 2}, {"forme": "droit", "long": 0, "avance": 1}]
+    p = ProfilMoulure.model_validate({"traits": rainure * 8, "hauteur": 0.064, "avancee": 0.016})
+    assert len(p.traits) == 32 and p.points()[-1] == pytest.approx((0.064, 0.016))

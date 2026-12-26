@@ -402,7 +402,7 @@ class ProfilMoulure(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     famille: Literal[tuple({**CORNICHES, **PLINTHES, **BAGUETTES})] | None = None
-    traits: Annotated[list[TraitMoulure], Field(max_length=24)] = Field(default_factory=list)
+    traits: Annotated[list[TraitMoulure], Field(max_length=48)] = Field(default_factory=list)
     hauteur: Longueur = Field(description="Sur le mur, en mètres (d'un cadre au plafond : sa largeur)")
     avancee: Longueur = Field(description="De combien elle s'écarte du mur au plus, en mètres")
     motif: MotifMoulure | None = Field(default=None, description="Le motif d'une famille : posé sur sa partie la plus large")
