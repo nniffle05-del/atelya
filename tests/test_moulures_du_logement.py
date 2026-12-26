@@ -7,7 +7,7 @@ from pydantic import ValidationError
 
 from moteur.forme_portes import aretes_ouvertes, volume
 from moteur.habillage import choix_plinthes, plan_habille
-from moteur.logement import Logement
+from moteur.logement import Logement, MotifMoulure
 from test_habillage import _piece_simple
 
 EXEMPLES = sorted((Path(__file__).resolve().parents[1] / "exemples" / "moulures").glob("*.json"))
@@ -192,9 +192,10 @@ def _sommet_du_relief(moulure, vers_la_piece, droite, haut):
     return [produit(p, droite) for p in crete], [produit(p, haut) for p in crete]
 
 
-def test_un_dessin_se_voit_comme_il_est_ecrit_de_gauche_a_droite():
+@pytest.mark.parametrize("motif", [{"dessin": ["9900000000", "9900000000", "0000000000", "0000000000"]}, {"releve": ["f0ff" + "00" * 8] * 2 + ["00" * 10] * 2}])
+def test_un_dessin_se_voit_comme_il_est_ecrit_de_gauche_a_droite(motif):
     """(26/12/2026) Le chemin d'un mur va de droite à gauche pour qui le regarde de la pièce : les dessins y étaient posés à l'envers."""
-    pas = {"dessin": ["9900000000", "9900000000", "0000000000", "0000000000"], "pas": 0.6, "relief": 0.03}  # en haut, à gauche
+    pas = {**motif, "pas": 0.6, "relief": 0.03}  # en haut, à gauche
     plat = [{"forme": "droit", "long": 0, "avance": 1}, {"forme": "droit", "long": 10, "avance": 0, "motif": pas}]
     log = _logement(corniche={"choix": "moulure", "profil": {"traits": plat, "hauteur": 0.2, "avancee": 0.02}, **VU},
                     moulures=[{"sorte": "ornement", "dessin": ["900", "000", "000"], "sur": "mur", "places": [[0.02, 1.5]], "bas": 1.2, "largeur": 0.3, "relief": 0.05, **VU},
@@ -209,6 +210,13 @@ def test_un_dessin_se_voit_comme_il_est_ecrit_de_gauche_a_droite():
     assert max(droite) < 1.5 and min(haut) > 1.35
     droite, haut = _sommet_du_relief(au_plafond, (0, 0, -1), (-1, 0, 0), (0, 1, 0))  # couché sur le dos, la tête au nord : la droite est à l'ouest
     assert max(droite) < -2.0 and min(haut) > 1.5
+
+
+@pytest.mark.parametrize("motif", [{}, {"releve": ["00ff"]}, {"releve": ["00ff", "00ff00"]}, {"releve": ["00f", "00f"]}, {"releve": ["00ff", "00fg"]},
+                                   {"releve": ["00ff", "ff00"], "genre": "oves"}, {"releve": ["00ff", "ff00"], "dessin": ["09", "90"]}])
+def test_un_motif_mal_dit_est_refuse(motif):
+    with pytest.raises(ValidationError):
+        MotifMoulure(**motif)
 
 
 def test_le_dessin_d_un_cadre_se_lit_sur_son_cote_du_haut():

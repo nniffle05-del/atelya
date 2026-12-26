@@ -72,10 +72,14 @@ cache (la lampe) ; `relever` ; `ajouter`. Ce qui le permet :
 2. *Une photo en vaut huit* : chaque répétition du dessin est éclairée et vue d'un autre côté.
 3. *Par comparaison* : une carte des hauteurs, éclairée, photographiée de la même place, comparée, corrigée ; du plus gros au plus fin (12, 8, 5,5 mm).
 La forme (`Rosace.releve` : deux chiffres de 0 à f par point, une seule répétition) se construit au point près. Sous la lampe, on ne voit rien : anneau lisse, c'est supposé.
-**Ce que cela vaut**, sur sept rosaces inventées dont on connaît la vraie forme, trois photos chacune, appareils faux de 1,5 cm et 0,3°. Cinq sont bien rendues : dessin
-ressemblant de 0,91 à 0,98 (1 = pareil), profil à 1 à 3 mm près, diamètre à 2 % près, nombre de répétitions juste. Le relief trouvé vaut 0,87 du vrai (le calcul lisse) :
-`ecrire` le rend. Deux ne le sont PAS : 36 cannelures très profondes (compte 26) ; un dessin qui ne se répète pas (compte 8). Cause commune : les anneaux font croire la
-photo prise 2 à 4° trop haut. Le nombre se vérifie sur le spectre autour du centre : des pointes à N, 2N, 3N ET des creux entre elles.
+**Ce que cela vaut**, sur 22 rosaces inventées dont on connaît la vraie forme, trois ou quatre photos chacune, appareils faux de 1,5 cm et 0,3° : le nombre de
+répétitions est juste 22 fois sur 22 (de 1 à 36) ; le dessin ressemble de 0,89 à 0,98 pour 20 d'entre elles (1 = pareil), 0,76 pour une rosace d'un mètre à 16 feuilles, 0,74
+pour un dessin qui ne se répète pas. Profil à 1 à 5 mm près, diamètre à 5 % près. Le relief trouvé vaut 0,87 du vrai (le calcul lisse) : `ecrire` le rend. Des plis serrés et très
+profonds sortent à leur place, mais bien trop plats (0,18). Deux à quatre minutes par rosace ; douze pour un mètre et quatre photos.
+**Compter les répétitions** : sur le spectre autour du centre, des pointes à N, 2N, 3N ET des creux entre elles. Deux nombres presque à égalité : on cherche les deux reliefs, le
+meilleur gagne ; l'œil qui a compté l'écrit dans `vu.json` (`"nombre"`). La profondeur a deux départs, celle que disent les anneaux et celle du comptage : là où il n'y a pas
+d'anneau (des plis jusqu'au bord), les anneaux ne disent rien.
+**Plus pâle que la photo ?** C'est la lumière de notre pièce blanche (mesuré), pas le relief : ne pas le grossir.
 **Le bord** : la carte ne sait pas tomber d'un coup, elle fait une rampe de la marche du bord ; la rosace s'arrête au milieu de cette rampe (`_bord`). Avant cela, le
 diamètre était 6 à 10 % trop grand, avec une bande plate que la photo ne montre pas.
 **Limites connues** : une rosace ovale ; une photo où elle fait moins de 45 pixels. La taille vient de la hauteur de l'appareil sous le plafond : à 5 % près. REGARDER l'image `releve-….png` avant de poser.

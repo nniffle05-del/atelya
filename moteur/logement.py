@@ -364,21 +364,23 @@ class PassePlat(Element):
 # LES MOULURES (26/12/2026, décision de NT : « dessine les moulures d'après les photos », et « tout type de moulures, peu importe le
 # cas ») : un profil vu en coupe, un chemin, un motif qui se répète (moteur/moulures.py). Les noms sont ceux de ce module.
 class MotifMoulure(BaseModel):
-    """Ce qui se répète le long d'une moulure : un motif courant (`genre`), ou le DESSIN d'un pas d'après la photo, en lignes de
-    chiffres du haut vers le bas (0 : au nu de la moulure, 9 : tout son relief)."""
+    """Ce qui se répète le long d'une moulure : un motif courant (`genre`) ; le DESSIN d'un pas d'après la photo, en lignes de chiffres du haut vers le bas (0 : au nu de
+    la moulure, 9 : tout son relief) ; ou son relief RELEVÉ sur les photos (moteur/relief_frise.py), pareil mais plus fin : deux chiffres (0 à f) par point."""
 
     model_config = ConfigDict(extra="forbid")
 
     genre: Literal[tuple(MOTIFS)] | None = None
     dessin: Annotated[list[Annotated[str, Field(pattern=r"^[0-9]{2,48}$")]], Field(max_length=32)] = Field(default_factory=list)
+    releve: Annotated[list[Annotated[str, Field(pattern=r"^([0-9a-f]{2}){2,200}$")]], Field(max_length=64)] = Field(default_factory=list)
     pas: Longueur | None = Field(default=None, description="De l'un au suivant, en mètres (absent : ordinaire pour cette largeur)")
     relief: Longueur | None = Field(default=None, description="De combien il dépasse de la moulure, en mètres (absent : ordinaire)")
 
     @model_validator(mode="after")
     def _coherent(self) -> "MotifMoulure":
-        if (self.genre is None) == (not self.dessin):
-            raise ValueError("motif de moulure : un genre, ou un dessin")
-        if self.dessin and (len(self.dessin) < 2 or len({len(ligne) for ligne in self.dessin}) > 1):
+        if (self.genre is not None) + bool(self.dessin) + bool(self.releve) != 1:
+            raise ValueError("motif de moulure : un genre, un dessin ou un relevé")
+        lignes = self.dessin or self.releve
+        if lignes and (len(lignes) < 2 or len({len(ligne) for ligne in lignes}) > 1):
             raise ValueError("motif de moulure : au moins deux lignes de chiffres, toutes de la même longueur")
         return self
 

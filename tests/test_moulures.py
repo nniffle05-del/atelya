@@ -125,6 +125,13 @@ def test_un_motif_dessine_suit_ses_chiffres():
         mo.dessine(["012", "01"])
 
 
+def test_un_motif_releve_passe_par_ses_points_et_se_referme():
+    hauteur, pas, *_ = mo.releve(mo.Releve(["00408000", "ff00c020"]))
+    points = [(k, 0.75, h) for k, h in enumerate((0x00, 0x40, 0x80, 0x00))] + [(k, 0.25, h) for k, h in enumerate((0xff, 0x00, 0xc0, 0x20))]
+    assert pas == 2.0 and all(hauteur((k + 0.5) / 4, t) == pytest.approx(h / 255) for k, t, h in points)
+    assert all(hauteur(0.0, t) == pytest.approx(hauteur(1.0, t)) for t in (0.1, 0.4, 0.9))  # d'un pas au suivant, sans couture
+
+
 @pytest.mark.parametrize("coins", ["droits", "rentrants", "creux", "arrondis"])
 def test_un_cadre_garde_sa_taille_et_se_ferme(coins):
     points, _ = mo.profil(mo.BAGUETTES["cadre"], 0.035, 0.016)

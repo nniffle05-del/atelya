@@ -447,9 +447,26 @@ def dessine(lignes: list[str]) -> tuple:
     return hauteur, n / m, 0.22, 3 * n, 3 * m
 
 
+class Releve(list):
+    """Le relief d'un pas PRIS SUR LES PHOTOS (moteur/relief_frise.py) : des lignes du haut vers le bas, deux chiffres (0 à f) par point : 00 au plus creux, ff tout son relief."""
+
+
+def releve(lignes: Releve) -> tuple:
+    """Un motif qui n'est dans aucune liste, relevé sur la photo : d'un point à l'autre, sa surface est lisse."""
+    hauteurs = [[int(ligne[k:k + 2], 16) / 255 for k in range(0, len(ligne), 2)] for ligne in reversed(lignes)]
+    m, n = len(hauteurs), len(hauteurs[0])
+
+    def hauteur(s: float, t: float) -> float:
+        (c, x), (k, y) = divmod(s * n - 0.5, 1.0), divmod(t * m - 0.5, 1.0)
+        rangs = (hauteurs[min(m - 1, max(0, int(k) + d))] for d in (-1, 0, 1, 2))
+        return _entre(tuple(_entre(tuple(rang[(int(c) + d) % n] for d in (-1, 0, 1, 2)), x) for rang in rangs), y)
+
+    return hauteur, n / m, 0.22, 2 * n, 2 * m
+
+
 def _motif(genre) -> tuple:
-    """La fiche d'un motif : celle de son nom, ou celle de son dessin (une liste de lignes de chiffres)."""
-    return MOTIFS[genre] if isinstance(genre, str) else dessine(genre)
+    """La fiche d'un motif : celle de son nom, celle de son relevé, ou celle de son dessin (une liste de lignes de chiffres)."""
+    return MOTIFS[genre] if isinstance(genre, str) else releve(genre) if isinstance(genre, Releve) else dessine(genre)
 
 
 def _pas_du_motif(genre, pas: float, large: float) -> tuple[list[float], list[float]]:
@@ -751,5 +768,5 @@ def facettes(faces: list[Face]) -> int:
 
 
 __all__ = ["BAGUETTES", "CORNICHES", "FAMILLES", "FORMES", "MOTIFS", "PLINTHES", "ROSACES", "adoucir", "cadre", "coudre", "coupe_au_plafond", "coupe_au_sol",
-           "coupe_sur_un_mur", "dessine", "echelles", "facettes", "gradins", "morceler", "motif_le_long", "pilastre", "profil", "repartir", "rosace", "rosace_relevee", "se_croise",
+           "coupe_sur_un_mur", "dessine", "echelles", "facettes", "gradins", "morceler", "motif_le_long", "pilastre", "profil", "Releve", "releve", "repartir", "rosace", "rosace_relevee", "se_croise",
            "tirer", "tour_de_cadre"]

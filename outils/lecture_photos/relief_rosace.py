@@ -10,7 +10,7 @@ r"""LE RELIEF D'UNE ROSACE, PRIS SUR LES PHOTOS (26/12/2026).
      {"format": "rosaces-vues/0.1", "rosaces": [{"piece": "sejour_1", "photos": [{"luminaire": 1, "photo": "photo-02", "cache": [[[10, 20], [30, 20], …], …]}, …]}]}
    Deux luminaires d'une pièce qui portent la même rosace vont ensemble : leurs photos s'ajoutent, et le relief sert aux deux. Si l'œil a compté les répétitions du dessin,
    il le dit à côté de "piece" : "nombre": 12 (1 : le dessin ne se répète pas) ; sinon, le calcul les compte.
-3. RELEVER : les places des photos, le nombre de répétitions du dessin et le relief (moteur/place_rosace.py, moteur/relief_photo.py), sans modèle connu. Deux minutes par
+3. RELEVER : les places des photos, le nombre de répétitions du dessin et le relief (moteur/place_rosace.py, moteur/relief_photo.py), sans modèle connu. Deux à quatre minutes par
    rosace. Écrit releves.json : la moulure, et la place retrouvée de chaque appareil, comptée depuis le centre de la rosace ; et une image par rosace, à REGARDER : la
    photo, à côté du relief photographié de la même place.
 4. AJOUTER : ces rosaces dans la lecture des moulures (moulures.json, créé s'il n'existe pas), une sous chaque luminaire ; puis poser_moulures_lues.py.

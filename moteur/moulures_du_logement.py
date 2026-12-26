@@ -59,10 +59,12 @@ def profil_en_metres(p: ProfilMoulure, sorte: str) -> tuple[list[tuple[float, fl
 
 
 def genre(m, le_long_d_un_mur: bool = False):
-    """Le nom d'un motif, ou son dessin, qui se lit comme on le voit, de gauche à droite. Le chemin d'un mur a la pièce à sa gauche : vu de la
+    """Le nom d'un motif, son dessin ou son relevé, qui se lit comme on le voit, de gauche à droite. Le chemin d'un mur a la pièce à sa gauche : vu de la
     pièce, il va de DROITE à gauche, et le dessin y est retourné (un cadre et une rosace se parcourent dans l'autre sens)."""
     if m.genre is not None:
         return m.genre
+    if getattr(m, "releve", None):  # (un ornement n'en a pas)
+        return mo.Releve(["".join(ligne[k:k + 2] for k in range(len(ligne) - 2, -2, -2)) for ligne in m.releve] if le_long_d_un_mur else m.releve)
     return [ligne[::-1] for ligne in m.dessin] if le_long_d_un_mur else m.dessin
 
 
