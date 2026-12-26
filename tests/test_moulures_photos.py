@@ -90,6 +90,48 @@ def test_une_lecture_mal_ecrite_est_dite(dit, mot):
     assert mp.controler({"format": mp.FORMAT, "pieces": {"grenier": {}}}, _logement()) == ["grenier : pièce inconnue du logement"]
 
 
+def _nommee(**autres) -> dict:
+    """Une corniche dont on a nommé les lignes : le bas, le nez du premier ressaut, l'arrivée au plafond."""
+    bouts = ("mur", "nez", None, "plafond")
+    traits = [{**t, **({"au_bout": b} if b else {})} for t, b in zip(PROFIL["traits"], bouts)]
+    return {"choix": "moulure", "profil": {**PROFIL, "traits": traits}, "lignes": {"photo-01 cote 1": {"mur": -10.0, "nez": -8.0, "plafond": 6.0}},
+            "coins": {"photo-01 angle 2": {"bord": 512.5, "points": {"nez": [500.0, 210.5]}}}, **autres}
+
+
+def test_les_lignes_nommees_disent_ou_finissent_les_traits_sans_entrer_dans_le_logement():
+    lecture = _lecture(corniche=_nommee())
+    assert mp.controler(lecture, _logement()) == []
+    corniche = mp.appliquer(_logement(), lecture)[0]["pieces"][0]["corniche"]
+    assert not {"lignes", "coins", "comme", "mesure"} & set(corniche) and all(set(t) == {"forme", "long", "avance"} for t in corniche["profil"]["traits"])
+
+
+@pytest.mark.parametrize("autres, mot", [
+    ({"lignes": {"photo-01 cote 1": {"mur": -10.0, "nez": -8.0, "plafond": 6.0, "filet": -9.0}}}, "« filet » est relevée mais ne finit aucun trait"),
+    ({"lignes": {"photo-01 cote 1": {"mur": -10.0, "plafond": 6.0}}, "coins": {}}, "« nez » finit un trait mais n'est relevée nulle part"),
+    ({"lignes": {"photo-01 cote 1": {"mur": -10.0, "nez": -10.1, "plafond": 6.0}}}, "sont la même ligne"),
+    ({"lignes": {"photo-01 cote 1": {"mur": -10.0, "nez": -8.0, "plafond": 640}}}, "des centimètres depuis l'angle"),
+    ({"coins": {"photo-01 angle 2": {"bord": 512.5, "points": {"nez": 500.0}}}}, "deux pixels"),
+    ({"profil": PROFIL}, "aucun trait ne dit où il finit"),
+    ({"profil": {**PROFIL, "traits": [{**t, "au_bout": "nez"} for t in PROFIL["traits"]]}}, "« nez » finit deux traits"),
+    ({"profil": None, "comme": "chambre"}, "n'a pas de profil à donner")])
+def test_une_ligne_mal_nommee_est_dite(autres, mot):
+    defauts = mp.controler(_lecture(corniche={k: v for k, v in _nommee(**autres).items() if v is not None}), _logement())
+    assert any(mot in d for d in defauts), defauts
+
+
+def test_la_meme_moulure_dans_deux_pieces_se_dit_une_fois():
+    donnees = _logement()
+    donnees["pieces"].append({**donnees["pieces"][0], "id": "chambre", "nom": "Chambre"})
+    d_ici = {"photo-05 cote 7": {"mur": -10.2, "nez": -8.1, "plafond": 5.8}}
+    lecture = {"format": mp.FORMAT, "pieces": {"sejour": {"corniche": _nommee(photos=["photo-01"])}, "chambre": {"corniche": {"comme": "sejour", "lignes": d_ici, "photos": ["photo-05"]}}}}
+    entiere = mp.completer(lecture)["pieces"]["chambre"]["corniche"]
+    assert entiere["profil"] == lecture["pieces"]["sejour"]["corniche"]["profil"] and entiere["lignes"] == d_ici and "coins" not in entiere
+    assert "profil" not in lecture["pieces"]["chambre"]["corniche"]  # (ce qu'on lui donne n'est pas changé)
+    assert mp.controler(lecture, donnees) == []
+    sejour, chambre = mp.appliquer(donnees, lecture)[0]["pieces"]
+    assert chambre["corniche"]["profil"] == sejour["corniche"]["profil"] and chambre["corniche"]["source"] == "photos (photo-05)"
+
+
 def _dessin(cote: pm.Cote, cam, points) -> np.ndarray:
     """Une « photo » : le trait noir de chaque (écart au mur, hauteur) donné, tout le long de ce mur."""
     image = np.full((804, 1206, 3), 210, np.uint8)
@@ -158,9 +200,10 @@ def test_preparer_puis_controler_une_piece(tmp_path):
         (tmp_path / f"{nom}.json").write_text(json.dumps(contenu), encoding="utf-8")
     assert pm.pieces_photographiees(logement, fiche) == ["sejour"]
     liste = pm.preparer(tmp_path / "logement.json", tmp_path / "cameras.json", tmp_path / "a-lire")
-    assert liste[0]["piece"] == "sejour" and "sejour-haut.jpg" in liste[0]["images"] and all((tmp_path / "a-lire" / i).is_file() for i in liste[0]["images"])
+    assert liste[0]["piece"] == "sejour" and {"sejour-haut-1.jpg", "sejour-haut-coin-1.jpg", "sejour-bas-1.jpg"} <= set(liste[0]["images"])
+    assert all((tmp_path / "a-lire" / i).is_file() for i in liste[0]["images"])
     assert "hauteur" in json.loads((tmp_path / "a-lire" / "liste.json").read_text(encoding="utf-8"))["consigne"]
     assert pm.controle(tmp_path / "logement.json", tmp_path / "cameras.json", tmp_path / "moulures.json", tmp_path / "controle") == 0
-    assert (tmp_path / "controle" / "sejour-haut-controle.jpg").is_file() and (tmp_path / "controle" / "sejour-moulures-controle.jpg").is_file()
+    assert (tmp_path / "controle" / "sejour-haut-controle-1.jpg").is_file() and (tmp_path / "controle" / "sejour-moulures-controle.jpg").is_file()
     logement, poses = poser_moulures_lues.poser(logement, tmp_path / "moulures.json", journal=lambda *_: None)
     assert len(poses) == 3 and logement["pieces"][0]["corniche"]["profil"]["hauteur"] == 0.10

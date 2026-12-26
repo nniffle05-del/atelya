@@ -1,15 +1,19 @@
 r"""LES MOULURES LUES SUR LES PHOTOS : ce qu'on demande à la lecture, son contrôle, et ce qu'elle change au logement (26/12/2026).
 
-Pourquoi. Décision de NT, 26/12/2026 : « dessine les moulures d'après les photos ». La lecture dit la FORME (le profil trait par trait, le
-motif), Atelya garde la géométrie : les images préparées par outils/lecture_photos/preparer_moulures.py montrent l'angle du mur et du
-plafond DÉPLIÉ, avec une règle en centimètres. Dans cette vue, chaque arête d'une moulure est une ligne droite, couchée, à la même place
-d'un bout à l'autre du mur : la bande du bout (la médiane de toute la longueur) les montre sans le grain de la photo.
+Pourquoi. Décision de NT, 26/12/2026 : « dessine les moulures d'après les photos ». L'œil dit la SUITE des traits et NOMME les lignes qu'il voit ; Atelya
+en calcule les tailles (outils/lecture_photos/preparer_moulures.py, moteur/coupe_moulure.py). Une taille lue à l'œil sur une seule photo est fausse : les deux
+premières corniches d'app-004 l'étaient, trois fois trop peu avancées.
 
 Format « moulures-photos/0.1 » : {"format": …, "pieces": {"sejour_1": {"corniche": {…}, "plinthes": {…}, "moulures": [{…}]}}}. Chaque
 chose a les champs du logement (moteur/logement.py : Corniche, Plinthes, Cimaise, Cadres, Lambris, CadrePlafond, Caissons, Rosace, Encadrement,
 Pilastre, Ornement), sans « statut » ni « source », et en plus :
     photos      les photos où on la voit ; confiance (0 à 1) ; note (texte libre)
-    coupe       les images « …-angle-… » où la coupe a été lue : ses tailles valent alors mieux que celles d'une bande (voir preparer_moulures)
+et, pour une corniche ou une plinthe dont on dit les traits :
+    au_bout     dans un trait : le nom de la ligne où il finit, s'il finit sur une ligne qui se voit
+    lignes      {"photo-03 cote 9": {nom : centimètres sur l'angle déplié}} : où tombe chaque ligne nommée le long de ce mur
+    coins       {"photo-08 angle 10": {"bord": x, "points": {nom : [x, y]}}} : où elle tombe dans cet angle, en pixels de la photo
+    comme       le nom d'une autre pièce : le même profil qu'elle (seuls « lignes » et « coins » sont alors à dire ici)
+Deux noms sont réservés : « mur », la ligne où la moulure quitte le mur ; « plafond » (« sol » pour une plinthe), celle où elle y finit.
 Une pièce ou un champ absent : pas vu. {"choix": "aucune"} : vu, il n'y en a pas.
 
     controler(lecture, logement) → ses défauts ;  appliquer(logement, lecture) → (logement, ce qui a été posé)
@@ -21,57 +25,59 @@ import copy
 from pydantic import TypeAdapter, ValidationError
 
 from moteur import habillage
+from moteur.coupe_moulure import AU_BOUT, AU_MUR
 from moteur.logement import Corniche, MoulurePosee, Plinthes
 from moteur.moulures import BAGUETTES, CORNICHES, MOTIFS, PLINTHES, ROSACES
 from moteur.ornements import ORNEMENTS
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 FORMAT = "moulures-photos/0.1"
-DE_LA_LECTURE = ("photos", "note", "confiance", "coupe")  # ce que la lecture dit en plus des champs du logement
+DE_LA_LECTURE = ("photos", "note", "confiance", "lignes", "coins", "comme", "mesure")  # ce que la lecture (et sa mesure) dit en plus des champs du logement
+LOIN = 60.0  # cm : une ligne plus loin de l'angle n'est pas de cette moulure
 
 
 def consigne() -> str:
     return (
-        "Les images d'UNE pièce. À lire EN PREMIER, « …-haut-angle-… » (corniche) et « …-bas-angle-… » (plinthe) : LA COUPE de la moulure, là où deux murs "
-        "se rencontrent. La photo y est redressée sur le plan qui partage cet angle : chaque ligne d'une moitié de la moulure y fait un COUDE pour "
-        "rejoindre la même ligne de l'autre moitié ; les coudes, reliés de haut en bas, SONT la coupe, dans ses vraies proportions (règles en centimètres ; de gauche à "
-        "droite, du mur vers la pièce ; un point jaune tous les 5 cm). Un angle saillant (un conduit de cheminée) la montre mieux encore : c'est le bord de "
-        "ce qu'on voit. Relever chaque coude (x, y), du mur au plafond ; un trait : « long » = l'écart des y, « avance » = l'écart des x. L'appareil est mal "
-        "placé de quelques centimètres : toute la coupe est décalée d'un bloc ; et un angle qui n'est pas tout à fait à la place du plan la montre plus grande ou plus "
-        "petite d'un bloc : ses proportions restent vraies. Dire alors « coupe » : la liste de ces images. "
-        "« …-haut » : l'angle du mur et du plafond, déplié : le trait rouge est l'angle lui-même (le plus souvent caché "
-        "derrière la corniche), au-dessous le mur, au-dessus le plafond, gradués en centimètres depuis cet angle. Là où la moulure commence "
-        "sur le mur, la règle du mur dit sa « hauteur » ; là où elle finit sur le plafond, celle du plafond dit son « avancee ». Entre les deux on "
-        "voit ses bandes, claires et sombres ; à droite, la même chose moyennée sur toute la longueur, sans le grain de la photo, telle quelle puis "
-        "au contraste renforcé : c'est là qu'on compte les arêtes. La place de l'appareil est approchée : tout peut être décalé d'un ou deux "
-        "centimètres (le même décalage pour toute la photo) ; comparer plusieurs photos. « …-bas » : la même chose au pied du mur (la plinthe). "
-        "« …-murs » : chaque mur vu de face, gradué en mètres (cadres, cimaise, pilastres, encadrements). « …-plafond » : le plafond vu de face (rosace, cadre, "
-        "caissons), en mètres dans le repère du plan. « …-luminaire » : autour de chaque luminaire, de près : la photo telle quelle, puis redressée (une "
-        "rosace en relief y paraît un peu décalée, à l'opposé de l'appareil). Pour chaque pièce, dire seulement ce qui se voit :\n"
-        "- corniche : « choix » : « aucune » (angle vif), « simple » (une bande ou une gorge unie), « moulure » (plusieurs ressauts, une frise) ; et "
-        "« profil » : « hauteur » et « avancee » en mètres, et sa forme : « traits », la liste de ses traits du MUR (en bas) au PLAFOND, chacun "
-        "{\"forme\", \"long\" : de combien il monte (négatif : il REDESCEND ; une baguette qui pend du plafond au bout d'une gorge : la gorge monte jusqu'au "
-        "plafond, puis le dedans de la baguette redescend, puis son dehors remonte), \"avance\" : de combien il s'écarte du mur}, dans une unité quelconque (des "
-        "millimètres, par exemple : la taille vraie est donnée par hauteur et avancee) ; le dernier trait finit au plafond. Formes : « droit » (long = 0 : le dessous plat d'un ressaut ; avance = 0 : une "
-        "bande debout ; les deux : un biseau), « creux » (quart de rond qui rentre), « bombe » (quart de rond qui dépasse), « doucine » (un S : bombé "
-        "contre le mur, creux à son bord), « talon » (le S inverse), « boudin » (demi-rond qui dépasse), « scotie » (demi-rond creusé). Un ressaut "
-        "ordinaire : un droit couché, puis un droit debout. Si l'on voit seulement qu'elle est moulurée, « famille » à la place des traits : "
-        f"{', '.join(CORNICHES)}.\n"
-        "- Une coupe lue dans un angle garde ses proportions : les soigner ; seule sa taille d'ensemble est ensuite mesurée le long des murs (« "
-        "preparer_moulures.py mesurer »). Sans aucun angle lisible, la SUITE des traits compte plus que leurs "
-        "tailles : elles seront mesurées ensuite sur les photos (« preparer_moulures.py mesurer »), mais les PROPORTIONS doivent être à peu près bonnes : le long "
-        "d'un mur, un bandeau haut suivi d'une petite gorge et un bandeau bas suivi d'une grande gorge se ressemblent. Lire alors la bande au contraste "
-        "renforcé de bas en haut. Vue d'en bas, une face debout est claire, un dessous plat est une ligne sombre et franche, une "
-        "gorge va du sombre (en haut, sous ce qui la couvre) au clair (en bas) : trois lignes sombres régulières sont donc deux filets en escalier, et "
-        "un large bandeau clair sous le plafond est un droit debout, pas un filet. N'oublier aucune ligne.\n"
+        "Les images d'UNE pièce. Le but : la FORME de chaque moulure, assez juste pour qu'on la reconnaisse à côté de la photo. Tu dis la suite de ses traits et tu "
+        "NOMMES les lignes que tu vois ; Atelya calcule les tailles.\n"
+        "1. LES ANGLES D'ABORD, « …-haut-coin-… » (corniche) et « …-bas-coin-… » (plinthe) : la photo telle quelle, de près, là où deux murs se rencontrent, puis la "
+        "même au contraste renforcé. Sur un angle SAILLANT (un coffre de cheminée), le bord de la moulure se découpe : c'est sa COUPE, vue par la tranche. Sur un "
+        "angle rentrant, chaque ligne d'un mur fait un coude pour rejoindre celle de l'autre : les coudes, reliés, sont la coupe. Y lire la suite des ressauts, "
+        "des gorges et des baguettes. Attention : une baguette peut PENDRE du plafond, loin du mur, au bout d'une grande gorge.\n"
+        "2. LES MURS, « …-haut-1 »… et « …-bas-1 »… : l'angle du mur et du plafond (du sol) déplié le long d'un mur. Trait rouge : l'angle lui-même, le plus souvent "
+        "caché derrière la moulure. Centimètres négatifs : sur le mur ; positifs : sur le plafond (le sol). De gauche à droite : la photo, sa moyenne le long du mur, la "
+        "même au contraste renforcé, la courbe de clarté, puis chaque ligne trouvée et ses centimètres : lignes sombres (bleu : une rainure, un creux sous un "
+        "filet), bords (gris : une face claire en touche une sombre), lignes claires (orange : une arête qui accroche la lumière). Il y en a trop : tu choisis. "
+        "Les mêmes nombres sont dans « lignes », à côté des noms des images. Un point qui avance de 10 cm sous le plafond et un point du mur 4 cm plus bas peuvent tomber "
+        "au même endroit : ces centimètres ne sont donc PAS des tailles, il faut plusieurs murs, ou un angle, pour les séparer.\n"
+        "3. NOMMER. La même suite de lignes revient sur tous les murs d'une moulure. Donner un nom court à chacune de celles que tu reconnais (« rainure du bas », « bord de "
+        "la baguette »…), et le même nom partout où tu la revois : « lignes » : {\"photo-03 cote 9\" (le début du titre de l'image) : {nom : centimètres, recopiés}}, "
+        "sur au moins trois murs, vus de près et de loin ; « coins » : {\"photo-08 angle 10\" : {\"bord\" : x de l'arête verticale des deux murs, \"points\" : {nom : [x, y]}}}, en pixels "
+        "de la photo, lus sur les deux règles, au demi-pixel si possible : sur un angle saillant, le point du bord de la coupe où cette ligne finit. Noms réservés : « mur », la ligne "
+        "où la moulure quitte le mur ; « plafond » (« sol » pour une plinthe), celle où elle y finit. Une ligne dont tu n'es pas sûr : ne pas la nommer à cet endroit. "
+        "Mieux vaut six lignes sûres sur quatre murs que quinze sur un seul.\n"
+        "4. LES TRAITS. « profil » : {\"traits\" : […], \"hauteur\", \"avancee\" (en mètres, à peu près)}. Une corniche se dit du MUR (en bas) au PLAFOND, une plinthe du MUR (en haut) "
+        "au SOL ; chaque trait : {\"forme\", \"long\" : de combien il avance le long du mur (négatif : il revient en arrière, comme le dedans d'une baguette qui pend du plafond), "
+        "\"avance\" : de combien il s'écarte du mur, \"au_bout\" : le nom de la ligne où il finit, s'il finit sur une ligne nommée}, dans une unité quelconque. Formes : « droit » "
+        "(long = 0 : un dessous plat ; avance = 0 : une bande debout ; les deux : un biseau), « creux » (quart de rond qui rentre), « bombe » (quart de rond qui dépasse), "
+        "« doucine » (un S : bombé contre le mur, creux à son bord), « talon » (le S inverse), « boudin » (demi-rond qui dépasse), « scotie » (demi-rond creusé). Un ressaut "
+        "ordinaire : un droit couché, puis un droit debout. Le profil commence par quitter le mur (un trait couché) et finit au plafond (au sol). Une rainure fine : un droit qui "
+        "rentre de 2 mm, un droit de 2 mm, un droit qui ressort. Entre deux lignes nommées, les traits gardent leurs proportions : les soigner. Si l'on voit seulement "
+        f"qu'elle est moulurée, « famille » à la place des traits : {', '.join(CORNICHES)} (plinthe : {', '.join(PLINTHES)}). La même moulure qu'une autre pièce : "
+        "« comme » : cette pièce, avec les « lignes » et les « coins » d'ici : elles seront mesurées ensemble, et c'est bien plus sûr.\n"
+        "5. VÉRIFIER : « preparer_moulures.py mesurer », puis « controle », et REGARDER : les arêtes dessinées doivent suivre celles de la photo, dans les angles surtout. "
+        "Une ligne « à relire » est mal nommée ; une ligne de la photo sans arête : il manque un trait. Un angle du contrôle où la coupe tombe à côté, et que tu n'avais pas "
+        "relevé : relever là les mêmes lignes et mesurer de nouveau ; c'est lui qui apprend le plus.\n"
+        "Pour chaque pièce, dire seulement ce qui se voit :\n"
+        "- corniche : « choix » : « aucune » (angle vif), « simple » (une bande ou une gorge unie), « moulure » (plusieurs ressauts, une frise) ; « profil », « lignes », « coins ».\n"
+        "- plinthes : « choix » : « bois » (peinte ou non), « carrelage », « aucune » ; « profil », « lignes », « coins » ; « couleur » [r, v, b] si elle n'est pas blanche. Elle avance "
+        "de 1 à 2 cm ; vue d'en haut, son dessus se voit.\n"
         "- motif : sur le trait qui le porte (ou sur le profil d'une famille), quand un dessin se répète le long de la moulure : « genre » : "
         f"{', '.join(MOTIFS)} ; « pas » : d'un motif au suivant, en mètres (en compter dix). Un motif qui ne ressemble à aucun : « dessin » : UN pas, en "
         "lignes de chiffres du haut vers le bas et de gauche à droite, 0 au fond, 9 le plus en relief, une colonne tous les 3 à 5 mm. Les images « …-motifs » et "
         "« motifs », à côté des noms des images : ce qu'Atelya a trouvé qui se répète, où, son pas mesuré (le reprendre), la photo de près, la moyenne "
         "de tous les motifs (bien plus nette qu'un seul) et un dessin proposé : clair = en relief. Reconnaître un genre sur la moyenne ; sinon reprendre le "
         "dessin proposé, corrigé à l'œil. Rien n'a été trouvé et l'on voit une frise : la dire quand même.\n"
-        "- plinthes : « choix » : « bois » (peinte ou non), « carrelage », « aucune » ; « profil » : « hauteur », « avancee » (1 à 2 cm), et ses « traits » "
-        f"du MUR (en haut) au SOL, ou « famille » : {', '.join(PLINTHES)} ; « couleur » [r, v, b] si elle n'est pas blanche.\n"
         "- moulures : une liste ; « sorte » : « cimaise » (moulure couchée sur le mur : « bas », sa hauteur depuis le sol ; « profil »), « cadres » (des "
         "rectangles de moulure sur les murs : « bas », « haut », « largeur » ou « largeurs » (leur rythme), « ecart », « marge », « coins » : droits, "
         "rentrants, creux ou arrondis ; « profil » : du dehors du cadre vers le dedans), « lambris » (lames de bois : « bas », « haut », « pas »), "
@@ -85,13 +91,53 @@ def consigne() -> str:
         "« chapiteau », « cannelures » : leur nombre), « ornement » (une pièce de staff seule : « sur » : mur ou plafond ; « places » ; « bas » au mur ; "
         f"« largeur », « hauteur » ; « genre » : {', '.join(ORNEMENTS)}, ou « dessin » en lignes de chiffres comme un motif). "
         f"Le profil d'une cimaise, d'un cadre ou d'un encadrement : « traits », ou « famille » : {', '.join(BAGUETTES)}. Si seul un mur en porte : « de » "
-        "et « a », deux points du plan à ses bouts.\n"
+        "et « a », deux points du plan à ses bouts. « …-murs » : chaque mur vu de face, gradué en mètres (cadres, cimaise, pilastres, encadrements) ; « …-plafond » : le "
+        "plafond vu de face, en mètres dans le repère du plan ; « …-luminaire » : autour de chaque luminaire, la photo de près, puis redressée (une rosace en relief y paraît "
+        "un peu décalée, à l'opposé de l'appareil).\n"
         "- photos : où on la voit ; confiance : 0 à 1. Ne rien inventer : un reflet, une ombre, une tringle, un câble ne sont pas des moulures."
     )
 
 
+def completer(lecture: dict) -> dict:
+    """La même lecture, où chaque corniche ou plinthe dite « comme » celle d'une autre pièce en porte le profil."""
+    lecture = copy.deepcopy(lecture)
+    pieces = lecture.get("pieces") or {}
+    for dit in pieces.values():
+        for champ in ("corniche", "plinthes"):
+            modele = ((pieces.get((dit.get(champ) or {}).get("comme")) or {}).get(champ)) or {}
+            if modele.get("profil") and not dit[champ].get("profil"):
+                dit[champ] = {**{k: copy.deepcopy(modele[k]) for k in ("choix", "profil", "couleur") if k in modele}, **dit[champ]}
+    return lecture
+
+
+def _lignes_nommees(nom: str, d: dict) -> list[str]:
+    """Les défauts des lignes que la lecture nomme."""
+    if d.get("comme") and not d.get("profil"):
+        return [f"{nom} : « comme » {d['comme']} : cette pièce n'a pas de profil à donner"]
+    releves = {**(d.get("lignes") or {}), **{ou: (q.get("points") or {}) for ou, q in (d.get("coins") or {}).items()}}
+    bouts = [t["au_bout"] for t in ((d.get("profil") or {}).get("traits") or []) if t.get("au_bout")]
+    defauts = [f"{nom} : « {n} » finit deux traits" for n in sorted({b for b in bouts if bouts.count(b) > 1})]
+    if releves and not bouts:
+        defauts.append(f"{nom} : des lignes sont relevées, mais aucun trait ne dit où il finit (« au_bout »)")
+    vus = {n for q in releves.values() for n in q}
+    defauts += [f"{nom} : « {n} » finit un trait mais n'est relevée nulle part" for n in dict.fromkeys(bouts) if n not in vus]
+    defauts += [f"{nom} : « {n} » est relevée mais ne finit aucun trait" for n in sorted(vus - {*bouts, *AU_MUR, *AU_BOUT})] if bouts else []
+    nombre = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool)  # noqa: E731
+    defauts += [f"{nom}, {ou} : « {n} » : des centimètres depuis l'angle, {LOIN:.0f} au plus" for ou, q in (d.get("lignes") or {}).items() for n, cm in q.items()
+                if not nombre(cm) or abs(cm) > LOIN]
+    for ou, q in (d.get("lignes") or {}).items():
+        range_ = sorted((cm, n) for n, cm in q.items() if nombre(cm))
+        defauts += [f"{nom}, {ou} : « {a} » et « {b} » sont la même ligne ({x} cm) : n'en nommer qu'une ici" for (x, a), (y, b) in zip(range_, range_[1:]) if y - x < 0.15]
+    defauts += [f"{nom}, {ou} : « {n} » : deux pixels, [x, y]" for ou, q in (d.get("coins") or {}).items() for n, xy in (q.get("points") or {}).items()
+                if not isinstance(xy, (list, tuple)) or len(xy) != 2 or not all(nombre(c) for c in xy)]
+    return defauts
+
+
 def _sans_les_mots_de_la_lecture(d: dict) -> dict:
-    return {**{k: v for k, v in d.items() if k not in DE_LA_LECTURE}, "statut": "estime", "source": _source(d), "confiance": d.get("confiance", 0.7)}
+    q = {**{k: v for k, v in d.items() if k not in DE_LA_LECTURE}, "statut": "estime", "source": _source(d), "confiance": d.get("confiance", 0.7)}
+    if isinstance(q.get("profil"), dict) and q["profil"].get("traits"):
+        q["profil"] = {**q["profil"], "traits": [{k: v for k, v in t.items() if k != "au_bout"} for t in q["profil"]["traits"]]}
+    return q
 
 
 def _source(d: dict) -> str:
@@ -101,7 +147,7 @@ def _source(d: dict) -> str:
 def controler(lecture: dict, logement: dict) -> list[str]:
     """Les défauts d'une lecture des moulures (liste vide = bonne)."""
     defauts = [] if lecture.get("format") == FORMAT else [f"format {lecture.get('format')!r} au lieu de {FORMAT!r}"]
-    connues = {p["id"] for p in logement["pieces"]}
+    connues, lecture = {p["id"] for p in logement["pieces"]}, completer(lecture)
     formes = {"corniche": TypeAdapter(Corniche), "plinthes": TypeAdapter(Plinthes)}
     for piece, dit in (lecture.get("pieces") or {}).items():
         if piece not in connues:
@@ -109,6 +155,7 @@ def controler(lecture: dict, logement: dict) -> list[str]:
         if autres := sorted(set(dit) - {*formes, "moulures", "note"}):
             defauts.append(f"{piece} : champ(s) inconnu(s) : {', '.join(autres)}")
         a_voir = [(f"{piece}, {champ}", forme, dit[champ]) for champ, forme in formes.items() if dit.get(champ)]
+        defauts += [q for champ in formes if dit.get(champ) for q in _lignes_nommees(f"{piece}, {champ}", dit[champ])]
         a_voir += [(f"{piece}, moulure {k}", TypeAdapter(MoulurePosee), m) for k, m in enumerate(dit.get("moulures") or [], start=1)]
         for nom, forme, valeur in a_voir:
             try:
@@ -123,7 +170,7 @@ def appliquer(logement: dict, lecture: dict, journal=lambda *_: None) -> tuple[d
     PROFIL vu dans une pièce sert aux autres pièces du logement qui ont la même sorte de corniche ou de plinthe sans que leur profil se voie
     (dans un appartement, elles sont du même bois et du même plâtre) : c'est dit, « supposé »."""
     logement, poses = copy.deepcopy(logement), []
-    lues = lecture.get("pieces") or {}
+    lues = completer(lecture).get("pieces") or {}
     for piece in logement["pieces"]:
         dit = lues.get(piece["id"]) or {}
         for champ in ("corniche", "plinthes"):

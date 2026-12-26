@@ -2,6 +2,7 @@
 
 **Décision de NT (26/12/2026, 11 h 35)** : « dessine les moulures d'après les photos […] il faut apprendre à [Atelya] à savoir reproduire
 tout type de moulures ». Donc une méthode GÉNÉRALE, pas des modèles pour nos cinq logements. Rien n'entre dans son vrai app-004 sans son accord.
+**16 h 17** : « Oui, mets la corniche dessinée dans mon app-004 ». La corniche du séjour et de la chambre, et elle seule : la plinthe attend une autre phrase.
 
 ## L'idée
 Une moulure = **un PROFIL** (sa coupe, trait par trait) tiré le long d'**un CHEMIN** (le tour du plafond, le pied des murs, une ligne à mi-hauteur, un
@@ -15,7 +16,8 @@ guirlande, feuillage d'angle, ou un dessin relevé sur la photo.
 | `moteur/moulures.py` | les formes : traits (droit, creux, bombe, doucine, talon, boudin, scotie), familles courantes, 12 motifs, pilastres, rosaces |
 | `moteur/ornements.py` | les pièces de staff posées seules |
 | `moteur/moulures_du_logement.py` | où elles vont : contre les vrais murs, arrêtées aux portes et aux fenêtres |
-| `moteur/mesure_moulures.py` | les tailles vraies des traits, mesurées en travers des photos |
+| `moteur/redresser_appareil.py` | une photo mal orientée se redresse sur ses moulures : leurs lignes doivent être droites le long de chaque mur |
+| `moteur/coupe_moulure.py` | les lignes d'une bande ; la COUPE calculée d'après les lignes nommées, pour toutes les photos à la fois |
 | `moteur/mesure_motifs.py` | les motifs qui se répètent : trouvés, comptés, leur image moyenne, un dessin proposé |
 | `moteur/mesure_rosaces.py` | une rosace déroulée : son centre, son diamètre, ses anneaux, leur profondeur, combien de feuilles |
 | `moteur/moulures_photos.py` | ce que dit la lecture (« moulures-photos/0.1 »), son contrôle, ce qu'elle change au logement |
@@ -25,27 +27,29 @@ guirlande, feuillage d'angle, ou un dessin relevé sur la photo.
 Dans la chaîne : `lectures_a_faire.py` demande `moulures.json` pour chaque pièce photographiée ; l'étape « murs » le pose. Sans lecture : les
 profils courants (`PAR_DEFAUT` : « simple » = une gorge de 7 × 6 cm, « moulure » = une corniche à ressauts de 13 × 11 cm).
 
-## Lire une moulure : l'œil dit la SUITE des traits, l'ordinateur en donne les TAILLES
-Redressée sur le plan du mur puis sur celui du plafond, une corniche est une suite de lignes droites et couchées (l'angle DÉPLIÉ) ; la moyenne le
-long du mur donne une courbe de clarté sans le grain de la photo.
+## Lire une moulure : l'œil dit la SUITE des traits et NOMME les lignes, l'ordinateur en calcule les TAILLES
+Le long d'un mur, une corniche est une suite de lignes droites et couchées. Une photo seule ne dit pas si une ligne avance ou si elle descend ; vue de
+deux endroits, ou par la tranche dans un angle, elle le dit.
 
-1. `preparer_moulures.py <logement.json> <cameras-photos.json> <sortie> [pièces…]` ; lire `liste.json` (la consigne) et les images. Compter les
-   lignes sur la bande au contraste renforcé, puis dire la suite des traits du MUR vers le PLAFOND (une plinthe : du mur vers le sol), tailles à peu près.
-2. `preparer_moulures.py mesurer <logement.json> <cameras-photos.json> <moulures.json> <sortie>` : la clarté de chaque point d'un profil se CALCULE (ce
-   qu'il voit de la pièce, le reste lui étant caché par la moulure) ; on cherche les tailles qui expliquent toutes les photos à la fois. REGARDER
-   `mesure-…jpg` : bleu = relevé, vert = calculé ; chaque creux bleu doit avoir son creux vert. Sinon il manque un trait : l'ajouter, recommencer.
-   Sort `moulures-mesurees.json`. Donner le même profil aux pièces qui ont la même moulure : elles sont mesurées ensemble.
-   Précision : 1 à 2 mm sur des courbes calculées, 5 mm sur la hauteur de chaque trait et 1 cm sur les avancées avec de fausses photos (9 mm par
-   pixel, appareil faux de 2° et de 15 cm) ; le haut d'une plinthe, vu de loin, reste approché.
-3. `preparer_moulures.py controle <logement.json> <cameras-photos.json> <moulures-mesurees.json> <sortie>` : les arêtes sur les bandes, et toutes les autres
-   moulures (rosace, cadres, cimaise, pilastres, ornements) sur `<pièce>-moulures-controle.jpg`. Un décalage d'un bloc de quelques centimètres vient de
-   l'appareil ; juger la forme, la taille, le nombre.
-4. `poser_moulures_lues.py <logement.json> <moulures-mesurees.json> <sortie.json>`, puis REGARDER à côté de la photo, contraste poussé des deux côtés.
+1. `preparer_moulures.py <logement.json> <cameras-photos.json> <sortie> [pièces…]` : redresse chaque photo, puis montre chaque mur (`…-haut-1.jpg` : l'angle
+   DÉPLIÉ, sa courbe de clarté, ses lignes et leurs centimètres) et chaque angle (`…-haut-coin-1.jpg` : la photo de près, graduée en pixels).
+2. Lire (la consigne est dans `liste.json`) : la suite des traits du MUR vers le PLAFOND (une plinthe : du mur vers le sol), le nom de la ligne où finit
+   chacun, puis où tombe chaque nom sur trois ou quatre murs et dans les angles.
+3. `preparer_moulures.py mesurer <logement.json> <cameras-photos.json> <moulures.json> <sortie>` : UN calcul, pour toutes les photos, la corniche ET la plinthe : la coupe,
+   la vraie place des appareils, les murs et le plafond qui ne sont pas où dit le plan. L'œil ne pèse que là où les photos ne disent rien. Écrit
+   `moulures-mesurees.json` ; dit les lignes à relire et ce qui n'est pas comme sur le plan (à dire à NT, jamais à corriger seul).
+4. `preparer_moulures.py controle <logement.json> <cameras-photos.json> <moulures-mesurees.json> <sortie>` : la coupe dessinée sur chaque mur et dans chaque angle. REGARDER. Un
+   angle où elle tombe à côté et qu'on n'avait pas lu : le lire, recommencer à 3 ; c'est lui qui apprend le plus.
+5. `poser_moulures_lues.py <logement.json> <moulures-mesurees.json> <sortie.json>`, puis comparer photo et rendu À LA MÊME NETTETÉ.
 
-**Erreur payée (app-004, 26/12/2026).** Première lecture à l'œil : bonne taille, dessin faux (bandeau 2,5 fois trop mince, filets 3 fois trop petits,
-haut de plinthe oublié). Les appareils étaient faux de 2 à 3° (8 à 12 cm sur le mur), le contrôle n'en permettait que 1,3 : chaque arête avait trouvé
-une ligne qui n'était pas la sienne, avec un « accord » de 0,43 à 0,69 pris pour bon. Une ligne seule ne dit pas qui elle est ; la clarté entre
-les lignes, si. Et une bande qui penchait de 15° était restée de travers (`PENTE_MAX`, portée de 0,025 à 0,09).
+**Ce que vaut la mesure**, sur des photos fabriquées dont on connaît la vraie moulure (six formes de corniche et de plinthe, appareils faux de 6 à
+13 cm et d'un degré, tailles lues à l'œil fausses de 30 %) : 1,5 mm sur les hauteurs ; 4 mm sur les avancées, jusqu'à 8 mm quand la pièce n'a aucun
+angle saillant et que toutes les photos sont prises de loin. L'allure vue de la photo, elle, est juste à un ou deux pixels.
+
+**Erreurs payées (app-004, 26/12/2026).** Deux corniches fausses avant la bonne, trois fois trop peu avancées : la première mesurée sur la clarté du mur, la
+seconde sur un angle redressé à la place que dit le PLAN. Or le coffre de cheminée est deux fois plus profond que sur le plan, et deux appareils étaient
+tournés de 3 à 6° : trois erreurs qui se cachaient l'une l'autre, avec un « accord » élevé pris pour bon. D'où un seul calcul pour tout, et REGARDER la
+coupe posée sur la photo avant de croire un nombre.
 
 **Un motif qui se répète** est cherché tout seul à l'étape 1 (`<pièce>-haut-motifs.jpg`, « motifs » dans `liste.json`) : le pas qui superpose tous les motifs
 du mur, puis leur moyenne. À 9 mm par pixel, un ove est une tache ; la moyenne de 60 oves est nette, et le pas juste à 0,5 % près sur de fausses photos.
@@ -81,4 +85,5 @@ lambris de campagne, contemporain), construites à chaque passage des tests. Pou
 
 ## Pas fait
 Retours des corniches autour des poutres et des poteaux ; plafonds en pente et murs arrondis (étape « atypique » du plan) ; colonnes rondes ;
-un ornement unique reproduit à l'identique (son dessin en chiffres n'en donne que l'allure) ; moulures des portes de placard (chantier 84)  ; trouver la SUITE des traits sans lecture (essayer chaque famille et garder celle qui explique le mieux : possible avec `mesure_moulures`).
+un ornement unique reproduit à l'identique (son dessin en chiffres n'en donne que l'allure) ; moulures des portes de placard (chantier 84) ; nommer
+les lignes sans lecture (essayer chaque famille et garder celle dont les lignes tombent sur celles des photos).
