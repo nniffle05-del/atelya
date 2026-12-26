@@ -126,6 +126,32 @@ def test_un_battant_dessine_de_biais_sans_son_arc(facon):
 
 
 @pytest.mark.parametrize("facon", FACONS)
+def test_une_porte_lue_loin_de_son_dessin(facon):
+    """(26/12/2026) Sur 1 porte lue sur 10, la place est fausse de 15 à 30 cm : vu de l'autre bout, un morceau de l'arc a la place d'un battant
+    de biais. Il est courbe : ce n'en est pas un. Se taire, ou dire le bon sens, jamais un autre."""
+    plan, M = _dessin(_logement(), [facon])
+    for glisse in (-0.30, -0.25, -0.20, -0.15, 0.15, 0.20, 0.25, 0.30):
+        lu = _logement()
+        lu["ouvertures"][0]["position"] += glisse
+        assert ap.poser(lu, plan, M)[1]["P"]["sens"] in (None, {"charniere": facon[0], "ouvre_vers": facon[1]}), glisse
+
+
+def test_un_trait_droit_ou_courbe():
+    """Ce qui sépare un battant de biais (droit) de la corde d'un arc (courbe), même si un autre trait le croise."""
+    travers, le_long = np.arange(-6.0, 7.0)[:, None], np.linspace(0.1, 0.97, 24)
+    x = 2 * (le_long - le_long[0]) / (le_long[-1] - le_long[0]) - 1
+
+    def encre(*lignes) -> np.ndarray:
+        return np.max([120 * np.exp(-((travers - y) ** 2) / 2) for y in lignes], axis=0)
+
+    assert ap._fleche(encre(0.8 * x - 0.5), travers, le_long) < 0.3
+    assert ap._fleche(encre(0.8 * x - 0.5, 25 * (x - 0.3)), travers, le_long) < 0.8  # (un trait le croise)
+    for fleche in (-5.0, 3.0, 5.0):
+        assert ap._fleche(encre(fleche * (x * x - 0.4)), travers, le_long) == pytest.approx(abs(fleche), abs=0.4)
+    assert ap._fleche(np.zeros((13, 24)), travers, le_long) == 0.0  # (rien à mesurer)
+
+
+@pytest.mark.parametrize("facon", FACONS)
 def test_un_texte_pose_sur_l_arc(facon):
     """Le nom de la pièce passe souvent sur l'arc : là où il couvre, on ne sait pas ; le reste de l'arc suffit."""
     logement = _logement()
@@ -153,15 +179,19 @@ def test_ce_qui_ressemble_a_une_porte_sans_en_etre_une():
     assert ap.poser(logement, fleche, M)[1]["P"]["sens"] is None
 
 
-def test_les_portes_d_un_placard_ne_sont_pas_lues():
-    """(26/12/2026) app-005 : un placard à portes coulissantes avait reçu un sens. La maquette n'en a pas besoin, l'écran non plus."""
+def test_une_porte_de_placard_est_lue_si_le_plan_la_dessine_battante():
+    """(26/12/2026) Sur les vrais plans, 9 petites pièces dites « rangement » ou « placard » ont une vraie porte battante, avec son arc. Les
+    coulissantes (celles d'un placard d'app-005 avaient reçu un sens, faux) n'ont pas d'arc : rien n'en est dit."""
     logement = _logement()
-    plan, M = _dessin(logement, [("debut", "gauche")])
     logement["pieces"][1] = {"id": "placard_1", "nom": "Pl.", "contour": [[0.9, -0.65], [2.5, -0.65], [2.5, -0.05], [0.9, -0.05]]}
-    pose, lus = ap.poser(logement, plan, M)
-    assert lus == {} and "sens" not in pose["ouvertures"][0]
-    logement["pieces"][1] = {"id": "dressing_1", "nom": "Dressing", "contour": [[0, -2.5], [4, -2.5], [4, -0.05], [0, -0.05]]}
-    assert ap.poser(logement, plan, M)[1]["P"]["sens"] == {"charniere": "debut", "ouvre_vers": "gauche"}  # (un grand dressing est une pièce)
+    plan, M = _dessin(logement, [("debut", "gauche")])
+    assert ap.poser(logement, plan, M)[1]["P"]["sens"] == {"charniere": "debut", "ouvre_vers": "gauche"}
+    coulissantes, _ = _dessin(logement, [])
+    for debut, fin, haut in ((1.30, 1.75, -0.02), (1.68, 2.13, 0.02)):  # (deux panneaux qui se recouvrent, dans l'épaisseur du mur)
+        a, b = (M @ (x, haut, 1.0) for x in (debut, fin))
+        cv2.line(coulissantes, (int(a[0]), int(a[1])), (int(b[0]), int(b[1])), 0, 1)
+    pose, lus = ap.poser(logement, coulissantes, M)
+    assert lus["P"]["sens"] is None and "sens" not in pose["ouvertures"][0]
 
 
 def test_outil_sur_un_logement_deja_lu(tmp_path):

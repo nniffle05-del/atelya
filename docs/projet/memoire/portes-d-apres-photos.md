@@ -71,9 +71,15 @@ ESSAYÉ SUR DE VRAIS PLANS, LA PREMIÈRE VERSION SE TROMPAIT (26/12, 5 logements
 jamais les examens). Sur les plans fabriqués : aucune faute. Sur les vrais : une porte sur huit fausse. Leçon : les plans fabriqués ne montraient
 que NOTRE façon de dessiner une porte. Ce que les vrais montrent en plus : deux demi-arcs (porte double), un battant de biais à 45° sans arc, une
 flèche, la ligne de marche d'un escalier tournant, un placard coulissant, des traits très pâles, un texte sur l'arc, des hachures au sol.
-La deuxième version les connaît (moteur/arcs_du_plan.py : un trait ISOLÉ, pas seulement de l'encre) et se tait plutôt que de se tromper :
-une faute sur 3 230 portes fabriquées, dont 1 335 dessinées exprès de ces façons-là. Toute nouvelle version passe d'abord sur le BANC des vrais
-plans, sur le PC : `py outils\lecture_claude\banc_sens_du_plan.py ..\atelya\b2\portes\sens-du-plan\verite --reference <banc précédent>`.
+La deuxième version les connaissait (un trait ISOLÉ, pas seulement de l'encre) : une seule faute sur les vrais plans au lieu de quinze, mais
+elle se taisait pour 127 portes dessinées, dont 66 que la première lisait (presque toutes des arcs bien nets). Cause, lue dans les nombres du banc : vue de l'autre
+montant, la corde d'un arc passait pour un battant de biais, presque aussi fort que l'arc lui-même (0,85 à 0,97 des deux côtés), donc aucun ne
+l'emportait. Troisième version (moteur/arcs_du_plan.py) : un battant de biais doit être DROIT (sa flèche est mesurée) ; la porte est cherchée
+jusqu'à 15 cm de la place lue (une lecture se trompe souvent de 10 cm) ; un petit plan est agrandi, un trait épais accepté ; une porte de
+placard est lue comme une autre. Plans fabriqués : une faute sur 2 882 portes, 95 à 98 % des arcs lus, même 15 cm à côté. Toute nouvelle version
+passe d'abord sur le BANC des vrais plans, sur le PC : `py outils\lecture_claude\banc_sens_du_plan.py ..\atelya\b2\portes\sens-du-plan\verite
+--reference <banc précédent>`. LEÇON : demander au banc les NOMBRES (`indices`) des portes ratées avant de toucher un seuil ; ici, aucun seuil
+n'était en cause.
 Pas encore fait : écrire sur la porte le NOMBRE de battants que le plan montre (le dessin le lit, le format n'a pas de place pour lui).
 
 LE TRAJET DE LA CAMÉRA DÉPEND DU SENS DES PORTES (26/12, moteur/cinema/planificateur.py, trajectoire.py, promeneur.py). La porte de la chambre

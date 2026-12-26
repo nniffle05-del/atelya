@@ -5,23 +5,26 @@ le lisait : le sens était deviné, ou déduit des photos (moteur/sens_des_porte
 l'envers alors que le plan le montrait. Le dessin dit les gonds ET le côté, pour toutes les portes à la fois.
 
 Comment : une porte a quatre façons de s'ouvrir (gonds à un bout ou à l'autre, d'un côté ou de l'autre du mur), et trois dessins : un arc et
-son battant ; deux demi-arcs (deux battants) ; un battant de biais, sans arc. Chacun a une place connue, à quelques pixels près (la place et
-la largeur lues d'une porte sont approximatives). On y cherche un trait ISOLÉ : de l'encre là, rien juste à côté, ce qui vaut pour un trait
-pâle comme pour un trait noir ; là où un texte passe dessus, on ne sait pas, et le reste du trait décide. Une façon l'emporte si son dessin
-est là et nettement plus que tous les autres.
+son battant ; deux demi-arcs (deux battants) ; un battant de biais, sans arc. Chacun est cherché autour de sa place : la place et la largeur
+lues d'une porte sont souvent fausses de 10 à 15 cm. On y cherche un trait ISOLÉ : de l'encre là, rien juste à côté, ce qui vaut pour un
+trait pâle comme pour un trait noir ; là où un texte passe dessus, on ne sait pas, et le reste du trait décide. Un battant de biais est un
+trait DROIT : vu de l'autre bout de l'ouverture, un arc a presque sa place, mais il se courbe. Une façon l'emporte si son dessin est là et
+nettement plus que tous les autres.
 
 MIEUX VAUT NE RIEN DIRE QUE SE TROMPER : le sens lu ici passe avant celui que Claude a lu. Rien n'est dit d'un arc sans battant (la ligne de
 marche d'un escalier), de traits de biais qui se répètent (des hachures, un parquet), d'une flèche, d'une porte coulissante, d'un dessin
-illisible. Les portes d'un placard ne sont pas lues : elles n'ont pas de sens dans la maquette (battantes ou coulissantes,
-moteur/habillage.py), et les coulissantes d'un placard d'app-005 en avaient reçu un, faux.
+illisible. Une porte de placard est lue comme une autre : battante, elle a son arc ; coulissante, elle n'en a pas (son sens ne change rien à
+la maquette, où ses portes sont battantes ou coulissantes : moteur/habillage.py).
 
 Où : `poser` écrit le sens sur chaque porte au moment de préparer l'écran de vérification (moteur/preparer_verification.py), quel que soit
 le lecteur du plan (Claude ou Atelya) ; l'écran dessine alors l'arc plein, posé sur celui du plan, et la personne peut le retourner. Pour un
 logement déjà vérifié : outils/lecture_claude/sens_du_plan.py. Pour mesurer une version : outils/lecture_claude/banc_sens_du_plan.py (PC).
 
-Mesuré sur 3 230 portes de plans fabriqués, lues à 1,5 px près, dont 1 335 dessinées exprès comme sur les vrais plans où la PREMIÈRE version
-se trompait (26/12/2026 : une porte sur huit fausse sur 20 vrais plans, alors qu'elle n'en ratait aucune sur les plans fabriqués d'avant) :
-UNE fausse. Ont une réponse : 92 à 94 % des arcs, 92 % des portes doubles, 71 % des battants de biais, 48 % des traits très pâles.
+Mesuré sur 2 882 portes de plans fabriqués, dont 1 335 dessinées exprès comme sur les vrais plans : UNE fausse. Ont une réponse : 95 à 98 %
+des arcs, 93 % des portes doubles, deux battants de biais sur trois, un trait très pâle sur deux. Une porte lue 10 ou 15 cm à côté, ou 20 cm
+trop large, garde sa réponse (96 à 98 % des arcs). Ce sont les VRAIS plans qui jugent (le banc) : la première version, sans faute sur les plans
+fabriqués, y donnait un sens faux à une porte sur huit ; la deuxième n'en avait plus qu'un seul de faux, mais se taisait pour une porte sur
+trois, l'arc bien tracé (elle prenait sa corde pour un battant de biais).
 """
 from __future__ import annotations
 
@@ -31,8 +34,10 @@ import math
 import cv2
 import numpy as np
 
-ECHELLE_DE_LECTURE = 90.0  # px par m : un plan plus grand est réduit à cela (un trait y fait 1 à 3 px, quel que soit le scan)
-TRAIT_FIN_M = 0.06  # au-delà, ce n'est plus un trait mais un mur plein
+ECHELLE_DE_LECTURE = 90.0  # px par m : tout plan est réduit, ou agrandi, à cela (un trait y fait 1 à 6 px, quel que soit le scan)
+AGRANDI_MAX = 3.0
+TRAIT_FIN_M = 0.08  # au-delà, ce n'est plus un trait mais un mur plein
+TRAIT_FIN_PX = 5.0  # (en pixels du plan reçu : sur un petit plan, un trait d'un ou deux pixels fait déjà 5 cm)
 PALE = 14.0  # niveaux de gris : un trait qui se détache d'au moins cela compte autant qu'un trait noir
 A_COTE_PX = 5.0  # un trait est ISOLÉ s'il n'y a plus d'encre à cette distance, de part et d'autre
 ANGLES = np.radians(np.arange(6, 87, 3.0))  # l'arc, du battant fermé (0°) au battant ouvert (90°), sans ses deux bouts
@@ -40,8 +45,9 @@ LE_LONG = np.linspace(0.12, 0.95, 24)  # le battant, de ses gonds à son bout li
 PART_DE_L_ARC = 0.7  # l'arc compte plus que le battant : un mur ou un meuble peut avoir la place d'un battant, pas celle d'un arc
 CONTINU = 0.5  # chaque tiers du trait en a au moins cette part : un texte ou un autre trait posé là n'en couvre qu'un bout
 CONNU = 0.5  # un texte par-dessus cache au plus cette part du trait
-GLISSE = 0.06  # les gonds sont cherchés à ± cette part de l'ouverture
-RAYONS = (0.82, 1.05)  # … et le battant fait cette part de l'ouverture
+GLISSE = 0.2  # les gonds sont cherchés à ± cette part de l'ouverture, le long du mur : la place lue est souvent fausse de 10 à 15 cm…
+EN_TRAVERS = 0.06  # … à ± celle-ci en travers…
+RAYONS = (0.72, 1.2)  # … et le battant fait cette part de l'ouverture
 NOTE_MIN = 0.55  # le dessin trouvé (arc et battant) est là au moins à ce point (1 : partout)…
 ARC_MIN = 0.5  # … son arc aussi…
 AVANCE = 0.12  # … et il l'est plus que celui de toute autre façon de s'ouvrir, d'au moins cela
@@ -52,25 +58,25 @@ DEUX_BATTANTS_M = 0.70  # à partir de cette largeur, on essaie aussi deux batta
 BIAIS = (24, 67)
 BIAIS_FRANC = (33, 58)  # entre ces angles, il ne peut pas être la corde d'un arc : il interdit de lire un arc à sa place
 BIAIS_A_COTE_PX = 7.0  # (le battant est souvent un rectangle : deux traits, à 4 ou 5 px l'un de l'autre)
-BIAIS_GLISSE = 0.05
+BIAIS_GLISSE = 0.15  # (moins loin que l'arc : un trait droit se confond plus vite avec autre chose)
 BIAIS_RAYONS = (0.75, 1.05)
 BIAIS_CONTINU = 0.6
 BIAIS_SEUL = (10.0, 0.45)  # de 10 px à 45 cm de part et d'autre, aucun autre trait du même angle : sinon ce sont des hachures
 BIAIS_MIN = 0.85  # un trait franc d'un bout à l'autre…
 BIAIS_AVANCE = 0.35  # … plus que tout autre biais, et plus que tout arc, d'au moins cela
+COURBE = 0.25  # … et droit : sa flèche est au plus cette part de celle qu'aurait l'arc de la porte
 
 
 class Dessin:
-    """Un plan prêt à être lu : ses traits fins (en niveaux de gris au-dessus du fond), ses endroits sombres, son facteur de réduction."""
+    """Un plan prêt à être lu : ses traits fins (en niveaux de gris au-dessus du fond), ses endroits sombres, son facteur d'échelle."""
 
     def __init__(self, gris: np.ndarray, px_par_m: float):
         if np.median(gris[::4, ::4]) < 128:
             gris = 255 - gris  # un plan clair sur fond sombre
-        self.facteur = min(1.0, ECHELLE_DE_LECTURE / px_par_m)
-        if self.facteur < 1.0:
-            gris = cv2.resize(gris, None, fx=self.facteur, fy=self.facteur, interpolation=cv2.INTER_AREA)
+        self.facteur = min(AGRANDI_MAX, ECHELLE_DE_LECTURE / px_par_m)
+        gris = cv2.resize(gris, None, fx=self.facteur, fy=self.facteur, interpolation=cv2.INTER_AREA if self.facteur < 1 else cv2.INTER_CUBIC)
         self.px_par_m = px_par_m * self.facteur
-        cote, voisins = max(5, int(round(TRAIT_FIN_M * self.px_par_m)) | 1), np.ones((3, 3), np.uint8)
+        cote, voisins = int(round(max(TRAIT_FIN_M * self.px_par_m, TRAIT_FIN_PX * max(1.0, self.facteur)))) | 1, np.ones((3, 3), np.uint8)
         fins = cv2.morphologyEx(gris, cv2.MORPH_BLACKHAT, cv2.getStructuringElement(cv2.MORPH_RECT, (cote, cote))).astype(np.float32)
         self.traits = cv2.dilate(cv2.GaussianBlur(fins, (3, 3), 0.6), voisins)  # (à 1 px près)
         self.sombre = cv2.erode(gris, voisins) < 0.6 * float(np.median(gris[::4, ::4]))
@@ -90,6 +96,21 @@ def _le_long(isole: np.ndarray, su: np.ndarray, continu: float) -> np.ndarray:
     connus = su.reshape(par_tiers).sum(-1)
     tiers = np.where(connus >= 3, (isole * su).reshape(par_tiers).sum(-1) / np.maximum(connus, 1), np.inf)  # (caché en entier : on ne sait pas)
     return np.where(tiers.min(-1) >= continu * part, part, 0.0)
+
+
+def _fleche(encre: np.ndarray, travers: np.ndarray, le_long: np.ndarray) -> float:
+    """De combien un trait se courbe, en pixels : l'encre lue en travers de lui (une ligne par écart), à chaque point de sa longueur."""
+    haut = encre.max(0)
+    net = np.clip(encre - (haut + encre.min(0)) / 2, 0, None)
+    crete, vus = (net * travers).sum(0) / np.maximum(net.sum(0), 1e-6), haut >= PALE
+    if vus.sum() < len(le_long) / 2:
+        return 0.0
+    x, y = 2 * (le_long[vus] - le_long[0]) / (le_long[-1] - le_long[0]) - 1, crete[vus]
+    colonnes, poids = np.stack([np.ones_like(x), x, x * x], 1), np.ones_like(x)
+    for _ in range(6):  # (au plus petit écart, pas au plus petit carré : un autre trait qui le croise ne le courbe pas)
+        courbe = np.linalg.lstsq(colonnes * poids[:, None], y * poids, rcond=None)[0]
+        poids = 1 / np.sqrt(np.maximum(np.abs(y - colonnes @ courbe), 0.35))
+    return abs(float(courbe[2]))
 
 
 def indices(dessin: Dessin, mur, a: float, b: float) -> dict[tuple[str, str, str], tuple[float, float, float]]:
@@ -115,10 +136,10 @@ def indices(dessin: Dessin, mur, a: float, b: float) -> dict[tuple[str, str, str
         return lire
 
     def places(w: float, glisse: float, *autres):
-        """Les petits décalages essayés : les gonds le long du mur et en travers, puis `autres`."""
+        """Les décalages essayés : les gonds le long du mur et en travers, puis `autres`."""
         pas = max(1.0, w / 50)
-        return np.meshgrid(np.arange(-glisse * w, glisse * w + 1e-6, pas), np.arange(-glisse * w, epaisseur / 2 + glisse * w, pas), *autres,
-                           indexing="ij")
+        return np.meshgrid(np.arange(-glisse * w, glisse * w + 1e-6, pas), np.arange(-EN_TRAVERS * w, epaisseur / 2 + EN_TRAVERS * w, pas),
+                           *autres, indexing="ij")
 
     def arc(gond: float, bout: float, cote: int) -> tuple[float, float, float]:
         w, lire, d = abs(bout - gond), regarder(gond, bout, cote), A_COTE_PX
@@ -153,6 +174,10 @@ def indices(dessin: Dessin, mur, a: float, b: float) -> dict[tuple[str, str, str
         # d'autres traits du même angle à côté : des hachures (parquet, terrasse), pas un battant
         ecarts = np.arange(BIAIS_SEUL[0], BIAIS_SEUL[1] * dessin.px_par_m, 2.0)[:, None]
         hachures = float(_le_long(*trait(le_long, k, np.concatenate([-ecarts, ecarts])), CONTINU).max())
+        # un trait courbe : la corde d'un arc vu de travers (la porte a été lue 15 ou 20 cm trop loin), pas un battant
+        travers, q = np.arange(-6.0, 7.0)[:, None], r[k] * le_long
+        if _fleche(lire(u[k] + q * c[k] - travers * s[k], v[k] + q * s[k] + travers * c[k]), travers, le_long) > COURBE * float(r[k][0]) ** 2 / (8 * w):
+            return 0.0, float(battant[k]), float(apres[k])
         return float(battant[k] - apres[k]) - hachures, float(battant[k]), float(apres[k])
 
     sortie = {}
@@ -193,21 +218,6 @@ def contredit(lu: dict) -> bool:
     return any(lu["sens"][q] != lu["avant"][q] for q in (("ouvre_vers",) if lu["battants"] == 2 else ("charniere", "ouvre_vers")))
 
 
-def _donne_dans_un_placard(logement: dict, mur: dict, o: dict) -> bool:
-    """La porte ferme un placard, vu d'une pièce (la règle de moteur/habillage.est_placard, sur la forme JSON du logement)."""
-    from moteur.habillage import MOTS_PLACARD, PLACARD_MAX, sans_accents
-    from moteur.realisateur import _aire, _dedans
-
-    debut, fin = np.asarray(mur["debut"], float), np.asarray(mur["fin"], float)
-    t = (fin - debut) / np.linalg.norm(fin - debut)
-    milieu, n = debut + t * (float(o["position"]) + float(o["largeur"]) / 2), np.array([-t[1], t[0]])
-    cotes = [next((p for p in logement.get("pieces", []) if len(p.get("contour") or []) >= 3
-                   and _dedans(tuple(milieu + n * s * (float(mur["epaisseur"]) / 2 + 0.05)), p["contour"])), None) for s in (1, -1)]
-    placards = [p is not None and (bool(p.get("placard")) or (_aire(p["contour"]) <= PLACARD_MAX and any(
-        mot in sans_accents(f"{p.get('nom', '')} {p['id']}") for mot in MOTS_PLACARD))) for p in cotes]
-    return any(placards) and not all(placards)
-
-
 def poser(logement: dict, gris: np.ndarray, vers_image) -> tuple[dict, dict[str, dict]]:
     """Le logement (copie) avec le sens que le plan dessine à ses portes, et ce que le dessin dit de chacune : {porte: {"sens" (None : le plan ne
     le montre pas), "battants" (1 ou 2), "avant" (le sens qu'elle portait)}}. Le dessin passe avant un sens déjà écrit : c'est au lecteur du plan qu'il répond ;
@@ -225,8 +235,6 @@ def poser(logement: dict, gris: np.ndarray, vers_image) -> tuple[dict, dict[str,
         if o.get("type") != "porte":
             continue
         m = murs[o["mur"]]
-        if _donne_dans_un_placard(logement, m, o):
-            continue
         debut, fin = np.asarray(m["debut"], float), np.asarray(m["fin"], float)
         t = (fin - debut) / np.linalg.norm(fin - debut)
         p0, p1 = pixel(debut), pixel(fin)
