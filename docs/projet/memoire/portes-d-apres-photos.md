@@ -41,6 +41,8 @@ meublé dans l'atelier prend ses portes au passage vers Unreal (`vers_unreal.py`
 Appris sur les vraies photos (app-004 et app-005, 26/12) :
 - une porte ancienne à grands panneaux a presque toujours une moulure qui DÉPASSE (« grand_cadre ») ; lue « creux », son dessin ne se voyait
   presque plus dans la maquette ;
+- la LARGEUR de la moulure se voit de loin et fait reconnaître la porte : la lire (« moulure », en centièmes de la largeur du battant). Sans
+  elle : 1,3 cm autour d'un panneau en retrait, 4 cm pour une moulure ancienne. Le relief suit la largeur (1,8 cm de saillie au plus) ;
 - le blanc de comparaison se prend dans la même pièce : pris dans le séjour au soleil, à travers la porte ouverte, il faussait la couleur de
   la porte d'entrée ;
 - relire la liste des portes photo par photo : une porte vue ouverte ici est parfois fermée, de face, au fond d'une autre photo.

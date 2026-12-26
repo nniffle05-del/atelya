@@ -238,6 +238,8 @@ class PanneauPorte(BaseModel):
     montants: list[tuple[Part, Part]] = Field(default_factory=list, description="Petits bois debout d'une vitre : (début, fin)")
     traverses: list[tuple[Part, Part]] = Field(default_factory=list, description="Petits bois couchés d'une vitre : (bas, haut)")
     cintre: Part = Field(default=0.0, description="Haut arrondi : la montée de l'arc, en part de la hauteur du battant (0 : droit)")
+    moulure: Annotated[float, Field(gt=0, le=0.25)] | None = Field(
+        default=None, description="Largeur de sa moulure vue de face, en part de la largeur du battant (absente : celle de son genre)")
 
     @model_validator(mode="after")
     def _dans_l_ordre(self) -> "PanneauPorte":

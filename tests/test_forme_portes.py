@@ -18,6 +18,9 @@ BATTANTS = {
                                              for c, d in ((.08, .42), (.52, .93))]},
     "grand cadre": {"panneaux": [panneau(.13, .87, .08, .42, "grand_cadre"), panneau(.13, .87, .52, .93, "grand_cadre")]},
     "baguette": {"panneaux": [panneau(.15, .85, .08, .93, "baguette")]},
+    "moulures larges": {"panneaux": [panneau(.13, .87, .05, .30, "grand_cadre", moulure=.09), panneau(.13, .87, .36, .50, "plate_bande", moulure=.04),
+                                     panneau(.13, .87, .56, .94, "creux", moulure=.05)]},
+    "moulure fine": {"panneaux": [panneau(.13, .87, .08, .42, "grand_cadre", moulure=.02), panneau(.13, .87, .52, .93, "vitre", moulure=.03)]},
     "vitrée à petits bois": {"panneaux": [panneau(.13, .87, .08, .36), panneau(.13, .87, .42, .94, "vitre", montants=[(.48, .52)],
                                                                              traverses=[(.58, .60), (.76, .78)])]},
     "cintrée": {"panneaux": [panneau(.13, .87, .42, .94, cintre=.08)]},
@@ -51,6 +54,23 @@ def test_une_vitre_remplace_la_matiere_et_ses_petits_bois_la_coupent():
     points, suites, _ = fp.coudre(formes["vitre"])
     assert len(suites) == 6 * 6  # six carreaux (deux colonnes, trois rangs), chacun une petite plaque fermée
     assert {round(w, 4) for _, _, w in points} == {-0.0025, 0.0025}
+
+
+def test_une_moulure_a_la_largeur_lue_et_son_relief_suit():
+    """Lue plus large sur la photo : la même en plus grand, relief compris, sans jamais percer un battant de 4 cm."""
+    def etendue(genre, moulure=0.0):
+        p = fp._profil(genre, .60, .80, moulure)
+        return round(p[-1][0], 4), round(max(h for _, h in p), 4), round(min(h for _, h in p), 4)
+
+    assert etendue("grand_cadre") == (.04, .011, -.0105)
+    assert etendue("grand_cadre", .055) == (.055, round(.011 * .055 / .04, 4), -.0135)
+    assert etendue("grand_cadre", .09) == (.09, fp.SAILLIE_MAX, -fp.CREUX_MAX)
+    assert etendue("grand_cadre", .02) == (.02, .0055, -.0053)
+    assert etendue("creux", .03)[0] == pytest.approx(.03) and etendue("creux", .03)[2] == -fp.CREUX_MAX
+    pente = [d for d, _ in fp._profil("plate_bande", .60, .80, .027)]  # la moulure double, la pente du panneau garde sa largeur
+    assert pente[-1] - .027 == pytest.approx(fp.PROFILS["plate_bande"][-1][0] - .0135)
+    assert etendue("grand_cadre", .5)[0] == pytest.approx(.16)  # (une lecture absurde est tenue)
+    assert fp._profil("grand_cadre", .10, .80, .09)[-1][0] == pytest.approx(.042)  # un panneau étroit serre sa moulure
 
 
 def test_les_panneaux_trop_petits_et_les_bords_sont_tenus():

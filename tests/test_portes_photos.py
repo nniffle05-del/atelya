@@ -16,7 +16,7 @@ RACINE = Path(__file__).parent.parent
 TAILLES, PORTES = {"photo-03": (1206, 800)}, {"O3", "O4"}
 BONNE = {"porte": "O3", "battants": 1, "coins": [[100, 50], [300, 60], [300, 640], [100, 650]], "gonds": "gauche", "ouverte": False,
          "s_ouvre": "vers_nous", "couleur": "blanc", "couleur_ici": [200, 300], "blanc_ici": [50, 300], "matiere": "peinture", "finition": "satinee",
-         "panneaux": [{"boite": [15, 5, 85, 48], "genre": "creux"}, {"boite": [15, 52, 85, 95], "genre": "vitre", "carreaux": [2, 3]}],
+         "panneaux": [{"boite": [15, 5, 85, 48], "genre": "creux", "moulure": 3}, {"boite": [15, 52, 85, 95], "genre": "vitre", "carreaux": [2, 3]}],
          "poignee": {"genre": "bequille", "couleur": "metal", "y": 51}, "serrures": [56], "encadrement": {"genre": "moulure", "largeur": 12},
          "comme": "O4", "confiance": 0.9, "note": "vue de face"}
 
@@ -77,6 +77,7 @@ def test_une_bonne_lecture_n_a_pas_de_defaut():
     ({"panneaux": [{"boite": [15, 5, 85, 48], "genre": "bombe"}]}, "genre du panneau 1"),
     ({"panneaux": [{"boite": [15, 5, 85, 48], "genre": "creux", "carreaux": [2, 2]}]}, "pas une vitre"),
     ({"panneaux": [{"boite": [15, 5, 85, 48], "genre": "vitre", "carreaux": [2]}]}, "« carreaux »"),
+    ({"panneaux": [{"boite": [15, 5, 85, 48], "genre": "grand_cadre", "moulure": 0.06}]}, "« moulure »"),
     ({"panneaux": [{"boite": [15, 5, 85, 48], "genre": "creux"}, {"boite": [15, 40, 85, 95], "genre": "creux"}]}, "recouvre"),
     ({"rainures": {"sens": "debout", "nombre": 8}}, "« rainures » et des « panneaux »"),
     ({"panneaux": [], "rainures": {"sens": "debout"}}, "« rainures »"),

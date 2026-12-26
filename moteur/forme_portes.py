@@ -74,6 +74,11 @@ PROFILS: dict[str, list[tuple[float, float]]] = {
 }
 PROFILS["vitre_depolie"] = PROFILS["vitre"]
 VITRES = ("vitre", "vitre_depolie")
+# La largeur de la moulure de chaque profil (le reste d'une plate-bande est la pente de son panneau) : une moulure lue plus large, ou
+# plus fine, sur la photo est la même à une autre taille, relief compris, dans les limites d'un battant de 4 cm.
+LARGEURS_DE_MOULURE = {"creux": 0.0135, "plate_bande": 0.0135, "grand_cadre": 0.0400, "baguette": 0.0206, "vitre": 0.0110, "vitre_depolie": 0.0110}
+AGRANDIR = (0.5, 4.0)
+SAILLIE_MAX, CREUX_MAX = 0.018, 0.0135  # m : ce dont elle dépasse du battant au plus, et ce dont elle y descend au plus
 
 
 # --------------------------------------------------------------------------------------------------- outils à plat (u, v)
@@ -178,9 +183,16 @@ def prisme(contour, w0: float, w1: float, biseau: float = 0.0) -> list[Face]:
 # ---------------------------------------------------------------------------------------------------------- le battant
 
 
-def _profil(genre: str, largeur: float, hauteur: float) -> list[tuple[float, float]]:
-    """La moulure de ce panneau, serrée s'il est étroit. Celle d'une vitre descend jusqu'au nu de la vitre."""
+def _profil(genre: str, largeur: float, hauteur: float, moulure: float = 0.0) -> list[tuple[float, float]]:
+    """La moulure de ce panneau, à la largeur lue sur la photo (`moulure`, m ; 0 : celle de son genre), serrée s'il est étroit. Celle
+    d'une vitre descend jusqu'au nu de la vitre."""
     p = PROFILS[genre]
+    if moulure and genre in LARGEURS_DE_MOULURE:
+        sienne = LARGEURS_DE_MOULURE[genre]
+        k = min(max(moulure / sienne, AGRANDIR[0]), AGRANDIR[1])
+        saillie, creux = max(h for _, h in p), -min(h for _, h in p)
+        en_haut, en_bas = min(k, SAILLIE_MAX / saillie) if saillie > 0 else k, min(k, CREUX_MAX / creux) if creux > 0 else k
+        p = [(d * k if d <= sienne else d + sienne * (k - 1), h * (en_haut if h > 0 else en_bas)) for d, h in p]
     k = min(1.0, PART_DE_MOULURE * min(largeur, hauteur) / p[-1][0])
     p = [(d * k, h) for d, h in p]
     return [*p, (p[-1][0] + 0.0004, -(EPAISSEUR - EPAISSEUR_VITRE) / 2)] if genre in VITRES else p
@@ -194,7 +206,7 @@ def carreaux(p: dict) -> list[dict]:
     us = [p["debut"], *(v for m in sorted(p.get("montants") or []) for v in m), p["fin"]]
     vs = [p["bas"], *(v for t in sorted(p.get("traverses") or []) for v in t), p["haut"]]
     colonnes, rangs = list(zip(us[0::2], us[1::2])), list(zip(vs[0::2], vs[1::2]))
-    return [{"debut": a, "fin": b, "bas": c, "haut": d, "genre": p["genre"],
+    return [{"debut": a, "fin": b, "bas": c, "haut": d, "genre": p["genre"], "moulure": p.get("moulure"),
              "cintre": min(p.get("cintre") or 0.0, d - c) if len(colonnes) == 1 and d == rangs[-1][1] else 0.0}
             for a, b in colonnes for c, d in rangs if b - a > 1e-6 and d - c > 1e-6]
 
@@ -222,7 +234,8 @@ def panneaux_en_metres(panneaux: list[dict], largeur: float, hauteur: float) -> 
             u0, u1 = max(c["debut"] * largeur, BORD_MIN), min(c["fin"] * largeur, largeur - BORD_MIN)
             v0, v1 = max(c["bas"] * hauteur, BORD_MIN), min(c["haut"] * hauteur, hauteur - BORD_MIN)
             if u1 - u0 >= 0.03 and v1 - v0 >= 0.03:
-                sortie.append({"u0": u0, "u1": u1, "v0": v0, "v1": v1, "genre": c["genre"], "cintre": (c.get("cintre") or 0.0) * hauteur})
+                sortie.append({"u0": u0, "u1": u1, "v0": v0, "v1": v1, "genre": c["genre"], "cintre": (c.get("cintre") or 0.0) * hauteur,
+                               "moulure": (c.get("moulure") or 0.0) * largeur})
     return sortie
 
 
@@ -239,7 +252,7 @@ def battant(panneaux: list[dict], largeur: float, hauteur: float, debout: tuple 
         contour = _contour(p["u0"], p["u1"], p["v0"], p["v1"], p["cintre"])
         trous.append(contour)
         avant = _a(contour, e)
-        profil = _profil(p["genre"], p["u1"] - p["u0"], p["v1"] - p["v0"])
+        profil = _profil(p["genre"], p["u1"] - p["u0"], p["v1"] - p["v0"], p.get("moulure", 0.0))
         for d, h in profil:
             boucle = _a(_rentrer(contour, d), e + h)
             devant += _bande(avant, boucle)

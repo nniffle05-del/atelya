@@ -85,6 +85,17 @@ def test_les_panneaux_lus_de_travers_sont_ranges_comme_sur_une_vraie_porte():
     assert boites(dp.ranger(seul)) == [[.10, .60, .52, .94]] and dp.ranger([]) == []
 
 
+def test_la_largeur_des_moulures_lue_sur_la_photo_est_celle_de_la_porte():
+    """La même moulure fait le tour de tous les panneaux d'une porte : celle des panneaux où elle se voit bien vaut pour les autres."""
+    f = fiche("P_sejour", genre="grand_cadre")
+    f["panneaux"][0]["moulure"], f["panneaux"][2]["moulure"] = 6, 7
+    portes, _, _ = poser(essai(), lecture(photo_03=[f]))
+    assert [p["moulure"] for p in portes["P_sejour"]["dessin_porte"]["panneaux"]] == [.065] * 3
+    assert [p["moulure"] for p in portes["P_chambre"]["dessin_porte"]["panneaux"]] == [.065] * 3  # (le style du logement)
+    portes, _, _ = poser(essai(), lecture(photo_03=[fiche("P_sejour")]))
+    assert all("moulure" not in p for p in portes["P_sejour"]["dessin_porte"]["panneaux"])  # pas lue : celle de son genre
+
+
 # ------------------------------------------------------------------------------------------------ plusieurs photos, une porte
 
 

@@ -119,7 +119,8 @@ def _feuille(f: dict, en_largeur) -> dict:
         x0, y0, x1, y1 = p["boite"]
         debut, fin = en_largeur(x0, x1)
         panneaux.append({"debut": debut, "fin": fin, "bas": 1 - y1 / 100, "haut": 1 - y0 / 100, "genre": p["genre"],
-                         "carreaux": tuple(p.get("carreaux") or (1, 1)), "cintre": (p.get("cintre") or 0) / 100})
+                         "carreaux": tuple(p.get("carreaux") or (1, 1)), "cintre": (p.get("cintre") or 0) / 100,
+                         **({"moulure": p["moulure"] / 100} if p.get("moulure") else {})})
     return {**FEUILLE_PLATE, "panneaux": ranger(panneaux)}
 
 
@@ -136,7 +137,8 @@ def _aligner(valeurs: list[float], pres: float) -> dict[float, float]:
 
 def ranger(panneaux: list[dict]) -> list[dict]:
     """Les panneaux lus à un ou deux centièmes près, remis en ordre comme sur une vraie porte : bords alignés, marges égales à gauche et
-    à droite, panneaux de même hauteur régulièrement espacés. Ce qui n'est pas régulier de plus que cela est laissé tel quel."""
+    à droite, panneaux de même hauteur régulièrement espacés, la même moulure autour de tous ceux d'une sorte. Ce qui n'est pas régulier
+    de plus que cela est laissé tel quel."""
     if not panneaux:
         return []
     debuts, fins = (_aligner([p[k] for p in panneaux], PRES_EN_LARGEUR) for k in ("debut", "fin"))
@@ -153,10 +155,13 @@ def ranger(panneaux: list[dict]) -> list[dict]:
     if len(rangs) > 1 and min(ecarts) > 0 and max(tailles) - min(tailles) <= MEME_HAUTEUR and max(ecarts) - min(ecarts) <= MEME_HAUTEUR:
         taille, pas = statistics.mean(tailles), statistics.mean(tailles) + statistics.mean(ecarts)
         regle = {r: (rangs[0][0] + i * pas, rangs[0][0] + i * pas + taille) for i, r in enumerate(rangs)}
+    moulures = {g: statistics.mean(v) for g in {p["genre"] for p in panneaux}
+                if (v := [p["moulure"] for p in panneaux if p["genre"] == g and p.get("moulure")])}
     sortie = []
     for p in panneaux:
         b, h = regle[(bas[p["bas"]], hauts[p["haut"]])]
-        sortie.append({**p, "debut": debuts[p["debut"]], "fin": fins[p["fin"]], "bas": b, "haut": h})
+        sortie.append({**p, "debut": debuts[p["debut"]], "fin": fins[p["fin"]], "bas": b, "haut": h,
+                       **({"moulure": moulures[p["genre"]]} if p["genre"] in moulures else {})})
     return sorted(sortie, key=lambda p: (p["bas"], p["debut"]))
 
 
@@ -317,7 +322,7 @@ def _panneau(p: dict, largeur: float, hauteur: float) -> dict | None:
 
     return {"debut": round(debut, 4), "fin": round(fin, 4), "bas": round(bas, 4), "haut": round(haut, 4), "genre": p["genre"],
             "montants": barres(debut, fin, colonnes, PETIT_BOIS_M / largeur / 2), "traverses": barres(bas, haut, rangs, PETIT_BOIS_M / hauteur / 2),
-            "cintre": round(min(p["cintre"], haut - bas), 4)}
+            "cintre": round(min(p["cintre"], haut - bas), 4), **({"moulure": round(p["moulure"], 4)} if p.get("moulure") else {})}
 
 
 # ------------------------------------------------------------------------------------------------------- le sens d'ouverture

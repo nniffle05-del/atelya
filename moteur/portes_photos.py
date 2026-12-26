@@ -22,7 +22,7 @@ aucune porte ne se voit : une liste vide). Une fiche :
     ouverte     vrai si le battant est ouvert ; accrochee : alors, le côté du PASSAGE où il est accroché
     s_ouvre     « vers_nous » (les charnières se voient) ou « de_l_autre_cote »
     couleur     un mot de COULEURS ; couleur_ici, blanc_ici : [x, y] sur le battant, et sur un mur blanc voisin ; matiere ; finition
-    panneaux    [{"boite": [x0, y0, x1, y1], "genre": …, "carreaux": [colonnes, rangs], "cintre": …}], en centièmes, y vers le BAS
+    panneaux    [{"boite": [x0, y0, x1, y1], "genre": …, "moulure": …, "carreaux": [colonnes, rangs], "cintre": …}], en centièmes, y vers le BAS
     rainures    {"sens": « debout » ou « couchees », "nombre": n} ou {…, "places": […]}
     poignee     {"genre", "couleur", "y"} ; serrures : [y, …] ; judas : y
     encadrement {"genre", "largeur", "couleur"} ; imposte : {"haut", "carreaux"} (la partie vitrée au-dessus de la porte)
@@ -115,7 +115,9 @@ def consigne_du_dessin() -> str:
         "remonte en pente), « grand_cadre » (grosse moulure ancienne qui dépasse du battant : PLUSIEURS lignes claires et sombres côte à côte "
         "autour du panneau, qui se voient même de loin ; dans le doute, sur une porte ancienne à grands panneaux, c'est elle), « baguette » "
         "(fine moulure rapportée sur une porte plate), « vitre » ou « vitre_depolie ». Une vitre à petits bois : UNE boîte pour toute la "
-        "vitre, et « carreaux » [colonnes, rangs]. Un haut arrondi : « cintre », la montée de l'arc. "
+        "vitre, et « carreaux » [colonnes, rangs]. Un haut arrondi : « cintre », la montée de l'arc. « moulure » : la largeur de sa moulure "
+        "(tout ce qui monte et descend entre le plat du battant et le plat du panneau), lue sur un de ses côtés DEBOUT dans la règle des "
+        "largeurs (6 si elle va de 14 à 20) ; rien si elle ne se voit pas nettement. "
         "Un panneau coupé par le bord de la photo se dit entier : les portes sont presque toujours symétriques. null si le dessin ne se "
         "lit pas, même ainsi.\n"
         "- rainures : une porte plate à fines rainures : {\"sens\" : « debout » ou « couchees », \"nombre\"} ; « places » si elles ne sont pas "
@@ -240,6 +242,8 @@ def _defauts_du_dessin(f: dict, parmi) -> list[str]:
             d.append(f"panneau {i} : des « carreaux » sur un panneau qui n'est pas une vitre")
         if p.get("cintre") is not None and not _nombre(p["cintre"], 0, 50):
             d.append(f"panneau {i} : « cintre » {p['cintre']!r}")
+        if p.get("moulure") is not None and not _nombre(p["moulure"], 0.5, 15):
+            d.append(f"panneau {i} : « moulure » {p['moulure']!r} (attendu : 0,5 à 15, en largeur)")
     r = f.get("rainures")
     if r:
         parmi(r.get("sens", ""), ("debout", "couchees"), "sens des rainures")
