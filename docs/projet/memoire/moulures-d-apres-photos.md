@@ -23,6 +23,8 @@ guirlande, feuillage d'angle, ou un dessin relevé sur la photo.
 | `moteur/place_rosace.py` | une rosace JAMAIS VUE : d'où chaque photo la regarde, combien de fois son dessin se répète |
 | `moteur/relief_photo.py` | son relief, point par point, trouvé par comparaison avec les photos |
 | `outils/lecture_photos/relief_rosace.py` | les morceaux de photo autour de chaque luminaire, leur relevé, la rosace dans la lecture |
+| `moteur/relief_frise.py` | le relief d'une FRISE jamais vue, trouvé de la même façon le long des murs |
+| `outils/lecture_photos/relief_frise.py` | les bandes de photo le long de chaque corniche, leur relevé, la frise dans la lecture |
 | `moteur/moulures_photos.py` | ce que dit la lecture (« moulures-photos/0.1 »), son contrôle, ce qu'elle change au logement |
 | `outils/lecture_photos/preparer_moulures.py` | les images à lire, puis la lecture dessinée dessus |
 | `outils/lecture_photos/poser_moulures_lues.py` | une COPIE d'un logement déjà fait, avec ses moulures |
@@ -83,6 +85,23 @@ d'anneau (des plis jusqu'au bord), les anneaux ne disent rien.
 **Le bord** : la carte ne sait pas tomber d'un coup, elle fait une rampe de la marche du bord ; la rosace s'arrête au milieu de cette rampe (`_bord`). Avant cela, le
 diamètre était 6 à 10 % trop grand, avec une bande plate que la photo ne montre pas.
 **Limites connues** : une rosace ovale ; une photo où elle fait moins de 45 pixels. La taille vient de la hauteur de l'appareil sous le plafond : à 5 % près. REGARDER l'image `releve-….png` avant de poser.
+
+**Une frise à dessin : pareil, son RELIEF se prend sur les photos** (26/12/2026). Trois commandes de `relief_frise.py` : `morceaux`, `relever`, `ajouter`. À quatre mètres, un motif
+de 20 cm tient sur 25 pixels de long et 5 de haut, mais chaque photo le montre dix ou vingt fois. Ce qui le permet :
+1. *Suivre la frise motif par motif* : l'appareil n'est connu qu'à une fraction de degré près, et une frise se pose par morceaux. Chaque bande a son pas et sa place en travers.
+2. *Ne garder que ce qui se répète* (1 à 14 fois par pas) ; le reste n'est pas le dessin. Une bande où rien ne se répète, ou à un autre pas que les autres, est écartée toute seule.
+3. *Les fenêtres du plan disent d'où vient le jour* : sans elles, une bosse éclairée de gauche et un creux éclairé de droite se ressemblent. Ce que la pièce renvoie est cherché.
+4. *Toutes les photos à la fois*, chacune jugée sur ce que les AUTRES en disent (au-dessous de 0,3 : écartée ; au-dessous de 0,5 presque partout : ne pas s'en servir).
+5. *Un fond plat et des formes aux bords nets* : ce que les photos sont trop floues pour montrer vient de là. Des bords doux donnaient une pâte sans dessin.
+6. *La profondeur* : celle dont la photo calculée aurait le contraste des vraies, creux qui se renvoient la lumière compris (le plâtre blanc rend 80 % de ce qu'il reçoit : un creux
+   deux fois plus profond n'est pas deux fois plus sombre). Puis, à chaque hauteur, des creux plus profonds là où la frise est plus sombre EN MOYENNE : les trous trop fins d'un
+   feuillage ne se voient pas un par un, mais ils assombrissent leur rangée.
+**Ce que cela vaut**, sur quatre frises inventées (rinceaux, acanthe, oves, une palme et un bouton), sept ou trois bandes, appareils faux de 1 cm et 0,3° : pas à 1 % près ; dessin
+ressemblant de 0,84 à 0,98 (1 = pareil, détails de moins de 7 mm mis à part) ; profondeur de 0,86 à 1,18 fois la vraie. Une minute par corniche.
+**Limites connues** : tout le mur éclairé du même côté sur toutes les photos (les formes s'allongent dans le sens du jour) ; un dessin plus fin que 14 par pas ; une frise qui tourne
+dans les angles (le motif y est coupé net).
+**Essayé et écarté** : régler la COUPE d'une corniche toute seule sur sa clarté (quatre variantes, neuf corniches inventées) : la clarté s'accorde à 1 %, les lignes n'en sont pas mieux
+placées (1 à 5 mm avant, 2 à 6 mm après). Ce qui marche : montrer à l'œil la clarté MOYENNE en travers de la corniche, où une ligne se lit à 1 ou 2 mm, et le laisser la replacer.
 
 Un profil de corniche COMMENCE par un trait couché (il quitte le mur) et FINIT debout contre le plafond ; l'inverse (une bande debout collée au
 mur, un trait couché collé au plafond) ne dit que le mur et le plafond eux-mêmes. Cela faisait des filets noirs dans Blender (app-004) ;

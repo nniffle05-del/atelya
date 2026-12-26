@@ -265,22 +265,27 @@ class Vue:
     def etaler(self, w: np.ndarray, poids: np.ndarray, champs, photo: Photo | None = None) -> tuple[list[np.ndarray], np.ndarray]:
         """(la photo de chaque champ de la carte, ce que chaque pixel en a reçu)."""
         u, v = (photo or self.photo).projeter(self.centre[0] + self.c.x, self.centre[1] + self.c.y, self.hsp - w)
-        u, v, poids = u.ravel().astype(np.float32), v.ravel().astype(np.float32), poids.ravel()
-        i, j, large = np.round(u).astype(np.int32), np.round(v).astype(np.int32), 2 if self.flou < 1.1 else 3
-        bon = (i >= large) & (j >= large) & (i < self.l - large) & (j < self.h - large) & (poids > 0)
-        i, j, u, v, poids = i[bon], j[bon], u[bon], v[bon], poids[bon].astype(np.float32)
-        t, g = np.arange(-large, large + 1, dtype=np.int32), -0.5 / self.flou ** 2
-        ku, kv = np.exp(g * ((i - u)[:, None] + t) ** 2), np.exp(g * ((j - v)[:, None] + t) ** 2)
-        portes, taille = [poids, *(poids * f.ravel()[bon].astype(np.float32) for f in champs)], self.h * self.l
-        sommes = np.zeros((len(portes), taille))
-        for b, dv in enumerate(t):
-            ligne = (j + dv) * self.l + i
-            for a, du in enumerate(t):
-                k, ou = ku[:, a] * kv[:, b], ligne + du
-                for s, f in zip(sommes, portes):
-                    s += np.bincount(ou, k * f, taille)
-        recu = np.maximum(sommes[0], 1e-12)
-        return [(s / recu).reshape(self.h, self.l) for s in sommes[1:]], sommes[0].reshape(self.h, self.l)
+        return etaler(u, v, poids, champs, (self.h, self.l), self.flou)
+
+
+def etaler(u: np.ndarray, v: np.ndarray, poids: np.ndarray, champs, taille: tuple[int, int], flou: float) -> tuple[list[np.ndarray], np.ndarray]:
+    """Une photo de cette taille, où chaque point (u, v) étale sa clarté, selon son poids, sur les pixels voisins : (celle de chaque champ, ce que chaque pixel a reçu)."""
+    (h, l), u, v, poids = taille, u.ravel().astype(np.float32), v.ravel().astype(np.float32), poids.ravel()
+    i, j, large = np.round(u).astype(np.int32), np.round(v).astype(np.int32), 2 if flou < 1.1 else 3
+    bon = (i >= large) & (j >= large) & (i < l - large) & (j < h - large) & (poids > 0)
+    i, j, u, v, poids = i[bon], j[bon], u[bon], v[bon], poids[bon].astype(np.float32)
+    t, g = np.arange(-large, large + 1, dtype=np.int32), -0.5 / flou ** 2
+    ku, kv = np.exp(g * ((i - u)[:, None] + t) ** 2), np.exp(g * ((j - v)[:, None] + t) ** 2)
+    portes, pixels = [poids, *(poids * f.ravel()[bon].astype(np.float32) for f in champs)], h * l
+    sommes = np.zeros((len(portes), pixels))
+    for b, dv in enumerate(t):
+        ligne = (j + dv) * l + i
+        for a, du in enumerate(t):
+            k, ou = ku[:, a] * kv[:, b], ligne + du
+            for s, f in zip(sommes, portes):
+                s += np.bincount(ou, k * f, pixels)
+    recu = np.maximum(sommes[0], 1e-12)
+    return [(s / recu).reshape(h, l) for s in sommes[1:]], sommes[0].reshape(h, l)
 
 
 def plafond_nu(clair: np.ndarray, x: np.ndarray, y: np.ndarray, r: np.ndarray, rayon: float, cache: np.ndarray) -> np.ndarray:
