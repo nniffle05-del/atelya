@@ -50,6 +50,7 @@ deux endroits, ou par la tranche dans un angle, elle le dit.
 5. `relief_frise.py morceaux …`, puis `clarte_corniche.py montrer <dossier des morceaux> <sortie>` : la clarté MOYENNE en travers de la corniche, mur par mur, la photo en bleu et ce que
    montrerait la coupe en rouge. Une même bosse, l'une à côté de l'autre, sur plusieurs murs : un coin est mal placé. Le redonner (`sejour_1=2:17`), regarder encore, puis
    `clarte_corniche.py replacer`. Une ligne se lit ainsi à 1 ou 2 mm près, contre 6 à 9 pour un pixel. Une corniche dont toutes les lignes suivaient pourtant la photo « à un pixel » avait sa frise 1 cm trop bas.
+   Une plinthe se lit de même, avec le mot « plinthes » : ses bandes sont vues comme dans un miroir posé au sol, qui y tient la place du plafond.
 6. `poser_moulures_lues.py <logement.json> <moulures-mesurees.json> <sortie.json>`, puis comparer photo et rendu À LA MÊME NETTETÉ.
 
 **Ce que vaut la mesure**, sur des photos fabriquées dont on connaît la vraie moulure (six formes de corniche et de plinthe, appareils faux de 6 à

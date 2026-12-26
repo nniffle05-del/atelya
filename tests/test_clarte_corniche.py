@@ -70,3 +70,21 @@ def test_les_deux_commandes(photos, tmp_path):
     rendue = pieces["entree_1"]["corniche"]["profil"]
     assert np.allclose(cm.coins(cm.traits_en_metres(rendue))[0], cm.coins(VRAIE)[0], atol=1e-4) and rendue["traits"][1]["au_bout"] == "haut"
     assert pieces["sejour_1"]["corniche"]["profil"] == rendue and pieces["chambre_1"]["corniche"]["profil"] == autre
+
+
+def test_une_plinthe_se_lit_comme_une_corniche_dans_un_miroir():
+    from moteur.relief_photo import Photo
+    from outils.lecture_photos import relief_frise as outil
+
+    hasard, haut = np.random.default_rng(3), 800
+    v = outil.pm.Vue("photo-1", hasard.integers(0, 256, (haut, 1200, 3), np.uint8), [1.2, 2.8, 1.5, -80.0, -22.0, 900.0, 600.0, 400.0], 1.5)
+    cote = outil.pm.Cote("sejour_1", 0, (0, 0), (4, 0), 0.02, 2.5)
+    fenetre = {"milieu": np.array([1.0, 4.0, 1.42]), "vers": np.array([0.0, -1.0]), "surface": 2.0}
+    q = outil.bande(v, cote, {"s0": 0.4, "s1": 2.4, "finesse": 200.0}, 0.12, 0.02, [fenetre], [], en_haut=False)
+    photo = Photo(q["image"][..., 0], tuple(q["coin"]), q["appareil"], q["roulis"])
+    s, e, z = hasard.uniform((0.5, 0.0, 0.0), (2.3, 0.1, 0.12), (50, 3)).T  # (des points de la plinthe : le long du mur, vers la pièce, au-dessus du sol)
+    (vrais, _), (x, y) = v.projeter(cote.point(s, e, 0.02 + z)), photo.projeter(s - 0.4, e, -z)
+    assert np.allclose(np.stack([x + q["coin"][0], haut - 1 - (y + q["coin"][1])], 1), vrais, atol=0.01)
+    x, y = np.round(x).astype(int), np.round(y).astype(int)
+    assert (q["image"][y, x] == v.image[haut - 1 - (y + q["coin"][1]), x + q["coin"][0]]).all()
+    assert q["fenetres"][0][:5] == pytest.approx([0.6, 4.0, -1.4, -math.pi / 2, 2.0], abs=1e-3)

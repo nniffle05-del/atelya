@@ -1,9 +1,10 @@
-r"""REPLACER LES LIGNES D'UNE CORNICHE SUR SA CLARTÉ (26/12/2026) : après « preparer_moulures.py mesurer », avant de la poser ou d'en relever la frise.
+r"""REPLACER LES LIGNES D'UNE CORNICHE OU D'UNE PLINTHE SUR SA CLARTÉ (26/12/2026) : après « preparer_moulures.py mesurer », avant de la poser ou d'en relever la frise.
 
     ..\atelya\.venv\Scripts\python.exe outils\lecture_photos\clarte_corniche.py montrer <dossier des morceaux> <sortie> [sejour_1=1:-50.5,3:9 …]
-    ..\atelya\.venv\Scripts\python.exe outils\lecture_photos\clarte_corniche.py replacer <moulures-mesurees.json> <sortie.json> sejour_1=1:-50.5,3:9 …
+    ..\atelya\.venv\Scripts\python.exe outils\lecture_photos\clarte_corniche.py replacer <moulures-mesurees.json> <sortie.json> [plinthes] sejour_1=1:-50.5,3:9 …
 
-1. MONTRER (sur les bandes de « relief_frise.py morceaux », qui valent pour toute corniche, à frise ou non) : clarte-<pièce>.png. Pour chaque mur, les mieux vus d'abord : la
+1. MONTRER (sur les bandes de « relief_frise.py morceaux », qui valent pour toute corniche, à frise ou non, et, avec le mot « plinthes », pour toute plinthe : le sol y tient la
+   place du plafond) : clarte-<pièce>.png (clarte-plinthe-<pièce>.png). Pour chaque mur, les mieux vus d'abord : la
    clarté moyenne en travers de la corniche (le mur à gauche, le plafond à droite), en ruban et en courbe ; bleu : la photo ; rouge : ce que montrerait la coupe mesurée. En bas : la
    coupe elle-même. Les traits verticaux sont ses coins : leur rang (0 : là où elle quitte le mur), leur place en millimètres. Les lignes de chaque courbe sont aussi écrites.
    À REGARDER : là où le bleu et le rouge ont la même bosse ou le même creux l'un à côté de l'autre, et dans le même sens sur plusieurs murs, un coin est mal placé. Commencer par la
@@ -113,8 +114,9 @@ def montrer(dossier: Path, sortie: Path, places: dict[str, dict[int, float]] | N
         if not murs:
             print(f"{piece} : aucune photo assez bien calée", flush=True)
             continue
-        image = planche(t, murs, traits, bouts)
-        ecrire_image(sortie / f"clarte-{piece}.png", empiler([titre(f"{piece} : le mur a gauche, le plafond a droite ; bleu : la photo, rouge : ce que la coupe montrerait", image.shape[1]), image]))
+        image, plinthe = planche(t, murs, traits, bouts), f.get("quoi") == "plinthes"
+        ecrire_image(sortie / f"clarte-{'plinthe-' if plinthe else ''}{piece}.png", empiler([
+            titre(f"{piece} : le mur a gauche, le {'sol' if plinthe else 'plafond'} a droite ; bleu : la photo, rouge : ce que la coupe montrerait", image.shape[1]), image]))
         ecarts[piece] = float(np.mean([math.sqrt(float(np.nanmean((vue - dite) ** 2))) for _, _, vue, dite in murs]))
         print(f"{piece} : écart moyen {100 * ecarts[piece]:.2f} % de clarté ; coins de la coupe : "
               + ", ".join(f"{k}{f' ({b})' if b else ''} {1000 * q:.1f}" for k, (q, b) in enumerate(zip(coins, bouts))), flush=True)
@@ -127,17 +129,17 @@ def montrer(dossier: Path, sortie: Path, places: dict[str, dict[int, float]] | N
     return ecarts
 
 
-def replacer(mesurees_json: Path, sortie: Path, places: dict[str, dict[int, float]]) -> int:
+def replacer(mesurees_json: Path, sortie: Path, places: dict[str, dict[int, float]], champ: str = "corniche") -> int:
     """Voir en tête (2)."""
     lecture, combien = json.loads(mesurees_json.read_text(encoding="utf-8")), 0
     entiere = moulures_photos.completer(lecture)
     for piece, ici in places.items():
-        avant = entiere["pieces"][piece]["corniche"]["profil"]
+        avant = entiere["pieces"][piece][champ]["profil"]
         for d in lecture["pieces"].values():
-            if (d.get("corniche") or {}).get("profil") == avant:
-                d["corniche"]["profil"], combien = replacee(avant, ici), combien + 1
+            if (d.get(champ) or {}).get("profil") == avant:
+                d[champ]["profil"], combien = replacee(avant, ici), combien + 1
     sortie.write_text(json.dumps(lecture, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"{combien} corniche(s) aux lignes replacées dans {sortie}", flush=True)
+    print(f"{combien} moulure(s) aux lignes replacées dans {sortie}", flush=True)
     return combien
 
 
@@ -145,6 +147,7 @@ if __name__ == "__main__":
     if len(sys.argv) >= 4 and sys.argv[1] == "montrer":
         montrer(Path(sys.argv[2]), Path(sys.argv[3]), places_dites(sys.argv[4:]))
     elif len(sys.argv) >= 5 and sys.argv[1] == "replacer":
-        replacer(Path(sys.argv[2]), Path(sys.argv[3]), places_dites(sys.argv[4:]))
+        mots = [m for m in sys.argv[4:] if m != "plinthes"]
+        replacer(Path(sys.argv[2]), Path(sys.argv[3]), places_dites(mots), "corniche" if mots == sys.argv[4:] else "plinthes")
     else:
         raise SystemExit(__doc__)
