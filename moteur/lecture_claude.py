@@ -23,6 +23,8 @@ on envoie donc toujours NOTRE image (moteur.lecture_pdf la rend déjà à 300 dp
 `"transformations": {"oversized_image": "error"}` : l'API refuse alors une image trop grande au lieu de la réduire en silence.
 
 Version 0.1.0 (08/11/2026) : premier format.
+Version 0.2.0 (26/12/2026) : le BATTANT que le plan dessine à chaque porte (ses gonds, son bout libre) : le sens des portes. Champ
+   facultatif : les fiches d'avant restent valables.
 """
 from __future__ import annotations
 
@@ -35,7 +37,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 
 from moteur.lecture_cotes import valeur_de_cote
 
-VERSION_LECTURE_CLAUDE = "0.1.0"
+VERSION_LECTURE_CLAUDE = "0.2.0"
 SCHEMA = "lecture-claude/0.1"
 
 # Limites des images de l'API (modèles « haute résolution », documentation lue le 08/11/2026).
@@ -126,6 +128,8 @@ class OuvertureLue(_Strict):
     type: Literal[TYPES_OUVERTURES]
     bords: Segment = Field(description="Le trou dans le mur, d'un bord à l'autre, sur l'axe du mur : x0, y0, x1, y1")
     mur: str | None = Field(default=None, description="L'id du mur qui la porte, si Claude le sait")
+    battant: Segment | None = Field(default=None, description="Porte : le battant OUVERT que dessine le plan, de ses gonds (contre "
+                                    "le mur) à son bout libre (là où l'arc le rejoint) : x0, y0, x1, y1 ; rien s'il n'est pas dessiné")
 
 
 class PieceLue(_Strict):
@@ -269,8 +273,10 @@ def _points(lecture: LectureClaude):
         yield m.id, m.axe[:2]
         yield m.id, m.axe[2:]
     for o in lecture.ouvertures:
-        yield o.id, o.bords[:2]
-        yield o.id, o.bords[2:]
+        for s in (o.bords, o.battant):
+            if s:
+                yield o.id, s[:2]
+                yield o.id, s[2:]
     for p in lecture.pieces:
         yield p.id, p.point
         for q in p.contour or []:
@@ -309,6 +315,8 @@ def _ramener_dans_l_image(lecture: LectureClaude) -> LectureClaude:
         m["axe"] = seg(m["axe"])
     for o in d["ouvertures"]:
         o["bords"] = seg(o["bords"])
+        if o["battant"]:
+            o["battant"] = seg(o["battant"])
     for p in d["pieces"]:
         p["point"] = [_ramener(p["point"][0], W), _ramener(p["point"][1], H)]
         if p["contour"]:
@@ -402,6 +410,10 @@ Règles :
 - Murs : pour chaque mur droit, son AXE (la ligne au milieu du trait du mur) d'un bout à l'autre, et son épaisseur en
   pixels. Un mur courbe est découpé en segments courts. Les murs se rejoignent dans les angles.
 - Ouvertures : type parmi {", ".join(TYPES_OUVERTURES)} ; leurs deux bords sur l'axe du mur ; l'id du mur qui les porte.
+- Sens des portes : le plan dessine souvent chaque porte OUVERTE, un trait (le battant) et un arc de cercle. Donne alors son
+  « battant » : du point où ce trait touche le mur (les gonds) à son bout libre, dans la pièce où la porte s'ouvre. Contrôle avec
+  l'arc : il part du bout libre et finit à l'AUTRE bord de l'ouverture, jamais à celui des gonds. Agrandis chaque porte pour le
+  voir. Porte coulissante, ou plan qui ne dessine ni battant ni arc : pas de « battant », n'invente rien.
 - Pièces : un point bien à l'intérieur, le nom ÉCRIT sur le plan s'il y en a un, et un type parmi
   {", ".join(TYPES_PIECES)} (une salle de bains est une salle_d_eau ; une pièce inconnue prend le type le plus proche).
 - Cotes : pour chaque cote lisible, le texte exact, la longueur annoncée en mètres (« 345 » en centimètres = 3,45), le cadre

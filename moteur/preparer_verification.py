@@ -15,16 +15,20 @@ zone en mètres (`zone_m`) était passée à l'écran, et l'écran n'aurait pas 
 Version 0.3.0 (08/11/2026, B2) : chaque pièce arrive avec ses plinthes (moteur.habillage.completer_plinthes) : la règle par
 défaut, marquée « ajoute », que la personne voit et peut changer dans la fiche de la pièce. Idem pour les portes de chaque
 placard (B2-2, completer_finitions).
+
+Version 0.4.0 (26/12/2026) : chaque porte arrive avec le SENS que le plan dessine (moteur/arcs_du_plan.py), quel que soit le lecteur du plan.
 """
 from __future__ import annotations
 
 import numpy as np
+from PIL import Image
 
+from moteur import arcs_du_plan
 from moteur.coloriage import _rotation
 from moteur.habillage import completer_finitions
 from moteur.lecture_complete import PlanLu
 
-VERSION_PREPARATEUR = "0.3.0"
+VERSION_PREPARATEUR = "0.4.0"
 SCHEMA = "verification/0.1"
 ANGLE_NUL = 0.01  # degrés : en dessous, le traducteur ne tourne pas le coloriage
 
@@ -184,8 +188,12 @@ def verification_du_plan(plan: PlanLu, nom_image: str = "plan.png") -> dict | No
     if plan.decision == "refuse" or g.logement is None or g.details is None:
         return None
     M = matrice_calage(g.details, g.coloriage.shape, plan.source.image.shape, g.redressement)
+    logement, sens_dessines = arcs_du_plan.poser(g.logement, np.asarray(Image.fromarray(plan.source.image).convert("L")), M)
+    contredits = [{"element": i, "code": "sens_porte", "gravite": "faible",
+                   "raison": "porte : l'arc dessiné sur le plan et la lecture ne disent pas le même sens d'ouverture ; celui de l'arc est posé"}
+                  for i, lu in sens_dessines.items() if lu["sens"] and lu["avant"] and lu["sens"] != lu["avant"]]
     doutes = []
-    for d in [*g.examen["doutes"], *doutes_de_construction(g.logement)]:
+    for d in [*g.examen["doutes"], *doutes_de_construction(g.logement), *contredits]:
         sortie = {"element": d.get("element"), "raison": d["raison"], "code": d["code"], "gravite": d["gravite"]}
         if d.get("zone_m"):
             sortie["zone_px"] = zone_en_pixels(M, d["zone_m"])
@@ -195,7 +203,7 @@ def verification_du_plan(plan: PlanLu, nom_image: str = "plan.png") -> dict | No
             sortie["blocs_px"] = [[float(v) for v in b] for b in d["blocs_px"]]
         doutes.append(sortie)
     v = {"schema": SCHEMA, "plan": nom_image, "calage": {"matrice": [[round(float(v), 10) for v in ligne] for ligne in M]},
-         "echelle": _echelle(g.echelle), "logement": completer_finitions(g.logement), "doutes": doutes,
+         "echelle": _echelle(g.echelle), "logement": completer_finitions(logement), "doutes": doutes,
          "lecture": {"decision": plan.decision, "modele": g.modele, "aiguillage": plan.aiguillage, "preparateur": VERSION_PREPARATEUR}}
     limites = limites_sans_mur(g.logement)
     if limites:  # deux pièces nommées par le plan sans mur entre elles : l'écran garde la limite au lieu de les fondre en une

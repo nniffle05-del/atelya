@@ -60,6 +60,14 @@ CINQ PORTES SUR SEPT MAL LUES (relecture du 26/12 à 7 h 50, chaque dessin à c�
 - chercher les CHARNIÈRES sur les deux bords (entrée d'app-001 : trois à droite, la poignée était posée à droite) ; une entrée à LAMES se lit au
   contraste renforcé (app-002) ; un logo qui traverse la porte n'est pas une séparation de panneaux (app-001).
 
+LE SENS D'OUVERTURE SE LIT D'ABORD SUR LE PLAN (26/12, moteur/arcs_du_plan.py). Le plan d'app-004 dessinait l'arc de la porte de la chambre, dans
+la chambre ; personne ne le lisait, et le sens avait été déduit d'un rectangle sur une photo (0,43 contre 0,31 : une voix faible). Ordre désormais :
+1. le DESSIN du plan (le battant et son arc, cherchés à leur place par Atelya ; 3 491 portes de plans fabriqués : 96 % justes, aucune fausse, le
+   reste sans réponse) ; 2. le « battant » que Claude lit sur le plan (champ facultatif de la fiche, `lecture_claude` 0.2.0) ; 3. les gonds vus sur
+   les photos (`dessin_portes`) ; 4. les rectangles des photos (`sens_des_portes`) ; 5. vers la plus petite pièce.
+Un plan lu aujourd'hui arrive à l'écran avec l'arc de chaque porte, plein, posé sur celui du plan : la personne le retourne si besoin. Un logement
+lu avant : `py outils\lecture_claude\sens_du_plan.py <dossier de lecture> --planche planche.png` (REGARDER la planche), puis `--sortie copie.json`.
+
 Essai du 26/12 sur quatre fausses photos d'un logement fabriqué, appareil faussé exprès (25 cm, 1,5°, focale 4 %) : panneaux et poignées
 retrouvés à 1 % près, gonds et sens justes, crème trop clair de 5 %.
 

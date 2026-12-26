@@ -149,4 +149,4 @@ def test_fiche_non_modifiee_et_consigne():
     controler_fiche(d)
     assert d == avant
     texte = consigne()
-    assert "lecture-claude/0.1" in texte and "PIXELS" in texte and "salle_d_eau" in texte
+    assert "lecture-claude/0.1" in texte and "PIXELS" in texte and "salle_d_eau" in texte and "battant" in texte

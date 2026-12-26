@@ -188,6 +188,78 @@ def test_pieces_sans_mur_entre_elles_reunies(plan):
     assert "pieces_reunies" in _codes(lu) and len(lu.gardee.logement["pieces"]) == 1
 
 
+# ---------------------------------------------------------------- le sens des portes, lu sur le battant que dessine le plan
+
+def _battant_dessine(bord: float, vers: int, ouverture: float = 90.0) -> list[float]:
+    """Le battant de la porte (1,0 à 1,9 m) dessiné ouvert : gonds à `bord`, vers le séjour (-1) ou la chambre (+1)."""
+    r, a = 90, np.radians(ouverture)
+    x, y = X(3.5) + 5 * vers, Y(bord)
+    ferme = -1 if bord == 1.0 else 1  # fermé, il va vers l'autre bord (y de l'image vers le bas)
+    return [x, y, x + r * np.sin(a) * vers, y + r * np.cos(a) * ferme]
+
+
+@pytest.mark.parametrize("k", [1.0, 0.5])
+@pytest.mark.parametrize("ouverture", [90.0, 45.0])
+@pytest.mark.parametrize("vers", [-1, 1])
+@pytest.mark.parametrize("bord", [1.0, 1.9])
+def test_sens_d_une_porte_lu_sur_son_battant(plan, bord, vers, ouverture, k):
+    """26/12/2026 (chambre d'app-004) : l'arc est sur le plan, personne ne le lisait. Le battant lu, décalé de quelques pixels et
+    donné dans un ordre ou dans l'autre, donne les gonds et le côté ; la maquette ouvre alors la porte où le plan la dessine."""
+    from moteur.cinema.navigation import portes_ouvertes
+
+    b = _battant_dessine(bord, vers, ouverture)
+    for lu_ainsi in (b, [b[2] + 4, b[3] - 3, b[0] - 3, b[1] + 4]):
+        d = _fiche(k=k)
+        d["ouvertures"][0]["battant"] = [round(v * k, 1) for v in lu_ainsi]
+        lu = _lire(plan, d, k)
+        logement = lu.gardee.logement
+        porte = next(o for o in logement["ouvertures"] if o["type"] == "porte")
+        assert porte["sens"] == {"charniere": "debut" if bord == 1.0 else "fin", "ouvre_vers": "gauche" if vers < 0 else "droite"}
+        assert "sens_porte" not in _codes(lu)
+        if ouverture == 90.0:
+            (ouverte,) = portes_ouvertes(logement, film=False)
+            bouts = np.asarray(ouverte["battant"], float)
+            fin = (bouts[1] + bouts[2]) / 2
+            assert abs(fin[0] - (3.5 + vers * 0.9)) < 0.12 and abs(fin[1] - bord) < 0.12
+
+
+@pytest.mark.parametrize("battant", [
+    [X(3.5), Y(1.0), X(3.5), Y(1.9)],  # couché dans l'ouverture : porte fermée ou coulissante
+    [X(1), Y(1.0), X(1.9), Y(1.0)],  # au milieu du séjour
+    [X(3.5) - 5, Y(1.45), X(3.5) - 95, Y(1.45)],  # des gonds au milieu de l'ouverture
+    [X(3.5) - 5, Y(1.0), X(3.5) - 25, Y(1.0)]])  # bien trop court
+def test_battant_qui_ne_va_pas_avec_sa_porte(plan, battant):
+    d = _fiche()
+    d["ouvertures"][0]["battant"] = battant
+    lu = _lire(plan, d)
+    porte = next(o for o in lu.gardee.logement["ouvertures"] if o["type"] == "porte")
+    assert "sens" not in porte
+    assert _doute(lu, "sens_porte")["gravite"] == "faible" and _doute(lu, "sens_porte")["element"] == porte["id"]
+
+
+def test_l_arc_du_plan_donne_le_sens_a_l_ecran_meme_sans_la_lecture():
+    """Le dessin passe avant la lecture (moteur/arcs_du_plan.py) : sans « battant » lu, l'écran reçoit quand même le sens ; une lecture
+    contraire est corrigée, et c'est dit."""
+    img = _dessin()
+    gond, r = (X(3.5) + 5, Y(1.0)), 90  # gonds en bas de l'ouverture, vers la chambre
+    cv2.line(img, gond, (gond[0] + r, gond[1]), (0, 0, 0), 2)
+    cv2.ellipse(img, gond, (r, r), 0, -90, 0, (120, 120, 120), 1)
+    source, attendu = PlanSource("studio", img), {"charniere": "debut", "ouvre_vers": "droite"}
+
+    def a_l_ecran(battant) -> tuple[dict, list[str]]:
+        d = _fiche()
+        if battant:
+            d["ouvertures"][0]["battant"] = battant
+        v = verification_du_plan(_lire(source, d), "studio.png")
+        return next(o for o in v["logement"]["ouvertures"] if o["type"] == "porte")["sens"], [x["code"] for x in v["doutes"]]
+
+    for battant in (None, _battant_dessine(1.0, 1)):
+        sens, codes = a_l_ecran(battant)
+        assert sens == attendu and "sens_porte" not in codes
+    sens, codes = a_l_ecran(_battant_dessine(1.9, -1))
+    assert sens == attendu and "sens_porte" in codes
+
+
 def test_ouverture_hors_mur(plan):
     d = _fiche()
     d["ouvertures"].append({"id": "O3", "type": "porte", "bords": [X(1), Y(2), X(1.9), Y(2)]})  # au milieu du séjour

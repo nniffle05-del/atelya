@@ -347,8 +347,8 @@ def main() -> int:
         dire(f"   {sum(p['statut'] == 'estime' for p in portes_posees)} porte(s) dessinée(s) d'après les photos, "
              f"{sum(p['statut'] == 'ajoute' for p in portes_posees)} supposée(s)")
     if "baies" in faire and lecture_seule and (a.lecture_photos / "lecture.json").is_file():
-        # LE SENS DES PORTES d'après les photos (moteur/sens_des_portes.py, 7/12/2026) : le plan lu ne dit pas de quel côté
-        # s'ouvre une porte ; quand une photo montre son battant ouvert, c'est ce sens qui est écrit sur la porte (la maquette,
+        # LE SENS DES PORTES d'après les photos (moteur/sens_des_portes.py, 7/12/2026), pour celles que le plan ne dessine pas
+        # ouvertes (moteur/arcs_du_plan.py) : quand une photo montre le battant ouvert, ce sens est écrit sur la porte (la maquette,
         # le juge et le film ouvrent les portes ainsi). Après les appareils repris : c'est eux qui projettent les battants.
         sys.path.insert(0, str(RACINE / "outils" / "lecture_photos"))
         import poser_photos_lues

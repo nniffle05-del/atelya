@@ -29,6 +29,8 @@ Version 0.2.0 (08/11/2026) : doutes propres à la lecture de Claude (moteur.dout
 Version 0.2.1 (09/11/2026) : bouts de murs coupés droit sur la face du mur qu'ils touchent (fin du filet de lumière aux angles
    saillants, app-001), bouts libres non prolongés, contour à angles droits refusé s'il mord sur une pièce voisine. 21 vrais
    plans : bouche-trous 48,4 → 20,9 m², trous 11 → 10, sols superposés 0,072 → 0,027 m².
+Version 0.4.0 (26/12/2026) : le SENS de chaque porte (gonds, côté où elle s'ouvre), lu sur le battant que dessine le plan. Avant, le plan
+   ne le disait pas : il était deviné, ou déduit des photos (chambre d'app-004 : posée à l'envers, alors que l'arc est sur le plan).
 """
 from __future__ import annotations
 
@@ -48,11 +50,15 @@ from moteur.lecture_cotes import ECART_MAX, TexteLu
 from moteur.logement import Logement
 from moteur.recalage_murs import affiner_mur
 
-VERSION_TRADUCTEUR_CLAUDE = "0.3.1"  # 15/11/2026 : hauteur sous plafond estimée d'après les photos si le plan n'en écrit pas
+VERSION_TRADUCTEUR_CLAUDE = "0.4.0"
 MODELE = "claude"
 ACCORD_DEUX_CLES = 0.03  # 3 % : écart maximal entre l'échelle retrouvée par Atelya et celle proposée par Claude
 PORTEE_OUVERTURE_PX = 12.0  # une ouverture appartient à un mur dont l'axe passe à moins de ça (ou de son épaisseur)
 DEBORD_OUVERTURE_M = 0.05  # une ouverture qui dépasse le bout de son mur de plus de 5 cm donne un doute
+# Le battant dessiné d'une porte doit aller avec elle, sinon son sens n'est pas repris :
+BATTANT_LONGUEUR = (0.35, 1.35)  # sa longueur, en parts de l'ouverture (un battant d'une porte double en fait la moitié)
+BATTANT_GONDS = 0.30  # ses gonds sont à moins de cette part de l'ouverture d'un de ses bords
+BATTANT_OUVERT = 0.35  # son bout libre s'écarte du mur d'au moins cette part de sa longueur (un plan le dessine parfois à demi ouvert)
 JONCTION_PX = 3.0  # px : un bout de mur à moins de 3 px d'un autre mur le touche (le recalage décale parfois un mur de si peu)
 ECART_CONTOUR_PX = 1.5  # px : … et pas plus de 1,5 pixel d'écart en moyenne le long du bord de la zone
 DEBORD_VOISINES_PX = 0.1  # px : … et il ne couvre pas plus de 0,1 pixel des pièces voisines par pixel de bord
@@ -346,6 +352,24 @@ def _polygone(points, forme: tuple[int, int]) -> np.ndarray:
     return m.astype(bool)
 
 
+def sens_du_battant(battant, mur, a: float, b: float) -> dict | None:
+    """Le sens d'une porte d'après le battant ouvert que dessine le plan : {"charniere", "ouvre_vers"} dans le sens du mur (x0, y0, x1,
+    y1, épaisseur), l'ouverture allant de `a` à `b` le long de lui ; None si ce battant ne va pas avec cette porte. Tout en pixels, y vers
+    le bas. Son bout le plus proche du mur est celui des gonds, quel que soit l'ordre où la lecture donne les deux."""
+    x0, y0, x1, y1, epaisseur = mur
+    lm = math.hypot(x1 - x0, y1 - y0)
+    ux, uy = (x1 - x0) / lm, (y1 - y0) / lm
+    # (le long du mur, à gauche du mur) de chaque bout
+    bouts = [((x - x0) * ux + (y - y0) * uy, (x - x0) * uy - (y - y0) * ux) for x, y in (battant[:2], battant[2:])]
+    (t0, g0), (t1, g1) = sorted(bouts, key=lambda q: abs(q[1]))
+    ouverture, longueur = b - a, math.hypot(t1 - t0, g1 - g0)
+    if not (BATTANT_LONGUEUR[0] * ouverture <= longueur <= BATTANT_LONGUEUR[1] * ouverture
+            and min(abs(t0 - a), abs(t0 - b)) <= BATTANT_GONDS * ouverture and abs(g0) <= epaisseur / 2 + BATTANT_GONDS * ouverture
+            and abs(g1 - g0) >= BATTANT_OUVERT * longueur):
+        return None
+    return {"charniere": "debut" if abs(t0 - a) <= abs(t0 - b) else "fin", "ouvre_vers": "gauche" if g1 > g0 else "droite"}
+
+
 # ---------------------------------------------------------------- la traduction
 
 def _refus(source: PlanSource, raison: str, echelle: dict | None = None, coloriage=None) -> PlanLu:
@@ -577,9 +601,13 @@ def traduire(source: PlanSource, controlee: FicheControlee, facteur: float = 1.0
             hauteur = 0.60 if largeur <= 0.65 else 1.25
             allege = haut - hauteur
         ids_ouv[o.id] = ident
+        sens = sens_du_battant([v / f for v in o.battant], murs[k], a, b) if o.battant and o.type == "porte" else None
+        if o.battant and o.type == "porte" and sens is None:
+            autres.append(_doute("sens_porte", "porte : le battant lu sur le plan ne va pas avec elle, son sens d'ouverture est à vérifier",
+                                 "faible", o.id))
         sortie_ouv.append({"id": ident, "type": o.type, "mur": ids_murs[fiche.murs[k].id], "position": round(a / s, 3),
                            "largeur": round(largeur - 1e-6, 3), "hauteur": round(min(hauteur, hsp), 3), "allege": round(allege, 3),
-                           "statut": "estime", "source": "lecture_claude"})
+                           **({"sens": sens} if sens else {}), "statut": "estime", "source": "lecture_claude"})
     noms_claude = {p.id: p.nom for p in fiche.pieces}
     ids_pieces: dict[str, str] = {}
     sortie_pieces, types, noms_lus = [], {}, []

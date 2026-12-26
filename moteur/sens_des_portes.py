@@ -1,6 +1,9 @@
 """LE SENS DES PORTES D'APRÈS LES PHOTOS (7/12/2026).
 
-Pourquoi : le plan lu ne dit pas de quel côté s'ouvre chaque porte. La maquette l'ouvrait donc « vers la plus petite pièce,
+(Depuis le 26/12/2026, c'est le PLAN qui le dit d'abord, son dessin : moteur/arcs_du_plan.py. Ici, ce qui reste : les portes qu'il ne
+dessine pas ouvertes, et les logements lus avant. Un sens déjà dit n'est pas touché.)
+
+Pourquoi : le plan lu ne disait pas de quel côté s'ouvre chaque porte. La maquette l'ouvrait donc « vers la plus petite pièce,
 gonds au début du mur » (moteur/cinema/navigation.py), ou dans le dos de l'appareil quand la photo est prise sur le seuil. Or
 les photos montrent souvent le battant ouvert (salle d'eau et cuisine d'app-002 : il occupe tout un bord de l'image) : la
 lecture des photos le donne comme « porte », avec son rectangle, et la maquette ne l'avait pas (note d'ensemble : « absent »,
