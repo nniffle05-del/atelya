@@ -84,6 +84,19 @@ def test_une_corniche_ne_court_que_sur_les_murs_ou_on_l_a_vue():
         _logement(corniche={**dite, "murs": [[[0, 0]]]})
 
 
+def test_devant_une_grande_fenetre_la_gorge_passe_et_le_rideau_pend_devant_elle():
+    """Une gorge de 24 cm qui descend plus bas que le haut des fenêtres : elle court sans coupure, et le voilage pend devant son bas, sans entrer dans sa courbe."""
+    profil = {"traits": [{"forme": "droit", "long": 0, "avance": 6}, {"forme": "droit", "long": 14, "avance": 0}, {"forme": "creux", "long": 10, "avance": 10}], "hauteur": 0.24, "avancee": 0.16}
+    donnees = json.loads(_logement(corniche={"choix": "simple", "profil": profil, **VU}).model_dump_json(by_alias=True))
+    fenetre = donnees["ouvertures"][1]
+    for quoi, sous in (("voilage", 0.058), ("rideaux", 0.020)):  # (le tissu passe à 7 cm du mur, ou à 11 : la gorge avance d'autant à 5,6 et à 1,3 cm du plafond)
+        fenetre.update(allege=0.9, hauteur=1.57, rideaux={quoi: [250, 250, 250], **VU})  # (à 3 cm du plafond)
+        plan = plan_habille(Logement.model_validate(donnees))
+        assert len([m for m in plan["moulures"] if m["id"].startswith("corniche__")]) == 1
+        haut = next(r["z_tringle"] for r in plan["rideaux"] if r["id"] == fenetre["id"])
+        assert haut == pytest.approx(2.5 - sous, abs=0.002)
+
+
 def test_corniche_et_plinthe_passent_au_dessus_et_au_dessous_d_un_passe_plat():
     """(26/12/2026) app-004 : elles s'arrêtaient net de chaque côté du passe-plat, cachées dans le mur entre les deux."""
     from test_geometrie import _b1_vide_referme

@@ -126,6 +126,8 @@ def test_une_tringle_passe_sous_la_corniche_s_il_y_a_la_place():
     assert pr.haut_du_tissu({"tringle": {"hauteur": 2.95}}, 3.0, 0.0, 2.15, corniche=0.14) == pytest.approx(2.81)
     assert pr.haut_du_tissu({"tringle": {"hauteur": 2.60}}, 3.0, 0.0, 2.15, corniche=0.14) == pytest.approx(2.60 - pr.RAYON_TRINGLE)  # vue plus bas : à sa place
     assert pr.haut_du_tissu(None, 2.5, 0.0, 2.30, corniche=0.14) == pr.haut_du_tissu(None, 2.5, 0.0, 2.30)  # la baie touche presque la corniche : devant elle
+    for tringle in (None, {"tringle": {"hauteur": 2.47}}):  # … mais pas plus haut que là où elle avance plus que le tissu
+        assert pr.haut_du_tissu(tringle, 2.5, 0.0, 2.30, corniche=0.14, plus_avancee=0.06) == pytest.approx(2.44)
     lg = logement()
     for o in lg["ouvertures"]:
         if o["id"] == "baie":

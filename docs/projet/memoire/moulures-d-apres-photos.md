@@ -58,6 +58,8 @@ deux endroits, ou par la tranche dans un angle, elle le dit.
 
 **Une corniche qui ne fait pas le tour** (logement refait : les vieux murs la portent, pas les cloisons ajoutées ni la cuisine) : `« murs » : [3, 4, 5]`, les numéros des seuls côtés
 qui la portent, comme dans les titres des images. Elle finit net au bout de ces murs ; rideaux, encadrements et pilastres n'en tiennent compte que là où elle court.
+**Une grande gorge qui descend jusqu'aux fenêtres** : elle passe devant leur haut, sans coupure, dès qu'il reste 2 cm de mur au-dessus. Le rideau, qui n'a plus de place dessous, pend DEVANT elle,
+pas plus haut que là où elle avance plus que lui (`moulures_du_logement.la_corniche_et_le_tissu`).
 
 **Quand la photo et le plan ne vont pas ensemble** (zoom de la fiche faux d'un quart, pièce plus petite que sur le plan) :
 - le calcul retrouve le zoom avec la coupe (`coupe_moulure`, septième inconnue de chaque appareil ; essayé à 0,76 et 1,3 fois le vrai : 1 à 3 mm sur la coupe) ; mais une photo SEULE dans sa

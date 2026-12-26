@@ -21,6 +21,7 @@ import math
 from moteur import forme_portes as fp
 from moteur import moulures as mo
 from moteur import ornements as orn
+from moteur import pans_rideaux
 from moteur.geometrie import Brique, Point
 from moteur.logement import Logement, MotifMoulure, Piece, ProfilMoulure
 
@@ -28,7 +29,7 @@ VERSION = "0.1.0"
 
 # le profil d'une corniche que les photos disent sans le montrer : (famille, hauteur, avancée), les plus courantes en France
 PAR_DEFAUT = {"simple": ("gorge", 0.07, 0.06), "moulure": ("ancienne", 0.13, 0.11)}
-MUR_EN_HAUT = 0.05  # m : le mur doit monter sur cette hauteur sous le plafond (le haut d'une fenêtre peut mordre sur la corniche)
+MUR_EN_HAUT = 0.02  # m : le mur doit monter sur cette hauteur sous le plafond (le haut d'une fenêtre peut mordre sur la corniche : elle passe devant)
 MORCEAU_MIN = 0.05  # m : une moulure plus courte ne se pose pas
 TOUT_DROIT = math.radians(2.0)  # deux côtés du contour qui tournent de moins que cela sont le même mur
 PRES_DU_MUR = 0.12  # m : les deux bouts d'un pan sont posés sur le contour de la pièce, à cette distance près (comme les revêtements)
@@ -220,6 +221,17 @@ def _pres_du_pan(p: Point, a: Point, b: Point) -> bool:
     u = ((b[0] - a[0]) / longueur, (b[1] - a[1]) / longueur)
     s = min(longueur, max(0.0, (p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1]))
     return math.dist(p, (a[0] + u[0] * s, a[1] + u[1] * s)) <= PRES_DU_MUR
+
+
+def la_corniche_et_le_tissu(corniche: dict | None, ici: Point, rideaux: dict | None) -> tuple[float, float]:
+    """(de combien la corniche de ce mur descend sous le plafond, jusqu'où sous le plafond elle avance plus que ces rideaux) : pans_rideaux.haut_du_tissu."""
+    hauteur = hauteur_de_corniche(corniche, ici)
+    if not hauteur:
+        return 0.0, 0.0
+    p = ProfilMoulure.model_validate(corniche["profil"]) if corniche.get("profil") else ProfilMoulure(**dict(zip(("famille", "hauteur", "avancee"), PAR_DEFAUT[corniche["choix"]])))
+    points, tissu = profil_en_metres(p, "corniche")[0], pans_rideaux.pli_le_plus_proche_du_mur(rideaux)
+    haut = max(h for h, _ in points)
+    return hauteur, max((haut - h0 - (h1 - h0) * max(0.0, tissu - a0) / (a1 - a0) for (h0, a0), (h1, a1) in zip(points, points[1:]) if a1 > max(a0, tissu)), default=0.0)
 
 
 def sous_la_corniche(piece: Piece, hsp: float, ici: Point | None = None) -> float:

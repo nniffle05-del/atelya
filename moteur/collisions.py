@@ -77,7 +77,7 @@ GLISSE_LEGER = 1.2  # m : jusqu'où on leur cherche une place quand ils n'en ont
 # largeur minimale (m) à laquelle un objet accroché fait de modules peut être réduit pour tenir sur son mur ; les autres : 75 % de la leur
 MODULE_MIN = {"meuble_cuisine_haut": 0.45, "etagere_murale": 0.4}
 # rideaux (moteur/blender/rideaux.py) : distance au mur de la nappe, demi-épaisseur de ses plis, débord de chaque côté
-ECART_VOILAGE, ECART_RIDEAUX, PLIS_VOILAGE, PLIS_RIDEAUX = 0.10, 0.16, 0.03, 0.05
+ECART_VOILAGE, ECART_RIDEAUX, PLIS_VOILAGE, PLIS_RIDEAUX = (getattr(pans_rideaux, c) for c in ("ECART_VOILAGE", "ECART_RIDEAUX", "PLIS_VOILAGE", "PLIS_RIDEAUX"))
 DEBORD_RIDEAUX, PAN_RIDEAUX = pans_rideaux.DEBORD_RIDEAUX, pans_rideaux.PAN_RIDEAUX
 ECART_MAX = 0.40  # au-delà, le rideau n'est plus un rideau : il est retiré
 RIDEAU_MIN = 0.6  # m de tissu qu'il doit rester sous la tringle quand le rideau s'arrête au-dessus d'un objet
@@ -225,7 +225,7 @@ def murs_solides(logement: dict, gonfle: float = 0.0) -> list[tuple[str, Rect, f
 def fenetres_habillees(logement: dict) -> list[dict]:
     """Chaque fenêtre qui a un voilage ou des rideaux : son milieu sur la face intérieure du mur, sa normale (vers la pièce),
     la direction du mur, sa largeur, la hauteur de la tringle (mêmes règles que moteur.habillage.rideaux_du_plan)."""
-    from moteur.moulures_du_logement import hauteur_de_corniche
+    from moteur.moulures_du_logement import la_corniche_et_le_tissu
     from moteur.sol_a_plat import piece_de
 
     hsp = float(logement.get("hauteur_sous_plafond", 2.5))
@@ -249,7 +249,7 @@ def fenetres_habillees(logement: dict) -> list[dict]:
         allege, hauteur = float(o.get("allege", 0.0) or 0.0), float(o.get("hauteur", 2.1))
         sortie.append({"ouverture": o, "centre": c + n * ep / 2, "n": n, "t": u, "demi": float(o["largeur"]) / 2,
                        "z_tringle": pans_rideaux.haut_du_tissu(r, haut, allege, hauteur, pans_rideaux.haut_vu_sur_les_photos(o.get("source")),
-                                                               hauteur_de_corniche((piece or {}).get("corniche"), tuple(c + n * ep / 2)))})
+                                                               *la_corniche_et_le_tissu((piece or {}).get("corniche"), tuple(c + n * ep / 2), r))})
     return sortie
 
 

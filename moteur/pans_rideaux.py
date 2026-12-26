@@ -27,6 +27,8 @@ AU_DESSUS = 0.30  # … et au moins 30 cm au-dessus de la fenêtre
 AU_DESSUS_MIN = 0.05  # m : une tringle mesurée reste au moins 5 cm au-dessus du haut de sa baie
 SOUS_CORNICHE = 0.05  # m : une tringle se visse au mur, SOUS la corniche : le haut du tissu est 5 cm plus bas qu'elle (26/12/2026)
 RAYON_TRINGLE = 0.012  # m : le tissu pend juste sous l'axe de la tringle
+# m : à quelle distance du mur pend chaque nappe (moteur/blender/rideaux.py), la moitié de l'épaisseur de ses plis
+ECART_VOILAGE, ECART_RIDEAUX, PLIS_VOILAGE, PLIS_RIDEAUX = 0.10, 0.16, 0.03, 0.05
 
 
 def etendue(demi: float, pan: dict | None) -> tuple[float, float]:
@@ -90,15 +92,22 @@ def haut_vu_sur_les_photos(source) -> bool:
     return "photos (bas et haut de la baie" in source or "photos (haut de la baie" in source or "haut de la baie aligné" in source
 
 
-def haut_du_tissu(rideaux: dict | None, plafond: float, allege: float, hauteur: float, haut_vu: bool = False, corniche: float = 0.0) -> float:
+def pli_le_plus_proche_du_mur(rideaux: dict | None) -> float:
+    """À quelle distance du mur (m) passe le tissu, au plus près."""
+    ecart = (rideaux or {}).get("ecart") or ECART_VOILAGE
+    return ecart - PLIS_VOILAGE if (rideaux or {}).get("voilage") else ecart + ECART_RIDEAUX - ECART_VOILAGE - PLIS_RIDEAUX
+
+
+def haut_du_tissu(rideaux: dict | None, plafond: float, allege: float, hauteur: float, haut_vu: bool = False, corniche: float = 0.0, plus_avancee: float = 0.0) -> float:
     """La hauteur (m) du haut du tissu, juste sous la tringle (23/11/2026, étape c). `rideaux` : le champ `rideaux` de la
     fenêtre ; `plafond` : la hauteur du mur ; `allege`, `hauteur` : ceux de la baie. Une tringle MESURÉE sur les photos
     (`tringle.hauteur`) est à sa hauteur, au moins 5 cm au-dessus de la baie et sous le plafond ; jamais mesurée : 12 cm sous
     le plafond, au moins 30 cm au-dessus de la fenêtre (la règle d'avant). `corniche` : de combien celle de la pièce descend
-    sous le plafond ; la tringle passe dessous (vu sur les photos d'app-004, 26/12/2026), s'il y a la place au-dessus de la baie."""
+    sous le plafond ; la tringle passe dessous (vu sur les photos d'app-004, 26/12/2026), s'il y a la place au-dessus de la baie. Sinon elle passe DEVANT
+    (une grande gorge qui descend jusqu'aux fenêtres, 27/12/2026), sans y entrer : `plus_avancee`, jusqu'où sous le plafond la corniche avance plus que le tissu."""
     if corniche and plafond - corniche - SOUS_CORNICHE >= allege + hauteur + AU_DESSUS_MIN:
         return min(haut_du_tissu(rideaux, plafond, allege, hauteur, haut_vu), plafond - corniche - SOUS_CORNICHE)
-    sous = plafond - 0.02
+    sous = plafond - max(0.02, plus_avancee)
     mesuree = ((rideaux or {}).get("tringle") or {}).get("hauteur")
     if mesuree:
         return min(max(float(mesuree) - RAYON_TRINGLE, allege + hauteur + AU_DESSUS_MIN), sous)
