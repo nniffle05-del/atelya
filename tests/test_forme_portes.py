@@ -71,6 +71,9 @@ def test_une_moulure_a_la_largeur_lue_et_son_relief_suit():
     assert pente[-1] - .027 == pytest.approx(fp.PROFILS["plate_bande"][-1][0] - .0135)
     assert etendue("grand_cadre", .5)[0] == pytest.approx(.16)  # (une lecture absurde est tenue)
     assert fp._profil("grand_cadre", .10, .80, .09)[-1][0] == pytest.approx(.042)  # un panneau étroit serre sa moulure
+    vitre = panneau(.13, .87, .42, .94, "vitre", moulure=.05)
+    assert [p["moulure"] for p in fp.panneaux_en_metres([vitre], L, H)] == [pytest.approx(.05 * L)]
+    assert {p["moulure"] for p in fp.panneaux_en_metres([{**vitre, "montants": [(.48, .52)]}], L, H)} == {0.0}  # (petits bois : fine)
 
 
 def test_les_panneaux_trop_petits_et_les_bords_sont_tenus():

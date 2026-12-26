@@ -200,13 +200,14 @@ def _profil(genre: str, largeur: float, hauteur: float, moulure: float = 0.0) ->
 
 def carreaux(p: dict) -> list[dict]:
     """Une vitre à petits bois → ses carreaux, chacun un panneau vitré ; tout autre panneau reste seul. Un arc reste sur les
-    carreaux du haut s'il n'y a pas de petit bois debout (sinon le haut est construit droit)."""
+    carreaux du haut s'il n'y a pas de petit bois debout (sinon le haut est construit droit). La moulure des petits bois reste fine :
+    celle que l'on lit sur la photo fait le tour de la vitre entière."""
     if p["genre"] not in VITRES or not (p.get("montants") or p.get("traverses")):
         return [p]
     us = [p["debut"], *(v for m in sorted(p.get("montants") or []) for v in m), p["fin"]]
     vs = [p["bas"], *(v for t in sorted(p.get("traverses") or []) for v in t), p["haut"]]
     colonnes, rangs = list(zip(us[0::2], us[1::2])), list(zip(vs[0::2], vs[1::2]))
-    return [{"debut": a, "fin": b, "bas": c, "haut": d, "genre": p["genre"], "moulure": p.get("moulure"),
+    return [{"debut": a, "fin": b, "bas": c, "haut": d, "genre": p["genre"],
              "cintre": min(p.get("cintre") or 0.0, d - c) if len(colonnes) == 1 and d == rangs[-1][1] else 0.0}
             for a, b in colonnes for c, d in rangs if b - a > 1e-6 and d - c > 1e-6]
 
