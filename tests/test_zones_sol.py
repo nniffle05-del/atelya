@@ -115,28 +115,30 @@ def _avec_corniche(choix, ecart=0.0):
 
 
 @pytest.mark.parametrize("ecart", [0.0, 0.03])
-def test_corniche_moulure_fait_le_tour_du_plafond(ecart):
-    """NT (09/11/2026) : « la jonction des murs est trop brute » : la corniche moulurée, 4 gradins tout autour du plafond, angles
-    en biseau sans trou ; même quand le contour lu de la pièce s'arrête à 3 cm des murs (app-001 : trou sombre dans l'angle)."""
-    from moteur.habillage import PROFILS_CORNICHE
+@pytest.mark.parametrize("choix", ["simple", "moulure"])
+def test_la_corniche_fait_le_tour_du_plafond(choix, ecart):
+    """NT (09/11/2026) : « la jonction des murs est trop brute » ; NT (26/12/2026) : « dessine les moulures ». Une corniche dite par les
+    photos sans son profil prend le profil courant de son choix, d'un seul tenant tout autour du plafond, coupée d'onglet, sans trou ;
+    même quand le contour lu de la pièce s'arrête à 3 cm des murs (app-001 : trou sombre dans l'angle)."""
+    from moteur.forme_portes import aretes_ouvertes, volume
+    from moteur.moulures_du_logement import PAR_DEFAUT
 
-    log = _avec_corniche("moulure", ecart)
-    briques = [b for b in plan_habille(log)["briques"] if b["id"].startswith("corniche__")]
-    profil = PROFILS_CORNICHE["moulure"]
-    assert len(briques) == 4 * len(profil)  # un morceau par côté et par gradin : rien n'est coupé
-    assert all(b["categorie"] == "plafond" and b["materiau"] == "plafond_blanc" and b["z_haut"] == 2.5 for b in briques)
-    l, h = 4, 3  # le sol de la pièce est recalé contre les faces des murs (geometrie, B1) : la corniche les suit aussi
-    for g, (avancee, hauteur) in enumerate(profil):
-        gradin = [b for b in briques if b["id"].split("__")[2].startswith(f"{g}_")]
-        assert gradin and all(b["z_bas"] == pytest.approx(2.5 - hauteur) for b in gradin)
-        anneau = l * h - (l - 2 * avancee) * (h - 2 * avancee)  # le tour complet, angles en biseau : ni trou ni recouvrement
-        assert sum(_aire(b["contour"]) for b in gradin) == pytest.approx(anneau, abs=1e-6)
+    plan = plan_habille(_avec_corniche(choix, ecart))
+    corniches = [m for m in plan["moulures"] if m["id"].startswith("corniche__")]
+    assert [m["id"] for m in corniches] == ["corniche__sejour__0"] and not [b for b in plan["briques"] if b["id"].startswith("corniche")]
+    c = corniches[0]
+    assert c["categorie"] == "plafond" and c["materiaux"] == ["plafond_blanc"]
+    assert aretes_ouvertes(c["faces"]) == 0 and volume(c["sommets"], c["faces"]) > 0
+    _, hauteur, avancee = PAR_DEFAUT[choix]
+    x, y, z = zip(*c["sommets"])  # elle touche les quatre murs (le sol est recalé contre leurs faces : geometrie, B1) et le plafond
+    assert (min(x), max(x), min(y), max(y)) == pytest.approx((0, 4, 0, 3), abs=1e-6)
+    assert (min(z), max(z)) == pytest.approx((2.5 - hauteur, 2.5), abs=1e-6)
+    dedans = [p for p in c["sommets"] if avancee + 1e-4 < p[0] < 4 - avancee - 1e-4 and avancee + 1e-4 < p[1] < 3 - avancee - 1e-4]
+    assert not dedans  # rien ne s'écarte des murs de plus que son avancée
 
 
 def test_pas_de_corniche_sans_choix():
-    assert not [b for b in plan_habille(_avec_corniche(None))["briques"] if b["id"].startswith("corniche__")]
-    simple = [b for b in plan_habille(_avec_corniche("simple"))["briques"] if b["id"].startswith("corniche__")]
-    assert len(simple) == 4
+    assert plan_habille(_avec_corniche(None))["moulures"] == []
 
 
 def test_deux_zones_qui_se_recouvrent_ne_sont_pas_a_la_meme_hauteur():

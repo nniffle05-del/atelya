@@ -1,0 +1,128 @@
+r"""LES MOULURES LUES SUR LES PHOTOS : ce qu'on demande à la lecture, son contrôle, et ce qu'elle change au logement (26/12/2026).
+
+Pourquoi. Décision de NT, 26/12/2026 : « dessine les moulures d'après les photos ». La lecture dit la FORME (le profil trait par trait, le
+motif), Atelya garde la géométrie : les images préparées par outils/lecture_photos/preparer_moulures.py montrent l'angle du mur et du
+plafond DÉPLIÉ, avec une règle en centimètres. Dans cette vue, chaque arête d'une moulure est une ligne droite, couchée, à la même place
+d'un bout à l'autre du mur : la bande du bout (la médiane de toute la longueur) les montre sans le grain de la photo.
+
+Format « moulures-photos/0.1 » : {"format": …, "pieces": {"sejour_1": {"corniche": {…}, "plinthes": {…}, "moulures": [{…}]}}}. Chaque
+chose a les champs du logement (moteur/logement.py : Corniche, Plinthes, Cimaise, Cadres, Lambris, CadrePlafond, Caissons, Rosace), sans
+« statut » ni « source », et en plus :
+    photos      les photos où on la voit ; confiance (0 à 1) ; note (texte libre)
+Une pièce ou un champ absent : pas vu. {"choix": "aucune"} : vu, il n'y en a pas.
+
+    controler(lecture, logement) → ses défauts ;  appliquer(logement, lecture) → (logement, ce qui a été posé)
+"""
+from __future__ import annotations
+
+import copy
+
+from pydantic import TypeAdapter, ValidationError
+
+from moteur import habillage
+from moteur.logement import Corniche, MoulurePosee, Plinthes
+from moteur.moulures import BAGUETTES, CORNICHES, MOTIFS, PLINTHES, ROSACES
+
+VERSION = "0.1.0"
+FORMAT = "moulures-photos/0.1"
+DE_LA_LECTURE = ("photos", "note", "confiance")  # ce que la lecture dit en plus des champs du logement
+
+
+def consigne() -> str:
+    return (
+        "Les images d'UNE pièce. « …-haut » : l'angle du mur et du plafond, déplié : le trait rouge est l'angle lui-même (le plus souvent caché "
+        "derrière la corniche), au-dessous le mur, au-dessus le plafond, gradués en centimètres depuis cet angle. Là où la moulure commence "
+        "sur le mur, la règle du mur dit sa « hauteur » ; là où elle finit sur le plafond, celle du plafond dit son « avancee ». Entre les deux on "
+        "voit ses bandes, claires et sombres ; à droite, la même chose moyennée sur toute la longueur, sans le grain de la photo, telle quelle puis "
+        "au contraste renforcé : c'est là qu'on compte les arêtes. La place de l'appareil est approchée : tout peut être décalé d'un ou deux "
+        "centimètres (le même décalage pour toute la photo) ; comparer plusieurs photos. « …-bas » : la même chose au pied du mur (la plinthe). "
+        "« …-murs » : chaque mur vu de face, gradué en mètres (cadres, cimaise, lambris). « …-plafond » : le plafond vu de face (rosace, cadre, "
+        "caissons), en mètres dans le repère du plan. Pour chaque pièce, dire seulement ce qui se voit :\n"
+        "- corniche : « choix » : « aucune » (angle vif), « simple » (une bande ou une gorge unie), « moulure » (plusieurs ressauts, une frise) ; et "
+        "« profil » : « hauteur » et « avancee » en mètres, et sa forme : « traits », la liste de ses traits du MUR (en bas) au PLAFOND, chacun "
+        "{\"forme\", \"long\" : de combien il monte, \"avance\" : de combien il s'écarte du mur}, dans une unité quelconque (des millimètres, par "
+        "exemple : la taille vraie est donnée par hauteur et avancee). Formes : « droit » (long = 0 : le dessous plat d'un ressaut ; avance = 0 : une "
+        "bande debout ; les deux : un biseau), « creux » (quart de rond qui rentre), « bombe » (quart de rond qui dépasse), « doucine » (un S : bombé "
+        "contre le mur, creux à son bord), « talon » (le S inverse), « boudin » (demi-rond qui dépasse), « scotie » (demi-rond creusé). Un ressaut "
+        "ordinaire : un droit couché, puis un droit debout. Si l'on voit seulement qu'elle est moulurée, « famille » à la place des traits : "
+        f"{', '.join(CORNICHES)}.\n"
+        "- motif : sur le trait qui le porte (ou sur le profil d'une famille), quand un dessin se répète le long de la moulure : « genre » : "
+        f"{', '.join(MOTIFS)} ; « pas » : d'un motif au suivant, en mètres (en compter dix). Un motif qui ne ressemble à aucun : « dessin » : UN pas, en "
+        "lignes de chiffres du haut vers le bas, 0 au fond, 9 le plus en relief, une colonne tous les 3 à 5 mm.\n"
+        "- plinthes : « choix » : « bois » (peinte ou non), « carrelage », « aucune » ; « profil » : « hauteur », « avancee » (1 à 2 cm), et ses « traits » "
+        f"du MUR (en haut) au SOL, ou « famille » : {', '.join(PLINTHES)} ; « couleur » [r, v, b] si elle n'est pas blanche.\n"
+        "- moulures : une liste ; « sorte » : « cimaise » (moulure couchée sur le mur : « bas », sa hauteur depuis le sol ; « profil »), « cadres » (des "
+        "rectangles de moulure sur les murs : « bas », « haut », « largeur » ou « largeurs » (leur rythme), « ecart », « marge », « coins » : droits, "
+        "rentrants, creux ou arrondis ; « profil » : du dehors du cadre vers le dedans), « lambris » (lames de bois : « bas », « haut », « pas »), "
+        "« cadre_plafond » (« retrait » des murs), « caissons » (« colonnes », « rangs », « poutre »), « rosace » (« centre » [x, y] du plan, « diametre », "
+        f"« epaisseur », « famille » : {', '.join(ROSACES)}, ou « rangs » du bord vers le centre : « largeur », « forme », « monte », « motif », « nombre »). "
+        f"Le profil d'une cimaise ou d'un cadre : « traits », ou « famille » : {', '.join(BAGUETTES)}. Si seul un mur en porte : « de » et « a », deux points "
+        "du plan à ses bouts.\n"
+        "- photos : où on la voit ; confiance : 0 à 1. Ne rien inventer : un reflet, une ombre, une tringle, un câble ne sont pas des moulures."
+    )
+
+
+def _sans_les_mots_de_la_lecture(d: dict) -> dict:
+    return {**{k: v for k, v in d.items() if k not in DE_LA_LECTURE}, "statut": "estime", "source": _source(d), "confiance": d.get("confiance", 0.7)}
+
+
+def _source(d: dict) -> str:
+    return f"photos ({', '.join(d['photos'])})" if d.get("photos") else "photos"
+
+
+def controler(lecture: dict, logement: dict) -> list[str]:
+    """Les défauts d'une lecture des moulures (liste vide = bonne)."""
+    defauts = [] if lecture.get("format") == FORMAT else [f"format {lecture.get('format')!r} au lieu de {FORMAT!r}"]
+    connues = {p["id"] for p in logement["pieces"]}
+    formes = {"corniche": TypeAdapter(Corniche), "plinthes": TypeAdapter(Plinthes)}
+    for piece, dit in (lecture.get("pieces") or {}).items():
+        if piece not in connues:
+            defauts.append(f"{piece} : pièce inconnue du logement")
+        if autres := sorted(set(dit) - {*formes, "moulures", "note"}):
+            defauts.append(f"{piece} : champ(s) inconnu(s) : {', '.join(autres)}")
+        a_voir = [(f"{piece}, {champ}", forme, dit[champ]) for champ, forme in formes.items() if dit.get(champ)]
+        a_voir += [(f"{piece}, moulure {k}", TypeAdapter(MoulurePosee), m) for k, m in enumerate(dit.get("moulures") or [], start=1)]
+        for nom, forme, valeur in a_voir:
+            try:
+                forme.validate_python(_sans_les_mots_de_la_lecture(valeur))
+            except ValidationError as e:
+                defauts += [f"{nom} : {'.'.join(str(x) for x in d['loc']) or 'forme'} : {d['msg']}" for d in e.errors()]
+    return defauts
+
+
+def appliquer(logement: dict, lecture: dict, journal=lambda *_: None) -> tuple[dict, list[dict]]:
+    """Le logement avec les moulures lues. Une corniche ou une plinthe choisie par une personne (« mesure ») n'est jamais remplacée. Le
+    PROFIL vu dans une pièce sert aux autres pièces du logement qui ont la même sorte de corniche ou de plinthe sans que leur profil se voie
+    (dans un appartement, elles sont du même bois et du même plâtre) : c'est dit, « supposé »."""
+    logement, poses = copy.deepcopy(logement), []
+    lues = lecture.get("pieces") or {}
+    for piece in logement["pieces"]:
+        dit = lues.get(piece["id"]) or {}
+        for champ in ("corniche", "plinthes"):
+            if dit.get(champ) and (piece.get(champ) or {}).get("statut") != "mesure":
+                piece[champ] = _sans_les_mots_de_la_lecture(dit[champ])
+                poses.append({"piece": piece["id"], "quoi": champ, "choix": piece[champ]["choix"], "statut": "estime", "source": piece[champ]["source"]})
+        if "moulures" in dit:
+            piece["moulures"] = ([m for m in piece.get("moulures") or [] if m.get("statut") == "mesure"]
+                                 + [_sans_les_mots_de_la_lecture(m) for m in dit["moulures"]])
+            poses += [{"piece": piece["id"], "quoi": m["sorte"], "statut": "estime", "source": _source(m)} for m in dit["moulures"]]
+    for champ in ("corniche", "plinthes"):
+        vues: dict[str, tuple[float, dict, dict]] = {}  # choix → (confiance, pièce, ce qui y est posé), la mieux vue
+        for piece in logement["pieces"]:
+            f = piece.get(champ) or {}
+            if f.get("profil") and f["confiance"] > vues.get(f["choix"], (-1.0,))[0]:
+                vues[f["choix"]] = (f["confiance"], piece, f)
+        for piece in logement["pieces"]:
+            f = piece.get(champ) or ({"statut": "ajoute", "source": habillage.REGLE_PAR_DEFAUT, "confiance": 0.5} if champ == "plinthes" else {})
+            if champ == "plinthes" and f["source"].startswith(habillage.REGLE_PAR_DEFAUT):  # (jamais vues : elles vont avec le sol)
+                f = {**f, "choix": habillage.plinthes_par_defaut(piece.get("nom", ""), (piece.get("sol") or {}).get("matiere"))}
+            if f.get("profil") or f.get("choix") not in vues or f.get("statut") == "mesure":
+                continue
+            _, modele, vue = vues[f["choix"]]
+            source = f"{f['source']} ; profil supposé, comme {modele.get('nom') or modele['id']}"
+            piece[champ] = {**f, "profil": copy.deepcopy(vue["profil"]), "source": source,
+                            **({"couleur": vue["couleur"]} if vue.get("couleur") and not f.get("couleur") else {})}
+            poses.append({"piece": piece["id"], "quoi": champ, "choix": f["choix"], "statut": "ajoute", "source": source})
+    for p in poses:
+        journal(f"{p['quoi']} de {p['piece']}{' : ' + p['choix'] if p.get('choix') else ''} ({p['source']})")
+    return logement, poses

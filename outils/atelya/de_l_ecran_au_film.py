@@ -11,11 +11,12 @@ docs/projet/memoire/produit-livre-client.md, « LA SUITE DE LA CHAÎNE »). Ici 
       0. enveloppe moteur
 accorder_murs.fermer_les_fentes      → logement-depart.json (fentes entre bouts de murs refermées)
          lectures  outils/lecture_photos/lectures_a_faire.py           → chaque photo placée, chaque fenêtre et chaque porte qu'elle
-                   montre ont-elles été LUES ? Sinon la chaîne prépare ce qu'il faut montrer au lecteur, dit ce qui attend
+                   montre, les moulures de chaque pièce ont-elles été LUES ? Sinon la chaîne prépare ce qu'il faut montrer au lecteur, dit ce qui attend
                    (lectures-a-faire.json) et S'ARRÊTE (code 4, « LECTURES ATTENDUES ») ; --depuis lectures la reprend.
          baies     moteur/ouvertures_photos                             → les baies qui descendent jusqu'au sol, lues sur les photos
                    (avec --lecture-photos : largeur des baies, leur bas et leur haut mesurés sur les photos — moteur/hauteur_baies —,
                    dessin des fenêtres, ferronnerie) ; puis le dessin de chaque porte (moteur/dessin_portes) et son sens
+         murs      moteur/murs_photos, moteur/moulures_photos         → les murs peints, la corniche et les plinthes, les moulures dessinées
       1. sols      outils\habillage\sols_photos.py logement         → logement-sols.json
       2. meubles   outils\habillage\reperer_meubles_photos.py       → logement-meuble.json
       3. maquette  python -m moteur.construire … --sans-images      → 3d\maquette.blend           (Blender)
@@ -226,11 +227,12 @@ def main() -> int:
             attendues = json.loads((a.lecture_photos / "lectures-a-faire.json").read_text(encoding="utf-8"))
             bilan["lectures"] = {"dossier": str(a.lecture_photos), "photos_a_lire": attendues["photos"],
                                  "fenetres_a_lire": [f"{f['photo']} {f['baie']}" for f in attendues["fenetres"]],
-                                 "portes_a_lire": [f"{p['photo']} {p.get('porte', '')}".strip() for p in attendues["portes"]]}
+                                 "portes_a_lire": [f"{p['photo']} {p.get('porte', '')}".strip() for p in attendues["portes"]],
+                                 "moulures_a_lire": attendues["moulures"]}
             note("lectures", bilan["durees_s"]["lectures"])
             if lancer.code == A_LIRE and not a.sans_attendre_les_lectures:
                 dire(f"LECTURES ATTENDUES : {len(attendues['photos'])} photo(s), {len(attendues['fenetres'])} fenêtre(s), "
-                     f"{len(attendues['portes'])} image(s) de portes ; "
+                     f"{len(attendues['portes'])} image(s) de portes, les moulures de {len(attendues['moulures'])} pièce(s) ; "
                      f"voir {a.lecture_photos / 'lectures-a-faire.json'} ; puis reprendre avec --depuis lectures")
                 return A_LIRE
         if not (a.lecture_photos / "lecture.json").is_file():
@@ -379,6 +381,12 @@ def main() -> int:
         lecture_lue = json.loads((a.lecture_photos / "lecture.json").read_text(encoding="utf-8"))
         logement, finitions = murs_photos.appliquer_les_finitions(
             logement, murs_photos.lire_les_finitions(json.loads(fiche.read_text(encoding="utf-8")), lecture_lue), journal=lambda s: dire("   " + s))
+        # LES MOULURES DESSINÉES D'APRÈS LES PHOTOS (décision de NT, 26/12/2026 ; moteur/moulures_photos.py) : le profil de la corniche et de
+        # la plinthe, les cadres, la rosace… lus sur l'angle déplié ; après le vote ci-dessus, qu'ils précisent. Sans eux : les profils courants.
+        if (a.lecture_photos / "moulures.json").is_file():
+            sys.path.insert(0, str(RACINE / "outils" / "lecture_photos"))
+            import poser_moulures_lues
+            logement, bilan["moulures"] = poser_moulures_lues.poser(logement, a.lecture_photos / "moulures.json", journal=lambda s: dire("   " + s))
         depart.write_text(json.dumps(logement, ensure_ascii=False, indent=1), encoding="utf-8")
         bilan["murs"] = {"pans": pans, "doutes": [{k: d.get(k) for k in ("photo", "piece", "sorte", "dit", "raison")} for d in doutes_murs],
                          "finitions": finitions}

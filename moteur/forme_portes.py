@@ -414,10 +414,11 @@ def chambranle(genre: str, interieur: tuple[float, float], haut: float, pied: fl
 # ------------------------------------------------------------------------------------------------- coudre et poser
 
 
-def coudre(faces: list, pas: float = 1e-6) -> tuple[list[Point3], list[list[int]], list[int]]:
+def coudre(faces: list, pas: float = 1e-6, fermer: bool = True) -> tuple[list[Point3], list[list[int]], list[int]]:
     """Des faces séparées à une forme FERMÉE : (points, faces en numéros de points, matière de chaque face). Les points confondus
     n'en font plus qu'un ; quand le coin d'une face tombe au milieu du côté d'une autre, ce côté reçoit le point (sinon une
-    fente d'un cheveu, qui scintille). `faces` : des faces, ou des couples (face, numéro de matière)."""
+    fente d'un cheveu, qui scintille). `faces` : des faces, ou des couples (face, numéro de matière). `fermer` : faux pour une
+    nappe dont les bords sont libres (le motif d'une moulure : des milliers de bords, dont aucun n'a de voisin)."""
     numeros: dict[tuple[int, int, int], int] = {}
     points: list[Point3] = []
     sortie, matieres = [], []
@@ -439,7 +440,7 @@ def coudre(faces: list, pas: float = 1e-6) -> tuple[list[Point3], list[list[int]
     cotes = {(a, b) for f in sortie for a, b in zip(f, f[1:] + f[:1])}
     seuls = {(a, b) for a, b in cotes if (b, a) not in cotes}
     candidats = {p for c in seuls for p in c}
-    if candidats:
+    if candidats and fermer:
         for k, f in enumerate(sortie):
             complet = []
             for a, b in zip(f, f[1:] + f[:1]):
@@ -481,10 +482,10 @@ def poser(faces: list, origine: Point3, du: tuple[float, float], dw: tuple[float
     return [(une(f[0]), f[1]) if isinstance(f, tuple) else une(f) for f in faces]
 
 
-def piece(ident: str, element: str, faces: list, materiaux: list[str], angle_vif: float = 30.0) -> dict:
+def piece(ident: str, element: str, faces: list, materiaux: list[str], angle_vif: float = 30.0, fermee: bool = True) -> dict:
     """Une pièce prête pour le plan de construction (moteur/blender/portes.py la pose) : points en mètres dans le logement,
     faces en numéros de points, une matière par face. `angle_vif` : au-delà de cet angle (degrés), une arête reste vive."""
-    points, suites, matieres = coudre(faces)
+    points, suites, matieres = coudre(faces, fermer=fermee)
     p = {"id": ident, "element": element, "materiaux": materiaux, "angle_vif": angle_vif,
          "sommets": [[round(c, 5) for c in q] for q in points], "faces": suites}
     return {**p, "matieres": matieres} if len(materiaux) > 1 else p

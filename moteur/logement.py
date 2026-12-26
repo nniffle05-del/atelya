@@ -19,12 +19,13 @@ import json
 import math
 from enum import Enum
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Union
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from moteur.matieres import CARRELAGE_PHOTO, NOMS_SOLS, SUR_MESURE
 from moteur.meubles import NOMS_MEUBLES
+from moteur.moulures import BAGUETTES, CORNICHES, FORMES, MOTIFS, PLINTHES, ROSACES
 
 VERSION_SCHEMA = "logement/0.1"
 
@@ -359,6 +360,168 @@ class PassePlat(Element):
     allege: Annotated[float, Field(ge=0)] = Field(default=1.0, description="Hauteur entre le sol et le bas du trou")
 
 
+# LES MOULURES (26/12/2026, décision de NT : « dessine les moulures d'après les photos », et « tout type de moulures, peu importe le
+# cas ») : un profil vu en coupe, un chemin, un motif qui se répète (moteur/moulures.py). Les noms sont ceux de ce module.
+class MotifMoulure(BaseModel):
+    """Ce qui se répète le long d'une moulure : un motif courant (`genre`), ou le DESSIN d'un pas d'après la photo, en lignes de
+    chiffres du haut vers le bas (0 : au nu de la moulure, 9 : tout son relief)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    genre: Literal[tuple(MOTIFS)] | None = None
+    dessin: Annotated[list[Annotated[str, Field(pattern=r"^[0-9]{2,48}$")]], Field(max_length=32)] = Field(default_factory=list)
+    pas: Longueur | None = Field(default=None, description="De l'un au suivant, en mètres (absent : ordinaire pour cette largeur)")
+    relief: Longueur | None = Field(default=None, description="De combien il dépasse de la moulure, en mètres (absent : ordinaire)")
+
+    @model_validator(mode="after")
+    def _coherent(self) -> "MotifMoulure":
+        if (self.genre is None) == (not self.dessin):
+            raise ValueError("motif de moulure : un genre, ou un dessin")
+        if self.dessin and (len(self.dessin) < 2 or len({len(ligne) for ligne in self.dessin}) > 1):
+            raise ValueError("motif de moulure : au moins deux lignes de chiffres, toutes de la même longueur")
+        return self
+
+
+class TraitMoulure(BaseModel):
+    """Un trait d'un profil : sa forme, de combien il avance le long du mur et de combien il s'en écarte (négatif : il y revient), dans
+    l'unité que l'on veut (la taille vraie est celle du profil)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    forme: Literal[FORMES]
+    long: Annotated[float, Field(ge=0)]
+    avance: float = 0.0
+    motif: MotifMoulure | None = None
+
+
+class ProfilMoulure(BaseModel):
+    """La forme d'une moulure vue en coupe : une famille courante, ou ses traits lus sur la photo ; une corniche se dit du mur (en bas)
+    au plafond, une plinthe du mur (en haut) au sol, une baguette d'un bord à l'autre."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    famille: Literal[tuple({**CORNICHES, **PLINTHES, **BAGUETTES})] | None = None
+    traits: Annotated[list[TraitMoulure], Field(max_length=24)] = Field(default_factory=list)
+    hauteur: Longueur = Field(description="Sur le mur, en mètres (d'un cadre au plafond : sa largeur)")
+    avancee: Longueur = Field(description="De combien elle s'écarte du mur au plus, en mètres")
+    motif: MotifMoulure | None = Field(default=None, description="Le motif d'une famille : posé sur sa partie la plus large")
+
+    @model_validator(mode="after")
+    def _coherent(self) -> "ProfilMoulure":
+        if (self.famille is None) == (not self.traits):
+            raise ValueError("profil de moulure : une famille, ou des traits")
+        if self.traits and (sum(t.long for t in self.traits) <= 0 or self.motif is not None):
+            raise ValueError("profil de moulure : des traits qui avancent le long du mur, chacun portant son motif")
+        return self
+
+
+class _Moulure(BaseModel):
+    """Ce que partagent les moulures posées sur les murs et au plafond : leur couleur (absente : celle du mur ou du plafond qui les porte)
+    et leur provenance, avec les mots de Plinthes. `de` et `a` : le bout de mur concerné, deux points du contour de la pièce (absents : tous
+    ses murs). Les hauteurs se comptent depuis le sol de la pièce."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    couleur: Couleur | None = None
+    statut: Statut
+    source: str = Field(min_length=1)
+    confiance: float = Field(default=1.0, ge=0, le=1)
+
+
+class Cimaise(_Moulure):
+    """Une moulure couchée le long des murs : cimaise, haut de soubassement, frise."""
+
+    sorte: Literal["cimaise"]
+    profil: ProfilMoulure
+    bas: Annotated[float, Field(ge=0, description="La hauteur de son bord du bas")]
+    de: Point | None = None
+    a: Point | None = None
+
+
+class Cadres(_Moulure):
+    """Des cadres de moulures sur les murs, répartis également entre leurs bouts : chacun large de `largeur` à peu près, ou au rythme de
+    `largeurs` (« étroit, large, étroit » : 0.5, 1.2, 0.5)."""
+
+    sorte: Literal["cadres"]
+    profil: ProfilMoulure
+    bas: Annotated[float, Field(ge=0)]
+    haut: Longueur
+    largeur: Longueur = 0.9
+    largeurs: Annotated[list[Longueur], Field(max_length=12)] = Field(default_factory=list)
+    ecart: Longueur = Field(default=0.12, description="Entre deux cadres")
+    marge: Longueur = Field(default=0.12, description="Entre un cadre et le bout du mur, une porte ou une fenêtre")
+    coins: Literal["droits", "rentrants", "creux", "arrondis"] = "droits"
+    taille_des_coins: Longueur = 0.08
+    de: Point | None = None
+    a: Point | None = None
+
+
+class Lambris(_Moulure):
+    """Un bas de mur en lames de bois debout."""
+
+    sorte: Literal["lambris"]
+    bas: Annotated[float, Field(ge=0)] = 0.0
+    haut: Longueur = 1.0
+    pas: Longueur = Field(default=0.10, description="La largeur d'une lame")
+    epaisseur: Longueur = 0.012
+    de: Point | None = None
+    a: Point | None = None
+
+
+class CadrePlafond(_Moulure):
+    """Un cadre de moulure au plafond, à `retrait` des murs."""
+
+    sorte: Literal["cadre_plafond"]
+    profil: ProfilMoulure
+    retrait: Longueur = 0.35
+    coins: Literal["droits", "rentrants", "creux", "arrondis"] = "droits"
+    taille_des_coins: Longueur = 0.15
+
+
+class Caissons(_Moulure):
+    """Un plafond à caissons : des poutres croisées, la moulure faisant le tour de chaque case."""
+
+    sorte: Literal["caissons"]
+    profil: ProfilMoulure
+    colonnes: Annotated[int, Field(ge=1, le=12)] = 3
+    rangs: Annotated[int, Field(ge=1, le=12)] = 3
+    poutre: Longueur = Field(default=0.14, description="La largeur d'une poutre vue d'en dessous")
+
+
+class RangRosace(BaseModel):
+    """Un rang d'une rosace, du bord vers le centre : un trait de profil tourné autour du centre, et son motif."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    largeur: Longueur = Field(description="Sa part du rayon (dans l'unité que l'on veut)")
+    forme: Literal[FORMES] = "droit"
+    monte: float = Field(default=0.0, description="De combien il s'éloigne du plafond (négatif : il s'en rapproche)")
+    motif: MotifMoulure | None = None
+    nombre: Annotated[int, Field(ge=3, le=120)] | None = Field(default=None, description="Combien de motifs sur le tour")
+
+
+class Rosace(_Moulure):
+    """Une rosace de plâtre au plafond ; sans `centre` : autour du luminaire de la pièce, ou au milieu."""
+
+    sorte: Literal["rosace"]
+    famille: Literal[tuple(ROSACES)] | None = None
+    rangs: Annotated[list[RangRosace], Field(max_length=16)] = Field(default_factory=list)
+    diametre: Longueur
+    epaisseur: Longueur = 0.05
+    centre: Point | None = None
+    second_diametre: Longueur | None = Field(default=None, description="D'une rosace ovale : l'autre diamètre, le long de y")
+    festons: Annotated[int, Field(ge=0, le=48)] = Field(default=0, description="Le nombre de lobes de son bord (0 : un cercle)")
+
+    @model_validator(mode="after")
+    def _coherent(self) -> "Rosace":
+        if (self.famille is None) == (not self.rangs):
+            raise ValueError("rosace : une famille, ou des rangs")
+        return self
+
+
+MoulurePosee = Annotated[Union[Cimaise, Cadres, Lambris, CadrePlafond, Caissons, Rosace], Field(discriminator="sorte")]
+
+
 class Plinthes(BaseModel):
     """Les plinthes d'une pièce (B2, 08/11/2026) : décidées pièce par pièce, pas une règle fixe pour tout le logement.
 
@@ -371,6 +534,8 @@ class Plinthes(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     choix: Literal["bois", "carrelage", "aucune"]
+    profil: ProfilMoulure | None = Field(default=None, description="Leur forme, lue sur la photo ; absente : une planche plate")
+    couleur: Couleur | None = Field(default=None, description="La couleur d'une plinthe peinte (absente : le blanc des menuiseries)")
     statut: Statut
     source: str = Field(min_length=1)
     confiance: float = Field(default=1.0, ge=0, le=1)
@@ -459,11 +624,14 @@ class Sol(BaseModel):
 
 class Corniche(BaseModel):
     """La moulure de plâtre qui fait le tour du plafond d'une pièce (B2 temps 2, 09/11/2026 : app-001, NT « la jonction des
-    murs est trop brute ») : « aucune », « simple » (une bande) ou « moulure » (gradins). Même provenance que Plinthes."""
+    murs est trop brute ») : « aucune », « simple » (une bande ou une gorge unie) ou « moulure » (plusieurs ressauts). Même
+    provenance que Plinthes."""
 
     model_config = ConfigDict(extra="forbid")
 
     choix: Literal["aucune", "simple", "moulure"]
+    profil: ProfilMoulure | None = Field(default=None, description="Sa forme, lue sur la photo ; absente : le profil courant de son choix")
+    couleur: Couleur | None = Field(default=None, description="Absente : le blanc du plafond")
     statut: Statut
     source: str = Field(min_length=1)
     confiance: float = Field(default=1.0, ge=0, le=1)
@@ -549,6 +717,9 @@ class Piece(Element):
     )
     corniche: Corniche | None = Field(
         default=None, description="Moulure du plafond. Si absent : la règle par défaut (moteur.habillage.CORNICHE_PAR_DEFAUT)"
+    )
+    moulures: list[MoulurePosee] = Field(
+        default_factory=list, description="Les autres moulures de la pièce : cimaise, cadres, lambris, caissons, rosace (moteur/moulures.py)"
     )
     zones_sol: list[ZoneSol] = Field(
         default_factory=list, description="Morceaux du sol dans un autre revêtement (cuisine ouverte…), sans mur ni trait"

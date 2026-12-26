@@ -348,6 +348,32 @@ def test_un_cote_loin_du_bout_d_un_mur_ou_plus_long_que_lui_ne_bouge_pas():
         assert any(abs(y - 1.56) < 1e-6 for _, y in next(b for b in briques if b.id == id_).contour), id_
 
 
+def _b1_vide_referme(cote=1.0):
+    """Deux pièces de 3 × 3 m et leur mur de 26 cm (x de 3,00 à 3,26), coupé d'un vide que l'on a refermé en muret, avec les deux sols qui se
+    rejoignent encore au milieu du muret, comme sous un passage."""
+    haut = 1.0 + cote
+    murs = [_b1_mur("S", (-0.1, -0.1), (6.36, -0.1)), _b1_mur("E", (6.36, -0.1), (6.36, 3.1)), _b1_mur("N", (6.36, 3.1), (-0.1, 3.1)),
+            _b1_mur("O", (-0.1, 3.1), (-0.1, -0.1)), _b1_mur("M1", (3.13, 0.0), (3.13, 1.0), 0.26), _b1_mur("M2", (3.13, haut), (3.13, 3.0), 0.26),
+            _b1_mur("muret", (3.13, 1.0), (3.13, haut), 0.26)]
+    pieces = [_b1_piece([(0, 0), (3.0, 0), (3.0, 0.99), (3.11, 1.01), (3.11, haut - 0.01), (3.0, haut + 0.01), (3.0, 3.0), (0, 3.0)], "sejour_1"),
+              _b1_piece([(6.26, 3.0), (3.26, 3.0), (3.26, haut + 0.01), (3.12, haut - 0.01), (3.12, 1.01), (3.26, 0.99), (3.26, 0), (6.26, 0)], "entree_1")]
+    return _b1_logement(murs, pieces)
+
+
+def test_un_cote_de_piece_enfoui_dans_un_mur_remonte_a_sa_face():
+    """(26/12/2026) Le passe-plat d'app-004 : plinthe et corniche, qui suivent le contour du sol, y étaient cachées dans le mur."""
+    sols = {b.element: b.contour for b in calculer_briques(_b1_vide_referme()) if b.categorie == "sol"}
+    assert {round(x, 6) for x, _ in sols["sejour_1"]} == {0.0, 3.0} and {round(x, 6) for x, _ in sols["entree_1"]} == {3.26, 6.26}
+    for contour in sols.values():
+        assert all(abs(p[0] - q[0]) + abs(p[1] - q[1]) > 1e-3 for p, q in zip(contour, contour[1:] + contour[:1]))  # aucun point en double
+
+
+def test_un_petit_decrochement_dans_un_mur_ne_bouge_pas():
+    """Un côté de 20 cm au milieu d'un mur épais : le bord d'un passage, pas un mur refermé."""
+    sol = next(b.contour for b in calculer_briques(_b1_vide_referme(0.2)) if b.id == "sol__sejour_1")
+    assert any(abs(x - 3.11) < 1e-6 for x, _ in sol)
+
+
 def test_ouverture_reste_en_place_quand_le_debut_du_mur_bouge():
     from moteur.logement import Ouverture
     murs = _b1_boite_pleine(None)

@@ -60,6 +60,7 @@ TOLERANCE_NOEUD = 0.03  # m : deux bouts de murs plus proches sont le même poin
 ZONE_SOL_Z = 0.0005  # m : une zone de sol (autre revêtement dans la pièce) est posée un demi-millimètre au-dessus du sol de la
 # pièce : à la même hauteur, les deux surfaces se disputeraient chaque point au rendu (taches noires)
 CALAGE_SOL = 0.10  # m : un côté de pièce à moins de ça de la face d'un mur (parallèle) est posé dessus
+ENFOUI, COTE_ENFOUI = 0.03, 0.30  # m : un côté de pièce dans l'épaisseur d'un mur, jusqu'à ça au-delà de son axe, et long d'au moins ça, remonte à sa face
 CALAGE_BOUT = 0.15  # m : un petit côté de pièce en face du BOUT d'un mur, à moins de ça au-delà de sa demi-épaisseur, est posé dessus
 BIAIS_BOUT = math.cos(math.radians(10.0))  # ce petit côté peut être lu de biais : 10° au plus (et TOLERANCE_NOEUD d'un bout à l'autre)
 # Les DALLES de l'immeuble (12/11/2026, NT : « qu'Atelya empêche ces petites fuites dans les maquettes ») : plafonds et sols sont
@@ -523,7 +524,12 @@ def _caler_sur_les_murs(contour: list[Point], murs: list[Mur], ajustements: dict
     suivent le contour, s'arrêtaient net de chaque côté et laissaient les flancs nus. Un côté qu'aucune face ne cale, court
     (il ne dépasse pas le bout de plus de CALAGE_SOL), en face du bout CONSTRUIT d'un mur coupé droit et à découvert
     (_bouts_a_decouvert), à moins de sa demi-épaisseur + CALAGE_BOUT, à peu près parallèle à lui (BIAIS_BOUT), est posé
-    sur ce bout. Les faces passent d'abord : rien de ce qui était calé avant ne change."""
+    sur ce bout. Les faces passent d'abord : rien de ce qui était calé avant ne change.
+
+    (26/12/2026) UN CÔTÉ ENFOUI DANS LE MUR remonte à sa face, même à plus de CALAGE_SOL (jusqu'à l'axe du mur, et ENFOUI au-delà), s'il a
+    au moins COTE_ENFOUI de long et si le mur est CONSTRUIT tout du long. Séjour et entrée d'app-004 : le vide du plan refermé en
+    muret autour du passe-plat (moteur/equipements.py) avait deux sols qui se rejoignaient au milieu, comme sous un passage ;
+    à 11 et 14 cm sous la face d'un mur de 26, la plinthe et la corniche, qui suivent le contour, étaient cachées dans le mur."""
     pts = _sens_direct(contour)
     n = len(pts)
     if n < 3:
@@ -537,9 +543,10 @@ def _caler_sur_les_murs(contour: list[Point], murs: list[Mur], ajustements: dict
             off = cote * m.epaisseur / 2
             origine = (m.debut[0] + g[0] * off, m.debut[1] + g[1] * off)
             t0, t1 = -m.epaisseur / 2, m.longueur + m.epaisseur / 2
+            construit = (-aj[0][k], m.longueur + aj[1][k]) if aj else (0.0, m.longueur)
             if aj:
-                t0, t1 = min(t0, -aj[0][k]), max(t1, m.longueur + aj[1][k])
-            faces.append((origine, u, (g[0] * cote, g[1] * cote), t0, t1))
+                t0, t1 = min(t0, construit[0]), max(t1, construit[1])
+            faces.append((origine, u, (g[0] * cote, g[1] * cote), t0, t1, m.epaisseur / 2 + ENFOUI, construit))
     bouts = _bouts_a_decouvert(murs, ajustements)
     sin_max = math.sin(math.radians(2.0))
     lignes: list[tuple[Point, Point] | None] = []
@@ -554,11 +561,16 @@ def _caler_sur_les_murs(contour: list[Point], murs: list[Mur], ajustements: dict
         d = ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
         dedans = (-d[1], d[0])  # contour dans le sens direct : la pièce est à gauche du côté
         milieu = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
-        meilleure, ecart_min = None, CALAGE_SOL
-        for origine, u, normale, t0, t1 in faces:
+        meilleure, ecart_min = None, math.inf
+        for origine, u, normale, t0, t1, fond, construit in faces:
             if abs(d[0] * u[1] - d[1] * u[0]) > sin_max or _scalaire(normale, dedans) < 0.99:
                 continue
-            ecart = abs(_scalaire((milieu[0] - origine[0], milieu[1] - origine[1]), normale))
+            ecart = _scalaire((milieu[0] - origine[0], milieu[1] - origine[1]), normale)
+            if abs(ecart) > CALAGE_SOL:
+                if L < COTE_ENFOUI or not -fond <= ecart < 0:
+                    continue
+                t0, t1 = construit
+            ecart = abs(ecart)
             ta = _scalaire((a[0] - origine[0], a[1] - origine[1]), u)
             tb = _scalaire((b[0] - origine[0], b[1] - origine[1]), u)
             commun = min(max(ta, tb), t1) - max(min(ta, tb), t0)
@@ -595,6 +607,7 @@ def _caler_sur_les_murs(contour: list[Point], murs: list[Mur], ajustements: dict
         t = ((q[0] - p[0]) * v[1] - (q[1] - p[1]) * v[0]) / det
         x = (p[0] + u[0] * t, p[1] + u[1] * t)
         sortie.append(x if math.dist(x, pts[k]) <= max(portees[k - 1], portees[k]) else pts[k])
+    sortie = [p for k, p in enumerate(sortie) if math.dist(p, sortie[k - 1]) > PRECISION]  # (un côté remonté à la face en a mangé deux)
     a0, a1 = abs(_aire_signee(pts)), abs(_aire_signee(sortie))
     if a0 <= 0 or abs(a1 / a0 - 1) > 0.20:
         return contour

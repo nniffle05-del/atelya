@@ -1,0 +1,118 @@
+"""LES MOULURES LUES SUR LES PHOTOS (moteur/moulures_photos.py, outils/lecture_photos/preparer_moulures.py, 26/12/2026)."""
+import json
+import sys
+from pathlib import Path
+
+import cv2
+import numpy as np
+import pytest
+
+from moteur import moulures_photos as mp
+from moteur.habillage import plan_habille
+from moteur.logement import Logement
+from test_habillage import _piece_simple
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "outils" / "lecture_photos"))
+import poser_moulures_lues  # noqa: E402
+import preparer_moulures as pm  # noqa: E402
+
+PROFIL = {"traits": [{"forme": "droit", "long": 0, "avance": 20}, {"forme": "droit", "long": 40, "avance": 0}, {"forme": "droit", "long": 0, "avance": 40},
+                     {"forme": "droit", "long": 60, "avance": 0}], "hauteur": 0.10, "avancee": 0.06}
+PLINTHE = {"famille": "doucine", "hauteur": 0.12, "avancee": 0.016}
+APPAREIL = {"x": 0.6, "y": 0.5, "z": 1.5, "cap": 35.0, "tangage": 6.0, "f": 700.0, "u0": 603.0, "v0": 402.0}
+
+
+def _logement(**piece) -> dict:
+    donnees = _piece_simple().model_dump(by_alias=True, mode="json")
+    donnees["pieces"][0].update(piece)
+    return donnees
+
+
+def _lecture(**piece) -> dict:
+    return {"format": mp.FORMAT, "pieces": {"sejour": piece}}
+
+
+def test_la_lecture_pose_les_moulures_vues_et_dit_d_ou_elles_viennent():
+    lecture = _lecture(corniche={"choix": "moulure", "profil": PROFIL, "photos": ["photo-01", "photo-03"], "confiance": 0.8, "note": "deux ressauts"},
+                       plinthes={"choix": "bois", "profil": PLINTHE},
+                       moulures=[{"sorte": "rosace", "famille": "feuillage", "diametre": 0.7, "photos": ["photo-01"]}])
+    assert mp.controler(lecture, _logement()) == []
+    logement, poses = mp.appliquer(_logement(), lecture)
+    p = logement["pieces"][0]
+    assert p["corniche"]["statut"] == "estime" and p["corniche"]["source"] == "photos (photo-01, photo-03)" and p["corniche"]["confiance"] == 0.8
+    assert p["moulures"][0]["source"] == "photos (photo-01)" and [q["quoi"] for q in poses] == ["corniche", "plinthes", "rosace"]
+    ids = {m["id"].split("__")[0] for m in plan_habille(Logement.model_validate(logement))["moulures"]}
+    assert ids == {"corniche", "plinthe", "rosace"}
+
+
+def test_ce_qu_une_personne_a_choisi_n_est_jamais_remplace():
+    a_la_main = {"choix": "simple", "statut": "mesure", "source": "verification"}
+    logement, _ = mp.appliquer(_logement(corniche=a_la_main), _lecture(corniche={"choix": "moulure", "profil": PROFIL}))
+    assert logement["pieces"][0]["corniche"] == a_la_main
+
+
+def test_le_profil_vu_dans_une_piece_sert_aux_autres_sans_que_ce_soit_cache():
+    donnees = _logement()
+    donnees["pieces"][0]["contour"] = [[0, 0], [2, 0], [2, 3], [0, 3]]
+    vue = {"statut": "estime", "source": "photos (photo-05)"}
+    donnees["pieces"] += [{**donnees["pieces"][0], "id": "chambre", "nom": "Chambre", "corniche": {"choix": "moulure", **vue}},
+                          {**donnees["pieces"][0], "id": "sdb", "nom": "Salle de bains", "corniche": {"choix": "aucune", **vue}}]
+    logement, _ = mp.appliquer(donnees, _lecture(corniche={"choix": "moulure", "profil": PROFIL}, plinthes={"choix": "bois", "profil": PLINTHE}))
+    chambre, sdb = logement["pieces"][1:]
+    assert chambre["corniche"]["profil"]["traits"] and chambre["corniche"]["source"] == "photos (photo-05) ; profil supposé, comme Séjour"
+    assert chambre["plinthes"]["profil"]["famille"] == "doucine" and "supposé" in chambre["plinthes"]["source"]
+    assert "profil" not in sdb["corniche"] and not (sdb.get("plinthes") or {}).get("profil")  # rien vu là ; le sol d'une salle de bains est carrelé
+
+
+@pytest.mark.parametrize("dit, mot", [({"corniche": {"choix": "rococo"}}, "corniche"), ({"corniche": {"choix": "moulure", "profil": {"hauteur": 0.1}}}, "avancee"),
+                                      ({"plinthe": {"choix": "bois"}}, "inconnu"), ({"moulures": [{"sorte": "guirlande"}]}, "moulure 1")])
+def test_une_lecture_mal_ecrite_est_dite(dit, mot):
+    defauts = mp.controler(_lecture(**dit), _logement())
+    assert defauts and any(mot in d for d in defauts)
+    assert mp.controler({"format": mp.FORMAT, "pieces": {"grenier": {}}}, _logement()) == ["grenier : pièce inconnue du logement"]
+
+
+def _dessin(cote: pm.Cote, cam, points) -> np.ndarray:
+    """Une « photo » : le trait noir de chaque (écart au mur, hauteur) donné, tout le long de ce mur."""
+    image = np.full((804, 1206, 3), 210, np.uint8)
+    v = pm.Vue("x", image, cam)
+    for ecart, z in points:
+        uv, _ = v.projeter(cote.point(np.array([0.3, cote.longueur - 0.3]), ecart, z))
+        cv2.line(image, *(tuple(int(round(c * 16)) for c in p) for p in uv), (20, 20, 20), 2, cv2.LINE_AA, 4)
+    return image
+
+
+@pytest.mark.parametrize("rang", [1, 2])
+def test_une_arete_de_corniche_est_une_ligne_droite_sur_l_angle_deplie(rang):
+    """Une arête couchée le long du mur tombe partout à la même hauteur de l'angle déplié, là où le calcul la met."""
+    cote, cam = pm.cotes_des_pieces(_logement())["sejour"][rang], pm.camera_depuis_dict(APPAREIL)
+    points = [(0.0, 2.40), (0.02, 2.40), (0.06, 2.44), (0.10, 2.50)]
+    v = pm.Vue("photo-01", _dessin(cote, cam, points), cam)
+    morceau = pm.bandes_vues(v, cote, [], True)
+    assert morceau is not None and morceau["s1"] - morceau["s0"] >= pm.VISIBLE_MIN
+    vue, k = pm.deplier(v, cote, morceau, True)
+    clair = pm.mediane(vue)[:, 0].mean(1)
+    for ecart, z in points:
+        t = pm.sur_l_angle_deplie(v, cote, ecart, z, True)
+        y = int(round((pm.HAUT[0] - t) * k))
+        assert clair[max(0, y - 3):y + 4].min() < 150, (ecart, z, t)
+    assert pm.sur_l_angle_deplie(v, cote, 0.0, 2.40, True) == pytest.approx(-0.10) and pm.sur_l_angle_deplie(v, cote, 0.10, 2.50, True) == pytest.approx(0.10)
+    assert pm.sur_l_angle_deplie(v, cote, 0.0, 0.12, False) == pytest.approx(0.12) and pm.sur_l_angle_deplie(v, cote, 0.016, 0.0, False) == pytest.approx(-0.016)
+
+
+def test_preparer_puis_controler_une_piece(tmp_path):
+    logement = _logement()
+    cote, cam = pm.cotes_des_pieces(logement)["sejour"][1], pm.camera_depuis_dict(APPAREIL)
+    cv2.imwrite(str(tmp_path / "photo-01.jpg"), _dessin(cote, cam, [(0.0, 2.40), (0.06, 2.50), (0.0, 0.12)]))
+    fiche = {"photos": str(tmp_path), "cameras": {"photo-01": {"largeur": 1206, "hauteur": 804, "piece": "sejour", "camera": APPAREIL}}}
+    for nom, contenu in (("logement", logement), ("cameras", fiche),
+                         ("moulures", _lecture(corniche={"choix": "moulure", "profil": PROFIL}, plinthes={"choix": "bois", "profil": PLINTHE}))):
+        (tmp_path / f"{nom}.json").write_text(json.dumps(contenu), encoding="utf-8")
+    assert pm.pieces_photographiees(logement, fiche) == ["sejour"]
+    liste = pm.preparer(tmp_path / "logement.json", tmp_path / "cameras.json", tmp_path / "a-lire")
+    assert liste[0]["piece"] == "sejour" and "sejour-haut.jpg" in liste[0]["images"] and all((tmp_path / "a-lire" / i).is_file() for i in liste[0]["images"])
+    assert "hauteur" in json.loads((tmp_path / "a-lire" / "liste.json").read_text(encoding="utf-8"))["consigne"]
+    assert pm.controle(tmp_path / "logement.json", tmp_path / "cameras.json", tmp_path / "moulures.json", tmp_path / "controle") == 0
+    assert (tmp_path / "controle" / "sejour-haut-controle.jpg").is_file()
+    logement, poses = poser_moulures_lues.poser(logement, tmp_path / "moulures.json", journal=lambda *_: None)
+    assert len(poses) == 2 and logement["pieces"][0]["corniche"]["profil"]["hauteur"] == 0.10

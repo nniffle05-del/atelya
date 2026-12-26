@@ -1,0 +1,147 @@
+"""LES MOULURES D'UN LOGEMENT (moteur/moulures_du_logement.py, 26/12/2026) : elles suivent les vrais murs, et rien d'autre."""
+import pytest
+from pydantic import ValidationError
+
+from moteur.forme_portes import aretes_ouvertes, volume
+from moteur.habillage import choix_plinthes, plan_habille
+from moteur.logement import Logement
+from test_habillage import _piece_simple
+
+VU = {"statut": "estime", "source": "photo"}
+CADRE = {"famille": "cadre", "hauteur": 0.03, "avancee": 0.014}
+
+
+def _logement(**champs) -> Logement:
+    """La pièce de 4 × 3 m, sous 2,50 m : porte au sud, fenêtre à l'est (y de 0,9 à 2,1), porte-fenêtre au nord."""
+    donnees = _piece_simple().model_dump(by_alias=True, mode="json")
+    donnees["pieces"][0].update(champs)
+    return Logement.model_validate(donnees)
+
+
+def _moulures(logement, debut: str) -> list[dict]:
+    return [m for m in plan_habille(logement)["moulures"] if m["id"].startswith(debut)]
+
+
+def _pleines(moulures) -> None:
+    for m in moulures:
+        if not m["id"].endswith("_motif"):
+            assert aretes_ouvertes(m["faces"]) == 0 and volume(m["sommets"], m["faces"]) > 0, m["id"]
+
+
+def _dans_les_ouvertures(logement, moulures, de_haut_en_bas=False) -> list:
+    """Les points de moulures posés devant une porte ou une fenêtre."""
+    murs, sortie = {m.id: m for m in logement.murs}, []
+    for o in logement.ouvertures:
+        m = murs[o.mur]
+        u = ((m.fin[0] - m.debut[0]) / m.longueur, (m.fin[1] - m.debut[1]) / m.longueur)
+        for x, y, z in (p for q in moulures for p in q["sommets"]):
+            s = (x - m.debut[0]) * u[0] + (y - m.debut[1]) * u[1]
+            ecart = abs((y - m.debut[1]) * u[0] - (x - m.debut[0]) * u[1])
+            if ecart < m.epaisseur / 2 + 0.2 and o.position + 0.01 < s < o.position + o.largeur - 0.01 and o.allege + 0.01 < z < o.allege + o.hauteur - 0.01:
+                sortie.append((o.id, x, y, z))
+    return sortie
+
+
+def test_la_plinthe_a_profil_remplace_la_planche_et_s_arrete_aux_portes():
+    plate = plan_habille(_logement())
+    assert any(b["id"].startswith("plinthe__") for b in plate["briques"]) and not plate["moulures"]
+    log = _logement(plinthes={"choix": "bois", "profil": {"famille": "ancienne", "hauteur": 0.15, "avancee": 0.02}, **VU})
+    plan = plan_habille(log)
+    plinthes = [m for m in plan["moulures"] if m["id"].startswith("plinthe__")]
+    assert plinthes and not any(b["id"].startswith("plinthe__") for b in plan["briques"])
+    assert all(m["categorie"] == "menuiserie" and m["materiaux"] == ["menuiserie_blanche"] for m in plinthes)
+    _pleines(plinthes)
+    assert not _dans_les_ouvertures(log, plinthes)
+
+
+def test_corniche_et_plinthe_passent_au_dessus_et_au_dessous_d_un_passe_plat():
+    """(26/12/2026) app-004 : elles s'arrêtaient net de chaque côté du passe-plat, cachées dans le mur entre les deux."""
+    from test_geometrie import _b1_vide_referme
+
+    donnees = _b1_vide_referme().model_dump(by_alias=True, mode="json")
+    donnees["passe_plats"] = [{"id": "pp", "mur": "muret", "position": 0.0, "largeur": 1.0, "hauteur": 1.0, "allege": 1.0, "statut": "estime", "source": "photo"}]
+    donnees["pieces"][0].update(corniche={"choix": "moulure", **VU}, plinthes={"choix": "bois", "profil": {"famille": "doucine", "hauteur": 0.1, "avancee": 0.015}, **VU})
+    log = Logement.model_validate(donnees)
+    for debut in ("corniche__sejour_1", "plinthe__sejour_1"):
+        (tour,) = _moulures(log, debut)  # un seul morceau : tout le tour, sans coupure
+        _pleines([tour])
+        assert max(p[0] for p in tour["sommets"]) == pytest.approx(3.0, abs=2e-3)  # sur la face du mur, pas dedans
+
+
+def test_une_plinthe_que_personne_n_a_vue_suit_le_sol_d_aujourd_hui():
+    """(26/12/2026) L'entrée d'app-004 : la règle avait écrit « carrelage » d'après le nom de la pièce, puis les photos ont dit parquet ; il
+    restait un petit bout de plinthe brun."""
+    bois = {"matiere": "chene_naturel_photo", **VU}
+    ecrite = {"choix": "carrelage", "statut": "ajoute", "source": "regle_par_defaut"}
+    assert choix_plinthes(_logement(sol=bois, plinthes=ecrite).pieces[0]) == "bois"
+    assert choix_plinthes(_logement(sol=bois, plinthes={**ecrite, "statut": "estime", "source": "photo-01"}).pieces[0]) == "carrelage"  # vue : on la croit
+
+
+def test_cimaise_cadres_et_lambris_evitent_les_ouvertures():
+    log = _logement(moulures=[{"sorte": "cimaise", "bas": 0.95, "profil": {"famille": "cimaise", "hauteur": 0.06, "avancee": 0.03}, **VU},
+                              {"sorte": "cadres", "bas": 0.25, "haut": 0.80, "profil": CADRE, **VU},
+                              {"sorte": "cadres", "bas": 1.10, "haut": 2.20, "coins": "rentrants", "profil": CADRE, **VU},
+                              {"sorte": "lambris", "bas": 0.0, "haut": 0.2, **VU}])
+    moulures = _moulures(log, "moulure__")
+    assert {m["id"].split("__")[2].split("_")[0] for m in moulures} == {"0", "1", "2", "3"}
+    _pleines(moulures)
+    assert not _dans_les_ouvertures(log, moulures)
+    assert all(m["materiaux"] == ["mur_blanc"] for m in moulures)  # sans couleur dite : celle du mur
+    x, y, z = zip(*[p for m in moulures for p in m["sommets"]])
+    assert min(x) >= -1e-6 and max(x) <= 4 + 1e-6 and min(y) >= -1e-6 and max(y) <= 3 + 1e-6 and max(z) <= 2.2 + 1e-6
+
+
+def test_un_cadre_prend_la_couleur_du_mur_qui_le_porte_et_ne_va_que_sur_le_pan_dit():
+    pan = {"de": [0, 3], "a": [0, 0]}
+    log = _logement(revetements=[{**pan, "matiere": "peinture", "couleur": [60, 80, 70], **VU}],
+                    moulures=[{"sorte": "cadres", "bas": 1.0, "haut": 2.2, "profil": CADRE, **pan, **VU}])
+    cadres = _moulures(log, "moulure__")
+    assert len(cadres) == 1 and cadres[0]["materiaux"] == ["peinture#3c5046"]
+    assert max(p[0] for p in cadres[0]["sommets"]) < 0.1  # sur le mur ouest, pas ailleurs
+
+
+def test_les_cadres_du_bas_tombent_a_l_aplomb_de_la_fenetre():
+    log = _logement(moulures=[{"sorte": "cadres", "bas": 0.25, "haut": 0.80, "profil": CADRE, **VU}])
+    ys = {round(p[1], 3) for m in _moulures(log, "moulure__") for p in m["sommets"] if p[0] > 3.98}
+    assert 0.9 in ys and 2.1 in ys  # la largeur de la fenêtre, exactement
+    assert 0.78 in ys and 2.22 in ys  # … et ses voisins à 12 cm
+
+
+def test_plafond_cadre_caissons_et_rosace():
+    corniche = {"famille": "gorge", "hauteur": 0.10, "avancee": 0.08}
+    log = _logement(moulures=[{"sorte": "cadre_plafond", "retrait": 0.4, "coins": "creux", "profil": CADRE, **VU},
+                              {"sorte": "caissons", "colonnes": 3, "rangs": 2, "profil": corniche, **VU},
+                              {"sorte": "rosace", "famille": "feuillage", "diametre": 0.7, "centre": [2.0, 1.5], **VU}])
+    moulures = plan_habille(log)["moulures"]
+    assert {m["categorie"] for m in moulures} == {"plafond"} and {m["materiaux"][0] for m in moulures} == {"plafond_blanc"}
+    _pleines(moulures)
+    assert max(p[2] for m in moulures for p in m["sommets"]) <= 2.5 + 1.1e-3  # (un motif entre d'un millimètre dans ce qui le porte)
+    rosace = next(m for m in moulures if m["id"] == "rosace__sejour__2")
+    assert sum(p[0] for p in rosace["sommets"]) / len(rosace["sommets"]) == pytest.approx(2.0, abs=0.01)
+
+
+def test_une_rosace_dessinee_remplace_les_anneaux_du_meme_luminaire():
+    donnees = _piece_simple().model_dump(by_alias=True, mode="json")
+    donnees["meubles"] = [{"id": "rosace_1", "categorie": "rosace", "piece": "sejour", "position": [1.8, 1.4], "face": 0.0,
+                           "dimensions": [0.5, 0.5, 0.04], "altitude": 2.46, **VU}]
+    assert [m["id"] for m in plan_habille(Logement.model_validate(donnees))["meubles"]] == ["rosace_1"]
+    donnees["pieces"][0]["moulures"] = [{"sorte": "rosace", "famille": "godrons", "diametre": 0.6, **VU}]
+    plan = plan_habille(Logement.model_validate(donnees))
+    assert not plan["meubles"]
+    points = next(m for m in plan["moulures"] if m["id"].startswith("rosace__"))["sommets"]
+    assert (min(p[0] for p in points) + max(p[0] for p in points)) / 2 == pytest.approx(1.8, abs=1e-3)  # au centre du luminaire
+
+
+def test_une_corniche_a_frise_porte_son_motif():
+    profil = {"famille": "a_frise", "hauteur": 0.16, "avancee": 0.12, "motif": {"genre": "oves"}}
+    corniches = _moulures(_logement(corniche={"choix": "moulure", "profil": profil, **VU}), "corniche__")
+    assert [m["id"] for m in corniches] == ["corniche__sejour__0", "corniche__sejour__0_motif"]
+    z = [p[2] for p in corniches[1]["sommets"]]
+    assert 2.34 < min(z) < max(z) < 2.5
+
+
+@pytest.mark.parametrize("profil", [{"hauteur": 0.1, "avancee": 0.1}, {"famille": "gorge", "traits": [{"forme": "droit", "long": 1}], "hauteur": 0.1, "avancee": 0.1},
+                                    {"famille": "rococo", "hauteur": 0.1, "avancee": 0.1}, {"famille": "gorge", "hauteur": 0.1, "avancee": 0.1, "motif": {}}])
+def test_un_profil_mal_dit_est_refuse(profil):
+    with pytest.raises(ValidationError):
+        _logement(corniche={"choix": "moulure", "profil": profil, **VU})

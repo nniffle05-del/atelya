@@ -1,0 +1,532 @@
+r"""LES MOULURES, à faire lire (26/12/2026) : Atelya déplie l'angle des murs et du plafond de chaque pièce, puis contrôle la lecture.
+
+    ..\atelya\.venv\Scripts\python.exe outils\lecture_photos\preparer_moulures.py <logement.json> <cameras-photos.json> <sortie> [sejour_1 …]
+    ..\atelya\.venv\Scripts\python.exe outils\lecture_photos\preparer_moulures.py controle <logement.json> <cameras-photos.json> <moulures.json> <sortie>
+
+1re forme : pour chaque pièce où une photo a été prise (ou les seules pièces dites), quatre images : <pièce>-haut.jpg (l'angle du mur et du
+plafond déplié, vu des meilleures photos), <pièce>-bas.jpg (le pied du mur), <pièce>-murs.jpg (les murs vus de face), <pièce>-plafond.jpg.
+liste.json dit quoi lire et comment (moteur/moulures_photos.consigne).
+2e forme : la lecture dessinée sur les mêmes images, à REGARDER avant de s'en servir : chaque arête du profil lu doit tomber sur une ligne
+de la photo ; à droite, sa coupe. Chaque bande est d'abord recalée sur le profil (de quelques dixièmes de degré, l'écart de la place de
+l'appareil), et l'outil dit la hauteur et l'avancée qui tombent le mieux sur les lignes de TOUTES les bandes : les reprendre dans la lecture
+si l'image le confirme, puis recommencer. Code de sortie 1 s'il y a un défaut.
+
+L'angle DÉPLIÉ. Vue de l'appareil, une arête couchée le long d'un mur tombe toujours à la même hauteur de ce mur, d'un bout à l'autre :
+redressée sur le plan du mur, puis sur celui du plafond, une corniche est une suite de lignes droites. La médiane le long du mur les donne
+sans le grain de la photo, à deux ou trois millimètres près. La place de l'appareil est approchée : ses lignes penchent un peu ; chaque
+bande est donc redressée sur elles (`pente`), là où leur médiane est la plus nette.
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+RACINE = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(RACINE))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+from moteur import fidelite_photos, moulures, moulures_photos  # noqa: E402
+from moteur.camera_photo import axes, camera_depuis_dict  # noqa: E402
+from moteur.geometrie import calculer_briques, logement_construit  # noqa: E402
+from moteur.habillage import _dans, choix_plinthes  # noqa: E402
+from moteur.images import ecrire_image, lire_image  # noqa: E402
+from moteur.logement import Logement  # noqa: E402
+from moteur.moulures_du_logement import profil_en_metres  # noqa: E402
+
+# (ce que l'on voit de part et d'autre de l'angle, en mètres : en haut de l'image, en bas)
+HAUT = (0.30, 0.36)  # du plafond, du mur
+BAS = (0.32, 0.10)  # du mur, du sol
+BANDES = 4  # par pièce, au plus : les murs les mieux vus
+LARGEUR = 1150  # pixels : la longueur d'une bande
+FINESSE = (240.0, 900.0)  # pixels par mètre d'une bande, au moins et au plus (deux fois ceux de la photo)
+DEBOUT = 2.4  # une bande est étirée d'autant dans l'autre sens : ses arêtes sont couchées, c'est leur écart qui se lit
+MEDIANE = 170  # pixels : la largeur de la bande du bout
+VISIBLE_MIN = 0.5  # m : un morceau de mur plus court n'apprend rien
+PENTE_MAX, PLUS_NET = 0.025, 1.10  # une bande se redresse d'autant au plus (radians par mètre de mur), et si ses lignes y gagnent au moins cela
+ROUGE, JAUNE, VERT, GRIS = (40, 40, 230), (0, 200, 255), (60, 170, 40), (90, 90, 90)
+
+
+class Vue:
+    """Une photo : son nom, ses pixels, son appareil."""
+
+    def __init__(self, nom: str, image: np.ndarray, cam: list[float]):
+        self.nom, self.image, self.cam = nom, image, cam
+        self.ici = np.array(cam[:3])
+        self.vue, self.droite, self.haut = axes(cam[3], cam[4])
+
+    def projeter(self, points: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """(les points sur la photo, lesquels y sont)."""
+        r = np.asarray(points, float) - self.ici
+        prof = r @ self.vue
+        f, u0, v0 = self.cam[5:8]
+        p = np.where(prof > 0.1, prof, 1.0)
+        uv = np.stack([u0 + f * (r @ self.droite) / p, v0 - f * (r @ self.haut) / p], -1)
+        h, w = self.image.shape[:2]
+        return uv, (prof > 0.1) & (uv[..., 0] >= 0) & (uv[..., 0] < w - 1) & (uv[..., 1] >= 0) & (uv[..., 1] < h - 1)
+
+    def prendre(self, points: np.ndarray) -> np.ndarray:
+        """L'image que font ces points du logement (un tableau H × L × 3) ; gris hors de la photo."""
+        uv, dedans = self.projeter(points)
+        uv = np.where(dedans[..., None], uv, -10.0).astype(np.float32)
+        return cv2.remap(self.image, uv[..., 0], uv[..., 1], cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT, borderValue=GRIS)
+
+
+class Cote:
+    """Un côté du sol d'une pièce : a → b, u le long, g vers la pièce ; sol et plafond."""
+
+    def __init__(self, piece: str, rang: int, a, b, pied: float, hsp: float):
+        self.piece, self.rang, self.pied, self.hsp = piece, rang, pied, hsp
+        self.a, self.b = np.array(a, float), np.array(b, float)
+        self.longueur = float(np.linalg.norm(self.b - self.a))
+        self.u = (self.b - self.a) / self.longueur
+        self.g = np.array([-self.u[1], self.u[0]])
+
+    def point(self, s, ecart, z) -> np.ndarray:
+        s, ecart, z = np.broadcast_arrays(np.asarray(s, float), np.asarray(ecart, float), np.asarray(z, float))
+        xy = self.a + self.u * s[..., None] + self.g * ecart[..., None]
+        return np.concatenate([xy, z[..., None]], -1)
+
+    def de_l_angle(self, s, t, en_haut: bool) -> np.ndarray:
+        """Le point à t de l'angle déplié : au-dessus de lui (t > 0) le plafond (ou le mur, au pied), au-dessous le mur (ou le sol)."""
+        s, t = np.broadcast_arrays(np.asarray(s, float), np.asarray(t, float))
+        if en_haut:
+            return self.point(s, np.maximum(t, 0), self.hsp + np.minimum(t, 0))
+        return self.point(s, np.maximum(-t, 0), self.pied + np.maximum(t, 0))
+
+
+def cotes_des_pieces(logement: dict) -> dict[str, list[Cote]]:
+    """Les côtés de chaque pièce, là où la maquette met ses murs."""
+    log = logement_construit(Logement.model_validate(logement))
+    sols = {b.element: b for b in calculer_briques(log) if b.id == f"sol__{b.element}"}
+    return {p: [Cote(p, i, a, b, s.z_bas, log.hauteur_sous_plafond) for i, (a, b) in enumerate(zip(s.contour, s.contour[1:] + s.contour[:1]))
+                if np.hypot(b[0] - a[0], b[1] - a[1]) >= VISIBLE_MIN] for p, s in sols.items()}
+
+
+def vues(fiche: dict, base: Path) -> dict[str, tuple[Vue, dict]]:
+    from preparer_vitrages import photo_de
+
+    sortie = {}
+    for nom, d in fiche["cameras"].items():
+        chemin = photo_de(fiche, base, nom)
+        if chemin is None:
+            raise SystemExit(f"PLANTÉ : photo introuvable pour {nom}")
+        sortie[nom] = (Vue(nom, lire_image(chemin), camera_depuis_dict(d["camera"])), d)
+    return sortie
+
+
+def pieces_de(d: dict, cam, cotes: dict[str, list[Cote]], contours: dict[str, list]) -> list[str]:
+    """Les pièces où se tient l'appareil : celle que dit la fiche, et celle dont il est dans le contour."""
+    dite = d.get("piece")
+    dites = list(dite) if isinstance(dite, (list, tuple)) else [dite] if dite else []
+    return [p for p in cotes if p in dites or _dans(tuple(cam[:2]), contours[p])]
+
+
+def pieces_photographiees(logement: dict, fiche: dict) -> list[str]:
+    """Les pièces où une photo a été prise, dans l'ordre du logement."""
+    cotes, contours = cotes_des_pieces(logement), {p["id"]: [tuple(c) for c in p["contour"]] for p in logement["pieces"]}
+    prises = {p for d in fiche["cameras"].values() for p in pieces_de(d, camera_depuis_dict(d["camera"]), cotes, contours)}
+    return [p for p in contours if p in prises]
+
+
+def bandes_vues(v: Vue, cote: Cote, murs: list, en_haut: bool) -> dict | None:
+    """Le morceau de ce côté que la photo montre le mieux, l'angle entier dans l'image : {"s0", "s1", "finesse" (pixels de la photo par
+    mètre), "note"} ; None s'il ne s'y voit pas."""
+    distance = float((v.ici[:2] - cote.a) @ cote.g)
+    if distance < 0.15:
+        return None
+    s = np.arange(0.03, cote.longueur - 0.02, 0.05)
+    if len(s) < 5:
+        return None
+    dessus, dessous = (0.16, 0.20) if en_haut else (0.14, 0.02)
+    bords = [v.projeter(cote.de_l_angle(s, t, en_haut)) for t in (dessus, 0.0, -dessous)]
+    bon = np.all([dedans for _, dedans in bords], axis=0)
+    devant = cote.point(s, 0.02, cote.hsp)[:, :2]
+    bon &= np.array([not fidelite_photos.cache_par_un_mur(v.ici[:2], p, murs) for p in devant])
+    px = np.linalg.norm(bords[0][0] - bords[2][0], axis=1) / (dessus + dessous)
+    meilleur, debut = None, None
+    for i in range(len(s) + 1):
+        if i < len(s) and bon[i]:
+            debut = i if debut is None else debut
+        elif debut is not None:
+            s0, s1 = s[debut], s[i - 1]
+            if s1 - s0 >= VISIBLE_MIN:
+                finesse = float(np.median(px[debut:i]))
+                longueur = min(s1 - s0, LARGEUR / float(np.clip(2 * finesse, *FINESSE)))
+                # la fenêtre de cette longueur où la photo est la plus fine
+                n = max(2, int(longueur / 0.05))
+                k = max(range(debut, max(debut + 1, i - n + 1)), key=lambda j: px[j:j + n].mean())
+                note = float(px[k:k + n].mean()) * min(1.0, longueur / 1.2)
+                if meilleur is None or note > meilleur["note"]:
+                    meilleur = {"s0": float(s[k]), "s1": float(min(s1, s[k] + longueur)), "finesse": float(px[k:k + n].mean()), "note": note}
+            debut = None
+    return meilleur
+
+
+def tourner(v: Vue, cote: Cote, t, en_haut: bool, angle) -> np.ndarray:
+    """La place t de l'angle déplié, vue `angle` radians plus loin vers le plafond (ou vers le sol) : ce que change un appareil mal incliné."""
+    signe, d = (1.0 if en_haut else -1.0), float((v.ici[:2] - cote.a) @ cote.g)
+    haut = cote.hsp - v.ici[2] if en_haut else v.ici[2] - cote.pied
+    t = signe * np.asarray(t, float)
+    pris = np.tan(np.where(t <= 0, np.arctan2(haut + t, d), np.arctan2(haut, d - np.minimum(t, 0.9 * d))) + angle)
+    return signe * np.where(d * pris <= haut, d * pris - haut, d - haut / np.maximum(pris, 1e-6))
+
+
+def pente(v: Vue, cote: Cote, b: dict, en_haut: bool) -> float:
+    """De combien les lignes de ce morceau penchent sur l'angle déplié (radians par mètre de mur, vus de l'appareil) : l'écart de sa place.
+    C'est la pente où la moyenne le long du mur est la plus contrastée ; 0 si aucune n'est nettement meilleure."""
+    dessus, dessous = (0.16, 0.24) if en_haut else (0.20, 0.03)
+    s = np.linspace(b["s0"], b["s1"], 160)[None, :]
+    t = np.arange(dessus, -dessous, -0.002)[:, None]
+
+    def nettete(p: float) -> float:
+        vue = v.prendre(cote.de_l_angle(s, tourner(v, cote, t, en_haut, p * (s - s.mean())), en_haut)).astype(np.float32).mean(-1)
+        n = vue.shape[1] // 5
+        rang = np.sort(vue, axis=1)[:, n:-n].mean(1)  # (sans un meuble ni un reflet)
+        return float((np.diff(rang[2:-2]) ** 2).sum())
+
+    essais = {p: nettete(p) for p in np.linspace(-PENTE_MAX, PENTE_MAX, 41)}
+    p = max(essais, key=essais.get)
+    fins = {q: nettete(q) for q in p + np.linspace(-0.001, 0.001, 9)}
+    p = max(fins, key=fins.get)
+    return float(p) if fins[p] > PLUS_NET * essais[min(essais, key=abs)] and abs(p) < PENTE_MAX else 0.0
+
+
+def deplier(v: Vue, cote: Cote, b: dict, en_haut: bool, angle: float = 0.0) -> tuple[np.ndarray, float]:
+    """(l'angle déplié le long de ce morceau de mur, redressé sur ses lignes, ses pixels par mètre de haut en bas) ; `angle` : voir Bande.caler."""
+    if "pente" not in b:
+        b["pente"] = pente(v, cote, b, en_haut)
+    large = float(np.clip(2 * b["finesse"], *FINESSE))
+    k = large * DEBOUT
+    dessus, dessous = HAUT if en_haut else BAS
+    s = np.arange(int((b["s1"] - b["s0"]) * large)) / large + b["s0"]
+    t = dessus - (np.arange(int((dessus + dessous) * k)) + 0.5) / k
+    if (v.cam[3] - np.degrees(np.arctan2(*cote.u[::-1])) + 360) % 360 > 180:  # (dans le sens où l'appareil le voit)
+        s = s[::-1]
+    angles = angle + b["pente"] * (s[None, :] - (b["s0"] + b["s1"]) / 2)
+    return v.prendre(cote.de_l_angle(s[None, :], tourner(v, cote, t[:, None], en_haut, angles), en_haut)), k
+
+
+def mediane(bande: np.ndarray) -> np.ndarray:
+    """La bande, sans ce qui n'est pas d'un bout à l'autre du mur : chaque rangée prend sa médiane."""
+    hors = (bande == np.array(GRIS)).all(-1)
+    rang = np.median(np.where(hors[..., None], np.nan, bande.astype(np.float32)), axis=1) if not hors.any() else np.nanmedian(
+        np.where(hors[..., None], np.nan, bande.astype(np.float32)), axis=1)
+    return np.repeat(np.nan_to_num(rang, nan=90.0)[:, None], MEDIANE, axis=1).astype(np.uint8)
+
+
+def renforcer(rangs: np.ndarray, k: float) -> np.ndarray:
+    """La médiane au contraste renforcé : la clarté moins sa moyenne sur 12 cm, étalée."""
+    clair = cv2.cvtColor(rangs, cv2.COLOR_BGR2GRAY).astype(np.float32)[:, :1]
+    fond = cv2.blur(clair, (1, max(3, int(0.12 * k))), borderType=cv2.BORDER_REFLECT)
+    d = clair - fond
+    d = np.clip(128 + 110 * d / max(3.0, float(np.percentile(np.abs(d), 97))), 0, 255).astype(np.uint8)
+    return cv2.cvtColor(np.repeat(d, MEDIANE, axis=1), cv2.COLOR_GRAY2BGR)
+
+
+def regle(vue: np.ndarray, k: float, dessus: float, en_haut: bool) -> np.ndarray:
+    """La bande et sa règle : les centimètres depuis l'angle, des deux côtés."""
+    h, w = vue.shape[:2]
+    marge = 74
+    toile = np.full((h, w + 2 * marge, 3), 255, np.uint8)
+    toile[:, marge:marge + w] = vue
+    noms = ("plafond", "mur") if en_haut else ("mur", "sol")
+    for cm in range(-60, 61):
+        y = int(round((dessus - cm / 100) * k))
+        if not 0 <= y < h:
+            continue
+        long = 14 if cm % 5 == 0 else 6
+        cv2.line(toile, (marge - long, y), (marge - 1, y), (0, 0, 0), 1)
+        cv2.line(toile, (marge + w, y), (marge + w + long, y), (0, 0, 0), 1)
+        if cm % 5 == 0:
+            texte = "ANGLE" if cm == 0 else f"{noms[0] if cm > 0 else noms[1]} {abs(cm)}"
+            for x in (2, marge + w + 16):
+                cv2.putText(toile, texte, (x, min(h - 3, max(9, y + 4))), cv2.FONT_HERSHEY_SIMPLEX, 0.32, ROUGE if cm == 0 else (0, 0, 0), 1, cv2.LINE_AA)
+    y = int(round(dessus * k))
+    cv2.line(toile, (marge, y), (marge + 24, y), ROUGE, 1)
+    cv2.line(toile, (marge + w - 24, y), (marge + w, y), ROUGE, 1)
+    return toile
+
+
+def titre(texte: str, largeur: int) -> np.ndarray:
+    bandeau = np.full((24, largeur, 3), 225, np.uint8)
+    cv2.putText(bandeau, texte.encode("ascii", "ignore").decode(), (6, 17), cv2.FONT_HERSHEY_SIMPLEX, 0.48, (0, 0, 0), 1, cv2.LINE_AA)
+    return bandeau
+
+
+def empiler(images: list[np.ndarray]) -> np.ndarray:
+    large = max(i.shape[1] for i in images)
+    return np.vstack([cv2.copyMakeBorder(i, 0, 6, 0, large - i.shape[1], cv2.BORDER_CONSTANT, value=(255, 255, 255)) for i in images])
+
+
+def meilleures(piece: str, cotes: list[Cote], photos: list[Vue], murs: list, en_haut: bool, combien: int = BANDES) -> list[tuple[Vue, Cote, dict]]:
+    """Les (photo, côté, morceau) les mieux vus d'une pièce : deux photos au plus d'un même côté."""
+    toutes = sorted(((v, c, b) for v in photos for c in cotes for b in [bandes_vues(v, c, murs, en_haut)] if b), key=lambda q: -q[2]["note"])
+    choisies, par_cote = [], {}
+    for v, c, b in toutes:
+        if par_cote.get(c.rang, 0) < 2 and len(choisies) < combien:
+            choisies.append((v, c, b))
+            par_cote[c.rang] = par_cote.get(c.rang, 0) + 1
+    return choisies
+
+
+def murs_de_face(cotes: list[Cote], photos: list[Vue], murs: list, k: float = 130.0) -> list[np.ndarray]:
+    """Chaque mur vu de face, depuis la photo qui en montre le plus, gradué en mètres."""
+    sortie = []
+    for c in cotes:
+        if c.longueur < 0.8:
+            continue
+        s, z = np.arange(int(c.longueur * k)) / k, np.arange(int((c.hsp - c.pied) * k)) / k + c.pied
+        grille = c.point(s[None, :], 0.0, z[::-1, None])
+        essais = []
+        for v in photos:
+            if (v.ici[:2] - c.a) @ c.g < 0.15:
+                continue
+            _, dedans = v.projeter(grille[::12, ::12])
+            vus = np.array([not fidelite_photos.cache_par_un_mur(v.ici[:2], p, murs) for p in c.point(s[::12], 0.02, 0.0)[:, :2]])
+            essais.append((float((dedans & vus[None, :]).mean()), v))
+        if not essais or max(e[0] for e in essais) < 0.25:
+            continue
+        part, v = max(essais, key=lambda e: e[0])
+        vue = v.prendre(grille)
+        for d in range(0, int(max(c.longueur, c.hsp) * 10) + 1, 5):
+            x, y = int(d / 10 * k), int((c.hsp - c.pied - d / 10) * k)
+            for p, q, lisible in (((x, 0), (x, vue.shape[0]), x < vue.shape[1]), ((0, y), (vue.shape[1], y), 0 <= y < vue.shape[0])):
+                if lisible:
+                    cv2.line(vue, p, q, JAUNE, 1)
+                    cv2.putText(vue, f"{d / 10:.1f}", (p[0] + 2, min(vue.shape[0] - 3, max(10, q[1] - 2))), cv2.FONT_HERSHEY_SIMPLEX, 0.35, ROUGE, 1, cv2.LINE_AA)
+        a, b = (tuple(round(float(q), 2) for q in p) for p in (c.a, c.b))
+        sortie.append(np.vstack([titre(f"{c.piece} cote {c.rang} : de {a} a {b}, {v.nom}", vue.shape[1]), vue]))
+    return sortie
+
+
+def plafond_de_face(contour: list, hsp: float, photos: list[Vue], k: float = 170.0) -> list[np.ndarray]:
+    """Le plafond vu de face, depuis les deux photos qui en montrent le plus, gradué en mètres dans le repère du plan (y vers le haut)."""
+    p = np.array(contour, float)
+    (x0, y0), (x1, y1) = p.min(0), p.max(0)
+    xs, ys = np.arange(int((x1 - x0) * k)) / k + x0, np.arange(int((y1 - y0) * k)) / k + y0
+    gx, gy = np.meshgrid(xs, ys[::-1])
+    grille = np.stack([gx, gy, np.full_like(gx, hsp)], -1)
+    essais = sorted(((float(v.projeter(grille[::15, ::15])[1].mean()), v) for v in photos), key=lambda e: -e[0])
+    sortie = []
+    for part, v in essais[:2]:
+        if part < 0.12:
+            continue
+        vue = v.prendre(grille)
+        for d in range(int(np.ceil(2 * x0)), int(2 * x1) + 1):
+            x = int((d / 2 - x0) * k)
+            cv2.line(vue, (x, 0), (x, vue.shape[0]), JAUNE, 1)
+            cv2.putText(vue, f"x {d / 2:.1f}", (x + 2, 11), cv2.FONT_HERSHEY_SIMPLEX, 0.35, ROUGE, 1, cv2.LINE_AA)
+        for d in range(int(np.ceil(2 * y0)), int(2 * y1) + 1):
+            y = int((y1 - d / 2) * k)
+            cv2.line(vue, (0, y), (vue.shape[1], y), JAUNE, 1)
+            cv2.putText(vue, f"y {d / 2:.1f}", (2, max(10, y - 2)), cv2.FONT_HERSHEY_SIMPLEX, 0.35, ROUGE, 1, cv2.LINE_AA)
+        sortie.append(np.vstack([titre(f"plafond, {v.nom}", vue.shape[1]), vue]))
+    return sortie
+
+
+def _tout(logement_json: Path, cameras_json: Path):
+    """(logement, {pièce : côtés}, {pièce : contour}, {pièce : ses photos}, murs)."""
+    logement, fiche = (json.loads(f.read_text(encoding="utf-8")) for f in (logement_json, cameras_json))
+    cotes = cotes_des_pieces(logement)
+    contours = {p["id"]: [tuple(c) for c in p["contour"]] for p in logement["pieces"]}
+    photos: dict[str, list[Vue]] = {}
+    for v, d in vues(fiche, cameras_json.parent).values():
+        for p in pieces_de(d, v.cam, cotes, contours):
+            photos.setdefault(p, []).append(v)
+    return logement, cotes, contours, photos, fidelite_photos._murs_et_trous(logement)
+
+
+def preparer(logement_json: Path, cameras_json: Path, sortie: Path, seulement: set[str] | None = None) -> list[dict]:
+    logement, cotes, contours, photos, murs = _tout(logement_json, cameras_json)
+    sortie.mkdir(parents=True, exist_ok=True)
+    hsp, liste = float(logement.get("hauteur_sous_plafond", 2.5)), []
+    for piece, siennes in photos.items():
+        if seulement is not None and piece not in seulement:
+            continue
+        images = []
+        for nom, en_haut in (("haut", True), ("bas", False)):
+            bandes = []
+            for v, c, b in meilleures(piece, cotes[piece], siennes, murs, en_haut, BANDES if en_haut else 2):
+                vue, k = deplier(v, c, b, en_haut)
+                m = mediane(vue)
+                page = regle(np.hstack([vue, m, renforcer(m, k)]), k, (HAUT if en_haut else BAS)[0], en_haut)
+                bandes += [titre(f"{piece} cote {c.rang}, {v.nom}, de {b['s0']:.2f} a {b['s1']:.2f} m ; un pixel de la photo = {1000 / b['finesse']:.1f} mm"
+                                 + (f" ; redressee de {np.degrees(b['pente']):+.2f} degre par m" if b["pente"] else ""), page.shape[1]), page]
+            if bandes:
+                images.append(f"{piece}-{nom}.jpg")
+                ecrire_image(sortie / images[-1], empiler(bandes))
+        for nom, faces in (("murs", murs_de_face(cotes[piece], siennes, murs)), ("plafond", plafond_de_face(contours[piece], hsp, siennes))):
+            if faces:
+                images.append(f"{piece}-{nom}.jpg")
+                ecrire_image(sortie / images[-1], empiler(faces))
+        liste.append({"piece": piece, "photos": [v.nom for v in siennes], "images": images})
+        print(f"{piece} : {len(siennes)} photo(s), {', '.join(images) or 'rien à lire'}", flush=True)
+    (sortie / "liste.json").write_text(json.dumps({"format": moulures_photos.FORMAT, "consigne": moulures_photos.consigne(), "a_lire": liste},
+                                                  ensure_ascii=False, indent=1), encoding="utf-8")
+    return liste
+
+
+# ------------------------------------------------------------------------------------------------------- le contrôle
+
+
+def aretes(points: list[tuple[float, float]], pli: float = 0.35) -> list[tuple[float, float]]:
+    """Les arêtes d'un profil (là où il tourne de plus de 20°), ses deux bouts compris."""
+    p = np.array(points)
+    d = np.diff(p, axis=0)
+    angle = np.arctan2(d[:, 1], d[:, 0])
+    tourne = np.abs((np.diff(angle) + np.pi) % (2 * np.pi) - np.pi)
+    return [points[0], *(points[i + 1] for i in np.nonzero(tourne > pli)[0]), points[-1]]
+
+
+def sur_l_angle_deplie(v: Vue, cote: Cote, ecart: float, z: float, en_haut: bool) -> float:
+    """Où tombe, sur l'angle déplié, une arête à `ecart` du mur et à la hauteur z."""
+    d, zc = float((v.ici[:2] - cote.a) @ cote.g), v.ici[2]
+    au_mur = zc + (z - zc) * d / (d - ecart)
+    if en_haut:
+        return au_mur - cote.hsp if au_mur <= cote.hsp else d - (d - ecart) * (cote.hsp - zc) / (z - zc)
+    return au_mur - cote.pied if au_mur >= cote.pied else -(d - (d - ecart) * (zc - cote.pied) / (zc - z))
+
+
+CALAGE_MAX = np.radians(1.3)  # un appareil bien posé n'est jamais plus mal incliné que cela
+PRES = 0.004  # m : une arête tombe sur une ligne de la photo à moins de ça
+
+
+def _seules(places: np.ndarray) -> np.ndarray:
+    """Le poids de chaque ligne : la place qu'elle a autour d'elle, de 3 à 30 mm."""
+    q = np.sort(places)
+    ecarts = np.diff(np.concatenate([[q[0] - 0.03], q, [q[-1] + 0.03]]))
+    return np.clip(np.minimum(ecarts[:-1], ecarts[1:]), 0.003, 0.03)[np.argsort(np.argsort(places))]
+
+
+class Bande:
+    """Une bande dépliée et ses lignes : la force du changement de clarté à chaque hauteur, de 0 (rien) à 1."""
+
+    def __init__(self, v: Vue, cote: Cote, b: dict, en_haut: bool):
+        self.v, self.cote, self.b, self.en_haut = v, cote, b, en_haut
+        vue, self.k = deplier(v, cote, b, en_haut)
+        self.dessus = (HAUT if en_haut else BAS)[0]
+        clair = cv2.cvtColor(mediane(vue)[:, :1], cv2.COLOR_BGR2GRAY).astype(np.float32)[:, 0]
+        self.t = self.dessus - (np.arange(len(clair)) + 0.5) / self.k
+        ecart = np.abs(np.gradient(cv2.GaussianBlur(clair[:, None], (1, 0), 0.0015 * self.k, sigmaY=0.0015 * self.k)[:, 0]))
+        autour = (self.t < 0.20) & (self.t > -0.25) if en_haut else (self.t > -0.06) & (self.t < 0.22)
+        self.force = np.clip(ecart / max(1e-3, float(np.percentile(ecart[autour], 96))), 0, 1)
+        # le plus fort à moins de PRES : une arête n'a pas à tomber au pixel près
+        n = max(1, int(PRES * self.k))
+        self.pres = np.array([self.force[max(0, i - n):i + n + 1].max() for i in range(len(clair))])
+        pics = [i for i in range(1, len(clair) - 1) if self.force[i] > 0.45 and self.force[i] >= self.force[max(0, i - n):i + n + 1].max()]
+        self.pics = self.t[pics]
+
+    def vues(self, points: list[tuple[float, float]], hauteur: float) -> np.ndarray:
+        """Où tombent les arêtes de ce profil, celles que l'appareil voit."""
+        c, places = self.cote, []
+        for x, a in aretes(points):
+            t = sur_l_angle_deplie(self.v, c, a, c.hsp - hauteur + x if self.en_haut else c.pied + hauteur - x, self.en_haut)
+            places.append(t if self.en_haut else -t)
+        vues, vu = [], -1e9
+        for t in places:
+            if t > vu + 1e-6:  # (une arête cachée derrière la précédente ne se voit pas)
+                vues.append(t)
+                vu = t
+        return np.array(vues) if self.en_haut else -np.array(vues)
+
+    def caler(self, places: np.ndarray) -> tuple[float, float]:
+        """(l'accord, l'angle dont il faut tourner l'appareil pour que ces arêtes tombent au mieux sur les lignes). L'accord, de 0 à 1 : ces
+        arêtes tombent-elles sur des lignes, et les lignes de la moulure (et juste autour) sont-elles des arêtes ? Une ligne seule compte plus
+        que chacune de celles qui se touchent."""
+        angles = np.linspace(-CALAGE_MAX, CALAGE_MAX, 105)
+        q = tourner(self.v, self.cote, places[None, :], self.en_haut, angles[:, None])
+        i = np.clip(np.round((self.dessus - q) * self.k - 0.5).astype(int), 0, len(self.t) - 1)
+        note = 0.6 * (self.pres[i] * _seules(places)).sum(1) / _seules(places).sum()
+        if len(self.pics):
+            autour = (self.pics > q.min(1)[:, None] - 0.03) & (self.pics < q.max(1)[:, None] + 0.03)
+            dites = np.abs(q[:, :, None] - self.pics).min(1) < 1.5 * PRES
+            poids = autour * _seules(self.pics)
+            note = note + 0.4 * (dites * poids).sum(1) / np.maximum(poids.sum(1), 1e-9)
+        note = note - 0.10 * (angles / CALAGE_MAX) ** 2  # (à égalité, l'appareil comme il est)
+        return float(note.max()), float(angles[note.argmax()])
+
+
+def meilleures_mesures(bandes: list[Bande], profil, sorte: str) -> tuple[float, float, float, float]:
+    """(l'accord moyen de ce profil avec toutes les bandes ; la hauteur et l'avancée qui en ont le plus, cet accord)."""
+    def note(h: float, a: float) -> float:
+        points = profil_en_metres(profil.model_copy(update={"hauteur": h, "avancee": a}), sorte)[0]
+        loin = abs(np.log(h / profil.hauteur)) + 0.6 * abs(np.log(a / profil.avancee))  # (à égalité, ce que l'œil a lu)
+        return float(np.mean([b.caler(b.vues(points, h))[0] for b in bandes])) - 0.05 * loin
+
+    depart = note(profil.hauteur, profil.avancee)
+    h, a, mieux = profil.hauteur, profil.avancee, depart
+    for ecarts in (np.linspace(0.76, 1.24, 9), np.linspace(0.95, 1.05, 5)):
+        essais = {(h * i, a * j): note(h * i, a * j) for i in ecarts for j in (1 + (ecarts - 1) * 1.6)}
+        q = max(essais, key=essais.get)
+        if essais[q] > mieux:
+            (h, a), mieux = q, essais[q]
+    return depart, h, a, mieux
+
+
+def dessiner(vue: np.ndarray, k: float, dessus: float, places: list[float], points: list[tuple[float, float]], en_haut: bool) -> np.ndarray:
+    """Les arêtes vues du profil lu, sur la bande ; à côté, sa coupe à la même échelle."""
+    vue = vue.copy()
+    for t in places:
+        y = int(round((dessus - t) * k))
+        cv2.line(vue, (0, y), (vue.shape[1], y), VERT, 1)
+    coupe = np.full((vue.shape[0], 230, 3), 255, np.uint8)
+    angle = int(round(dessus * k))
+    h = points[-1][0]
+    q = [(10 + int(a * k), angle + int((h - x) * k)) if en_haut else (10 + int(a * k), angle - int((h - x) * k)) for x, a in points]
+    cv2.fillPoly(coupe, [np.array([*q, (10, angle)], np.int32)], (205, 200, 190))
+    cv2.polylines(coupe, [np.array(q, np.int32)], False, (40, 40, 40), 1, cv2.LINE_AA)
+    cv2.line(coupe, (10, 0), (10, coupe.shape[0]), (150, 150, 150), 1)
+    cv2.line(coupe, (0, angle), (230, angle), (150, 150, 150), 1)
+    return np.hstack([vue, coupe])
+
+
+def controle(logement_json: Path, cameras_json: Path, moulures_json: Path, sortie: Path) -> int:
+    logement, cotes, contours, photos, murs = _tout(logement_json, cameras_json)
+    lecture = json.loads(moulures_json.read_text(encoding="utf-8"))
+    sortie.mkdir(parents=True, exist_ok=True)
+    defauts = moulures_photos.controler(lecture, logement)
+    for d in defauts:
+        print(f"DÉFAUT : {d}", flush=True)
+    if defauts:
+        return 1
+    nouveau, _ = moulures_photos.appliquer(logement, lecture, journal=lambda s: print("   " + s, flush=True))
+    pieces = {p.id: p for p in Logement.model_validate(nouveau).pieces}
+    for piece in lecture.get("pieces") or {}:
+        p = pieces[piece]
+        for nom, en_haut, profil in (("haut", True, p.corniche.profil if p.corniche else None),
+                                     ("bas", False, p.plinthes.profil if p.plinthes and choix_plinthes(p) == "bois" else None)):
+            if profil is None:
+                continue
+            sorte = "corniche" if en_haut else "plinthe"
+            points, dessus = profil_en_metres(profil, sorte)[0], (HAUT if en_haut else BAS)[0]
+            vues_ = [Bande(v, c, b, en_haut) for v, c, b in meilleures(piece, cotes[piece], photos.get(piece, []), murs, en_haut)]
+            bandes = []
+            for b in vues_:
+                accord, angle = b.caler(b.vues(points, profil.hauteur))
+                vue, k = deplier(b.v, b.cote, b.b, en_haut, angle)
+                m = mediane(vue)
+                bout = np.hstack([vue[:, -420:], m, renforcer(m, k)])
+                page = regle(np.hstack([bout, dessiner(bout, k, dessus, b.vues(points, profil.hauteur), points, en_haut)]), k, dessus, en_haut)
+                bandes += [titre(f"{piece} cote {b.cote.rang}, {b.v.nom} ; recalee de {np.degrees(angle):+.2f} degre, accord {accord:.2f} ; "
+                                 "a droite, les aretes du profil lu (vert) et sa coupe", page.shape[1]), page]
+            if bandes:
+                ecrire_image(sortie / f"{piece}-{nom}-controle.jpg", empiler(bandes))
+                accord, h, a, mieux = meilleures_mesures(vues_, profil, sorte)
+                print(f"{piece}-{nom}-controle.jpg : {sorte} de {profil.hauteur:.3f} × {profil.avancee:.3f} m, accord {accord:.2f}"
+                      + (f" ; {h:.3f} × {a:.3f} m tombe mieux sur les lignes ({mieux:.2f})" if mieux > accord + 0.02 else " ; rien ne tombe mieux"), flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 6 and sys.argv[1] == "controle":
+        sys.exit(controle(*(Path(a) for a in sys.argv[2:])))
+    if len(sys.argv) < 4 or sys.argv[1] == "controle":
+        print(__doc__)
+        sys.exit(2)
+    preparer(Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]), set(sys.argv[4:]) or None)

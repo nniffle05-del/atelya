@@ -140,6 +140,7 @@ PART_DU_PANNEAU = 0.4  # le panneau lumineux tient cette part de la largeur et d
 def plan_habille(logement: Logement) -> dict:
     """Le plan de construction complet, habillé, prêt pour Blender."""
     from moteur.geometrie import logement_construit
+    from moteur.moulures_du_logement import moulures_du_plan
 
     logement = logement_construit(logement)  # une seule version des murs pour toute la maquette (9/12/2026)
     briques = [replace(b, materiau=materiau_de(b, logement)) for b in calculer_briques(logement)]
@@ -151,7 +152,6 @@ def plan_habille(logement: Logement) -> dict:
     briques += tablettes_des_passe_plats(logement)
     briques += revetements_des_murs(briques, logement)  # avant les plinthes : elles passent devant la peau des murs
     briques += plinthes(briques, logement)
-    briques += corniches(briques, logement)
     briques += portes_de_placard(briques, logement)
     briques += sous_sols(briques)
     return {
@@ -178,6 +178,8 @@ def plan_habille(logement: Logement) -> dict:
         "ferronneries": ferronneries_du_plan(logement),
         # les portes dessinées d'après les photos (moteur/dessin_portes.py) : du relief, pas des briques
         "portes": portes_du_plan(logement),
+        # corniches, plinthes à profil, cadres, rosaces… (moteur/moulures.py, moteur/moulures_du_logement.py) : du relief, pas des briques
+        "moulures": moulures_du_plan(briques, logement),
     }
 
 
@@ -233,7 +235,9 @@ def meubles_du_plan(logement: Logement) -> list[dict]:
     """Les meubles du logement pour Blender (B4). Le modèle ABO de chaque meuble du commerce est choisi par
     moteur.construire.choisir_modeles (il faut la bibliothèque) ; sans lui, Blender pose un bloc aux bonnes dimensions."""
     from moteur.meubles import SUR_MESURE
+    from moteur.moulures_du_logement import rosaces_remplacees
     niveau = {p.id: p.niveau for p in logement.pieces}
+    dessinees = rosaces_remplacees(logement)
     hsp = logement.hauteur_sous_plafond
 
     def pose(m) -> tuple[list[float], float]:
@@ -252,7 +256,7 @@ def meubles_du_plan(logement: Logement) -> list[dict]:
              "literie": m.literie.model_dump() if m.literie else None,
              "photo_vue": m.photo_vue.model_dump() if m.photo_vue else None,
              "cuisine": m.cuisine.model_dump() if m.cuisine else None,
-             "matiere_photo": m.matiere_photo.model_dump() if m.matiere_photo else None} for m in logement.meubles]
+             "matiere_photo": m.matiere_photo.model_dump() if m.matiere_photo else None} for m in logement.meubles if m.id not in dessinees]
 
 
 # ------------------------------------------------- réglage de la teinte des sols au rendu
@@ -374,9 +378,17 @@ def plinthes_par_defaut(nom: str, matiere_sol: str | None = None) -> str:
     return "carrelage" if sorte(matiere_sol or sol_par_defaut(nom)) == "carrelage" else "bois"
 
 
+REGLE_PAR_DEFAUT = "regle_par_defaut"  # la source de ce que personne n'a vu
+
+
 def choix_plinthes(piece: Piece) -> str:
-    """« bois », « carrelage » ou « aucune » : ce que dit la pièce, sinon la règle par défaut."""
-    return piece.plinthes.choix if piece.plinthes is not None else plinthes_par_defaut(piece.nom, matiere_du_sol(piece))
+    """« bois », « carrelage » ou « aucune » : ce que dit la pièce, sinon la règle par défaut. Un choix que la règle avait écrit suit le
+    sol d'AUJOURD'HUI (26/12/2026) : écrit d'après le nom de la pièce avant que les photos disent son sol, il laissait une plinthe de
+    carrelage brun au pied du parquet d'une entrée."""
+    p = piece.plinthes
+    if p is None or p.source.startswith(REGLE_PAR_DEFAUT):
+        return plinthes_par_defaut(piece.nom, matiere_du_sol(piece))
+    return p.choix
 
 
 def completer_plinthes(logement: dict) -> dict:
@@ -387,11 +399,11 @@ def completer_plinthes(logement: dict) -> dict:
     sortie = copy.deepcopy(logement)
     for p in sortie.get("pieces") or []:
         if not p.get("sol"):
-            p["sol"] = {"matiere": sol_par_defaut(p.get("nom", "")), "statut": "ajoute", "source": "regle_par_defaut",
+            p["sol"] = {"matiere": sol_par_defaut(p.get("nom", "")), "statut": "ajoute", "source": REGLE_PAR_DEFAUT,
                         "confiance": 0.5}
         if not p.get("plinthes"):
             p["plinthes"] = {"choix": plinthes_par_defaut(p.get("nom", ""), p["sol"]["matiere"]), "statut": "ajoute",
-                             "source": "regle_par_defaut", "confiance": 0.5}
+                             "source": REGLE_PAR_DEFAUT, "confiance": 0.5}
     return sortie
 
 
@@ -1290,13 +1302,9 @@ def _cotes_dans_une_piece(o: Ouverture, mur: Mur, logement: Logement) -> tuple[b
 # --------------------------------------------------------------- plinthes
 
 
-# Corniches (B2 temps 2) : le profil, gradin par gradin, (avancée depuis le mur, hauteur sous le plafond), en m. « moulure » imite
-# la gorge à gradins des photos d'app-001 (07, 08, 11) ; « simple », une seule bande.
-PROFILS_CORNICHE = {"simple": [(0.03, 0.08)], "moulure": [(0.02, 0.15), (0.045, 0.11), (0.075, 0.065), (0.10, 0.03)]}
 CORNICHE_PAR_DEFAUT = "aucune"  # rien de vu : pas de corniche (un logement récent n'en a pas)
-SONDES_CORNICHE = (0.02, 0.05, 0.09)  # m : distances derrière le bord du plafond où l'on cherche le mur
-SONDES_PLINTHE = tuple(sorted({SONDE_MUR, *SONDES_CORNICHE}))  # les mêmes, pour les plinthes (9/12/2026)
-TROU_CORNICHE = 0.12  # m : un trou plus petit dans la corniche est refermé
+SONDES_DERRIERE = tuple(sorted({SONDE_MUR, 0.02, 0.05, 0.09}))  # m : distances derrière le bord du sol ou du plafond où l'on cherche le mur
+TROU_CORNICHE = 0.12  # m : un trou plus petit dans une corniche ou une plinthe est refermé
 BOUT_CORNICHE = 0.06  # m : un morceau qui s'arrête plus près d'un angle va jusqu'à l'angle
 
 
@@ -1314,68 +1322,53 @@ def choix_corniche(piece: Piece) -> str:
     return piece.corniche.choix if piece.corniche is not None else CORNICHE_PAR_DEFAUT
 
 
-def corniches(briques: list[Brique], logement: Logement) -> list[Brique]:
-    """Les corniches de chaque pièce qui en a une : des bandes de plâtre en gradins le long de chaque côté du plafond, là où un mur
-    monte jusqu'au plafond juste derrière, coupées en biseau dans les angles comme les plinthes. Rangées avec les plafonds (même
-    plâtre blanc, cachées avec eux sur la vue de dessus)."""
-    hsp = logement.hauteur_sous_plafond
-    sols = {b.element: b for b in briques if b.categorie == "sol" and b.id == f"sol__{b.element}"}
-    sortie: list[Brique] = []
-    for piece in logement.pieces:
-        profil = PROFILS_CORNICHE.get(choix_corniche(piece))
-        if not profil or piece.id not in sols:
+def murs_a_la_hauteur(briques: list[Brique], bas: float, haut: float) -> list[list[Point]]:
+    """Les contours des morceaux de murs pleins de `bas` à `haut` (sous une fenêtre et au-dessus d'une porte, le mur est en plusieurs)."""
+    return [b.contour for b in briques if b.categorie == "mur" and b.z_bas <= bas + 1e-6 and b.z_haut >= haut - 1e-6]
+
+
+def cotes_contre_les_murs(contour: list[Point], murs: list[list[Point]], portes=(), minimum: float = 0.0) -> list:
+    """Pour chaque côté du sol d'une pièce : (a, u, gauche, longueur, morceaux [(s0, s1)] où l'un de ces murs est juste derrière), sans
+    la place des `portes` et de leurs encadrements ; un morceau plus court que `minimum` est retiré.
+
+    Le contour lu d'une pièce s'arrête parfois à quelques centimètres d'un mur fin (app-001 : 3 cm du mur de 8 cm de l'entrée) : on
+    sonde à plusieurs distances ; les petits trous sont refermés et un morceau qui s'arrête à moins de BOUT_CORNICHE d'un angle va
+    jusqu'à l'angle (sinon pas de biseau : un trou sombre dans l'angle, 10 cm de profondeur)."""
+    boites = [_boite_plan(c) for c in murs]
+    cotes = []
+    for a, b in zip(contour, contour[1:] + contour[:1]):
+        longueur = math.dist(a, b)
+        if longueur < 1e-6:
+            cotes.append((a, (1.0, 0.0), (0.0, 1.0), 0.0, []))
             continue
-        haut_max = max(h for _, h in profil)
-        murs_en_haut = [b.contour for b in briques if b.categorie == "mur" and b.z_haut >= hsp - 1e-6
-                        and b.z_bas <= hsp - haut_max + 1e-6]
-        boites = [_boite_plan(c) for c in murs_en_haut]
-        contour = sols[piece.id].contour
-        n = len(contour)
-        cotes = []
-        for i in range(n):
-            a, b = contour[i], contour[(i + 1) % n]
-            longueur = math.dist(a, b)
-            if longueur < 1e-6:
-                cotes.append((a, (1.0, 0.0), (0.0, 1.0), 0.0, []))
-                continue
-            u = ((b[0] - a[0]) / longueur, (b[1] - a[1]) / longueur)
-            gauche = (-u[1], u[0])
-            # Le contour lu d'une pièce s'arrête parfois à quelques centimètres d'un mur fin (app-001 : 3 cm du mur de 8 cm de
-            # l'entrée) : on sonde à plusieurs distances ; les petits trous sont refermés et un morceau qui s'arrête à moins de
-            # BOUT_CORNICHE d'un angle va jusqu'à l'angle (sinon pas de biseau : un trou sombre dans l'angle, 10 cm de profondeur).
-            morceaux = _reunir([m for sonde in SONDES_CORNICHE
-                                for m in _morceaux_contre_un_mur(a, u, gauche, longueur, murs_en_haut, boites, sonde)])
-            morceaux = _refermer(morceaux, TROU_CORNICHE)
-            morceaux = [(0.0 if s0 < BOUT_CORNICHE else s0, longueur if s1 > longueur - BOUT_CORNICHE else s1)
-                        for s0, s1 in morceaux]
-            cotes.append((a, u, gauche, longueur, morceaux))
-        for g, (avancee, hauteur) in enumerate(profil):
-            for k, quad in enumerate(_bandes(contour, cotes, avancee)):
-                sortie.append(Brique(f"corniche__{piece.id}__{g}_{k}", "plafond", piece.id, quad, hsp - hauteur, hsp,
-                                     "plafond_blanc"))
-    return sortie
+        u = ((b[0] - a[0]) / longueur, (b[1] - a[1]) / longueur)
+        gauche = (-u[1], u[0])
+        morceaux = _reunir([m for sonde in SONDES_DERRIERE for m in _morceaux_contre_un_mur(a, u, gauche, longueur, murs, boites, sonde)])
+        morceaux = [(0.0 if s0 < BOUT_CORNICHE else s0, longueur if s1 > longueur - BOUT_CORNICHE else s1)
+                    for s0, s1 in _refermer(morceaux, TROU_CORNICHE)]
+        for o, mur in portes:
+            place = _place_du_chambranle(a, u, longueur, o, mur)
+            if place:
+                morceaux = _retirer(morceaux, place)
+        cotes.append((a, u, gauche, longueur, [m for m in morceaux if m[1] - m[0] >= minimum]))
+    return cotes
 
 
-def _bandes(contour: list[Point], cotes: list, epaisseur: float) -> list[list[Point]]:
-    """Les bandes d'épaisseur donnée le long des morceaux de chaque côté, en biseau dans les angles (comme les plinthes)."""
-    n = len(contour)
-    onglets = [_onglet_plinthe(contour[i], cotes[i - 1][2], cotes[i][2], epaisseur) for i in range(n)]
-    sortie = []
-    for i, (a, u, gauche, longueur, morceaux) in enumerate(cotes):
-        precedent, suivant = cotes[i - 1][4], cotes[(i + 1) % n][4]
-        for s0, s1 in morceaux:
-            p0 = (a[0] + u[0] * s0, a[1] + u[1] * s0)
-            p1 = (a[0] + u[0] * s1, a[1] + u[1] * s1)
-            droit0 = (p0[0] + gauche[0] * epaisseur, p0[1] + gauche[1] * epaisseur)
-            droit1 = (p1[0] + gauche[0] * epaisseur, p1[1] + gauche[1] * epaisseur)
-            q0 = onglets[i] if (s0 <= 1e-6 and precedent and precedent[-1][1] >= cotes[i - 1][3] - 1e-6 and onglets[i]) else droit0
-            q1 = onglets[(i + 1) % n] if (s1 >= longueur - 1e-6 and suivant and suivant[0][0] <= 1e-6
-                                           and onglets[(i + 1) % n]) else droit1
-            quad = [p0, p1, q1, q0]
-            if _aire_signee_plan(quad) <= 1e-9 or _projete(q1, a, u) < _projete(q0, a, u):
-                quad = [p0, p1, droit1, droit0]
-            sortie.append(_sens_direct([_arrondi(q) for q in quad]))
-    return sortie
+def places_des_portes(logement: Logement) -> list[tuple[Ouverture, Mur]]:
+    """Les portes et leurs murs : une moulure de mur s'arrête à leur encadrement."""
+    murs = {m.id: m for m in logement.murs}
+    return [(o, murs[o.mur]) for o in logement.ouvertures if o.type == "porte" and o.mur in murs]
+
+
+def cotes_des_plinthes(contour: list[Point], pied: float, briques: list[Brique], logement: Logement) -> list:
+    """Les morceaux de murs qui portent une plinthe : ceux qui sont pleins au niveau du sol de la pièce (12/12/2026 : une pièce
+    surélevée ; le morceau de mur sous une porte-fenêtre qui part de ce sol n'en porte pas), sans les portes."""
+    return cotes_contre_les_murs(contour, murs_a_la_hauteur(briques, pied, pied + HAUTEUR_PLINTHE), places_des_portes(logement), PLINTHE_MIN)
+
+
+def plus_grand_rectangle(contour: list[Point]) -> tuple[float, float, float, float]:
+    """Le plus grand rectangle (xmin, xmax, ymin, ymax) de la pièce."""
+    return max(reunir_des_rectangles(rectangles(contour)), key=lambda q: (q[1] - q[0]) * (q[3] - q[2]))
 
 
 def plinthes(briques: list[Brique], logement: Logement) -> list[Brique]:
@@ -1386,25 +1379,14 @@ def plinthes(briques: list[Brique], logement: Logement) -> list[Brique]:
     SONDE_MUR) : rien devant une porte, une porte-fenêtre ou un passage ouvert. On retire la place du chambranle autour de
     chaque porte. Dans un angle où deux morceaux se rejoignent, coupe en biseau (onglet) ; ailleurs, bout droit.
     """
-    par_niveau: dict[float, tuple[list, list]] = {}
-
-    def murs_a(z: float) -> tuple[list, list]:
-        """Les murs présents au pied d'une pièce dont le sol est à la hauteur z (12/12/2026 : une pièce surélevée ; le
-        morceau de mur sous une porte-fenêtre qui part de ce sol ne porte pas de plinthe)."""
-        if z not in par_niveau:
-            contours = [b.contour for b in briques
-                        if b.categorie == "mur" and b.z_bas <= z + 1e-6 and b.z_haut >= z + HAUTEUR_PLINTHE - 1e-6]
-            par_niveau[z] = (contours, [_boite_plan(c) for c in contours])
-        return par_niveau[z]
-
-    murs = {m.id: m for m in logement.murs}
-    portes = [(o, murs[o.mur]) for o in logement.ouvertures if o.type == "porte" and o.mur in murs]
     sols = {b.element: b for b in briques if b.categorie == "sol" and b.id == f"sol__{b.element}"}
     sortie: list[Brique] = []
     for piece in logement.pieces:
         choix = choix_plinthes(piece)
         if piece.id not in sols or choix == "aucune":
             continue
+        if choix == "bois" and piece.plinthes is not None and piece.plinthes.profil is not None:
+            continue  # sa forme est lue sur la photo : du relief, pas des briques (moteur/moulures_du_logement.py)
         if choix == "carrelage":
             epaisseur, hauteur = EPAISSEUR_PLINTHE_CARRELAGE, HAUTEUR_PLINTHE_CARRELAGE
             sol = sols[piece.id].materiau
@@ -1413,34 +1395,13 @@ def plinthes(briques: list[Brique], logement: Logement) -> list[Brique]:
                         if sorte(sol) == "carrelage"
                         else SOL_PAR_SORTE["carrelage"])
         else:
-            epaisseur, hauteur, materiau = EPAISSEUR_PLINTHE, HAUTEUR_PLINTHE, "menuiserie_blanche"
+            couleur = piece.plinthes.couleur if piece.plinthes is not None else None
+            epaisseur, hauteur = EPAISSEUR_PLINTHE, HAUTEUR_PLINTHE
+            materiau = "peinture#%02x%02x%02x" % tuple(couleur) if couleur is not None else "menuiserie_blanche"
         contour = sols[piece.id].contour  # sens direct : l'intérieur de la pièce est à gauche de chaque côté
         pied = sols[piece.id].z_bas
-        murs_au_sol, boites = murs_a(pied)
         n = len(contour)
-        cotes = []  # par côté : (a, u, gauche, longueur, morceaux [(s0, s1)])
-        for i in range(n):
-            a, b = contour[i], contour[(i + 1) % n]
-            longueur = math.dist(a, b)
-            if longueur < 1e-6:
-                cotes.append((a, (1.0, 0.0), (0.0, 1.0), 0.0, []))
-                continue
-            u = ((b[0] - a[0]) / longueur, (b[1] - a[1]) / longueur)
-            gauche = (-u[1], u[0])
-            # (9/12/2026, mission « base » de NT) comme les corniches : le contour lu s'arrête parfois à quelques centimètres
-            # d'un mur fin ; une seule sonde à SONDE_MUR ne le trouvait pas et la plinthe sautait tout le mur. Plusieurs sondes,
-            # petits trous refermés, et un morceau qui s'arrête tout près d'un angle va jusqu'à l'angle (biseau).
-            morceaux = _reunir([m for sonde in SONDES_PLINTHE
-                                for m in _morceaux_contre_un_mur(a, u, gauche, longueur, murs_au_sol, boites, sonde)])
-            morceaux = _refermer(morceaux, TROU_CORNICHE)
-            morceaux = [(0.0 if s0 < BOUT_CORNICHE else s0, longueur if s1 > longueur - BOUT_CORNICHE else s1)
-                        for s0, s1 in morceaux]
-            for o, mur in portes:
-                place = _place_du_chambranle(a, u, longueur, o, mur)
-                if place:
-                    morceaux = _retirer(morceaux, place)
-            cotes.append((a, u, gauche, longueur, [m for m in morceaux if m[1] - m[0] >= PLINTHE_MIN]))
-
+        cotes = cotes_des_plinthes(contour, pied, briques, logement)  # par côté : (a, u, gauche, longueur, morceaux [(s0, s1)])
         onglets = [_onglet_plinthe(contour[i], cotes[i - 1][2], cotes[i][2], epaisseur) for i in range(n)]
         for i, (a, u, gauche, longueur, morceaux) in enumerate(cotes):
             precedent, suivant = cotes[i - 1][4], cotes[(i + 1) % n][4]
