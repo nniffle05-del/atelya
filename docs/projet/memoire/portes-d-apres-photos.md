@@ -80,6 +80,9 @@ placard est lue comme une autre. Plans fabriqués : une faute sur 2 882 portes, 
 passe d'abord sur le BANC des vrais plans, sur le PC : `py outils\lecture_claude\banc_sens_du_plan.py ..\atelya\b2\portes\sens-du-plan\verite
 --reference <banc précédent>`. LEÇON : demander au banc les NOMBRES (`indices`) des portes ratées avant de toucher un seuil ; ici, aucun seuil
 n'était en cause.
+Troisième version sur les 238 vraies portes : 134 justes, 2 fausses (deux escaliers tournants), 66 muettes. Quatrième version : les arcs en
+pointillé se referment, un arc dont l'intérieur porte des marches en éventail n'est pas une porte, et le seuil monte (note 0,65, arc 0,60). Sur des
+plans fabriqués petits et en pointillé, 8 fausses au lieu de 64. Elle n'est gardée que si le banc des vrais plans ne perd pas de réponse juste.
 Pas encore fait : écrire sur la porte le NOMBRE de battants que le plan montre (le dessin le lit, le format n'a pas de place pour lui).
 
 LE TRAJET DE LA CAMÉRA DÉPEND DU SENS DES PORTES (26/12, moteur/cinema/planificateur.py, trajectoire.py, promeneur.py). La porte de la chambre

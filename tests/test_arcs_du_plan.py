@@ -179,6 +179,19 @@ def test_ce_qui_ressemble_a_une_porte_sans_en_etre_une():
     assert ap.poser(logement, fleche, M)[1]["P"]["sens"] is None
 
 
+def test_un_escalier_tournant_n_est_pas_une_porte():
+    """Son bord et sa première marche ont la forme d'un arc et de son battant ; les autres marches, en éventail à l'intérieur, disent ce que
+    c'est (fr-037). Un seul trait de plus dans l'arc, un fil ou une cote qui passe, n'empêche pas de lire une porte."""
+    logement = _logement()
+    for traits, attendu in ((5, None), (1, {"charniere": "debut", "ouvre_vers": "gauche"})):
+        plan, M = _dessin(logement, [("debut", "gauche")])
+        for k in range(traits):
+            angle = math.pi / 2 * (k + 1) / (traits + 1)
+            a, b = (M @ (1.30 + q * math.cos(angle), 0.05 + q * math.sin(angle), 1.0) for q in (0.0, 0.83))
+            cv2.line(plan, (round(a[0]), round(a[1])), (round(b[0]), round(b[1])), 0, 1)
+        assert ap.poser(logement, plan, M)[1]["P"]["sens"] == attendu, traits
+
+
 def test_une_porte_de_placard_est_lue_si_le_plan_la_dessine_battante():
     """(26/12/2026) Sur les vrais plans, 9 petites pièces dites « rangement » ou « placard » ont une vraie porte battante, avec son arc. Les
     coulissantes (celles d'un placard d'app-005 avaient reçu un sens, faux) n'ont pas d'arc : rien n'en est dit."""

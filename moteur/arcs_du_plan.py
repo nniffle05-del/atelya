@@ -12,9 +12,10 @@ trait DROIT : vu de l'autre bout de l'ouverture, un arc a presque sa place, mais
 nettement plus que tous les autres.
 
 MIEUX VAUT NE RIEN DIRE QUE SE TROMPER : le sens lu ici passe avant celui que Claude a lu. Rien n'est dit d'un arc sans battant (la ligne de
-marche d'un escalier), de traits de biais qui se répètent (des hachures, un parquet), d'une flèche, d'une porte coulissante, d'un dessin
-illisible. Une porte de placard est lue comme une autre : battante, elle a son arc ; coulissante, elle n'en a pas (son sens ne change rien à
-la maquette, où ses portes sont battantes ou coulissantes : moteur/habillage.py).
+marche d'un escalier), d'un arc dont l'intérieur porte des traits en éventail (les marches d'un escalier tournant : son bord et sa première
+marche ont la forme exacte d'une porte), de traits de biais qui se répètent (des hachures, un parquet), d'une flèche, d'une porte
+coulissante, d'un dessin illisible. Une porte de placard est lue comme une autre : battante, elle a son arc ; coulissante, elle n'en a pas
+(son sens ne change rien à la maquette, où ses portes sont battantes ou coulissantes : moteur/habillage.py).
 
 Où : `poser` écrit le sens sur chaque porte au moment de préparer l'écran de vérification (moteur/preparer_verification.py), quel que soit
 le lecteur du plan (Claude ou Atelya) ; l'écran dessine alors l'arc plein, posé sur celui du plan, et la personne peut le retourner. Pour un
@@ -24,7 +25,9 @@ Mesuré sur 2 882 portes de plans fabriqués, dont 1 335 dessinées exprès comm
 des arcs, 93 % des portes doubles, deux battants de biais sur trois, un trait très pâle sur deux. Une porte lue 10 ou 15 cm à côté, ou 20 cm
 trop large, garde sa réponse (96 à 98 % des arcs). Ce sont les VRAIS plans qui jugent (le banc) : la première version, sans faute sur les plans
 fabriqués, y donnait un sens faux à une porte sur huit ; la deuxième n'en avait plus qu'un seul de faux, mais se taisait pour une porte sur
-trois, l'arc bien tracé (elle prenait sa corde pour un battant de biais).
+trois, l'arc bien tracé (elle prenait sa corde pour un battant de biais) ; la troisième, 134 justes et 2 fausses sur 238, deux escaliers. La
+quatrième lit aussi les arcs en pointillé (les trous d'un trait se referment) et écarte les escaliers : sur des plans petits et en pointillé, 8
+fausses au lieu de 64, pour 4 % de réponses justes en moins.
 """
 from __future__ import annotations
 
@@ -48,9 +51,10 @@ CONNU = 0.5  # un texte par-dessus cache au plus cette part du trait
 GLISSE = 0.2  # les gonds sont cherchés à ± cette part de l'ouverture, le long du mur : la place lue est souvent fausse de 10 à 15 cm…
 EN_TRAVERS = 0.06  # … à ± celle-ci en travers…
 RAYONS = (0.72, 1.2)  # … et le battant fait cette part de l'ouverture
-NOTE_MIN = 0.55  # le dessin trouvé (arc et battant) est là au moins à ce point (1 : partout)…
-ARC_MIN = 0.5  # … son arc aussi…
+NOTE_MIN = 0.65  # le dessin trouvé (arc et battant) est là au moins à ce point (1 : partout)…
+ARC_MIN = 0.6  # … son arc aussi…
 AVANCE = 0.12  # … et il l'est plus que celui de toute autre façon de s'ouvrir, d'au moins cela
+MARCHES, ESCALIER = 2, -1.0  # des traits en éventail à l'intérieur de l'arc, au moins cela : les marches d'un escalier tournant
 BATTANT_MIN = 0.3  # un arc sans son battant, ni un mur qui le cacherait : la ligne de marche d'un escalier tournant
 DEUX_BATTANTS_M = 0.70  # à partir de cette largeur, on essaie aussi deux battants, chacun sur la moitié de l'ouverture
 
@@ -88,9 +92,16 @@ def _isole(milieu: np.ndarray, a_cote: np.ndarray) -> tuple[np.ndarray, np.ndarr
     return np.clip((milieu - a_cote) / np.maximum(milieu, PALE), 0, 1), (milieu < PALE) | (a_cote < 0.5 * milieu)
 
 
+def _voisins(trait: np.ndarray, choisir) -> np.ndarray:
+    """Chaque point du trait devient le plus fort (np.maximum) ou le plus faible (np.minimum) de lui et de ses deux voisins."""
+    entre = choisir(trait[..., 1:], trait[..., :-1])
+    return np.concatenate([entre[..., :1], choisir(entre[..., 1:], entre[..., :-1]), entre[..., -1:]], -1)
+
+
 def _le_long(isole: np.ndarray, su: np.ndarray, continu: float) -> np.ndarray:
-    """La part du trait qui est là, sur les points que l'on sait lire ; 0 s'il en manque un tiers."""
-    n = isole.shape[-1]
+    """La part du trait qui est là, sur les points que l'on sait lire ; 0 s'il en manque un tiers. Un trait en pointillé est refermé d'abord :
+    un trou de deux points au plus (6 à 8 cm) entre deux points encrés n'en est pas un."""
+    n, isole = isole.shape[-1], _voisins(_voisins(isole * su, np.maximum), np.minimum)
     part = (isole * su).sum(-1) / np.maximum(su.sum(-1), CONNU * n)
     par_tiers = (*isole.shape[:-1], 3, n // 3)
     connus = su.reshape(par_tiers).sum(-1)
@@ -154,7 +165,17 @@ def indices(dessin: Dessin, mur, a: float, b: float) -> dict[tuple[str, str, str
         k = np.unravel_index(int(np.argmax(note)), note.shape)
         if battant[k] < BATTANT_MIN and lire(droit[k], le_long[k], dessin.sombre).mean() < 0.6:
             return 0.0, float(course[k]), float(battant[k])  # un arc tout seul, sans rien là où serait son battant : pas une porte
+        if course[k] >= ARC_MIN and marches(lire, float(u[k][0]), float(v[k][0]), float(r[k][0])) >= MARCHES:
+            return ESCALIER, float(course[k]), float(battant[k])
         return float(note[k]), float(course[k]), float(battant[k])
+
+    def marches(lire, u: float, v: float, r: float) -> int:
+        """Combien de traits partent en éventail des gonds, à l'intérieur de l'arc : les marches d'un escalier tournant (une porte n'en a pas)."""
+        angles, q = np.radians(np.arange(9.0, 82.0, 1.0))[:, None], r * np.linspace(0.45, 0.92, 12)
+        encre = lire(u + q * np.cos(angles), v + q * np.sin(angles)) >= PALE
+        rayon = encre.mean(1) >= 0.8
+        larges = np.diff(np.flatnonzero(np.diff(np.concatenate([[0], rayon, [0]]))))[::2]
+        return int((larges * math.radians(1.0) * 0.7 * r < 0.12 * r).sum())  # (une plage d'encre plus large qu'un trait n'est pas une marche)
 
     def biais(gond: float, bout: float, cote: int, de: float, a_: float) -> tuple[float, float, float]:
         w, lire, d = abs(bout - gond), regarder(gond, bout, cote), BIAIS_A_COTE_PX
@@ -189,6 +210,8 @@ def indices(dessin: Dessin, mur, a: float, b: float) -> dict[tuple[str, str, str
             sortie[(bout, nom, "biais")] = max(franc, biais(g, h, cote, BIAIS[0], BIAIS_FRANC[0] - 1), biais(g, h, cote, BIAIS_FRANC[1] + 1, BIAIS[1]))
         if (b - a) >= DEUX_BATTANTS_M * dessin.px_par_m:  # deux battants : leur sens n'est plus que le côté où ils s'ouvrent
             sortie[("debut", nom, "double")] = min(arc(a, (a + b) / 2, cote), arc(b, (a + b) / 2, cote))
+        if any(sortie[(bout, nom, "arc")][0] == ESCALIER for bout in ("debut", "fin")):  # de ce côté, rien n'est une porte
+            sortie = {k: (0.0, *e[1:]) if k[1] == nom else e for k, e in sortie.items()}
     return sortie
 
 
@@ -199,16 +222,23 @@ def sens_dessine(dessin: Dessin, mur, a: float, b: float) -> tuple[dict, int] | 
         return None
     vus = indices(dessin, mur, a, b)
 
-    def classes(*dessins) -> list:
-        return sorted(((e, k) for k, e in vus.items() if k[2] in dessins), reverse=True)
+    def meilleure(dessins, sauf=None, valeur=0) -> tuple[float, tuple | None]:
+        """Le plus fort de ces dessins et sa façon ; avec `sauf`, parmi ceux qui diraient un autre sens qu'elle."""
+        return max(((e[valeur], k) for k, e in vus.items() if k[2] in dessins and (sauf is None or _autre_sens(sauf, k))), default=(0.0, None))
 
-    (arc, facon), (second, _) = classes("arc", "double")[:2]
-    if arc[0] >= NOTE_MIN and arc[1] >= ARC_MIN and arc[0] - max(second[0], classes("biais franc")[0][0][0]) >= AVANCE:
+    note, facon = meilleure(("arc", "double"))
+    if note >= NOTE_MIN and vus[facon][1] >= ARC_MIN and note - meilleure(("arc", "double", "biais franc"), facon)[0] >= AVANCE:
         return {"charniere": facon[0], "ouvre_vers": facon[1]}, 2 if facon[2] == "double" else 1
-    (biais, facon), (second, _) = classes("biais")[:2]
-    if biais[0] >= BIAIS_MIN and biais[0] - max(second[0], *(e[1] for e, _ in classes("arc", "double"))) >= BIAIS_AVANCE:
+    note, facon = meilleure(("biais",))
+    if note >= BIAIS_MIN and note - max(meilleure(("biais",), facon)[0], meilleure(("arc", "double"), facon, 1)[0]) >= BIAIS_AVANCE:
         return {"charniere": facon[0], "ouvre_vers": facon[1]}, 1
     return None
+
+
+def _autre_sens(facon: tuple[str, str, str], autre: tuple[str, str, str]) -> bool:
+    """`autre` dirait-elle un autre sens que `facon` ? (Un arc et un trait de biais aux mêmes gonds disent la même chose ; à deux battants,
+    seul le côté compte, mais une porte à un battant n'a pas de gonds sûrs si deux battants sont presque aussi visibles.)"""
+    return autre[1] != facon[1] or (facon[2] != "double" and (autre[0] != facon[0] or autre[2] == "double"))
 
 
 def contredit(lu: dict) -> bool:
