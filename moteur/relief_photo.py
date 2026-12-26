@@ -105,10 +105,11 @@ class Photo:
 
 
 class Carte:
-    """Une carte des hauteurs lisse : des rangs tous les `maille` mètres du centre au bord, chacun un dessin de quelques colonnes répété nombre(rayon) fois."""
+    """Une carte des hauteurs lisse : des rangs tous les `maille` mètres du centre au bord, chacun un dessin de quelques colonnes répété nombre(rayon) fois. `miroir` : ce
+    dessin est aussi son propre reflet, de part et d'autre de l'angle 0."""
 
-    def __init__(self, rayon: float, nombre, maille: float):
-        self.rayon, self.maille, self.nombre = rayon, maille, nombre
+    def __init__(self, rayon: float, nombre, maille: float, miroir: bool = False):
+        self.rayon, self.maille, self.nombre, self.miroir = rayon, maille, nombre, miroir
         self.r = np.arange(CENTRE, rayon + 0.012, FIN)
         self.tour = 12 * max(20, round(2 * math.pi * rayon / LARGE / 12))
         self.a = 2 * np.pi * np.arange(self.tour) / self.tour
@@ -120,6 +121,7 @@ class Carte:
         self.colonnes = np.array([COULEURS * max(1, round(2 * math.pi * max(q, 0.04) / n / maille / COULEURS)) for q, n in zip(self.rangs, self.fois)])
         self.debuts = np.concatenate([[0], np.cumsum(self.colonnes)])
         self.n = int(self.debuts[-1])
+        self.reflet = np.concatenate([d + -np.arange(p) % p for d, p in zip(self.debuts, self.colonnes)])  # l'inconnue d'en face, de l'autre côté de l'axe
         self.dessins = {}
         for n, p in {(int(n), int(p)) for n, p in zip(self.fois, self.colonnes)}:
             d = (self.a * n / (2 * np.pi) % 1 * p)[:, None] - np.arange(p)
@@ -132,10 +134,20 @@ class Carte:
         """La carte (rayon × angle) que font ces inconnues ; jamais au-dessus du plafond."""
         return np.maximum(self.travers @ np.stack([dessin @ q[ou] for _, ou, dessin in self._lignes()]), 0.0)
 
+    def pareilles(self, q: np.ndarray) -> np.ndarray:
+        """Ces inconnues, chacune égale à son reflet si le dessin a un axe."""
+        return 0.5 * (q + q[self.reflet]) if self.miroir else q
+
+    def axe(self, w: np.ndarray) -> tuple[float, float]:
+        """(l'accord de la carte w avec son reflet : 1 = le même dessin ; l'angle de l'axe, en degrés)."""
+        d = (w - w.mean(1, keepdims=True)) * np.sqrt(self.r)[:, None]
+        s = np.fft.irfft((np.fft.rfft(d, axis=1) ** 2).sum(0), self.tour) / max(1e-12, float((d ** 2).sum()))
+        return float(s.max()), 180.0 * int(s.argmax()) / self.tour
+
     def depuis(self, w: np.ndarray, retenue: float = 1e-3) -> np.ndarray:
         """Les inconnues qui font au mieux la carte w."""
         t = np.linalg.solve(self.travers.T @ self.travers + retenue * np.eye(len(self.rangs)), self.travers.T @ w)
-        return np.concatenate([np.linalg.solve(s.T @ s + retenue * len(s) / s.shape[1] * np.eye(s.shape[1]), s.T @ t[i]) for i, _, s in self._lignes()])
+        return self.pareilles(np.concatenate([np.linalg.solve(s.T @ s + retenue * len(s) / s.shape[1] * np.eye(s.shape[1]), s.T @ t[i]) for i, _, s in self._lignes()]))
 
     def une_sur(self, p: int, q: int) -> np.ndarray:
         """1 pour les inconnues de cette couleur, 0 pour les autres."""
@@ -409,12 +421,15 @@ def ajuster(c: Carte, ciel: Ciel, vues: list[Vue], q: np.ndarray, profil: np.nda
             y[n:] = cote * z[n:]
             return y
 
-        diag = np.concatenate([sum(np.bincount(ou.ravel(), (jac ** 2 * p[:, None]).ravel(), n) for (jac, ou), p in zip(lus, poids)),
-                               *((d ** 2 * p[:, None]).sum(0) for d, p in zip(droites, poids))])
-        droite = tirer([v.e for v in vues]) - ordinaire(np.r_[q, ecarts], prevu)
+        def pareil(z):
+            return np.r_[c.pareilles(z[:n]), z[n:]]
+
+        diag = pareil(np.concatenate([sum(np.bincount(ou.ravel(), (jac ** 2 * p[:, None]).ravel(), n) for (jac, ou), p in zip(lus, poids)),
+                                      *((d ** 2 * p[:, None]).sum(0) for d, p in zip(droites, poids))]))
+        droite = pareil(tirer([v.e for v in vues]) - ordinaire(np.r_[q, ecarts], prevu))
         for _ in range(4):
             mu = frein * (0.02 * diag + np.r_[np.full(n, 1 / 0.015 ** 2), np.tile(np.r_[np.ones(8), 0.2 / ESSAI ** 2 * 0.04], nv)])
-            z = _conjugue(lambda t, mu=mu: tirer(pousser(t)) + ordinaire(t) + mu * t, droite, 1 / (diag + mu + np.r_[raide, cote]))
+            z = _conjugue(lambda t, mu=mu: pareil(tirer(pousser(t)) + ordinaire(t)) + mu * t, droite, 1 / (diag + mu + np.r_[raide, cote]))
             q2 = np.maximum(q + np.clip(z[:n], -0.010, 0.010), 0)
             q2[bord] = 0
             avant = [(v.place, v.lumiere) for v in vues]
@@ -457,13 +472,14 @@ def _conjugue(applique, droite: np.ndarray, inverse: np.ndarray, tours: int = 90
     return z
 
 
-def relever(photos: list[Photo], rayon: float, hsp: float, profil, nombre=1, sur: float = 0.006, mailles=MAILLES, tours=(6, 6, 6), dit=None) -> Relief:
+def relever(photos: list[Photo], rayon: float, hsp: float, profil, nombre=1, sur: float = 0.006, mailles=MAILLES, tours=(6, 6, 6), miroir=False, dit=None) -> Relief:
     """Le relief d'une rosace. `photos` : déjà placées autour d'elle, son centre à l'origine (moteur/place_rosace.py) ; `profil` : rayon (m) → de combien elle descend
-    en moyenne sous le plafond, à `sur` mètres près ; `nombre` : combien de fois le dessin se répète (ou une fonction du rayon)."""
+    en moyenne sous le plafond, à `sur` mètres près ; `nombre` : combien de fois le dessin se répète (ou une fonction du rayon) ; `miroir` : il est son propre reflet, l'axe
+    à l'angle 0."""
     moyen = np.array([max(0.0, float(profil(r))) if r < rayon else 0.0 for r in np.arange(CENTRE, rayon + 0.012, FIN)])
     q, restes, force, avant, places = None, [], 0.0, None, [np.zeros(6) for _ in photos]
     for maille, gros, combien in zip(mailles, GROS[-len(mailles):], tours):
-        c = Carte(rayon, nombre if callable(nombre) else lambda r: nombre, maille)
+        c = Carte(rayon, nombre if callable(nombre) else lambda r: nombre, maille, miroir)
         ciel, vues = Ciel(c), [Vue(p, c, (0.0, 0.0), hsp, gros) for p in photos]
         for v, place in zip(vues, places):
             v.placer(place)
@@ -491,8 +507,9 @@ def _bord(r: np.ndarray, haut: np.ndarray) -> float:
     return float(r[k] + (r[k + 1] - r[k]) * np.clip(0.5 * (a - c) / min(a - 2 * b + c, -1e-9), -1, 1))
 
 
-def ecrire(relief: Relief, echelle: float = 1.0) -> dict:
-    """Ce relief, agrandi d'`echelle`, tel que le garde le logement (moteur/logement.py, Rosace) : {diametre, epaisseur, releve}. Là où les photos montrent à peine le
+def ecrire(relief: Relief, echelle: float = 1.0, tourne: float = 0.0) -> dict:
+    """Ce relief, agrandi d'`echelle`, tel que le garde le logement (moteur/logement.py, Rosace) : {diametre, epaisseur, releve}. `tourne` : où est, dans la pièce, l'angle 0 de
+    sa carte (degrés). Là où les photos montrent à peine le
     dessin (sous la lampe, dans son ombre), il n'y en a pas : un anneau lisse, à la hauteur moyenne. Un dessin de quelques dixièmes de millimètre n'est que le grain de la photo : lisse aussi."""
     c, w = relief.carte, relief.hauteurs.copy()
     nombre = int(np.gcd.reduce(c.fois))
@@ -509,4 +526,4 @@ def ecrire(relief: Relief, echelle: float = 1.0) -> dict:
         r = max(r, float(c.r[0]))
         hs = c.lire(w, r * np.cos(a)[None], r * np.sin(a)[None])[0]
         lignes.append("".join(f"{round(255 * min(1.0, max(0.0, float(h) / epaisseur))):02x}" for h in hs))
-    return {"diametre": round(2 * rayon * echelle, 4), "epaisseur": round(epaisseur * echelle, 4), "releve": {"lignes": lignes, "nombre": nombre}}
+    return {"diametre": round(2 * rayon * echelle, 4), "epaisseur": round(epaisseur * echelle, 4), "releve": {"lignes": lignes, "nombre": nombre, "tourne": round(tourne, 2)}}

@@ -8,7 +8,8 @@ r"""LE RELIEF D'UNE ROSACE, PRIS SUR LES PHOTOS (26/12/2026).
    comptée depuis le luminaire (rosaces.json) ; ni l'adresse, ni le plan n'y sont.
 2. L'ŒIL (Claude) regarde les morceaux et écrit vu.json : quelles photos montrent une rosace, et ce qui la cache (la lampe), en pixels du morceau :
      {"format": "rosaces-vues/0.1", "rosaces": [{"piece": "sejour_1", "photos": [{"luminaire": 1, "photo": "photo-02", "cache": [[[10, 20], [30, 20], …], …]}, …]}]}
-   Deux luminaires d'une pièce qui portent la même rosace vont ensemble : leurs photos s'ajoutent, et le relief sert aux deux.
+   Deux luminaires d'une pièce qui portent la même rosace vont ensemble : leurs photos s'ajoutent, et le relief sert aux deux. Si l'œil a compté les répétitions du dessin,
+   il le dit à côté de "piece" : "nombre": 12 (1 : le dessin ne se répète pas) ; sinon, le calcul les compte.
 3. RELEVER : les places des photos, le nombre de répétitions du dessin et le relief (moteur/place_rosace.py, moteur/relief_photo.py), sans modèle connu. Deux minutes par
    rosace. Écrit releves.json : la moulure, et la place retrouvée de chaque appareil, comptée depuis le centre de la rosace ; et une image par rosace, à REGARDER : la
    photo, à côté du relief photographié de la même place.
@@ -122,12 +123,12 @@ def relever(dossier: Path, vu_json: Path, sortie: Path) -> list[dict]:
         ici = [(tout[une["piece"], q["luminaire"]], q) for q in une["photos"]]
         siennes = [(next(p for p in r["photos"] if p["photo"] == q["photo"]), q) for r, q in ici]
         hsp = float(ici[0][0]["hsp"])
-        lecture = place_rosace.lire([_photo(dossier, p, q.get("cache", [])) for p, q in siennes], hsp, dit=lambda *a: print("  ", *a, flush=True))
+        lecture = place_rosace.lire([_photo(dossier, p, q.get("cache", [])) for p, q in siennes], hsp, une.get("nombre"), lambda *a: print("  ", *a, flush=True))
         gardees, restes = [siennes[k] for k in lecture.gardees], place_rosace.restes(lecture.relief)
         noms = sorted({q["photo"] for _, q in gardees})
         releves.append({
             "piece": une["piece"], "luminaires": sorted({q["luminaire"] for q in une["photos"]}),
-            "moulure": {"sorte": "rosace", **relief_photo.ecrire(lecture.relief, lecture.echelle), "statut": "estime", "source": ", ".join(noms),
+            "moulure": {"sorte": "rosace", **relief_photo.ecrire(lecture.relief, lecture.echelle, lecture.tourne), "statut": "estime", "source": ", ".join(noms),
                         "confiance": round(float(min(0.9, 0.5 + 0.1 * len(noms))), 2)},
             "photos": [{"luminaire": q["luminaire"], "photo": q["photo"], "coin": p["coin"], "taille": [f.gris.shape[1], f.gris.shape[0]], "reste": round(100 * r, 1),
                         "appareil": [round(float(a), 5) for a in f.appareil], "roulis": round(f.roulis, 4)}
@@ -135,8 +136,9 @@ def relever(dossier: Path, vu_json: Path, sortie: Path) -> list[dict]:
             "ecartees": [q["photo"] for k, (_, q) in enumerate(siennes) if k not in lecture.gardees]})
         ecrire_image(sortie / f"releve-{rang}-{une['piece']}.png", planche(lecture))
         m = releves[-1]["moulure"]
-        print(f"{une['piece']} : rosace de {100 * m['diametre']:.0f} cm, {1000 * m['epaisseur']:.0f} mm d'épaisseur, dessin répété {m['releve']['nombre']} fois "
-              f"(il explique {100 * lecture.place.part:.0f} % de ce qui varie autour du centre)", flush=True)
+        fois = m["releve"]["nombre"]
+        print(f"{une['piece']} : rosace de {100 * m['diametre']:.0f} cm, {1000 * m['epaisseur']:.0f} mm d'épaisseur, dessin "
+              f"{f'répété {fois} fois' if fois > 1 else 'qui ne se répète pas'}{', symétrique' * lecture.relief.carte.miroir}", flush=True)
     (sortie / "releves.json").write_text(json.dumps({"format": "rosaces-relevees/0.1", "rosaces": releves}, ensure_ascii=False, indent=1), encoding="utf-8")
     return releves
 

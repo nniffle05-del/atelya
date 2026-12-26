@@ -1,4 +1,5 @@
 """Une rosace dont le modèle n'est dans aucune liste (26/12/2026) : son relief se prend sur les photos. Ici, une rosace inventée, photographiée par calcul."""
+import json
 import math
 
 import numpy as np
@@ -75,10 +76,29 @@ def test_une_photo_tournee_autour_de_la_rosace(photos):
 def test_la_place_et_le_nombre_se_trouvent_seuls(photos):
     croit = [ailleurs(photos[0], (0.06, -0.04, 0.02, 0.5, 0.4)), ailleurs(photos[1], (-0.05, 0.05, -0.02, -0.4, 0.5))]
     place = pr.placer(croit, HSP)
-    assert place.nombre == FOIS
+    assert place.nombre == FOIS and place.creux < 0.3
     for p, vraie in zip(place.photos, photos):
         ici, la = (np.array(q.projeter(0.0, 0.0, HSP)) for q in (p, vraie))
         assert np.hypot(*(ici - la)) < 2.5
+
+
+def test_un_dessin_qui_ne_se_repete_pas_se_reconnait():
+    k = np.arange(193)
+    fond = 1 / (1 + k)
+    pointes = fond * np.where((k % 12 <= 1) | (k % 12 >= 11), 1.0, 0.02)
+    assert pr._creux(pointes, 12) < 0.1 < 0.8 < pr._creux(fond, 12)
+    assert abs(math.log(pr._allure(fond)[13] * 21)) < 0.1  # (20 fois par tour) l'allure d'un spectre sans pointes est ce spectre
+
+
+def test_un_dessin_a_un_axe_ou_n_en_a_pas():
+    c = rp.Carte(RAYON, lambda r: 8, 0.012)
+    feuille = lambda a: 0.01 * np.exp(-((c.r[:, None] - 0.18) / 0.03) ** 2) * (np.cos(8 * a) + 0.5 * np.cos(16 * a))  # noqa: E731
+    accord, angle = c.axe(feuille(c.a - math.radians(10)))
+    assert accord > 0.99 and abs((angle - 10 + 11.25) % 22.5 - 11.25) < 0.6
+    assert c.axe(feuille(c.a + 12 * c.r[:, None]))[0] < 0.7  # des feuilles qui tournent en s'éloignant du centre
+    m = rp.Carte(RAYON, lambda r: 8, 0.012, miroir=True)
+    w = m.pleine(m.depuis(0.02 + feuille(m.a - math.radians(4))))
+    assert np.allclose(w, np.roll(w[:, ::-1], 1, 1), atol=1e-9)
 
 
 def test_le_relief_se_prend_sur_la_photo(photos):
@@ -117,6 +137,22 @@ def test_une_rosace_relevee_est_fermee_et_a_sa_taille():
     a = 2 * math.pi / fois
     tournes = {(round(x * math.cos(a) - y * math.sin(a), 3), round(x * math.sin(a) + y * math.cos(a), 3), round(z, 3)) for x, y, z in points}
     assert len(tournes - {tuple(np.round(p, 3) + 0.0) for p in points}) < 0.03 * len(points)
+
+
+def test_une_rosace_relevee_s_ajoute_sous_chaque_luminaire(tmp_path):
+    from outils.lecture_photos import relief_rosace
+
+    lignes, fois = releve()
+    m = {"sorte": "rosace", "diametre": 0.5, "epaisseur": 0.03, "releve": {"lignes": lignes, "nombre": fois, "tourne": 12.5}, "statut": "estime", "source": "photo-01"}
+    logement, releves, moulures = tmp_path / "logement.json", tmp_path / "releves.json", tmp_path / "moulures.json"
+    logement.write_text(json.dumps({"meubles": [{"piece": "salon", "categorie": "lustre", "position": [1.0, 2.0]}, {"piece": "salon", "categorie": "lustre", "position": [4.0, 2.0]},
+                                                {"piece": "salon", "categorie": "canape", "position": [3.0, 1.0]}]}), encoding="utf-8")
+    releves.write_text(json.dumps({"rosaces": [{"piece": "salon", "luminaires": [1, 2], "moulure": m}]}), encoding="utf-8")
+    moulures.write_text(json.dumps({"format": "x", "pieces": {"salon": {"moulures": [{"sorte": "corniche"}, {"sorte": "rosace", "centre": [1.1, 2.0]}]}}}), encoding="utf-8")
+    for _ in range(2):  # deux fois : la seconde remplace la première
+        assert relief_rosace.ajouter(logement, releves, moulures) == 2
+    dites = json.loads(moulures.read_text(encoding="utf-8"))["pieces"]["salon"]["moulures"]
+    assert [d.get("centre") for d in dites] == [None, [1.0, 2.0], [4.0, 2.0]] and all(Rosace.model_validate(d).releve.tourne == 12.5 for d in dites[1:])
 
 
 def test_une_rosace_dit_une_seule_forme():
