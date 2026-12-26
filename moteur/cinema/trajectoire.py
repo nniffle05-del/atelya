@@ -9,7 +9,7 @@ import math
 import numpy as np
 
 from moteur.cinema.navigation import Carte
-from moteur.cinema.reglages import (IPS, MARGE_M, VOL_ACCEL_LATERALE, VOL_BOUCLE_RAYONS, VOL_BOUCLE_RECUL_M,
+from moteur.cinema.reglages import (IPS, MARGE_M, MONTANT_M, VOL_ACCEL_LATERALE, VOL_BOUCLE_RAYONS, VOL_BOUCLE_RECUL_M,
                                     VOL_DEPART_ARRIVEE_M, VOL_FINITION_S, VOL_LISSAGE_M, VOL_PIVOT_S, VOL_RAYON_VUE_M,
                                     VOL_ROTATION_MAX, VOL_VITESSE, VOL_VITESSE_PASSAGE, VOL_VITESSE_VUE,
                                     ROTATION_PASSAGE)
@@ -56,7 +56,7 @@ def reechantillonner(points: np.ndarray, pas_m: float) -> np.ndarray:
     return np.stack([np.interp(t, s, points[:, 0]), np.interp(t, s, points[:, 1])], 1)
 
 
-def lisser_vol(points: np.ndarray, carte: Carte, sigma_m: float = VOL_LISSAGE_M, passes: int = 6) -> np.ndarray:
+def lisser_vol(points: np.ndarray, carte: Carte, sigma_m: float = VOL_LISSAGE_M, passes: int = 6, montant_m: float = MONTANT_M) -> np.ndarray:
     """Une courbe très lisse qui ne touche jamais un obstacle. À chaque passe : lissage gaussien, puis DOSAGE progressif entre
     le chemin sûr et la courbe lissée (dosage lui-même lissé) : près d'un obstacle, la courbe reste plus près du chemin sûr,
     sans jamais sauter de l'un à l'autre (garder le point d'origine dès qu'un point lissé frôlait un obstacle faisait des
@@ -69,13 +69,16 @@ def lisser_vol(points: np.ndarray, carte: Carte, sigma_m: float = VOL_LISSAGE_M,
             i, j = carte.case(x)
             d[k] = carte.distance[i, j] if 0 <= i < carte.forme[0] and 0 <= j < carte.forme[1] else 0.0
         return d
+    # (26/12/2026) la courbe garde `montant_m` des murs quand le chemin les gardait : au montant d'une porte, elle s'arrêtait juste à la
+    # limite du contrôleur (MARGE_M * 0.9), et la suite (allure, une position par image) la lui faisait passer
+    limite = np.clip(degagement(pts) - 0.03, MARGE_M * 0.9, max(MARGE_M * 0.9, montant_m))
     for _ in range(passes):
         lisse = gauss(pts, sigma_m / 0.1)
         dose = np.clip((degagement(lisse) - MARGE_M) / 0.15, 0, 1)
         dose = np.clip(gauss(dose, sigma_m / 0.2), 0, 1)
         for _essai in range(12):
             neuf = pts + dose[:, None] * (lisse - pts)
-            trop_pres = degagement(neuf) < MARGE_M * 0.9
+            trop_pres = degagement(neuf) < limite
             if not trop_pres.any():
                 break
             # autour des points trop près, on réduit le dosage en douceur (une cloche, pas une marche)
@@ -123,7 +126,8 @@ def _boucle_a(brut: np.ndarray, i: int, carte: Carte, recul: int, arrets=()) -> 
     return None
 
 
-def courbe_du_vol(chemin: list, carte: Carte, pivots: list | None = None) -> tuple[np.ndarray, list[int], list[float], list[list]]:
+def courbe_du_vol(chemin: list, carte: Carte, pivots: list | None = None, montant_m: float = MONTANT_M
+                  ) -> tuple[np.ndarray, list[int], list[float], list[list]]:
     """Le chemin de la grille → la courbe lisse (un point tous les 10 cm), les JONCTIONS (indices des demi-tours restés sans
     boucle, où la caméra s'arrête et pivote), la durée de chaque arrêt, et les panoramiques qu'on y fait. `pivots` (planificateur) :
     les panoramiques voulus ({"xy", "rang" dans le chemin, "duree_s"}) : là, jamais de boucle, un arrêt de la durée demandée."""
@@ -171,7 +175,7 @@ def courbe_du_vol(chemin: list, carte: Carte, pivots: list | None = None) -> tup
     courbe, jonctions = [], []
     for k, idx in enumerate(morceaux):
         morceau = brut[idx[0]:idx[-1] + 2] if k < len(morceaux) - 1 else brut[idx[0]:]
-        lisse = lisser_vol(morceau, carte) if len(morceau) > 3 else morceau
+        lisse = lisser_vol(morceau, carte, montant_m=montant_m) if len(morceau) > 3 else morceau
         base = reechantillonner(morceau, 0.1)
         if len(lisse) > 3 and len(base) == len(lisse):  # bouts ramenés exactement sur le chemin (pas de saut entre morceaux)
             d_bout = np.minimum(np.arange(len(lisse)), np.arange(len(lisse))[::-1]) * 0.1

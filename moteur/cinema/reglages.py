@@ -7,6 +7,7 @@ CLE_IMAGES = 4  # une décision de regard toutes les 4 images
 # la grille où la caméra peut passer
 PAS_M = 0.05
 MARGE_M = 0.20  # on passe une porte de 60 cm (comme un opérateur) ; ailleurs, on préfère le milieu des passages (CONFORT_M)
+MONTANT_M = 0.27  # la courbe lissée du vol garde ça des murs quand le chemin les gardait : au montant d'une porte, surtout
 CIRCULATION = {"entree", "degagement", "couloir", "hall"}
 CONFORT_M = 0.6  # au-delà de cette distance des obstacles, plus de surcoût : on passe au milieu des passages
 BATTANT_EP = 0.05  # épaisseur d'un battant de porte ouvert

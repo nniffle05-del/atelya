@@ -20,6 +20,7 @@ d'avant restent disponibles ici.
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 
 import cv2
 import numpy as np
@@ -33,7 +34,7 @@ from moteur.cinema.parcours import parcours_du_vol
 from moteur.cinema.planificateur import PIECES_DE_VIE, planifier
 from moteur.cinema.regard import angle as _angle, ecart as _ecart, profondeur as _profondeur, regard_du_vol, regard_profond
 from moteur.cinema.reglages import *  # noqa: F401,F403  (les réglages, sous leurs noms d'avant)
-from moteur.cinema.reglages import CIRCULATION, CLE_IMAGES, FOND_DISTANCE_M, IPS, MARGE_M, PAS_M
+from moteur.cinema.reglages import CIRCULATION, CLE_IMAGES, FOND_DISTANCE_M, IPS, MARGE_M, MONTANT_M, PAS_M
 from moteur.cinema.trajectoire import FIN_POSE_S, allure_du_vol, courbe_du_vol
 
 REGARD_AVANCE_VOL_M = 1.2  # planificateur : le regard anticipe là où l'on sera 1,2 m plus loin
@@ -230,7 +231,8 @@ def _en_passage(logement: dict, points: np.ndarray) -> np.ndarray:
 def _construire(logement: dict, parcours, s: dict, format_image, scene_eclairage, vide=None) -> dict:
     """Un plan de vol (parcours ou planificateur) → le vol complet : courbe et allure (trajectoire), regard, hauteur, clés."""
     pivots = getattr(parcours, "pivots", None)
-    courbe, jonctions, durees, sur_place = courbe_du_vol(parcours.chemin, parcours.carte, pivots)
+    courbe, jonctions, durees, sur_place = courbe_du_vol(parcours.chemin, parcours.carte, pivots,
+                                                         getattr(parcours, "montant_m", MONTANT_M))
     passages = _en_passage(logement, courbe) if pivots is not None else None
     positions, longueur, arrets = allure_du_vol(courbe, jonctions, parcours.etapes, durees,
                                                 virages_suivis=ROTATION_PLANIFIEE if pivots is not None else None,
@@ -239,7 +241,10 @@ def _construire(logement: dict, parcours, s: dict, format_image, scene_eclairage
     if pivots is not None:  # le regard de chaque arrêt voulu par le planificateur : le cadrage de sa pièce, puis la sortie
         panoramiques = []
         for (debut, fin), j, ici in zip(arrets, jonctions, sur_place):
-            # (un demi-tour que le planificateur n'a pas voulu, resté sans boucle : le cadrage de l'arrêt voulu le plus proche)
+            # (un demi-tour que le planificateur n'a pas voulu, resté sans boucle : le cadrage de l'arrêt voulu le plus proche ; sans
+            # aucun arrêt voulu, le regard y choisit seul la plus belle profondeur, comme avant le planificateur : fr-025, 26/12/2026)
+            if not ici and not pivots:
+                continue
             ici = ici or [min(pivots, key=lambda q: float(np.linalg.norm(courbe[min(j, len(courbe) - 1)] - np.asarray(q["xy"]))))]
             bouts = debut + np.round((fin - debut) * np.cumsum([0.0] + [q["duree_s"] for q in ici]) / sum(q["duree_s"] for q in ici))
             panoramiques += [(int(a), int(b), q["cap"], q["part"], q["seuil"]) for a, b, q in zip(bouts, bouts[1:], ici)]
@@ -286,13 +291,19 @@ def vol(logement: dict, savoir: dict | None = None, format_image=(1920, 1080), s
         plans += planifier(logement, s, vide, en_grand=False)
     if not plans:
         return _construire(logement, parcours_du_vol(logement, s), s, format_image, scene_eclairage, vide)
-    essais = []
-    for plan in plans:
+
+    def essayer(plan):
         r = _construire(logement, plan, s, format_image, scene_eclairage, vide)
         c = controler(logement, r, budget_s)
-        essais.append((c["note"], r, c, plan))
-    # le film garde la pièce de vie, devant sa fenêtre, pour la fin : c'est l'image qu'on retient (à note proche)
-    note, meilleur, c, plan = max(essais, key=lambda e: e[0] + (FIN_PIECE_DE_VIE if _finit_dans_la_piece_de_vie(logement, e[3]) else 0.0))
+        return c["note"], r, c, plan
+
+    def valeur(e):  # le film garde la pièce de vie, devant sa fenêtre, pour la fin : c'est l'image qu'on retient (à note proche)
+        return e[0] + (FIN_PIECE_DE_VIE if _finit_dans_la_piece_de_vie(logement, e[3]) else 0.0)
+    essais = [essayer(plan) for plan in plans]
+    # le meilleur, essayé aussi avec une courbe qui coupe un peu plus ses virages au montant des portes : plus près du montant, mais
+    # plus longtemps face à la pièce ; selon le logement, l'un ou l'autre est mieux
+    essais.append(essayer(replace(max(essais, key=valeur)[3], montant_m=MARGE_M)))
+    note, meilleur, c, plan = max(essais, key=valeur)
     meilleur["controle"] = {"note": c["note"], "resume": c["resume"], "budget_s": c["budget_s"]}
     meilleur["candidats"] = [{"ordre": e[3].ordre, "note": e[0], "duree_s": e[1]["duree_s"],
                               "panoramiques": [pv["piece"] for pv in e[3].pivots], "retenu": e[1] is meilleur,

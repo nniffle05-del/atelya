@@ -29,7 +29,7 @@ import numpy as np
 from moteur import realisateur as rz
 from moteur.cinema.navigation import (Carte, _cotes, battants_vus, depart_dans_l_entree, distances_depuis,
                                       portes_ouvertes, redresser_aux_portes)
-from moteur.cinema.reglages import CIRCULATION, PAS_M, PETITE_PIECE_M2, VOL_HAUTEUR_M, VOL_VITESSE
+from moteur.cinema.reglages import CIRCULATION, MONTANT_M, PAS_M, PETITE_PIECE_M2, VOL_HAUTEUR_M, VOL_VITESSE
 from moteur.cinema.vu import CHAMP_DEMI_DEG, PiecesVues, part_montree, pieces_a_montrer
 
 PORTES_DROITES = False  # portes franchies droit (navigation.redresser_aux_portes) : ESSAYÉ le 12/11/2026, sans gain (app-002 6,8 -> 7,0 s face aux murs, app-001 note 74 -> 65) : écarté
@@ -49,6 +49,10 @@ PAUSE_PIECE_DE_VIE_S = 1.2  # … de ça
 SORTIE_DEG_S = 70.0  # puis on se tourne vers la sortie…
 SORTIE_EN_VOL = 0.5  # … et on repart quand la moitié de ce dernier virage est faite : la fin du virage se fait en accélérant
 DEMI_TOUR_DEG = 120.0  # au cœur d'une pièce, si le chemin repart à plus de ça de là où il arrivait : panoramique
+# UN SIMPLE VIRAGE AU CŒUR D'UNE PIÈCE (26/12/2026) : à partir de ça, le film est aussi construit AVEC un arrêt au cœur, et le contrôleur
+# garde le meilleur des deux. Vu sur app-004 : la porte de la chambre remise dans son vrai sens, le chemin ne tournait plus que de 117°
+# au cœur du séjour ; la caméra n'y entrait plus, coupait le virage et frôlait le montant de la porte (95,5 -> 91,4).
+VIRAGE_DEG = 60.0
 DIRECTION_M = 0.6  # longueur de chemin pour mesurer d'où l'on arrive et où l'on repart
 ORDRES_MAX = 5040  # 7 pièces montrées : on essaie tous les ordres ; au-delà, les plus proches d'abord
 CANDIDATS = 4  # ordres construits en entier et notés par le contrôleur
@@ -92,6 +96,7 @@ class Plan:
     pivots: list = field(default_factory=list)  # panoramiques : {"xy", "rang" (dans le chemin), "duree_s", "cap", "piece", "seuil"}
     fin_cap: float | None = None  # le cadrage de la dernière image
     estimation_s: float = 0.0
+    montant_m: float = MONTANT_M  # ce que la courbe garde des murs (trajectoire.lisser_vol)
 
 
 def _ouverte(carte: Carte, piece: dict) -> np.ndarray | None:
@@ -280,6 +285,41 @@ def _direction(carte: Carte, chemin: list, i: int, sens: int, ou_moins: bool = F
     return _cap(a, b) if math.dist(a, b) > 0.05 else None
 
 
+def _arrets(carte: Carte, chemin: list, arrivees: list, a_montrer: dict, seuils: dict, demi_tour_deg: float) -> list[dict]:
+    """Où la caméra s'arrête et pivote : à la porte de chaque petite pièce, et au cœur de chaque pièce d'où le chemin repart à plus
+    de `demi_tour_deg` de là où il arrivait. `arrivees` : (rang dans le chemin, pièce, cap du plus beau cadrage) de chaque cœur."""
+    pivots = []
+    for n, (i, ident, cap) in enumerate(arrivees):
+        au_seuil = ident in seuils
+        arrive, repart = _direction(carte, chemin, i, -1, au_seuil), _direction(carte, chemin, i, +1, au_seuil)
+        # deux pièces montrées du même endroit (deux portes côte à côte) : un seul arrêt, qui regarde l'une puis l'autre
+        if n and arrivees[n - 1][0] == i:
+            arrive = arrivees[n - 1][2]
+        suivante = arrivees[n + 1][2] if n + 1 < len(arrivees) and arrivees[n + 1][0] == i else None
+        repart = repart if suivante is None else suivante
+        if au_seuil:  # à la porte d'une petite pièce, on s'arrête toujours : c'est de là qu'on la montre
+            arrive, repart = cap if arrive is None else arrive, cap if repart is None else repart
+        elif arrive is None or repart is None or abs(_ecart(arrive, repart)) < demi_tour_deg:
+            continue
+        # le panoramique : de là où l'on arrive vers le plus beau cadrage, puis vers la sortie
+        # le temps se partage selon les angles : tourner jusqu'au cadrage, s'y poser, puis tourner vers la sortie et repartir
+        # aussitôt (avant : moitié-moitié, et la caméra attendait parfois 2 s face à la porte)
+        aire = rz._aire(a_montrer[ident][0]["contour"])
+        pause = min(PAUSE_MAX_S, PAUSE_CADRAGE_S + PAUSE_PAR_M2 * max(0.0, aire - 10.0)
+                    + (PAUSE_PIECE_DE_VIE_S if rz._type(a_montrer[ident][0]) in PIECES_DE_VIE else 0.0))
+        pause = PAUSE_SEUIL_S if au_seuil else pause
+        vers_cadrage = abs(_ecart(arrive, cap)) / PANORAMIQUE_DEG_S + pause
+        vers_sortie = abs(_ecart(cap, repart)) / SORTIE_DEG_S
+        sortie = SORTIE_EN_VOL * vers_sortie
+        if au_seuil:
+            sortie = max(0.0, abs(_ecart(cap, repart)) - SEUIL_DEPART_DEG) / SORTIE_DEG_S
+        sortie = sortie if suivante is None else 0.0  # (se tourner vers la suivante est compté dans son propre cadrage)
+        duree = max(PANORAMIQUE_MIN_S, vers_cadrage + sortie)
+        pivots.append({"xy": carte.xy(chemin[i]), "piece": ident, "cap": cap, "duree_s": round(duree, 2),
+                       "part": round(vers_cadrage / duree, 3), "rang": i, "seuil": au_seuil})
+    return pivots
+
+
 def planifier(logement: dict, s: dict, vide=None, en_grand: bool | None = None) -> list[Plan]:
     """Les plans de vol candidats, du plus prometteur au moins prometteur (au plus CANDIDATS). `vide` : le coût de regarder ce que
     les photos ne montrent pas dehors (vide_dehors.regard_sans_vide), quand le logement a sa vraie vue. `en_grand` : les portes
@@ -395,38 +435,14 @@ def planifier(logement: dict, s: dict, vide=None, en_grand: bool | None = None) 
         if fin is None:
             etapes[-1]["genre"] = "conclusion"
             arrivees.pop()
-        pivots = []
-        for n, (i, ident, cap) in enumerate(arrivees):
-            au_seuil = ident in seuils
-            arrive, repart = _direction(carte, chemin, i, -1, au_seuil), _direction(carte, chemin, i, +1, au_seuil)
-            # deux pièces montrées du même endroit (deux portes côte à côte) : un seul arrêt, qui regarde l'une puis l'autre
-            if n and arrivees[n - 1][0] == i:
-                arrive = arrivees[n - 1][2]
-            suivante = arrivees[n + 1][2] if n + 1 < len(arrivees) and arrivees[n + 1][0] == i else None
-            repart = repart if suivante is None else suivante
-            if au_seuil:  # à la porte d'une petite pièce, on s'arrête toujours : c'est de là qu'on la montre
-                arrive, repart = cap if arrive is None else arrive, cap if repart is None else repart
-            elif arrive is None or repart is None or abs(_ecart(arrive, repart)) < DEMI_TOUR_DEG:
-                continue
-            # le panoramique : de là où l'on arrive vers le plus beau cadrage, puis vers la sortie
-            # le temps se partage selon les angles : tourner jusqu'au cadrage, s'y poser, puis tourner vers la sortie et repartir
-            # aussitôt (avant : moitié-moitié, et la caméra attendait parfois 2 s face à la porte)
-            aire = rz._aire(a_montrer[ident][0]["contour"])
-            pause = min(PAUSE_MAX_S, PAUSE_CADRAGE_S + PAUSE_PAR_M2 * max(0.0, aire - 10.0)
-                        + (PAUSE_PIECE_DE_VIE_S if rz._type(a_montrer[ident][0]) in PIECES_DE_VIE else 0.0))
-            pause = PAUSE_SEUIL_S if au_seuil else pause
-            vers_cadrage = abs(_ecart(arrive, cap)) / PANORAMIQUE_DEG_S + pause
-            vers_sortie = abs(_ecart(cap, repart)) / SORTIE_DEG_S
-            sortie = SORTIE_EN_VOL * vers_sortie
-            if au_seuil:
-                sortie = max(0.0, abs(_ecart(cap, repart)) - SEUIL_DEPART_DEG) / SORTIE_DEG_S
-            sortie = sortie if suivante is None else 0.0  # (se tourner vers la suivante est compté dans son propre cadrage)
-            duree = max(PANORAMIQUE_MIN_S, vers_cadrage + sortie)
-            pivots.append({"xy": carte.xy(chemin[i]), "piece": ident, "cap": cap, "duree_s": round(duree, 2),
-                           "part": round(vers_cadrage / duree, 3), "rang": i, "seuil": au_seuil})
+        pivots = _arrets(carte, chemin, arrivees, a_montrer, seuils, DEMI_TOUR_DEG)
+        variantes = [pivots]
+        en_plus = _arrets(carte, chemin, arrivees, a_montrer, seuils, VIRAGE_DEG)
+        if len(en_plus) > len(pivots):
+            variantes.append(en_plus)
         if PORTES_DROITES:
             chemin = redresser_aux_portes(chemin, carte, logement, portes, [e["xy"] for e in etapes])
-            pivots = [pv | {"rang": None} for pv in pivots]  # (le chemin a changé : chaque arrêt retrouvé par sa place)
-        plans.append(Plan(scene=scene, voir=voir, carte=carte, portes=portes, etapes=etapes, chemin=chemin, ordre=list(ordre),
-                          pivots=pivots, fin_cap=etapes[-1]["cap"], estimation_s=round(estimation, 1)))
+            variantes = [[pv | {"rang": None} for pv in q] for q in variantes]  # (le chemin a changé : chaque arrêt retrouvé par sa place)
+        plans += [Plan(scene=scene, voir=voir, carte=carte, portes=portes, etapes=etapes, chemin=chemin, ordre=list(ordre),
+                       pivots=q, fin_cap=etapes[-1]["cap"], estimation_s=round(estimation, 1)) for q in variantes]
     return plans
