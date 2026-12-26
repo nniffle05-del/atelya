@@ -16,8 +16,11 @@ moins près séparent ce qui monte de ce qui avance. Ce que l'œil a lu sert de 
 
 Ce que cela ne sait pas faire seul (vu le 26/12/2026 sur la corniche d'app-004) : un bandeau haut suivi d'une petite gorge explique presque
 aussi bien les photos qu'un bandeau bas suivi d'une grande. La coupe se lit donc d'abord dans un angle de la pièce, en vraie grandeur
-(preparer_moulures.coupe_dans_l_angle) ; une coupe lue là, à 3 mm près, n'est PAS remesurée ici : sur une fausse corniche haussmannienne, la mesure
-le long des murs n'y gagnait rien (2,9 mm d'écart moyen par trait au lieu de 2,7). Elle reste pour les pièces dont aucun angle ne se voit bien.
+(preparer_moulures.coupe_dans_l_angle) ; ses proportions, lues là à 3 mm près, ne sont PAS remesurées ici : sur une fausse corniche haussmannienne, la
+mesure le long des murs n'y gagnait rien (2,9 mm d'écart moyen par trait au lieu de 2,7). Mais un angle qui n'est pas tout à fait à la place que le
+plan lui donne (un coffre de cheminée plus profond) montre la bonne forme à la mauvaise TAILLE : le même angle d'app-004 donnait 21 cm sur une photo,
+17 sur l'autre. La taille, elle, se mesure le long des murs, dont la distance est sûre : `mesurer_la_taille`, une seule inconnue pour toutes les photos.
+La mesure de chaque trait reste pour les pièces dont aucun angle ne se voit bien.
 
 Repère d'une corniche : (écart au mur, hauteur sous le plafond, négative). Une plinthe est une corniche à l'envers, le sol à la place du
 plafond. Ni Blender ni photo ici : des courbes et des nombres. La prise des courbes est dans outils/lecture_photos/preparer_moulures.py.
@@ -31,7 +34,7 @@ import numpy as np
 
 from moteur import moulures
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 
 DIRECTIONS = np.radians([-90.0, 0.0, 30.0, 60.0, 90.0, 180.0])  # les tranches : 0 = droit vers le bas, 90 = vers la pièce, négatif = vers le mur
 VOIT = len(DIRECTIONS)  # colonnes : ces tranches, et ce qui donne sur la moulure elle-même
@@ -319,4 +322,35 @@ def mesurer(traits: list[tuple[str, float, float]], hauteur: float, avancee: flo
     trouves, notes = r.refaire(x), r.notes(x, toutes)
     points = moulures.profil_brut(trouves)
     return Mesure(trouves, points[-1][0], max(a for _, a in points), float(notes[gardees, 1].mean()), float(debut[:, 1].mean()) if debut is not None else 0.0,
+                  [(c.nom, round(float(n), 3), round(float(np.degrees(b)), 2)) for c, (_, n, b) in zip(courbes, notes)])
+
+
+TAILLES = (0.62, 1.6)  # de la taille lue dans un angle, au moins et au plus
+
+
+def mesurer_la_taille(traits: list[tuple[str, float, float]], hauteur: float, avancee: float, courbes: list[Courbe], motifs: tuple[int, ...] = (),
+                      au_plus: float = 9.0) -> Mesure:
+    """La taille d'une moulure dont la FORME est sûre (sa coupe est lue dans un angle) : le même dessin, plus grand ou plus petit d'un bloc, celui
+    qui explique le mieux toutes les courbes à la fois."""
+    r = _Recherche(traits, hauteur, avancee, courbes, motifs, au_plus)
+    r.fenetre = fenetre(TAILLES[1] * hauteur, TAILLES[1] * avancee, au_plus)  # la même pour toutes les tailles, sinon elles ne se compareraient pas
+    toutes, poids = list(range(len(courbes))), np.array([c.poids for c in courbes])
+
+    def essayer(ks: np.ndarray, gros: int, quelles: list[int]) -> np.ndarray:
+        """Taille × courbe × (reste, part expliquée, biais) ; une taille qui ne tient pas dans ce qu'on regarde n'est pas retenue."""
+        rien = np.tile([9.0, 0.0, 0.0], (len(quelles), 1))
+        return np.stack([rien if (q := r.notes(r.x0 + np.log(k), quelles, gros)) is None else q for k in ks])
+
+    ks = np.geomspace(*TAILLES, 25)
+    q = essayer(ks, 2, toutes)
+    part = q[int((q[:, :, 0] @ poids).argmin()), :, 1]
+    gardees = [i for i in toutes if part[i] > max(0.35, 0.5 * float(np.median(part)))]
+    gardees = gardees if len(gardees) >= 2 else toutes
+    k = ks[int((q[:, gardees, 0] @ poids[gardees]).argmin())]
+    for large in (0.045, 0.012):
+        fins = k * np.exp(np.linspace(-large, large, 7))
+        k = fins[int((essayer(fins, 1, gardees)[:, :, 0] @ poids[gardees]).argmin())]
+    trouves, notes, debut = r.refaire(r.x0 + np.log(k)), essayer(np.array([k]), 1, toutes)[0], essayer(np.array([1.0]), 1, toutes)[0]
+    points = moulures.profil_brut(trouves)
+    return Mesure(trouves, points[-1][0], max(a for _, a in points), float(notes[gardees, 1].mean()), float(debut[gardees, 1].mean()),
                   [(c.nom, round(float(n), 3), round(float(np.degrees(b)), 2)) for c, (_, n, b) in zip(courbes, notes)])

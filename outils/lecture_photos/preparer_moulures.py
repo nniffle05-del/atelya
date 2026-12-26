@@ -736,6 +736,7 @@ def meilleures_mesures(bandes: list[Bande], profil, sorte: str) -> tuple[float, 
 
 RELEVE = (0.46, 0.46)  # m : ce qu'une courbe de clarté couvre du mur et du plafond (ou du sol)
 MESUREES = 6  # courbes par pièce, au plus
+EXPLIQUEE_MIN = 0.5  # la taille mesurée le long des murs n'est gardée que si elle explique au moins la moitié de la clarté
 
 
 def relever(v: Vue, cote: Cote, b: dict, en_haut: bool) -> mesure_moulures.Courbe:
@@ -811,15 +812,16 @@ def mesurer(logement_json: Path, cameras_json: Path, moulures_json: Path, sortie
         print("\n".join(f"DÉFAUT : {d}" for d in defauts), flush=True)
         return 1
     lots: dict[str, list[tuple[str, dict]]] = {}
+    dans_un_angle: dict[int, list[str]] = {}  # les profils dont la forme est lue dans un angle : seule leur taille se mesure
     for piece, dit in lecture["pieces"].items():
         for champ in ("corniche", "plinthes"):
             q = (dit.get(champ) or {}).get("profil") or {}
-            if q.get("traits") and dit[champ].get("coupe"):
-                print(f"{champ} de {piece} : coupe lue dans un angle ({', '.join(dit[champ]['coupe'])}), gardée telle quelle", flush=True)
-            elif q.get("traits"):
+            if q.get("traits"):
                 lots.setdefault(champ + json.dumps(q, sort_keys=True), []).append((piece, q))
+                dans_un_angle.update({id(q): dit[champ]["coupe"]} if dit[champ].get("coupe") else {})
     for rang, (cle, siens) in enumerate(lots.items(), start=1):
         en_haut, lu = cle.startswith("corniche"), siens[0][1]
+        coupe = sorted({c for _, q in siens for c in dans_un_angle.get(id(q), [])})
         courbes = []
         for piece, _ in siens:
             for v, c, b in meilleures(piece, cotes[piece], photos.get(piece, []), murs, en_haut, MESUREES):
@@ -832,10 +834,14 @@ def mesurer(logement_json: Path, cameras_json: Path, moulures_json: Path, sortie
             continue
         # une plinthe se dit du mur (en haut) au sol : c'est déjà une corniche à l'envers
         au_plus = min(place_libre(lecture["pieces"][piece], lu["hauteur"], en_haut, float(logement.get("hauteur_sous_plafond", 2.5))) for piece, _ in siens)
-        m = mesure_moulures.mesurer([(t["forme"], t["long"], t.get("avance", 0.0)) for t in lu["traits"]], lu["hauteur"], lu["avancee"], courbes,
-                                    processus=processus, motifs=tuple(i for i, t in enumerate(lu["traits"]) if t.get("motif")), au_plus=au_plus)
+        traits, motifs = [(t["forme"], t["long"], t.get("avance", 0.0)) for t in lu["traits"]], tuple(i for i, t in enumerate(lu["traits"]) if t.get("motif"))
+        if coupe:
+            print(f"{nom} : forme lue dans un angle ({', '.join(coupe)}), gardée ; seule sa taille est mesurée le long des murs", flush=True)
+            m = mesure_moulures.mesurer_la_taille(traits, lu["hauteur"], lu["avancee"], courbes, motifs, au_plus)
+        else:
+            m = mesure_moulures.mesurer(traits, lu["hauteur"], lu["avancee"], courbes, processus=processus, motifs=motifs, au_plus=au_plus)
         print(f"{nom} : {len(courbes)} courbe(s), expliquées à {100 * m.note:.0f} % ({100 * m.depart:.0f} % avec les tailles lues à l'œil) ; "
-              f"{100 * m.hauteur:.1f} × {100 * m.avancee:.1f} cm", flush=True)
+              f"{100 * m.hauteur:.1f} × {100 * m.avancee:.1f} cm (lu : {100 * lu['hauteur']:.1f} × {100 * lu['avancee']:.1f})", flush=True)
         for t, (forme, long, avance) in zip(lu["traits"], m.traits):
             print(f"      {forme:8s} {1000 * long:6.1f} mm le long, {1000 * avance:6.1f} mm d'avance", flush=True)
         for c, note, biais in m.par_courbe:
@@ -844,6 +850,9 @@ def mesurer(logement_json: Path, cameras_json: Path, moulures_json: Path, sortie
                                                                            [i for i, t in enumerate(lu["traits"]) if t.get("motif")]))
         np.savez(sortie / f"mesure-{rang}-{nom}.npz", noms=[c.nom for c in courbes], camera=[(c.distance, c.hauteur, c.grain) for c in courbes],
                  **{f"t{i}": c.t for i, c in enumerate(courbes)}, **{f"clarte{i}": c.clarte for i, c in enumerate(courbes)})
+        if coupe and m.note < EXPLIQUEE_MIN:
+            print(f"      {nom} : trop peu expliquée (des meubles, un tissu devant), la taille lue dans l'angle est gardée", flush=True)
+            continue
         for _, q in siens:
             q["hauteur"], q["avancee"] = round(m.hauteur, 4), round(m.avancee, 4)
             for t, (_, long, avance) in zip(q["traits"], m.traits):

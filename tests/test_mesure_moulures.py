@@ -51,6 +51,16 @@ def test_les_tailles_se_retrouvent_malgre_une_lecture_fausse_et_un_appareil_mal_
     assert [b for _, _, b in m.par_courbe] == pytest.approx([1.6, -2.0], abs=0.5)
 
 
+def test_une_forme_lue_dans_un_angle_retrouve_sa_taille_le_long_des_murs():
+    """(26/12/2026) Le coffre de cheminée d'app-004 sort plus que sur le plan : l'angle montrait la bonne forme, un quart trop grande."""
+    courbes = [_courbe(VRAI, 2.2, 1.2, 1.6, 0), _courbe(VRAI, 3.4, 1.1, -2.0, 1)]
+    for k in (0.78, 1.25):
+        lue = [(f, k * a, k * b) for f, a, b in VRAI]
+        m = mm.mesurer_la_taille(lue, k * 0.139, k * 0.076, courbes)
+        assert m.hauteur == pytest.approx(0.139, abs=0.005) and m.avancee == pytest.approx(0.076, abs=0.003) and m.note > 0.93 > m.depart
+        assert [t[1] / m.hauteur for t in m.traits] == pytest.approx([t[1] / 0.139 for t in VRAI], abs=1e-6)  # ses proportions ne bougent pas
+
+
 def _photo(cotes: list[pm.Cote], cam, courbe: mm.Courbe) -> np.ndarray:
     """Une photo de ces murs : chaque pixel prend la clarté de l'endroit qu'il voit, celle du profil calculé vu de cette distance."""
     v = pm.Vue("x", np.zeros((804, 1206, 3), np.uint8), cam)
@@ -88,3 +98,10 @@ def test_la_commande_mesure_les_corniches_lues(tmp_path):
     q = lue["pieces"]["sejour"]["corniche"]["profil"]
     assert q["traits"][7]["long"] == pytest.approx(42, abs=8) and q["hauteur"] == pytest.approx(0.139, abs=0.02)
     assert len(list((tmp_path / "mesure").glob("mesure-1-corniche-sejour.*"))) == 2
+    # la forme lue dans un angle, un quart trop grande : seule la taille change
+    lue["pieces"]["sejour"]["corniche"] = {"choix": "moulure", "coupe": ["sejour-haut-angle-1.jpg"], "profil": {
+        "traits": [{"forme": f, "long": 1250 * a, "avance": 1250 * b} for f, a, b in VRAI], "hauteur": 1.25 * 0.139, "avancee": 1.25 * 0.076}}
+    (tmp_path / "moulures.json").write_text(json.dumps(lue), encoding="utf-8")
+    assert pm.mesurer(*(tmp_path / f"{n}.json" for n in ("logement", "cameras", "moulures")), tmp_path / "mesure", processus=1) == 0
+    q = json.loads((tmp_path / "mesure" / "moulures-mesurees.json").read_text(encoding="utf-8"))["pieces"]["sejour"]["corniche"]["profil"]
+    assert q["hauteur"] == pytest.approx(0.139, abs=0.009) and q["traits"][7]["long"] / q["traits"][5]["long"] == pytest.approx(42 / 48, abs=0.01)
