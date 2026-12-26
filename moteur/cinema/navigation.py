@@ -9,7 +9,7 @@ import os
 import cv2
 import numpy as np
 
-from moteur import realisateur as rz
+from moteur import forme_portes, realisateur as rz
 from moteur.cinema.reglages import BATTANT_EP, CIRCULATION, CONFORT_M, MARGE_M, PAS_M, SOUS_OBJET_M, SURVOL_MARGE_M
 
 
@@ -298,6 +298,9 @@ def portes_ouvertes(logement: dict, visitees: set | None = None, film: bool = Tr
 PORTES_EN_GRAND = os.environ.get("ATELYA_PORTES_EN_GRAND", "1") != "0"  # (0 : d'équerre, comme avant)
 OUVERTURES_DEG = (170.0, 155.0, 140.0, 125.0, 110.0)
 BATTANT_JEU_M = 0.04  # entre le battant et un meuble
+# LA POIGNÉE dépasse du battant (26/12/2026) : elle n'entre ni dans un mur, ni dans un meuble qui monte jusqu'à elle.
+POIGNEE_DEPASSE_M = forme_portes.EPAISSEUR / 2 + 0.07  # depuis l'axe du battant (le bouton rond, le plus gros)
+POIGNEE_HAUTEUR_M = (0.90, 1.15)  # un meuble plus bas passe dessous, un meuble accroché plus haut passe dessus
 
 
 def _en_grand(logement: dict, portes: list[dict], hauteur_camera: float) -> list[dict]:
@@ -306,6 +309,8 @@ def _en_grand(logement: dict, portes: list[dict], hauteur_camera: float) -> list
     meubles = [rz._rectangle_meuble({**m, "dimensions": [float(m["dimensions"][0]) + 2 * BATTANT_JEU_M,
                                                          float(m["dimensions"][1]) + 2 * BATTANT_JEU_M]})
                for m in rz.meubles_du_logement(logement) if etendue(m)[0] < 2.0]
+    a_sa_hauteur = [[tuple(c) for c in rz._rectangle_meuble(m)] for m in rz.meubles_du_logement(logement)
+                    if etendue(m)[0] < POIGNEE_HAUTEUR_M[1] and etendue(m)[1] > POIGNEE_HAUTEUR_M[0]]
     sortie = list(portes)
     for i, porte in enumerate(portes):
         if "gond" not in porte:
@@ -317,14 +322,17 @@ def _en_grand(logement: dict, portes: list[dict], hauteur_camera: float) -> list
         genes = [*meubles, *(b for k, q in enumerate(sortie) if k != i for b in battants_de(q))]
         for ouverture in OUVERTURES_DEG:
             essai = _battant(o, a, d, n_gauche, gauche, au_debut, piece["id"], ouverture, float(m["epaisseur"]))
-            places = []
+            places, poignees = [], []
             for q in (essai, essai.get("second")):
                 if q:
                     gond, coins = np.asarray(q["gond"]), np.asarray(q["battant"], float)
                     axe = (coins[1] + coins[2]) / 2 - gond
                     places += [gond + axe * r for r in np.linspace(0.25, 1.0, 9)]
-            if all(rz._dedans(tuple(q), piece["contour"]) for q in places) and not any(
-                    rz._dedans(tuple(q), [tuple(c) for c in poly]) for poly in genes for q in places):
+                    u = axe / np.linalg.norm(axe)
+                    poignees += [gond + axe - u * forme_portes.AXE_DE_LA_POIGNEE + s * POIGNEE_DEPASSE_M * np.array([-u[1], u[0]]) for s in (1, -1)]
+            if all(rz._dedans(tuple(q), piece["contour"]) for q in places + poignees) and not any(
+                    rz._dedans(tuple(q), [tuple(c) for c in poly]) for poly in genes for q in places) and not any(
+                    rz._dedans(tuple(q), poly) for poly in a_sa_hauteur for q in poignees):
                 sortie[i] = {**porte, **essai}
                 break
     if any(q is not p for p, q in zip(portes, sortie)) and \

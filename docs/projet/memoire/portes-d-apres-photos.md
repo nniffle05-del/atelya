@@ -38,6 +38,12 @@ meublé dans l'atelier prend ses portes au passage vers Unreal (`vers_unreal.py`
 - le blanc se DIT, il ne se mesure pas (un battant ouvert est toujours à l'ombre ou en pleine lumière) ; une autre couleur se mesure à côté
   d'un mur blanc voisin, et reste près du mot ;
 - « battants » : 0 seulement si l'on voit les deux bords du passage sans aucune charnière (un battant rabattu laisse voir les siennes).
+Appris sur les vraies photos (app-004 et app-005, 26/12) :
+- une porte ancienne à grands panneaux a presque toujours une moulure qui DÉPASSE (« grand_cadre ») ; lue « creux », son dessin ne se voyait
+  presque plus dans la maquette ;
+- le blanc de comparaison se prend dans la même pièce : pris dans le séjour au soleil, à travers la porte ouverte, il faussait la couleur de
+  la porte d'entrée ;
+- relire la liste des portes photo par photo : une porte vue ouverte ici est parfois fermée, de face, au fond d'une autre photo.
 
 Essai du 26/12 sur quatre fausses photos d'un logement fabriqué, appareil faussé exprès (25 cm, 1,5°, focale 4 %) : panneaux et poignées
 retrouvés à 1 % près, gonds et sens justes, crème trop clair de 5 %.
@@ -48,4 +54,5 @@ retrouvés à 1 % près, gonds et sens justes, crème trop clair de 5 %.
   (`couleur_autre_face`), pas lue.
 - Le juge (`note_d_ensemble.battants_ouverts`) ne connaît pas les portes à deux battants (il attend un vantail de toute la largeur).
 - Un sens lu sur les photos ouvre la porte d'équerre même si un meuble posé à la main est dans sa course : à regarder sur les images.
+  Ouverte « en grand » dans le film, elle s'arrête avant les meubles et avant le mur, poignée comprise (`navigation.POIGNEE_DEPASSE_M`).
 - Verre dépoli, partie vitrée au-dessus, deux battants : essayés sur des portes fabriquées, jamais vus sur les photos des cinq logements.

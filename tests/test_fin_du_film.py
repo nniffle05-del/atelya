@@ -79,6 +79,26 @@ def test_dans_le_film_une_porte_est_ouverte_en_grand():
     assert not any(rz._dedans(tuple(q), buffet) for q in moins["battant"])
 
 
+def test_la_poignee_d_une_porte_ouverte_en_grand_n_entre_dans_rien():
+    """(26/12/2026) Le battant passe à 4 cm d'un meuble, mais sa poignée dépasse de 7 cm : elle compte aussi, à sa hauteur."""
+    log = _logement()
+    p = {p["id"]: p for p in navigation.portes_ouvertes(log)}["Psej"]
+    gond, coins = np.asarray(p["gond"]), np.asarray(p["battant"])
+    axe = (coins[1] + coins[2]) / 2 - gond
+    u = axe / np.linalg.norm(axe)
+    contour = next(q for q in log["pieces"] if q["id"] == "sejour_1")["contour"]
+    cotes = [gond + axe - 0.05 * u + s * np.array([-u[1], u[0]]) * navigation.POIGNEE_DEPASSE_M for s in (1, -1)]
+    assert all(rz._dedans(tuple(c), contour) for c in cotes)  # contre le mur, la poignée n'y entre pas
+    vers_la_piece = max(cotes, key=lambda c: rz.Scene2D(log).distance_aux_obstacles(c)[0])
+    pilier = {"id": "pilier", "position": [float(v) for v in vers_la_piece], "face": 0.0, "dimensions": [0.04, 0.04, 2.0]}
+    angles = {}
+    for haut in (2.0, 0.6):  # un objet mince, juste là où est la poignée : aussi haut qu'elle, puis plus bas
+        log["meubles"].append({**pilier, "dimensions": [0.04, 0.04, haut]})
+        angles[haut] = abs({q["id"]: q for q in navigation.portes_ouvertes(log)}["Psej"]["angle_deg"])
+        log["meubles"].pop()
+    assert angles[2.0] < 170.0 and angles[0.6] == 170.0
+
+
 def test_le_controleur_met_les_battants_la_ou_le_film_les_met(film):
     log, vol = film
     for en_grand in (True, False):  # (le film garde l'une des deux façons, la mieux notée)
