@@ -185,14 +185,15 @@ def moulures_du_plan(briques: list[Brique], logement: Logement) -> list[dict]:
     return sortie
 
 
+def hauteur_de_corniche(corniche: dict | None) -> float:
+    """De combien la corniche d'une pièce descend sous le plafond (0 : elle n'en a pas). `corniche` : ce champ, comme le logement l'écrit."""
+    choix = (corniche or {}).get("choix") or "aucune"
+    return 0.0 if choix == "aucune" else float((corniche.get("profil") or {}).get("hauteur") or PAR_DEFAUT[choix][1])
+
+
 def sous_la_corniche(piece: Piece, hsp: float) -> float:
     """La hauteur du bas de la corniche de la pièce (sans corniche : le plafond)."""
-    from moteur.habillage import choix_corniche
-
-    choix = choix_corniche(piece)
-    if choix == "aucune":
-        return hsp
-    return hsp - (piece.corniche.profil.hauteur if piece.corniche.profil is not None else PAR_DEFAUT[choix][1])
+    return hsp - hauteur_de_corniche(piece.corniche.model_dump() if piece.corniche is not None else None)
 
 
 def _peinture(couleur, sinon: str) -> str:

@@ -15,8 +15,9 @@ On cherche alors les tailles des traits qui expliquent le mieux TOUTES les photo
 moins près séparent ce qui monte de ce qui avance. Ce que l'œil a lu sert de départ, et retient la recherche.
 
 Ce que cela ne sait pas faire seul (vu le 26/12/2026 sur la corniche d'app-004) : un bandeau haut suivi d'une petite gorge explique presque
-aussi bien les photos qu'un bandeau bas suivi d'une grande. Les PROPORTIONS se lisent donc d'abord sur la coupe, dans un angle de la pièce
-(preparer_moulures.coupe_dans_l_angle) ; les photos prises le long des murs ne font plus que les affiner (RETENUE_COUPE).
+aussi bien les photos qu'un bandeau bas suivi d'une grande. La coupe se lit donc d'abord dans un angle de la pièce, en vraie grandeur
+(preparer_moulures.coupe_dans_l_angle) ; une coupe lue là, à 3 mm près, n'est PAS remesurée ici : sur une fausse corniche haussmannienne, la mesure
+le long des murs n'y gagnait rien (2,9 mm d'écart moyen par trait au lieu de 2,7). Elle reste pour les pièces dont aucun angle ne se voit bien.
 
 Repère d'une corniche : (écart au mur, hauteur sous le plafond, négative). Une plinthe est une corniche à l'envers, le sol à la place du
 plafond. Ni Blender ni photo ici : des courbes et des nombres. La prise des courbes est dans outils/lecture_photos/preparer_moulures.py.
@@ -43,7 +44,6 @@ PEINTURE = 0.05  # une différence de peinture entre la moulure et le mur se pai
 BIAIS_MAX = np.radians(4.0)  # la place d'un appareil est approchée : on glisse la courbe de cela au plus…
 BIAIS_COUTE = 0.03  # … et 2° coûtent autant que trois centièmes de ce qui reste inexpliqué
 RETENUE = 0.01  # s'écarter de ce que l'œil a lu coûte un peu : un trait deux fois plus long, un demi-centième de ce qui reste inexpliqué
-RETENUE_COUPE = 0.4  # … quarante fois plus quand il l'a lu sur la coupe elle-même, dans un angle : les photos n'en corrigent que quelques millimètres
 GRAIN = 0.004  # une photo ne s'explique jamais mieux que cela : le bruit, le grain du mur
 
 
@@ -254,8 +254,8 @@ class _Recherche:
     """Ce que l'œil a lu, et l'essai d'autres tailles."""
 
     def __init__(self, traits: list[tuple[str, float, float]], hauteur: float, avancee: float, courbes: list[Courbe], motifs: tuple[int, ...] = (),
-                 au_plus: float = 9.0, retenue: float = RETENUE):
-        self.courbes, self.retenue, self.dit = courbes, retenue, (traits, hauteur, avancee, courbes, motifs, au_plus, retenue)
+                 au_plus: float = 9.0):
+        self.courbes, self.dit = courbes, (traits, hauteur, avancee, courbes, motifs, au_plus)
         self.lus, self.motifs = en_metres(traits, hauteur, avancee), motifs
         self.fenetre = fenetre(hauteur, avancee, au_plus)
         self.cles = [(i, j) for i, t in enumerate(self.lus) for j in (1, 2) if abs(t[j]) > 1e-9]
@@ -288,18 +288,17 @@ class _Recherche:
             q = self.notes(x, quelles, gros, biais)
             # ce qui RESTE à expliquer, en proportion : au pied d'un mur, la teinte du sol explique presque tout à elle seule, et la plinthe
             # se lit dans le peu qui reste
-            return 9.0 if q is None else float(q[:, 0] @ poids + self.retenue * ((x - self.x0) ** 2).sum())
+            return 9.0 if q is None else float(q[:, 0] @ poids + RETENUE * ((x - self.x0) ** 2).sum())
 
         return _es(f, depart, np.full(len(depart), large), tours, graine, monde)
 
 
 def mesurer(traits: list[tuple[str, float, float]], hauteur: float, avancee: float, courbes: list[Courbe], tours: int = 50, processus: int = 1,
-            motifs: tuple[int, ...] = (), au_plus: float = 9.0, retenue: float = RETENUE) -> Mesure:
+            motifs: tuple[int, ...] = (), au_plus: float = 9.0) -> Mesure:
     """Les tailles des traits qui expliquent le mieux toutes ces courbes, en partant de ce que l'œil a lu. Un trait garde sa forme et son
     sens ; un droit couché reste couché, un droit debout reste debout. Une photo que rien n'explique (une tringle, une lampe devant) est
-    écartée, et c'est dit (`par_courbe` la garde, avec sa note). `motifs` : les traits qui portent un motif ; `au_plus` : voir `fenetre` ;
-    `retenue` : RETENUE, ou RETENUE_COUPE si l'œil a lu la coupe dans un angle."""
-    r = _Recherche(traits, hauteur, avancee, courbes, motifs, au_plus, retenue)
+    écartée, et c'est dit (`par_courbe` la garde, avec sa note). `motifs` : les traits qui portent un motif ; `au_plus` : voir `fenetre`."""
+    r = _Recherche(traits, hauteur, avancee, courbes, motifs, au_plus)
     toutes = list(range(len(courbes)))
     debut = r.notes(r.x0, toutes)
     taches = [(r.dit, toutes, r.x0 + np.log(np.where(r.couche, ka, kh)), 0.35, tours, i, 3, 22) for i, (kh, ka) in enumerate(DEPARTS)]

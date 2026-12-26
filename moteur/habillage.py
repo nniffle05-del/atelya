@@ -183,10 +183,16 @@ def plan_habille(logement: Logement) -> dict:
     }
 
 
+def _piece_devant(logement: Logement, x: float, y: float) -> Piece | None:
+    return next((p for p in logement.pieces if _dans((x, y), p.contour)), None)
+
+
 def rideaux_du_plan(logement: Logement) -> list[dict]:
     """Voilages et rideaux des fenêtres (B4) : milieu de la fenêtre sur la face INTÉRIEURE du mur (le côté où se trouve une
     pièce), direction vers l'intérieur, largeur de la fenêtre, hauteur de la tringle (près du plafond, comme dans un ancien :
     12 cm sous le plafond, au moins 30 cm au-dessus de la fenêtre)."""
+    from moteur.moulures_du_logement import sous_la_corniche
+
     murs = {m.id: m for m in logement.murs}
     sortie = []
     for o in logement.ouvertures:
@@ -201,8 +207,10 @@ def rideaux_du_plan(logement: Logement) -> list[dict]:
         ux, uy = (bx - ax) / longueur, (by - ay) / longueur
         cx, cy = ax + ux * (o.position + o.largeur / 2), ay + uy * (o.position + o.largeur / 2)
         nx, ny = -uy, ux
-        if not any(_dans((cx + nx * (m.epaisseur / 2 + 0.3), cy + ny * (m.epaisseur / 2 + 0.3)), p.contour) for p in logement.pieces):
+        piece = _piece_devant(logement, cx + nx * (m.epaisseur / 2 + 0.3), cy + ny * (m.epaisseur / 2 + 0.3))
+        if piece is None:
             nx, ny = -nx, -ny
+            piece = _piece_devant(logement, cx + nx * (m.epaisseur / 2 + 0.3), cy + ny * (m.epaisseur / 2 + 0.3))
         hsp = m.hauteur or logement.hauteur_sous_plafond
         # les pans de rideaux épais, dans le repère que Blender donne à la fenêtre (y vers la pièce, x = (ny, −nx) le long du
         # mur) : −1 = du côté des x négatifs, +1 = de l'autre. Sans mesure sur les photos : un pan de chaque côté.
@@ -221,9 +229,9 @@ def rideaux_du_plan(logement: Logement) -> list[dict]:
         sortie.append({"id": o.id, "centre": [cx + nx * m.epaisseur / 2, cy + ny * m.epaisseur / 2], "pans": pans,
                        "voilage_x": [round(-o.largeur / 2 - debords[-1], 3), round(o.largeur / 2 + debords[1], 3)],
                        "normale_deg": math.degrees(math.atan2(ny, nx)), "largeur": o.largeur,
-                       # le haut du tissu : sous la tringle vue sur les photos, sinon 12 cm sous le plafond (pans_rideaux)
-                       "z_tringle": pans_rideaux.haut_du_tissu(r, hsp, o.allege, o.hauteur,
-                                                               pans_rideaux.haut_vu_sur_les_photos(o.source)),
+                       # le haut du tissu : sous la tringle vue sur les photos, sinon 12 cm sous le plafond, et sous la corniche (pans_rideaux)
+                       "z_tringle": pans_rideaux.haut_du_tissu(r, hsp, o.allege, o.hauteur, pans_rideaux.haut_vu_sur_les_photos(o.source),
+                                                               hsp - sous_la_corniche(piece, hsp) if piece is not None else 0.0),
                        "couleur_tringle": list(o.rideaux.tringle.couleur) if o.rideaux.tringle and o.rideaux.tringle.couleur else None,
                        "voilage": list(r["voilage"]) if r.get("voilage") else None,
                        "rideaux": list(r["rideaux"]) if r.get("rideaux") else None,

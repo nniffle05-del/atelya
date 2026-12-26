@@ -10,7 +10,8 @@ du plafond déplié, vu des meilleures photos), <pièce>-bas.jpg (le pied du mur
 ses anneaux y sont des lignes droites, ses feuilles se comptent). <pièce>-haut-motifs.jpg : ce qui se répète le long de la moulure.
 <pièce>-haut-angle-1.jpg … (et -bas-angle-1.jpg) : LA COUPE DE LA MOULURE, vue là où deux murs se rencontrent ; c'est l'image à lire en premier.
 liste.json dit quoi lire et comment (moteur/moulures_photos.consigne).
-2e forme, après la lecture : l'œil a dit la SUITE des traits, à peu près leur taille ; la photo donne leur taille vraie (moteur/mesure_moulures.py).
+2e forme, après la lecture, pour une moulure dont aucun angle ne montre la coupe : l'œil a dit la SUITE des traits, à peu près leur taille ; les photos
+prises le long des murs donnent leur taille vraie (moteur/mesure_moulures.py). Une coupe lue dans un angle (« coupe » dans la lecture) est gardée telle quelle.
 Écrit moulures-mesurees.json (la même lecture, chaque trait à sa taille) et, par profil, une image : la clarté relevée en travers de la moulure
 sur chaque photo (bleu), celle que donne le profil mesuré (vert) : les deux doivent se suivre, creux pour creux. Une ligne bleue que le vert n'a
 pas : il manque un trait à la lecture ; l'ajouter et recommencer. Les pièces à qui la lecture donne le même profil sont mesurées ensemble.
@@ -813,7 +814,9 @@ def mesurer(logement_json: Path, cameras_json: Path, moulures_json: Path, sortie
     for piece, dit in lecture["pieces"].items():
         for champ in ("corniche", "plinthes"):
             q = (dit.get(champ) or {}).get("profil") or {}
-            if q.get("traits"):
+            if q.get("traits") and dit[champ].get("coupe"):
+                print(f"{champ} de {piece} : coupe lue dans un angle ({', '.join(dit[champ]['coupe'])}), gardée telle quelle", flush=True)
+            elif q.get("traits"):
                 lots.setdefault(champ + json.dumps(q, sort_keys=True), []).append((piece, q))
     for rang, (cle, siens) in enumerate(lots.items(), start=1):
         en_haut, lu = cle.startswith("corniche"), siens[0][1]
@@ -827,13 +830,11 @@ def mesurer(logement_json: Path, cameras_json: Path, moulures_json: Path, sortie
         if not courbes:
             print(f"{nom} : aucune photo ne la montre assez", flush=True)
             continue
-        dans_l_angle = any(lecture["pieces"][piece]["corniche" if en_haut else "plinthes"].get("coupe") for piece, _ in siens)
         # une plinthe se dit du mur (en haut) au sol : c'est déjà une corniche à l'envers
         au_plus = min(place_libre(lecture["pieces"][piece], lu["hauteur"], en_haut, float(logement.get("hauteur_sous_plafond", 2.5))) for piece, _ in siens)
         m = mesure_moulures.mesurer([(t["forme"], t["long"], t.get("avance", 0.0)) for t in lu["traits"]], lu["hauteur"], lu["avancee"], courbes,
-                                    processus=processus, motifs=tuple(i for i, t in enumerate(lu["traits"]) if t.get("motif")), au_plus=au_plus,
-                                    retenue=mesure_moulures.RETENUE_COUPE if dans_l_angle else mesure_moulures.RETENUE)
-        print(f"{nom} : {'coupe lue dans un angle, ' if dans_l_angle else ''}{len(courbes)} courbe(s), expliquées à {100 * m.note:.0f} % ({100 * m.depart:.0f} % avec les tailles lues à l'œil) ; "
+                                    processus=processus, motifs=tuple(i for i, t in enumerate(lu["traits"]) if t.get("motif")), au_plus=au_plus)
+        print(f"{nom} : {len(courbes)} courbe(s), expliquées à {100 * m.note:.0f} % ({100 * m.depart:.0f} % avec les tailles lues à l'œil) ; "
               f"{100 * m.hauteur:.1f} × {100 * m.avancee:.1f} cm", flush=True)
         for t, (forme, long, avance) in zip(lu["traits"], m.traits):
             print(f"      {forme:8s} {1000 * long:6.1f} mm le long, {1000 * avance:6.1f} mm d'avance", flush=True)

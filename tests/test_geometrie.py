@@ -392,6 +392,33 @@ def test_un_petit_cote_lu_de_travers_se_pose_sur_le_bout_du_mur():
     assert min(math.dist((4.0, 2.983), p) for p in sols["entree_1"]) < 5e-3
 
 
+def _b1_passage(gauche, droite, reste=()):
+    """Deux pièces de part et d'autre d'un mur de 20 cm (x de 3,00 à 3,20) percé d'un passage sans porte (y de 1,0 à 2,0) : le sol de l'entrée
+    s'y arrête à x = `gauche`, celui du séjour à x = `droite`."""
+    murs = [_b1_mur("S", (-0.1, -0.1), (6.3, -0.1)), _b1_mur("E", (6.3, -0.1), (6.3, 3.1)), _b1_mur("N", (6.3, 3.1), (-0.1, 3.1)),
+            _b1_mur("O", (-0.1, 3.1), (-0.1, -0.1)), _b1_mur("M1", (3.1, 0.0), (3.1, 1.0)), _b1_mur("M2", (3.1, 2.0), (3.1, 3.0)), *reste]
+    pieces = [_b1_piece([(0, 0), (3.0, 0), (3.0, 1.0), (gauche, 1.0), (gauche, 2.0), (3.0, 2.0), (3.0, 3.0), (0, 3.0)], "entree_1"),
+              _b1_piece([(6.2, 3.0), (3.2, 3.0), (3.2, 2.0), (droite, 2.0), (droite, 1.0), (3.2, 1.0), (3.2, 0), (6.2, 0)] if abs(droite - 3.2) > 1e-9
+                        else [(6.2, 3.0), (3.2, 3.0), (3.2, 0), (6.2, 0)], "sejour_1")]
+    return {b.element: b.contour for b in calculer_briques(_b1_logement(murs, pieces)) if b.id.startswith("sol__")}
+
+
+def test_deux_sols_se_touchent_dans_un_passage():
+    """(26/12/2026) Entre l'entrée et le séjour d'app-004, chaque pièce avait lu sa ligne du passage : la plinthe du mur qui les longe avait une
+    fente de 1,4 cm. Les deux vont au milieu ; ce qui longe un mur ne bouge pas."""
+    x_du_passage = lambda c: {round(x, 6) for x, y in c if 0.9 < y < 2.1 and 3.02 < x < 3.18}  # noqa: E731
+    sols = _b1_passage(3.093, 3.107)
+    assert x_du_passage(sols["entree_1"]) == x_du_passage(sols["sejour_1"]) == {3.1}
+    assert {round(x, 6) for x, _ in sols["entree_1"]} == {0.0, 3.0, 3.1} and len(sols["entree_1"]) == len(sols["sejour_1"]) == 8
+    # le séjour va tout droit, le long du mur puis du passage : c'est l'entrée qui le rejoint
+    sols = _b1_passage(3.186, 3.2)
+    assert {round(x, 6) for x, _ in sols["sejour_1"]} == {3.2, 6.2}
+    assert max(x for x, _ in sols["entree_1"]) == pytest.approx(3.2, abs=1e-6)
+    # plus loin, ce n'est plus la même ligne lue deux fois
+    sols = _b1_passage(3.05, 3.15)
+    assert x_du_passage(sols["entree_1"]) == {3.05} and x_du_passage(sols["sejour_1"]) == {3.15}
+
+
 def test_un_petit_decrochement_dans_un_mur_ne_bouge_pas():
     """Un côté de 20 cm au milieu d'un mur épais : le bord d'un passage, pas un mur refermé."""
     sol = next(b.contour for b in calculer_briques(_b1_vide_referme(0.2)) if b.id == "sol__sejour_1")

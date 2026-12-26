@@ -152,10 +152,11 @@ def calculer_briques(logement: Logement) -> list[Brique]:
         )
 
     hsp = logement.hauteur_sous_plafond
-    sols: dict[str, list[Point]] = {}
+    sols: dict[str, list[Point]] = {p.id: _sens_direct([_arrondi(pt) for pt in _caler_sur_les_murs(list(p.contour), murs_lus, ajustements)])
+                                    for p in logement.pieces}
+    _joindre_dans_les_passages(sols, murs_lus)
     for p in logement.pieces:
-        contour = _sens_direct([_arrondi(pt) for pt in _caler_sur_les_murs(list(p.contour), murs_lus, ajustements)])
-        sols[p.id] = contour
+        contour = sols[p.id]
         briques.append(Brique(f"sol__{p.id}", "sol", p.id, contour, p.niveau, p.niveau))
         briques.append(Brique(f"plafond__{p.id}", "plafond", p.id, contour, hsp, hsp))
         for k, zone in enumerate(p.zones_sol, start=1):
@@ -619,6 +620,72 @@ def _caler_sur_les_murs(contour: list[Point], murs: list[Mur], ajustements: dict
     if a0 <= 0 or abs(a1 / a0 - 1) > 0.20:
         return contour
     return sortie
+
+
+def _joindre_dans_les_passages(sols: dict[str, list[Point]], murs: list[Mur]) -> None:
+    """Deux sols qui se font face à moins de TOLERANCE_NOEUD l'un de l'autre n'ont pas de mur entre eux (il serait plus épais) : c'est un passage,
+    et ils s'y touchent. (26/12/2026) Entre l'entrée et le séjour d'app-004, chaque pièce avait lu SA ligne du passage, 1,4 cm à côté de l'autre :
+    la plinthe du mur qui les longe toutes les deux avait une fente à cet endroit. Les deux côtés vont au milieu ; celui qui longe un mur, ou
+    qui continue tout droit après le passage, ne bouge pas : c'est l'autre qui le rejoint."""
+    droit = math.sin(math.radians(2.0))
+
+    def le_long_d_un_mur(a: Point, b: Point) -> bool:
+        for m in murs:
+            if m.longueur < PRECISION:
+                continue
+            u = _direction(m)
+            ra, rb = ((p[0] - m.debut[0], p[1] - m.debut[1]) for p in (a, b))
+            ta, tb, ea, eb = _scalaire(ra, u), _scalaire(rb, u), ra[0] * u[1] - ra[1] * u[0], rb[0] * u[1] - rb[1] * u[0]
+            if abs(tb - ta) > 0 and abs(eb - ea) < droit * math.dist(a, b) and min(max(ta, tb), m.longueur) - max(min(ta, tb), 0.0) > CALAGE_SOL:
+                milieu = (max(min(ta, tb), 0.0) + min(max(ta, tb), m.longueur)) / 2
+                if abs(abs(ea + (eb - ea) * (milieu - ta) / (tb - ta)) - m.epaisseur / 2) < 0.005:
+                    return True
+        return False
+
+    cotes = []  # (pièce, rang, a, b, longueur, direction, ne bouge pas)
+    for piece, c in sols.items():
+        n = len(c)
+        direction = [((c[(k + 1) % n][0] - c[k][0]) / max(math.dist(c[k], c[(k + 1) % n]), PRECISION),
+                      (c[(k + 1) % n][1] - c[k][1]) / max(math.dist(c[k], c[(k + 1) % n]), PRECISION)) for k in range(n)]
+        for k in range(n):
+            a, b, d = c[k], c[(k + 1) % n], direction[k]
+            if (L := math.dist(a, b)) >= COTE_ENFOUI:
+                tout_droit = any(abs(d[0] * e[1] - d[1] * e[0]) < 1 - BIAIS_BOUT for e in (direction[k - 1], direction[(k + 1) % n]))
+                cotes.append((piece, k, a, b, L, d, tout_droit or le_long_d_un_mur(a, b)))
+    neuves: dict[tuple[str, int], tuple[Point, Point]] = {}
+    for i, (piece, k, a, b, L, d, fixe) in enumerate(cotes):
+        for autre, j, p, q, M, e, fixe2 in cotes[i + 1:]:
+            if autre == piece or _scalaire(d, e) > 0 or abs(d[0] * e[1] - d[1] * e[0]) > droit or (fixe and fixe2):
+                continue
+            tp, tq = (_scalaire((x[0] - a[0], x[1] - a[1]), d) for x in (p, q))
+            de, jusqu = max(0.0, tq), min(L, tp)
+            if jusqu - de < 0.9 * min(L, M):
+                continue
+            t = (de + jusqu) / 2
+            ici = (a[0] + d[0] * t, a[1] + d[1] * t)
+            la = (q[0] - e[0] * (t - tq), q[1] - e[1] * (t - tq))
+            if not PRECISION < math.dist(ici, la) <= TOLERANCE_NOEUD:
+                continue
+            ligne = (ici, d) if fixe else (la, e) if fixe2 else (((ici[0] + la[0]) / 2, (ici[1] + la[1]) / 2), d)
+            for cle, bouge in (((piece, k), not fixe), ((autre, j), not fixe2)):
+                if bouge:
+                    neuves.setdefault(cle, ligne)
+    for piece, c in list(sols.items()):
+        n = len(c)
+        lignes = [neuves.get((piece, k)) or (c[k], (c[(k + 1) % n][0] - c[k][0], c[(k + 1) % n][1] - c[k][1])) for k in range(n)]
+        if not any((piece, k) in neuves for k in range(n)):
+            continue
+        sortie = []
+        for k in range(n):
+            (p, u), (q, v) = lignes[k - 1], lignes[k]
+            det = u[0] * v[1] - u[1] * v[0]
+            if (piece, k) not in neuves and (piece, (k - 1) % n) not in neuves or abs(det) < PRECISION:
+                sortie.append(c[k])
+                continue
+            t = ((q[0] - p[0]) * v[1] - (q[1] - p[1]) * v[0]) / det
+            x = _arrondi((p[0] + u[0] * t, p[1] + u[1] * t))
+            sortie.append(x if math.dist(x, c[k]) <= 2 * TOLERANCE_NOEUD else c[k])
+        sols[piece] = sortie
 
 
 def _bouts_a_decouvert(murs: list[Mur], ajustements: dict[str, Ajustement] | None) -> list[tuple[Point, Point, Point, float]]:

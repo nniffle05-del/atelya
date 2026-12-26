@@ -120,6 +120,25 @@ def test_une_tringle_mesuree_reste_entre_la_baie_et_le_plafond():
     assert pr.haut_du_tissu({"tringle": {"hauteur": 3.20}}, 3.0, 0.0, 2.15) == pytest.approx(2.98)  # sous le plafond
 
 
+def test_une_tringle_passe_sous_la_corniche_s_il_y_a_la_place():
+    """Vu sur les photos d'app-004 (26/12/2026) : elle se visse au mur, plus bas que la moulure ; à 12 cm du plafond, elle passait devant."""
+    assert pr.haut_du_tissu(None, 3.0, 0.0, 2.15, corniche=0.14) == pytest.approx(3.0 - 0.14 - pr.SOUS_CORNICHE)
+    assert pr.haut_du_tissu({"tringle": {"hauteur": 2.95}}, 3.0, 0.0, 2.15, corniche=0.14) == pytest.approx(2.81)
+    assert pr.haut_du_tissu({"tringle": {"hauteur": 2.60}}, 3.0, 0.0, 2.15, corniche=0.14) == pytest.approx(2.60 - pr.RAYON_TRINGLE)  # vue plus bas : à sa place
+    assert pr.haut_du_tissu(None, 2.5, 0.0, 2.30, corniche=0.14) == pr.haut_du_tissu(None, 2.5, 0.0, 2.30)  # la baie touche presque la corniche : devant elle
+    lg = logement()
+    for o in lg["ouvertures"]:
+        if o["id"] == "baie":
+            o["rideaux"] = {"rideaux": [150, 140, 130], "statut": "estime", "source": "lecture des photos"}
+    (avant,) = (r["z_tringle"] for r in rideaux_du_plan(Logement.model_validate(lg)))
+    hsp = lg["hauteur_sous_plafond"]
+    for p in lg["pieces"]:
+        p["corniche"] = {"choix": "moulure", "profil": {"famille": "ancienne", "hauteur": 0.16, "avancee": 0.08}, "statut": "estime", "source": "photos"}
+    (r,) = rideaux_du_plan(Logement.model_validate(lg))
+    (f,) = co.fenetres_habillees(lg)
+    assert r["z_tringle"] == pytest.approx(hsp - 0.21) and r["z_tringle"] < avant and f["z_tringle"] == pytest.approx(r["z_tringle"])
+
+
 def test_la_maquette_et_le_controle_des_collisions_suivent_la_tringle():
     lg = logement()
     for o in lg["ouvertures"]:

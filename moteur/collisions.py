@@ -225,6 +225,7 @@ def murs_solides(logement: dict, gonfle: float = 0.0) -> list[tuple[str, Rect, f
 def fenetres_habillees(logement: dict) -> list[dict]:
     """Chaque fenêtre qui a un voilage ou des rideaux : son milieu sur la face intérieure du mur, sa normale (vers la pièce),
     la direction du mur, sa largeur, la hauteur de la tringle (mêmes règles que moteur.habillage.rideaux_du_plan)."""
+    from moteur.moulures_du_logement import hauteur_de_corniche
     from moteur.sol_a_plat import piece_de
 
     hsp = float(logement.get("hauteur_sous_plafond", 2.5))
@@ -240,12 +241,15 @@ def fenetres_habillees(logement: dict) -> list[dict]:
         n = np.array([-u[1], u[0]])
         ep = float(m.get("epaisseur", 0.2))
         c = a + u * (float(o["position"]) + float(o["largeur"]) / 2)
-        if piece_de(c + n * (ep / 2 + 0.3), logement.get("pieces", [])) is None:
+        piece = piece_de(c + n * (ep / 2 + 0.3), logement.get("pieces", []))
+        if piece is None:
             n = -n
+            piece = piece_de(c + n * (ep / 2 + 0.3), logement.get("pieces", []))
         haut = float(m.get("hauteur") or hsp)
         allege, hauteur = float(o.get("allege", 0.0) or 0.0), float(o.get("hauteur", 2.1))
         sortie.append({"ouverture": o, "centre": c + n * ep / 2, "n": n, "t": u, "demi": float(o["largeur"]) / 2,
-                       "z_tringle": pans_rideaux.haut_du_tissu(r, haut, allege, hauteur, pans_rideaux.haut_vu_sur_les_photos(o.get("source")))})
+                       "z_tringle": pans_rideaux.haut_du_tissu(r, haut, allege, hauteur, pans_rideaux.haut_vu_sur_les_photos(o.get("source")),
+                                                               hauteur_de_corniche((piece or {}).get("corniche")))})
     return sortie
 
 
