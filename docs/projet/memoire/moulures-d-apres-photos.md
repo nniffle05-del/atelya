@@ -25,6 +25,8 @@ guirlande, feuillage d'angle, ou un dessin relevé sur la photo.
 | `outils/lecture_photos/relief_rosace.py` | les morceaux de photo autour de chaque luminaire, leur relevé, la rosace dans la lecture |
 | `moteur/relief_frise.py` | le relief d'une FRISE jamais vue, trouvé de la même façon le long des murs |
 | `outils/lecture_photos/relief_frise.py` | les bandes de photo le long de chaque corniche, leur relevé, la frise dans la lecture |
+| `moteur/clarte_moulure.py` | la clarté moyenne en travers d'une corniche, et celle que montrerait sa coupe |
+| `outils/lecture_photos/clarte_corniche.py` | les deux courbes à regarder, mur par mur ; la coupe, ses lignes replacées |
 | `moteur/moulures_photos.py` | ce que dit la lecture (« moulures-photos/0.1 »), son contrôle, ce qu'elle change au logement |
 | `outils/lecture_photos/preparer_moulures.py` | les images à lire, puis la lecture dessinée dessus |
 | `outils/lecture_photos/poser_moulures_lues.py` | une COPIE d'un logement déjà fait, avec ses moulures |
@@ -45,7 +47,10 @@ deux endroits, ou par la tranche dans un angle, elle le dit.
    `moulures-mesurees.json` ; dit les lignes à relire et ce qui n'est pas comme sur le plan (à dire à NT, jamais à corriger seul).
 4. `preparer_moulures.py controle <logement.json> <cameras-photos.json> <moulures-mesurees.json> <sortie>` : la coupe dessinée sur chaque mur et dans chaque angle. REGARDER. Un
    angle où elle tombe à côté et qu'on n'avait pas lu : le lire, recommencer à 3 ; c'est lui qui apprend le plus.
-5. `poser_moulures_lues.py <logement.json> <moulures-mesurees.json> <sortie.json>`, puis comparer photo et rendu À LA MÊME NETTETÉ.
+5. `relief_frise.py morceaux …`, puis `clarte_corniche.py montrer <dossier des morceaux> <sortie>` : la clarté MOYENNE en travers de la corniche, mur par mur, la photo en bleu et ce que
+   montrerait la coupe en rouge. Une même bosse, l'une à côté de l'autre, sur plusieurs murs : un coin est mal placé. Le redonner (`sejour_1=2:17`), regarder encore, puis
+   `clarte_corniche.py replacer`. Une ligne se lit ainsi à 1 ou 2 mm près, contre 6 à 9 pour un pixel. Une corniche dont toutes les lignes suivaient pourtant la photo « à un pixel » avait sa frise 1 cm trop bas.
+6. `poser_moulures_lues.py <logement.json> <moulures-mesurees.json> <sortie.json>`, puis comparer photo et rendu À LA MÊME NETTETÉ.
 
 **Ce que vaut la mesure**, sur des photos fabriquées dont on connaît la vraie moulure (six formes de corniche et de plinthe, appareils faux de 6 à
 13 cm et d'un degré, tailles lues à l'œil fausses de 30 %) : 1,5 mm sur les hauteurs ; 4 mm sur les avancées, jusqu'à 8 mm quand la pièce n'a aucun
@@ -101,7 +106,9 @@ ressemblant de 0,84 à 0,98 (1 = pareil, détails de moins de 7 mm mis à part) 
 **Limites connues** : tout le mur éclairé du même côté sur toutes les photos (les formes s'allongent dans le sens du jour) ; un dessin plus fin que 14 par pas ; une frise qui tourne
 dans les angles (le motif y est coupé net).
 **Essayé et écarté** : régler la COUPE d'une corniche toute seule sur sa clarté (quatre variantes, neuf corniches inventées) : la clarté s'accorde à 1 %, les lignes n'en sont pas mieux
-placées (1 à 5 mm avant, 2 à 6 mm après). Ce qui marche : montrer à l'œil la clarté MOYENNE en travers de la corniche, où une ligne se lit à 1 ou 2 mm, et le laisser la replacer.
+placées (1 à 5 mm avant, 2 à 6 mm après) : plusieurs coupes donnent la même clarté. Ce qui marche : l'œil, avec les courbes (étape 5 ci-dessus).
+**Pour comparer un rendu à une photo** : l'affichage de Blender (AgX) resserre les contrastes 2,2 fois plus qu'une photo ordinaire ; une frise juste y paraît plate. Comparer le rendu
+LINÉAIRE, développé comme une photo (sRVB), même clarté du mur, même netteté.
 
 Un profil de corniche COMMENCE par un trait couché (il quitte le mur) et FINIT debout contre le plafond ; l'inverse (une bande debout collée au
 mur, un trait couché collé au plafond) ne dit que le mur et le plafond eux-mêmes. Cela faisait des filets noirs dans Blender (app-004) ;

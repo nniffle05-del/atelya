@@ -127,6 +127,16 @@ def morceaux(logement_json: Path, cameras_json: Path, moulures_json: Path, sorti
     return trouvees
 
 
+def lire_les_bandes(dossier: Path, f: dict) -> list[relief_frise.Morceau]:
+    """Les bandes d'une corniche, écrites par `morceaux`."""
+    sorties = []
+    for p in f["photos"]:
+        image = lire_image(dossier / p["image"])
+        photo = Photo(cv2.cvtColor(image, cv2.COLOR_BGR2GRAY), tuple(p["coin"]), list(p["appareil"]), float(p["roulis"]), np.all(image == 128, -1))
+        sorties.append(relief_frise.Morceau(photo, (0.0, float(p["long"])), f"{p['photo']} cote {p['cote']}", [tuple(q) for q in p["fenetres"]]))
+    return sorties
+
+
 def ou_est_la_frise(profil: dict, dite: str | None = None) -> tuple[int, float] | None:
     """(le rang du trait qui porte la frise, son pas à peu près) : ce que l'on en dit (« haut:0.20 » : le trait qui finit à la ligne « haut »), sinon le motif de la lecture."""
     if dite:
@@ -155,12 +165,8 @@ def relever(dossier: Path, sortie: Path, dites: dict[str, str] | None = None) ->
     for f in json.loads((dossier / "frises.json").read_text(encoding="utf-8"))["frises"]:
         if (ou := ou_est_la_frise(f["profil"], (dites or {}).get(f["piece"]))) is None:
             continue
-        (rang, pas), siens = ou, []
+        (rang, pas), siens = ou, lire_les_bandes(dossier, f)
         coupe, zone = relief_frise.lieu_du_trait(f["profil"], rang)
-        for p in f["photos"]:
-            image = lire_image(dossier / p["image"])
-            photo = Photo(cv2.cvtColor(image, cv2.COLOR_BGR2GRAY), tuple(p["coin"]), list(p["appareil"]), float(p["roulis"]), np.all(image == 128, -1))
-            siens.append(relief_frise.Morceau(photo, (0.0, float(p["long"])), f"{p['photo']} cote {p['cote']}", [tuple(q) for q in p["fenetres"]]))
         print(f"{f['piece']} : {len(siens)} bande(s)", flush=True)
         frise = relief_frise.relever(siens, coupe, zone, pas, lambda *a: print("  ", *a, flush=True))
         motif, creux = relief_frise.ecrire(frise)
