@@ -207,3 +207,19 @@ def test_preparer_puis_controler_une_piece(tmp_path):
     assert (tmp_path / "controle" / "sejour-haut-controle-1.jpg").is_file() and (tmp_path / "controle" / "sejour-moulures-controle.jpg").is_file()
     logement, poses = poser_moulures_lues.poser(logement, tmp_path / "moulures.json", journal=lambda *_: None)
     assert len(poses) == 3 and logement["pieces"][0]["corniche"]["profil"]["hauteur"] == 0.10
+
+
+def test_les_morceaux_d_une_rosace_disent_ou_elle_est_sur_chaque_photo():
+    import relief_rosace
+
+    logement = {**_logement(), "meubles": [{"categorie": "suspension", "piece": "sejour", "position": [2.6, 1.9]}, {"categorie": "lit", "piece": "sejour", "position": [1, 1]}]}
+    image = np.full((804, 1206, 3), 210, np.uint8)
+    v = pm.Vue("photo-01", image, pm.camera_depuis_dict({**APPAREIL, "tangage": 14.0}))
+    dos = pm.Vue("photo-02", image, pm.camera_depuis_dict({**APPAREIL, "cap": APPAREIL["cap"] + 180}))
+    r, = relief_rosace.morceaux("sejour", logement, [v, dos], [])
+    p, = r["photos"]  # (celle qui lui tourne le dos ne la voit pas)
+    assert p["photo"] == "photo-01" and p["appareil"][:2] == pytest.approx([v.cam[0] - 2.6, v.cam[1] - 1.9]) and p["appareil"][2:] == pytest.approx(v.cam[2:], abs=1e-4)
+    centre = v.projeter(np.array([2.6, 1.9, 2.5]))[0] - p["coin"]
+    assert (centre > 20).all() and (centre < np.array(p["image"].shape[1::-1]) - 20).all()
+    ecran = [("ecran", np.array([1.5, -1.0]), np.array([1.5, 4.0]), [])]
+    assert relief_rosace.morceaux("sejour", logement, [v], ecran) == []
