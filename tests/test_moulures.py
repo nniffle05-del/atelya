@@ -197,6 +197,21 @@ def test_un_profil_qui_longe_le_mur_ou_le_plafond_ne_s_y_colle_pas():
         assert _fermee(faces) > 0
 
 
+def test_un_creux_qui_va_jusqu_au_mur_s_arrete_juste_devant():
+    """(26/12/2026) La plinthe d'app-004 : le fond d'une rainure dit au nu du mur, au même endroit que lui : une ligne noire tout le long."""
+    traits = [("droit", 0, 10), ("droit", 2, 0), ("droit", 0, -10), ("droit", 10, 0), ("droit", 0, 12), ("droit", 60, 0), ("droit", 0, -12), ("droit", 8, 0), ("droit", 0, 9), ("droit", 30, 0)]
+    fin = mo.adoucir(mo.profil(traits, 0.11, 0.012)[0])
+    carre = [(0, 0), (4, 0), (4, 3), (0, 3)]
+    for coupe, a_deux in ((mo.coupe_au_sol(fin, 0.0), 2), (mo.coupe_au_plafond(fin, 2.5), 2), (mo.coupe_sur_un_mur([*fin[:-1], (0.11, 0.0)], 1.0), 2)):
+        assert sum(e < 0.0005 for e, _ in coupe) == a_deux  # ses deux bouts (l'angle, et le bord) ; ses rainures restent devant le mur
+        assert _fermee(mo.tirer(coupe, carre, True)) > 0
+    assert _fermee(mo.cadre(carre, [*fin[:-1], (0.11, 0.0)])) > 0
+    creuse = [{"largeur": 3, "forme": "bombe", "monte": 4}, {"largeur": 3, "forme": "droit"}, {"largeur": 1, "forme": "droit", "monte": -4}, {"largeur": 6, "forme": "droit"}, {"largeur": 3, "forme": "bombe", "monte": 4}]
+    corps, _ = mo.rosace(creuse, 0.6, 0.04)  # le plafond nu se voit entre sa couronne et son cœur
+    _fermee(corps)
+    assert not [f for f in corps if len(f) < 9 and all(p[2] < 1e-6 for p in f)]
+
+
 def test_une_moulure_riche_a_plus_de_24_traits():
     """Chaque rainure demande quatre traits : une corniche ancienne en compte vite trente."""
     rainure = [{"forme": "droit", "long": 6, "avance": 2}, {"forme": "droit", "long": 0, "avance": -1}, {"forme": "droit", "long": 2}, {"forme": "droit", "long": 0, "avance": 1}]

@@ -35,6 +35,7 @@ SEGMENTS = 6  # morceaux d'un quart de rond (15° chacun : le lissage de Blender
 ADOUCI = 0.0012  # m : une arête de plâtre peint n'est jamais vive, elle accroche la lumière
 GRAIN = 0.003  # m : le détail le plus fin d'un motif (à deux mètres, un point de l'image d'un film en couvre un ou deux millimètres)
 ENFONCE = 0.001  # m : ce dont un motif entre dans sa moulure là où il est au plus bas (deux faces à la même place scintillent)
+FILET = 0.0006  # m : ce qu'une moulure garde devant le mur (ou sous le plafond) là où son profil y revient : deux faces à la même place font un trait noir
 
 Trait = tuple[str, float, float]  # (forme, long, avance)
 
@@ -276,18 +277,25 @@ def coupe_au_sol(points: list[tuple[float, float]], sol: float) -> list[tuple[fl
 
 def _decolle(points: list[tuple[float, float]]) -> list[tuple[float, float]]:
     """Le profil sans ce qu'il a de couché SUR le mur à son début, ou SUR le plafond (le sol) à sa fin : c'est le mur, ou le plafond, lui-même,
-    et deux faces au même endroit font des filets noirs (corniche d'app-004, 26/12/2026)."""
+    et deux faces au même endroit font des filets noirs (corniche d'app-004, 26/12/2026). Entre les deux, un creux qui va jusqu'au mur s'arrête
+    juste devant (la rainure noire de sa plinthe, le même jour)."""
     a, b = 0, len(points) - 1
     while a < b - 1 and points[a + 1][1] < 1e-6:
         a += 1
     while b > a + 1 and points[b - 1][0] > points[-1][0] - 1e-6:
         b -= 1
-    return points[a:b + 1]
+    fin = points[-1][0]
+    return devant_le_mur([points[a], *((min(z, fin - FILET), e) for z, e in points[a + 1:b]), points[b]])
+
+
+def devant_le_mur(points: list[tuple[float, float]]) -> list[tuple[float, float]]:
+    """Le même profil ((le long, vers la pièce)), qui ne touche le mur qu'à ses deux bouts."""
+    return [points[0], *((x, max(e, FILET)) for x, e in points[1:-1]), points[-1]]
 
 
 def coupe_sur_un_mur(points: list[tuple[float, float]], bas: float) -> list[tuple[float, float]]:
     """La coupe d'une moulure posée à plat le long d'un mur (cimaise, frise), son bord du bas à la hauteur `bas`."""
-    return [(a, bas + z) for z, a in points]
+    return [(a, bas + z) for z, a in devant_le_mur(points)]
 
 
 def _fermer(coupe, coin) -> list[tuple[float, float]]:
@@ -551,7 +559,7 @@ def tour_de_cadre(u0: float, u1: float, v0: float, v1: float, coins: str = "droi
 def cadre(tour: list[tuple[float, float]], points: list[tuple[float, float]], ferme: bool = True) -> list[Face]:
     """La baguette d'un cadre posé à plat (w = 0 : le mur, ou le plafond vu d'en dessous) : son profil va du bord du dehors vers le dedans.
     `ferme` : faux pour l'encadrement d'une fenêtre, ouvert en bas."""
-    return tirer(list(points), tour, ferme)
+    return tirer(devant_le_mur(points), tour, ferme)
 
 
 def repartir(debut: float, fin: float, marge: float, ecart: float, largeur: float, rythme=()) -> list[tuple[float, float]]:
@@ -649,7 +657,7 @@ def rosace(rangs: list[dict], diametre: float, epaisseur: float, forme: tuple[fl
     diamètres, en part de `diametre` (une rosace ovale) ; `festons` : le nombre de lobes de son bord (0 : un cercle)."""
     traits = [(r["forme"], float(r["largeur"]), float(r.get("monte", 0.0))) for r in rangs]
     points, bornes = profil(traits, diametre / 2, epaisseur)
-    rayon, coupe = diametre / 2, adoucir(points)
+    rayon, coupe = diametre / 2, devant_le_mur(adoucir(points))
 
     def place(ecart: float, angle: float, w: float) -> Point3:
         r = max(0.0, rayon - ecart)
