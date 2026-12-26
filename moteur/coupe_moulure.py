@@ -33,16 +33,19 @@ RELIRE = 3.0  # écarts : au-delà, une ligne ne va pas avec les autres
 DEPLACE = 0.04  # m : un mur plus loin que cela du plan se dit
 VERS, LARGE = 0.05, 0.15  # m : où se trouve à peu près une ligne quand un seul regard la voit (il ne dit pas si elle avance ou si elle descend)
 FLOU = 0.01  # m : une ligne connue moins bien que cela n'aide pas à dessiner
+LISIBLE, FINE = 0.25, 3.2  # niveaux de gris par pixel : une ligne plus pâle se perd dans le grain ; pixels : la largeur d'une ligne fine, au plus
 SOUS = 0.25  # m : où se lit le bord vertical d'un angle, sous la corniche (au-dessus de la plinthe)
 
 
 @dataclass
 class Appareil:
-    """Une photo : x, y, z, cap, tangage, f, u0, v0 (moteur/camera_photo.py), et son roulis (degrés ; plus : son côté droit monte)."""
+    """Une photo : x, y, z, cap, tangage, f, u0, v0 (moteur/camera_photo.py), et son roulis (degrés ; plus : son côté droit monte). `doute` : ce dont elle
+    peut être à côté : sa place (m), sa hauteur (m), ses trois angles (degrés)."""
 
     nom: str
     cam: list[float]
     roulis: float = 0.0
+    doute: tuple[float, float, float] = (PLACE, HAUTEUR, TOURNE)
 
 
 @dataclass
@@ -57,12 +60,14 @@ class Mur:
 @dataclass
 class Bande:
     """Les lignes relevées le long d'un mur : {nom : où elle tombe sur l'angle déplié de la photo, en mètres depuis l'angle, négatif sur le mur ; ou
-    un de ses points sur la photo, (x, y) en pixels}. `ou` : le milieu du morceau de mur regardé, un point du plan."""
+    un de ses points sur la photo, (x, y) en pixels ; ou deux}. `ou` : le milieu du morceau de mur regardé, un point du plan. `bouts` : ses deux bouts, si la
+    photo a été redressée (moteur/redresser_appareil.py) : chaque ligne y est à la même place d'un bout à l'autre, et cela dit comment l'appareil est tourné."""
 
     appareil: str
     mur: str
     ou: tuple[float, float]
-    lignes: dict[str, float | tuple[float, float]]
+    lignes: dict[str, float | tuple[float, float] | tuple[tuple[float, float], tuple[float, float]]]
+    bouts: tuple[tuple[float, float], tuple[float, float]] | None = None
 
 
 @dataclass
@@ -140,16 +145,16 @@ class _Calcul:
         self.pas, self.rappel, self.vers_ou = [], [], []
         self.ia = [-1 if n in AU_MUR else self._neuve(1e-6, LARGE, VERS) for n in self.noms] + [-1]
         self.iv = [-1 if n in AU_BOUT else self._neuve(1e-6, LARGE, VERS) for n in self.noms] + [-1]
-        self.ic = [[self._neuve(p, s) for p, s in ((1e-6, PLACE), (1e-6, PLACE), (1e-6, HAUTEUR), (1e-5, TOURNE), (1e-5, TOURNE), (1e-5, TOURNE))] for _ in self.appareils]
+        self.ic = [[self._neuve(1e-6 if i < 3 else 1e-5, a.doute[max(0, i - 1) if i < 4 else 2]) for i in range(6)] for a in self.appareils]
         self.im = [self._neuve(1e-6, MUR) for _ in self.murs]
         self.ib = [self._neuve(1e-4, GLISSE) for _ in bandes]
         self.cam = np.array([a.cam for a in self.appareils], float)
         self.roulis = np.array([a.roulis for a in self.appareils])
-        base, m1, m2, w1, w2, ligne, ici, vu, vers, bande, sous, self.qui = ([] for _ in range(12))
+        base, m1, m2, w1, w2, ligne, ici, vu, vers, bande, sous, fin, self.qui = ([] for _ in range(13))
 
-        def ajouter(b, ma, mb, wa, wb, nom, photo, uv, sens, laquelle, ou, bas=0.0) -> None:
-            for liste, valeur in zip((base, m1, m2, w1, w2, ligne, ici, vu, vers, bande, sous), (b, ma, mb, wa, wb, self.noms.index(nom) if nom else len(self.noms),
-                                                                                                 a_[photo], uv, sens, laquelle, bas)):
+        def ajouter(b, ma, mb, wa, wb, nom, photo, uv, sens, laquelle, ou, bas=0.0, finesse=POINT) -> None:
+            for liste, valeur in zip((base, m1, m2, w1, w2, ligne, ici, vu, vers, bande, sous, fin), (b, ma, mb, wa, wb, self.noms.index(nom) if nom else len(self.noms),
+                                                                                                      a_[photo], uv, sens, laquelle, bas, finesse)):
                 liste.append(valeur)
             self.qui.append((ou, nom or "bord"))
 
@@ -157,12 +162,17 @@ class _Calcul:
             g, cam, roulis = np.array(self.murs[m_[b.mur]].g, float), self.cam[a_[b.appareil]], self.roulis[a_[b.appareil]]
             le_long = np.array([-g[1], g[0], 0.0]) * 0.05
             for nom, t in b.lignes.items():
-                en_pixels = isinstance(t, (tuple, list))
-                p = np.array([*(np.array(b.ou) + 0.05 * g), plan - 0.05 * self.sens]) if en_pixels else depuis_l_angle(b.ou, g, t, plan, en_haut)
-                uv, a_cote = _projeter(np.stack([p, p + le_long]), cam, roulis)
-                d = (a_cote - uv) / np.linalg.norm(a_cote - uv)
-                uv = np.array(t, float) if en_pixels else uv
-                ajouter(b.ou, g, (0, 0), m_[b.mur], -1, nom, b.appareil, uv, [[-d[1], d[0]], [0, 0]], i, f"{b.appareil}, {b.mur}")
+                if isinstance(t, (tuple, list)):
+                    pixels = np.atleast_2d(np.array(t, float))
+                    lieux = [self._au_mur(q, cam, roulis, np.array(b.ou, float), g) for q in pixels]
+                else:
+                    lieux = [np.array(q, float) for q in (b.bouts or (b.ou,))]
+                    pixels = _projeter(np.stack([depuis_l_angle(q, g, t, plan, en_haut) for q in lieux]), cam, roulis)
+                for ou, uv in zip(lieux, pixels):
+                    p = np.array([*(ou + 0.05 * g), plan - 0.05 * self.sens]) if isinstance(t, (tuple, list)) else depuis_l_angle(ou, g, t, plan, en_haut)
+                    d = np.diff(_projeter(np.stack([p, p + le_long]), cam, roulis), axis=0)[0]
+                    d /= np.linalg.norm(d)
+                    ajouter(ou, g, (0, 0), m_[b.mur], -1, nom, b.appareil, uv, [[-d[1], d[0]], [0, 0]], i, f"{b.appareil}, {b.mur}", finesse=LIGNE * np.sqrt(len(lieux)))
         for c in coins:
             (p1, g1), (p2, g2) = ((np.array(self.murs[m_[m]].a, float), np.array(self.murs[m_[m]].g, float)) for m in c.murs)
             coin = np.linalg.solve(np.array([g1, g2]), [g1 @ p1, g2 @ p2])
@@ -175,7 +185,7 @@ class _Calcul:
         self.ligne, self.ici = np.array(ligne), np.array(ici)
         self.w1, self.w2 = (np.array([self.im[k] if k >= 0 else -1 for k in q]) for q in (w1, w2))
         self.bande = np.array([self.ib[k] if k >= 0 else -1 for k in bande])
-        self.fin = np.where(np.array(bande) >= 0, LIGNE, POINT)
+        self.fin = np.array(fin, float)
         self.ia, self.iv, self.ic = np.array(self.ia), np.array(self.iv), np.array(self.ic)
         self.pas, self.rappel, self.vers_ou = np.array(self.pas), np.array(self.rappel), np.array(self.vers_ou)
 
@@ -184,6 +194,14 @@ class _Calcul:
         for liste, valeur in ((self.pas, pas), (self.rappel, rappel), (self.vers_ou, vers)):
             liste.append(valeur)
         return len(self.pas) - 1
+
+    @staticmethod
+    def _au_mur(uv: np.ndarray, cam: np.ndarray, roulis: float, ou: np.ndarray, g: np.ndarray) -> np.ndarray:
+        """L'endroit de ce mur, sur le plan, que montre ce pixel."""
+        vue, droite, haut = orientation(cam, roulis)
+        r = vue + (uv[0] - cam[6]) / cam[5] * droite - (uv[1] - cam[7]) / cam[5] * haut
+        vers = float(r[:2] @ g)
+        return cam[:2] + r[:2] * float((ou - cam[:2]) @ g) / (vers if vers < -0.05 else -0.05)
 
     def ecarts(self, x: np.ndarray) -> np.ndarray:
         """Pour chaque relevé, l'écart en pixels entre la photo et ce que l'on calcule, n × 2 (en travers de la ligne pour une ligne)."""
@@ -265,9 +283,43 @@ def resoudre(appareils: list[Appareil], murs: list[Mur], bandes: list[Bande], co
     pixels = float(np.sort(longs)[int(0.68 * (len(longs) - 1))])
     pres = np.append(np.sqrt(np.diag(np.linalg.pinv(pente.T @ pente))) * max(1.0, pixels / LIGNE), 0.0)
     x0 = np.append(x, 0.0)
+    ecarts: dict[tuple[str, str], float] = {}
+    for qui, d, q, v in zip(c.qui, longs, e, c.vers):  # (une ligne tenue par ses deux bouts : le pire des deux)
+        ecarts[qui] = max(ecarts.get(qui, 0.0), float(d if v[1].any() else q[0]), key=abs)
     return Coupe({n: (float(x0[c.ia[k]]), float(x0[c.iv[k]])) for k, n in enumerate(c.noms)}, {n: (float(pres[c.ia[k]]), float(pres[c.iv[k]])) for k, n in enumerate(c.noms)},
                  {a.nom: x[i] for a, i in zip(c.appareils, c.ic)}, {m.nom: (float(x[i]), float(pres[i])) for m, i in zip(c.murs, c.im)},
-                 [(ou, nom, float(d if v[1].any() else q[0])) for (ou, nom), d, q, v in zip(c.qui, longs, e, c.vers)], pixels)
+                 [(*qui, d) for qui, d in ecarts.items()], pixels)
+
+
+def lignes_vues(t: np.ndarray, clarte: np.ndarray, grain: float) -> list[tuple[float, str, float]]:
+    """Les lignes d'une moulure sur la clarté relevée en travers d'elle : [(où, « bord », « sombre » ou « claire », de combien la clarté y change)], dans
+    l'ordre de t (pas constant). Un bord : une face claire en touche une sombre. Une ligne fine, sombre ou claire : une rainure, un filet, une arête qui
+    accroche la lumière. `grain` : un pixel de la photo, dans l'unité de t."""
+    pas = float(t[1] - t[0])
+    s = max(0.6, 0.6 * grain / pas)
+    n = int(4 * s) + 1
+    noyau = np.exp(-0.5 * (np.arange(-n, n + 1) / s) ** 2)
+    g = np.convolve(np.pad(clarte, n, "edge"), noyau / noyau.sum(), "valid")
+    d = np.gradient(g) * grain / pas  # de combien la clarté change en un pixel de la photo
+    m = max(3, int(round(12 * grain / pas)))  # (sans la pente douce d'une gorge ou d'un mur éclairé de côté)
+    fond = np.array([np.median(d[max(0, i - m):i + m + 1]) for i in range(len(d))])
+    d = d - fond
+    seuil = max(LISIBLE, 4.0 * float(np.median(np.abs(d))))
+    pres = max(1, int(round(0.8 * grain / pas)))
+    bords = [i for i in range(1, len(d) - 1) if abs(d[i]) > seuil and abs(d[i]) >= np.abs(d[max(0, i - pres):i + pres + 1]).max()]
+    lignes, i = [], 0
+    while i < len(bords):
+        b = bords[i]
+        c = bords[i + 1] if i + 1 < len(bords) else None
+        if c is not None and d[b] * d[c] < 0 and (c - b) * pas < FINE * grain:  # descend puis remonte aussitôt : une ligne fine
+            sombre = d[b] < 0
+            k = b + int((np.argmin if sombre else np.argmax)(g[b:c + 1]))
+            lignes.append((float(t[k]), "sombre" if sombre else "claire", float(min(abs(g[k] - g[max(0, b - pres)]), abs(g[k] - g[min(len(g) - 1, c + pres)])))))
+            i += 2
+        else:
+            lignes.append((float(t[b]), "bord", float(abs(g[min(len(g) - 1, b + pres)] - g[max(0, b - pres)]))))
+            i += 1
+    return lignes
 
 
 def passer_par(traits: list[tuple[str, float, float]], bouts: list[str | None], points: dict[str, tuple[float, float]]) -> list[tuple[str, float, float]]:
