@@ -17,6 +17,7 @@ guirlande, feuillage d'angle, ou un dessin relevé sur la photo.
 | `moteur/moulures_du_logement.py` | où elles vont : contre les vrais murs, arrêtées aux portes et aux fenêtres |
 | `moteur/mesure_moulures.py` | les tailles vraies des traits, mesurées en travers des photos |
 | `moteur/mesure_motifs.py` | les motifs qui se répètent : trouvés, comptés, leur image moyenne, un dessin proposé |
+| `moteur/mesure_rosaces.py` | une rosace déroulée : son centre, son diamètre, ses anneaux, leur profondeur, combien de feuilles |
 | `moteur/moulures_photos.py` | ce que dit la lecture (« moulures-photos/0.1 »), son contrôle, ce qu'elle change au logement |
 | `outils/lecture_photos/preparer_moulures.py` | les images à lire, puis la lecture dessinée dessus |
 | `outils/lecture_photos/poser_moulures_lues.py` | une COPIE d'un logement déjà fait, avec ses moulures |
@@ -51,8 +52,10 @@ du mur, puis leur moyenne. À 9 mm par pixel, un ove est une tache ; la moyenne 
 Reconnaître un genre sur la moyenne, sinon reprendre le dessin proposé (clair = en relief : une hypothèse, vraie sous la lumière d'une pièce, à
 regarder). Un dessin s'écrit comme il se voit, de gauche à droite (jusqu'au 26/12/2026, il était posé à l'envers le long des murs).
 
-Une rosace se lit sur `<pièce>-luminaire.jpg` (de près, redressée, un repère tous les 10 cm) : son diamètre au nu du plafond, ses anneaux du bord
-vers le centre, le nombre de feuilles ou de perles sur un quart de tour. Ses parties en relief y paraissent décalées à l'opposé de l'appareil.
+**Une rosace** se lit sur `<pièce>-luminaire.jpg` (de près, redressée) et sur `<pièce>-rosace.jpg` : DÉROULÉE autour de son centre, ses anneaux sont des
+lignes droites et ses feuilles se comptent. Ses parties en relief paraissent décalées à l'opposé de l'appareil ; ce décalage dit la profondeur de
+chaque anneau (« descend »). Sur des rosaces fabriquées : rayons à 2 mm près, profondeurs à 5 mm, centre à 1 cm ; le nombre de feuilles est donné à
+une ou deux près quand elles sont très en relief : les compter à l'œil. Un anneau pâle au bord peut manquer : regarder au-dessus du bord trouvé.
 Un profil de corniche COMMENCE par un trait couché (il quitte le mur) et FINIT debout contre le plafond ; l'inverse (une bande debout collée au
 mur, un trait couché collé au plafond) ne dit que le mur et le plafond eux-mêmes. Cela faisait des filets noirs dans Blender (app-004) ;
 `moulures._decolle` les retire maintenant, mais la hauteur lue compte alors ce qui n'est pas la moulure : la relire.

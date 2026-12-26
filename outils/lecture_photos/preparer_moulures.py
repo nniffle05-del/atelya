@@ -6,7 +6,8 @@ r"""LES MOULURES, à faire lire (26/12/2026) : Atelya déplie l'angle des murs e
 
 1re forme : pour chaque pièce où une photo a été prise (ou les seules pièces dites), jusqu'à cinq images : <pièce>-haut.jpg (l'angle du mur et
 du plafond déplié, vu des meilleures photos), <pièce>-bas.jpg (le pied du mur), <pièce>-murs.jpg (les murs vus de face), <pièce>-plafond.jpg, et
-<pièce>-luminaire.jpg (le plafond autour de chaque luminaire, de près : une rosace s'y verrait).
+<pièce>-luminaire.jpg (le plafond autour de chaque luminaire, de près : une rosace s'y verrait) et <pièce>-rosace.jpg (déroulée autour de son centre :
+ses anneaux y sont des lignes droites, ses feuilles se comptent). <pièce>-haut-motifs.jpg : ce qui se répète le long de la moulure.
 liste.json dit quoi lire et comment (moteur/moulures_photos.consigne).
 2e forme, après la lecture : l'œil a dit la SUITE des traits, à peu près leur taille ; la photo donne leur taille vraie (moteur/mesure_moulures.py).
 Écrit moulures-mesurees.json (la même lecture, chaque trait à sa taille) et, par profil, une image : la clarté relevée en travers de la moulure
@@ -39,7 +40,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-from moteur import fidelite_photos, mesure_motifs, mesure_moulures, moulures, moulures_photos  # noqa: E402
+from moteur import fidelite_photos, mesure_motifs, mesure_moulures, mesure_rosaces, moulures, moulures_photos  # noqa: E402
 from moteur.camera_photo import axes, camera_depuis_dict  # noqa: E402
 from moteur.geometrie import calculer_briques, logement_construit  # noqa: E402
 from moteur.habillage import _dans, choix_plinthes, plan_habille  # noqa: E402
@@ -57,6 +58,7 @@ DEBOUT = 2.4  # une bande est étirée d'autant dans l'autre sens : ses arêtes 
 MEDIANE = 170  # pixels : la largeur de la bande du bout
 VISIBLE_MIN = 0.5  # m : un morceau de mur plus court n'apprend rien
 PENTE_MAX, PLUS_NET = 0.09, 1.10  # une bande se redresse d'autant au plus (radians par mètre de mur), et si ses lignes y gagnent au moins cela
+ROSACE_MIN = 0.25  # m : plus petit, c'est la coupelle du luminaire
 ROUGE, JAUNE, VERT, GRIS = (40, 40, 230), (0, 200, 255), (60, 170, 40), (90, 90, 90)
 
 
@@ -374,6 +376,52 @@ def autour_des_luminaires(piece: str, logement: dict, hsp: float, photos: list[V
     return sortie
 
 
+def rosace_deroulee(piece: str, logement: dict, hsp: float, photos: list[Vue], demi: float = 0.9, k: float = 450.0) -> tuple[list[np.ndarray], dict | None]:
+    """(la rosace du luminaire de la pièce déroulée autour de son centre, ce qu'Atelya y mesure) ; rien si aucun anneau ne s'y voit."""
+    for m in logement.get("meubles") or []:
+        if m.get("piece") != piece or m.get("categorie") not in ("rosace", "suspension", "plafonnier", "lustre"):
+            continue
+        x, y = m["position"][:2]
+        q = np.arange(int(2 * demi * k)) / k - demi
+        grille = np.stack([*np.meshgrid(x + q, y - q), np.full((len(q), len(q)), hsp)], -1)
+        lues = {}
+        for v in photos:
+            if v.projeter(grille[::20, ::20])[1].mean() < 0.3:
+                continue
+            vue = v.prendre(grille)
+            gris = np.where((vue == np.array(GRIS)).all(-1), np.nan, cv2.cvtColor(vue, cv2.COLOR_BGR2GRAY).astype(np.float32))
+            if (r := mesure_rosaces.mesurer(gris, k, (x - demi, y + demi), (x, y), tuple(v.ici), hsp)) is not None:
+                lues[v.nom] = r
+        if not lues:
+            continue
+        centre, diametre, anneaux = mesure_rosaces.reunir(lues)
+        if diametre < ROSACE_MIN:
+            continue
+        images = []
+        for nom, r in sorted(lues.items(), key=lambda e: -np.isfinite(e[1].deroulee).mean() * e[1].rayon)[:2]:
+            clair = np.repeat(np.nan_to_num(r.deroulee, nan=90.0), 3, axis=0)
+            clair = cv2.resize(clair.astype(np.float32), (1080, clair.shape[0]), interpolation=cv2.INTER_CUBIC)
+            vue = cv2.cvtColor(np.clip(clair, 0, 255).astype(np.uint8), cv2.COLOR_GRAY2BGR)
+            page = np.full((len(vue) + 18, 1080 + 150, 3), 255, np.uint8)
+            page[:len(vue), 60:1140] = vue
+            rang = lambda rayon: 3 * int(np.argmin(np.abs(r.rayons - rayon)))  # noqa: E731, B023
+            for cm in range(0, 80, 5):
+                if r.rayons.min() <= cm / 100 <= r.rayons.max():
+                    cv2.line(page, (50, rang(cm / 100)), (59, rang(cm / 100)), (0, 0, 0), 1)
+                    cv2.putText(page, f"{cm} cm", (2, rang(cm / 100) + 4), cv2.FONT_HERSHEY_SIMPLEX, 0.36, (0, 0, 0), 1, cv2.LINE_AA)
+            for a in anneaux:
+                cv2.line(page, (1140, rang(a.dehors)), (1150, rang(a.dehors)), ROUGE, 1)
+                if a.nombre:
+                    cv2.putText(page, f"{a.nombre} fois ?", (1154, (rang(a.dehors) + rang(a.dedans)) // 2 + 4), cv2.FONT_HERSHEY_SIMPLEX, 0.38, ROUGE, 1, cv2.LINE_AA)
+            for d in range(0, 361, 30):
+                cv2.putText(page, str(d), (52 + 3 * d, len(page) - 5), cv2.FONT_HERSHEY_SIMPLEX, 0.34, (0, 0, 0), 1, cv2.LINE_AA)
+            images += [titre(f"{piece} rosace deroulee, {nom} : du bord (en haut) au centre, un tour de gauche a droite (degres)", page.shape[1]), page]
+        return images, {"centre": [round(c, 3) for c in centre], "diametre": round(diametre, 3), "epaisseur": round(max(a.descend for a in anneaux), 3), "vu": sorted(lues),
+                        "anneaux": [{"dehors": round(a.dehors, 3), "dedans": round(a.dedans, 3), "descend": round(a.descend, 3),
+                                     **({"nombre": a.nombre, "part": round(a.part, 2)} if a.nombre else {})} for a in anneaux]}
+    return [], None
+
+
 def agrandir(image: np.ndarray, uv: np.ndarray, cote: int, marge: float = 0.12) -> np.ndarray:
     """Le morceau de la photo où tombent ces points, agrandi pour tenir dans un carré de ce côté."""
     x0, y0, x1, y1 = cadre_de(image, uv, marge)
@@ -454,12 +502,14 @@ def preparer(logement_json: Path, cameras_json: Path, sortie: Path, seulement: s
                 ecrire_image(sortie / images[-1], empiler(montrer_motifs(motifs, vus, (HAUT if en_haut else BAS)[0])))
                 repetes += [{"moulure": "corniche" if en_haut else "plinthe", "de": round(m.bas, 3), "a": round(m.haut, 3), "pas": round(m.pas, 4),
                              "part": round(m.part, 2), "vu": m.vus, "dessin": mesure_motifs.dessin(m)} for m in motifs]
+        deroulee, rosace = rosace_deroulee(piece, logement, hsp, siennes)
         for nom, faces in (("murs", murs_de_face(cotes[piece], siennes, murs)), ("plafond", plafond_de_face(contours[piece], hsp, siennes)),
-                           ("luminaire", autour_des_luminaires(piece, logement, hsp, siennes))):
+                           ("luminaire", autour_des_luminaires(piece, logement, hsp, siennes)), ("rosace", deroulee)):
             if faces:
                 images.append(f"{piece}-{nom}.jpg")
                 ecrire_image(sortie / images[-1], empiler(faces))
-        liste.append({"piece": piece, "photos": [v.nom for v in siennes], "images": images, **({"motifs": repetes} if repetes else {})})
+        liste.append({"piece": piece, "photos": [v.nom for v in siennes], "images": images, **({"motifs": repetes} if repetes else {}),
+                      **({"rosace": rosace} if rosace else {})})
         print(f"{piece} : {len(siennes)} photo(s), {', '.join(images) or 'rien à lire'}", flush=True)
         for m in repetes:
             print(f"   {m['moulure']} : un motif tous les {1000 * m['pas']:.0f} mm, de {100 * m['de']:+.1f} à {100 * m['a']:+.1f} cm de l'angle, {', '.join(m['vu'])}", flush=True)
