@@ -39,7 +39,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-from moteur import fidelite_photos, mesure_moulures, moulures, moulures_photos  # noqa: E402
+from moteur import fidelite_photos, mesure_motifs, mesure_moulures, moulures, moulures_photos  # noqa: E402
 from moteur.camera_photo import axes, camera_depuis_dict  # noqa: E402
 from moteur.geometrie import calculer_briques, logement_construit  # noqa: E402
 from moteur.habillage import _dans, choix_plinthes, plan_habille  # noqa: E402
@@ -394,6 +394,25 @@ def cote_a_cote(a: np.ndarray, b: np.ndarray) -> np.ndarray:
     return np.hstack([cv2.copyMakeBorder(i, 0, haut - i.shape[0], 0, 8, cv2.BORDER_CONSTANT, value=(255, 255, 255)) for i in (a, b)])
 
 
+def montrer_motifs(motifs: list, bandes: dict, dessus: float, large: int = 420) -> list[np.ndarray]:
+    """Chaque motif trouvé : la photo de près, sa moyenne (trois pas de suite), et le dessin proposé (clair : ce qui ressort)."""
+    sortie = []
+    for m in motifs:
+        vue, k = bandes[m.vus[0]]
+        rangs, long = [int(round((dessus - t) * k)) for t in (m.haut + 0.01, m.bas - 0.01)], int(round(3 * m.pas * k / DEBOUT))
+        x = max(0, vue.shape[1] // 2 - long // 2)
+        haut = max(24, int(large * (m.haut - m.bas) / (3 * m.pas)))
+        moyenne = np.tile(mesure_motifs.centrer(m.image)[0], (1, 3))
+        moyenne = np.clip(128 + 110 * moyenne / max(1.0, float(np.percentile(np.abs(moyenne), 98))), 0, 255).astype(np.uint8)
+        chiffres = np.tile(np.array([[28 * int(c) for c in ligne] for ligne in mesure_motifs.dessin(m)], np.uint8), (1, 3))
+        images = [cv2.resize(vue[max(0, rangs[0]):rangs[1], x:x + long], (large, int(haut * (m.haut - m.bas + 0.02) / (m.haut - m.bas))), interpolation=cv2.INTER_CUBIC)]
+        images += [cv2.cvtColor(cv2.resize(i, (large, haut), interpolation=q), cv2.COLOR_GRAY2BGR) for i, q in ((moyenne, cv2.INTER_CUBIC), (chiffres, cv2.INTER_NEAREST))]
+        ligne = cote_a_cote(cote_a_cote(images[0], images[1]), images[2])
+        sortie += [titre(f"de {100 * m.haut:+.1f} a {100 * m.bas:+.1f} cm de l'angle, tous les {1000 * m.pas:.0f} mm ({100 * m.part:.0f} % de ce qui varie) ; vu sur "
+                         + ", ".join(m.vus), ligne.shape[1]), ligne]
+    return sortie
+
+
 def _tout(logement_json: Path, cameras_json: Path):
     """(logement, {pièce : côtés}, {pièce : contour}, {pièce : ses photos}, murs)."""
     logement, fiche = (json.loads(f.read_text(encoding="utf-8")) for f in (logement_json, cameras_json))
@@ -413,11 +432,15 @@ def preparer(logement_json: Path, cameras_json: Path, sortie: Path, seulement: s
     for piece, siennes in photos.items():
         if seulement is not None and piece not in seulement:
             continue
-        images = []
+        images, repetes = [], []
         for nom, en_haut in (("haut", True), ("bas", False)):
-            bandes = []
+            bandes, trouves, vus = [], {}, {}
             for v, c, b in meilleures(piece, cotes[piece], siennes, murs, en_haut, BANDES if en_haut else 2):
                 vue, k = deplier(v, c, b, en_haut)
+                ou = f"{v.nom} cote {c.rang}"
+                vus[ou] = (vue, k)
+                trouves[ou] = [m for m in mesure_motifs.motifs(cv2.cvtColor(vue, cv2.COLOR_BGR2GRAY), k / DEBOUT, k, (HAUT if en_haut else BAS)[0])
+                               if en_haut or m.bas > 0]  # (les lames du parquet et les carreaux se répètent aussi)
                 m = mediane(vue)
                 page = regle(np.hstack([vue, m, renforcer(m, k)]), k, (HAUT if en_haut else BAS)[0], en_haut)
                 bandes += [titre(f"{piece} cote {c.rang}, {v.nom}, de {b['s0']:.2f} a {b['s1']:.2f} m ; un pixel de la photo = {1000 / b['finesse']:.1f} mm"
@@ -425,13 +448,21 @@ def preparer(logement_json: Path, cameras_json: Path, sortie: Path, seulement: s
             if bandes:
                 images.append(f"{piece}-{nom}.jpg")
                 ecrire_image(sortie / images[-1], empiler(bandes))
+            motifs = mesure_motifs.reunir(trouves)
+            if motifs:
+                images.append(f"{piece}-{nom}-motifs.jpg")
+                ecrire_image(sortie / images[-1], empiler(montrer_motifs(motifs, vus, (HAUT if en_haut else BAS)[0])))
+                repetes += [{"moulure": "corniche" if en_haut else "plinthe", "de": round(m.bas, 3), "a": round(m.haut, 3), "pas": round(m.pas, 4),
+                             "part": round(m.part, 2), "vu": m.vus, "dessin": mesure_motifs.dessin(m)} for m in motifs]
         for nom, faces in (("murs", murs_de_face(cotes[piece], siennes, murs)), ("plafond", plafond_de_face(contours[piece], hsp, siennes)),
                            ("luminaire", autour_des_luminaires(piece, logement, hsp, siennes))):
             if faces:
                 images.append(f"{piece}-{nom}.jpg")
                 ecrire_image(sortie / images[-1], empiler(faces))
-        liste.append({"piece": piece, "photos": [v.nom for v in siennes], "images": images})
+        liste.append({"piece": piece, "photos": [v.nom for v in siennes], "images": images, **({"motifs": repetes} if repetes else {})})
         print(f"{piece} : {len(siennes)} photo(s), {', '.join(images) or 'rien à lire'}", flush=True)
+        for m in repetes:
+            print(f"   {m['moulure']} : un motif tous les {1000 * m['pas']:.0f} mm, de {100 * m['de']:+.1f} à {100 * m['a']:+.1f} cm de l'angle, {', '.join(m['vu'])}", flush=True)
     (sortie / "liste.json").write_text(json.dumps({"format": moulures_photos.FORMAT, "consigne": moulures_photos.consigne(), "a_lire": liste},
                                                   ensure_ascii=False, indent=1), encoding="utf-8")
     return liste

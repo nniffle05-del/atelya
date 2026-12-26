@@ -16,6 +16,7 @@ guirlande, feuillage d'angle, ou un dessin relevé sur la photo.
 | `moteur/ornements.py` | les pièces de staff posées seules |
 | `moteur/moulures_du_logement.py` | où elles vont : contre les vrais murs, arrêtées aux portes et aux fenêtres |
 | `moteur/mesure_moulures.py` | les tailles vraies des traits, mesurées en travers des photos |
+| `moteur/mesure_motifs.py` | les motifs qui se répètent : trouvés, comptés, leur image moyenne, un dessin proposé |
 | `moteur/moulures_photos.py` | ce que dit la lecture (« moulures-photos/0.1 »), son contrôle, ce qu'elle change au logement |
 | `outils/lecture_photos/preparer_moulures.py` | les images à lire, puis la lecture dessinée dessus |
 | `outils/lecture_photos/poser_moulures_lues.py` | une COPIE d'un logement déjà fait, avec ses moulures |
@@ -44,6 +45,11 @@ long du mur donne une courbe de clarté sans le grain de la photo.
 haut de plinthe oublié). Les appareils étaient faux de 2 à 3° (8 à 12 cm sur le mur), le contrôle n'en permettait que 1,3 : chaque arête avait trouvé
 une ligne qui n'était pas la sienne, avec un « accord » de 0,43 à 0,69 pris pour bon. Une ligne seule ne dit pas qui elle est ; la clarté entre
 les lignes, si. Et une bande qui penchait de 15° était restée de travers (`PENTE_MAX`, portée de 0,025 à 0,09).
+
+**Un motif qui se répète** est cherché tout seul à l'étape 1 (`<pièce>-haut-motifs.jpg`, « motifs » dans `liste.json`) : le pas qui superpose tous les motifs
+du mur, puis leur moyenne. À 9 mm par pixel, un ove est une tache ; la moyenne de 60 oves est nette, et le pas juste à 0,5 % près sur de fausses photos.
+Reconnaître un genre sur la moyenne, sinon reprendre le dessin proposé (clair = en relief : une hypothèse, vraie sous la lumière d'une pièce, à
+regarder). Un dessin s'écrit comme il se voit, de gauche à droite (jusqu'au 26/12/2026, il était posé à l'envers le long des murs).
 
 Une rosace se lit sur `<pièce>-luminaire.jpg` (de près, redressée, un repère tous les 10 cm) : son diamètre au nu du plafond, ses anneaux du bord
 vers le centre, le nombre de feuilles ou de perles sur un quart de tour. Ses parties en relief y paraissent décalées à l'opposé de l'appareil.

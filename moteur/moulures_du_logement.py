@@ -57,8 +57,12 @@ def profil_en_metres(p: ProfilMoulure, sorte: str) -> tuple[list[tuple[float, fl
     return points, [(bornes[k], m) for k, m in motifs]
 
 
-def genre(m: MotifMoulure):
-    return m.genre if m.genre is not None else m.dessin
+def genre(m, le_long_d_un_mur: bool = False):
+    """Le nom d'un motif, ou son dessin, qui se lit comme on le voit, de gauche à droite. Le chemin d'un mur a la pièce à sa gauche : vu de la
+    pièce, il va de DROITE à gauche, et le dessin y est retourné (un cadre et une rosace se parcourent dans l'autre sens)."""
+    if m.genre is not None:
+        return m.genre
+    return [ligne[::-1] for ligne in m.dessin] if le_long_d_un_mur else m.dessin
 
 
 # ------------------------------------------------------------------------------------------------------------ les chemins
@@ -216,7 +220,7 @@ def _le_long_des_murs(nom, element, suites, coupe, bandes, avancee, materiau, ca
             if not tour and sum(math.dist(a, b) for a, b in zip(chemin, chemin[1:])) < MORCEAU_MIN:
                 continue
             sortie += _piece(f"{nom}__{k}", element, mo.tirer(coupe, chemin, tour), materiau, categorie)
-            motifs = [f for bande, m in bandes for f in mo.motif_le_long(genre(m), bande, chemin, tour, m.pas, m.relief)]
+            motifs = [f for bande, m in bandes for f in mo.motif_le_long(genre(m, True), bande, chemin, tour, m.pas, m.relief)]
             sortie += _piece(f"{nom}__{k}_motif", element, motifs, materiau, categorie, motif=True)
             k += 1
     return sortie
@@ -378,7 +382,7 @@ def _autour(p: Point, u: Point, large: float) -> tuple[Point, Point]:
 
 def _ornements_du_mur(nom, piece, m, murs, pied) -> list[dict]:
     large, haut, relief = orn.taille(m.genre or m.dessin, m.largeur, m.hauteur, m.relief)
-    faces = [[(u - large / 2, v, w) for u, v, w in f] for f in orn.ornement(m.genre or m.dessin, large, haut, relief)]
+    faces = [[(u - large / 2, v, w) for u, v, w in f] for f in orn.ornement(genre(m, True), large, haut, relief)]
     sortie = []
     for j, place in enumerate(m.places):
         if (ou := _au_pied_du_mur(place, murs, large / 2)) is not None:
@@ -392,7 +396,7 @@ def _ornements_du_plafond(nom, piece, m, contour, hsp, logement) -> list[dict]:
     from moteur.habillage import choix_corniche, plus_grand_rectangle
 
     large, haut, relief = orn.taille(m.genre or m.dessin, m.largeur, m.hauteur, m.relief)
-    faces = orn.ornement(m.genre or m.dessin, large, haut, relief)
+    faces = orn.ornement(genre(m, bool(m.places)), large, haut, relief)  # (vu d'en bas, un dessin posé à plat est retourné aussi)
     if m.places:
         poses = [((x - large / 2, y - haut / 2), 1, 1) for x, y in m.places]
     else:  # un dans chaque angle, tourné vers le milieu de la pièce

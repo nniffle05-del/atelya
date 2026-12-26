@@ -184,6 +184,44 @@ def test_un_pilastre_se_dresse_sur_un_mur_plein_jusque_sous_la_corniche():
     assert min(p[1] for p in pilastres[1]["sommets"]) > -0.06  # dans l'angle, il se serre contre l'autre mur (son socle y entre à peine)
 
 
+def _sommet_du_relief(moulure, vers_la_piece, droite, haut):
+    """Le milieu de ce qui ressort le plus d'un motif : (vers la droite, vers le haut) de celui qui le regarde, au milieu de son pas."""
+    produit = lambda p, d: sum(a * b for a, b in zip(p, d))  # noqa: E731
+    saillie = max(produit(p, vers_la_piece) for p in moulure["sommets"])
+    crete = [p for p in moulure["sommets"] if produit(p, vers_la_piece) > saillie - 0.004]
+    return [produit(p, droite) for p in crete], [produit(p, haut) for p in crete]
+
+
+def test_un_dessin_se_voit_comme_il_est_ecrit_de_gauche_a_droite():
+    """(26/12/2026) Le chemin d'un mur va de droite à gauche pour qui le regarde de la pièce : les dessins y étaient posés à l'envers."""
+    pas = {"dessin": ["9900000000", "9900000000", "0000000000", "0000000000"], "pas": 0.6, "relief": 0.03}  # en haut, à gauche
+    plat = [{"forme": "droit", "long": 0, "avance": 1}, {"forme": "droit", "long": 10, "avance": 0, "motif": pas}]
+    log = _logement(corniche={"choix": "moulure", "profil": {"traits": plat, "hauteur": 0.2, "avancee": 0.02}, **VU},
+                    moulures=[{"sorte": "ornement", "dessin": ["900", "000", "000"], "sur": "mur", "places": [[0.02, 1.5]], "bas": 1.2, "largeur": 0.3, "relief": 0.05, **VU},
+                              {"sorte": "ornement", "dessin": ["900", "000", "000"], "sur": "plafond", "places": [[2.0, 1.5]], "largeur": 0.3, "relief": 0.05, **VU}])
+    # le mur de l'ouest (x = 0), regardé de la pièce : la droite est au nord
+    frise = next(m for m in _moulures(log, "corniche__") if m["id"].endswith("_motif"))
+    frise = {"sommets": [p for p in frise["sommets"] if p[0] < 0.06 and 0.1 < p[1] < 2.9]}
+    droite, haut = _sommet_du_relief(frise, (1, 0, 0), (0, 1, 0), (0, 0, 1))
+    assert max(((d - 0.02) / 0.592) % 1 for d in droite) < 0.25 and min(haut) > 2.4  # cinq pas entre les deux angles, chacun commence par son relief
+    au_mur, au_plafond = _moulures(log, "moulure__")
+    droite, haut = _sommet_du_relief(au_mur, (1, 0, 0), (0, 1, 0), (0, 0, 1))
+    assert max(droite) < 1.5 and min(haut) > 1.35
+    droite, haut = _sommet_du_relief(au_plafond, (0, 0, -1), (-1, 0, 0), (0, 1, 0))  # couché sur le dos, la tête au nord : la droite est à l'ouest
+    assert max(droite) < -2.0 and min(haut) > 1.5
+
+
+def test_le_dessin_d_un_cadre_se_lit_sur_son_cote_du_haut():
+    motif = {"dessin": ["9900000000", "0000000000"], "pas": 0.5, "relief": 0.03}
+    plat = [{"forme": "droit", "long": 0, "avance": 1}, {"forme": "droit", "long": 10, "avance": 0, "motif": motif}, {"forme": "droit", "long": 0, "avance": -1}]
+    log = _logement(moulures=[{"sorte": "cadres", "profil": {"traits": plat, "hauteur": 0.1, "avancee": 0.02}, "bas": 0.5, "haut": 2.0, "largeur": 9, "marge": 0.2, **VU}])
+    m = next(m for m in _moulures(log, "moulure__") if m["id"].endswith("_motif") and all(p[0] < 0.1 for p in m["sommets"]))  # le mur de l'ouest
+    dessus = {"sommets": [p for p in m["sommets"] if p[2] > 1.9 and 0.35 < p[1] < 2.65]}
+    droite, haut = _sommet_du_relief(dessus, (1, 0, 0), (0, 1, 0), (0, 0, 1))
+    assert min(haut) > 1.94  # la première ligne est vers le dehors du cadre
+    assert max(((d - 0.25) / 0.5 + 0.05) % 1 for d in droite) < 0.3  # cinq pas de 50 cm, chacun commence par son relief
+
+
 def test_un_ornement_au_mur_et_un_feuillage_dans_chaque_angle_du_plafond():
     log = _logement(moulures=[{"sorte": "ornement", "genre": "coquille", "sur": "mur", "places": [[0.1, 1.5]], "bas": 1.8, "largeur": 0.4, "relief": 0.05, **VU},
                               {"sorte": "ornement", "genre": "feuillage_d_angle", "sur": "plafond", "largeur": 0.5, "retrait": 0.1, **VU},
