@@ -9,6 +9,7 @@ Format « moulures-photos/0.1 » : {"format": …, "pieces": {"sejour_1": {"corn
 chose a les champs du logement (moteur/logement.py : Corniche, Plinthes, Cimaise, Cadres, Lambris, CadrePlafond, Caissons, Rosace, Encadrement,
 Pilastre, Ornement), sans « statut » ni « source », et en plus :
     photos      les photos où on la voit ; confiance (0 à 1) ; note (texte libre)
+    coupe       les images « …-angle-… » où la coupe a été lue : ses tailles valent alors mieux que celles d'une bande (voir preparer_moulures)
 Une pièce ou un champ absent : pas vu. {"choix": "aucune"} : vu, il n'y en a pas.
 
     controler(lecture, logement) → ses défauts ;  appliquer(logement, lecture) → (logement, ce qui a été posé)
@@ -24,14 +25,20 @@ from moteur.logement import Corniche, MoulurePosee, Plinthes
 from moteur.moulures import BAGUETTES, CORNICHES, MOTIFS, PLINTHES, ROSACES
 from moteur.ornements import ORNEMENTS
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 FORMAT = "moulures-photos/0.1"
-DE_LA_LECTURE = ("photos", "note", "confiance")  # ce que la lecture dit en plus des champs du logement
+DE_LA_LECTURE = ("photos", "note", "confiance", "coupe")  # ce que la lecture dit en plus des champs du logement
 
 
 def consigne() -> str:
     return (
-        "Les images d'UNE pièce. « …-haut » : l'angle du mur et du plafond, déplié : le trait rouge est l'angle lui-même (le plus souvent caché "
+        "Les images d'UNE pièce. À lire EN PREMIER, « …-haut-angle-… » (corniche) et « …-bas-angle-… » (plinthe) : LA COUPE de la moulure, là où deux murs "
+        "se rencontrent. La photo y est redressée sur le plan qui partage cet angle : chaque ligne d'une moitié de la moulure y fait un COUDE pour "
+        "rejoindre la même ligne de l'autre moitié ; les coudes, reliés de haut en bas, SONT la coupe, en vraie grandeur (règles en centimètres ; de gauche à "
+        "droite, du mur vers la pièce ; un point jaune tous les 5 cm). Un angle saillant (un conduit de cheminée) la montre mieux encore : c'est le bord de "
+        "ce qu'on voit. Relever chaque coude (x, y), du mur au plafond ; un trait : « long » = l'écart des y, « avance » = l'écart des x. L'appareil est mal "
+        "placé de quelques centimètres : toute la coupe est décalée d'un bloc, ses tailles restent vraies. Dire alors « coupe » : la liste de ces images. "
+        "« …-haut » : l'angle du mur et du plafond, déplié : le trait rouge est l'angle lui-même (le plus souvent caché "
         "derrière la corniche), au-dessous le mur, au-dessus le plafond, gradués en centimètres depuis cet angle. Là où la moulure commence "
         "sur le mur, la règle du mur dit sa « hauteur » ; là où elle finit sur le plafond, celle du plafond dit son « avancee ». Entre les deux on "
         "voit ses bandes, claires et sombres ; à droite, la même chose moyennée sur toute la longueur, sans le grain de la photo, telle quelle puis "
@@ -48,8 +55,9 @@ def consigne() -> str:
         "contre le mur, creux à son bord), « talon » (le S inverse), « boudin » (demi-rond qui dépasse), « scotie » (demi-rond creusé). Un ressaut "
         "ordinaire : un droit couché, puis un droit debout. Si l'on voit seulement qu'elle est moulurée, « famille » à la place des traits : "
         f"{', '.join(CORNICHES)}.\n"
-        "- La SUITE des traits compte plus que leurs tailles : elles seront mesurées ensuite sur les photos (« preparer_moulures.py mesurer »). Lire la "
-        "bande au contraste renforcé de bas en haut. Vue d'en bas, une face debout est claire, un dessous plat est une ligne sombre et franche, une "
+        "- La SUITE des traits compte plus que leurs tailles : elles seront affinées ensuite sur les photos (« preparer_moulures.py mesurer »). Mais les "
+        "PROPORTIONS doivent être bonnes : le long d'un mur, un bandeau haut suivi d'une petite gorge et un bandeau bas suivi d'une grande gorge se ressemblent ; "
+        "seule la coupe les distingue. Sans aucun angle lisible, lire la bande au contraste renforcé de bas en haut. Vue d'en bas, une face debout est claire, un dessous plat est une ligne sombre et franche, une "
         "gorge va du sombre (en haut, sous ce qui la couvre) au clair (en bas) : trois lignes sombres régulières sont donc deux filets en escalier, et "
         "un large bandeau clair sous le plafond est un droit debout, pas un filet. N'oublier aucune ligne.\n"
         "- motif : sur le trait qui le porte (ou sur le profil d'une famille), quand un dessin se répète le long de la moulure : « genre » : "

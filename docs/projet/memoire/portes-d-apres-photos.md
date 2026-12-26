@@ -82,7 +82,9 @@ passe d'abord sur le BANC des vrais plans, sur le PC : `py outils\lecture_claude
 n'était en cause.
 Troisième version sur les 238 vraies portes : 134 justes, 2 fausses (deux escaliers tournants), 66 muettes. Quatrième version : les arcs en
 pointillé se referment, un arc dont l'intérieur porte des marches en éventail n'est pas une porte, et le seuil monte (note 0,65, arc 0,60). Sur des
-plans fabriqués petits et en pointillé, 8 fausses au lieu de 64. Elle n'est gardée que si le banc des vrais plans ne perd pas de réponse juste.
+plans fabriqués petits et en pointillé, 8 fausses au lieu de 64. Sur les 238 vraies portes, ses seuils plus sévères perdaient 2 réponses justes ;
+avec ceux de la troisième version (note 0,55, arc 0,50) : 137 justes, 1 double lue simple, 2 fausses, 63 muettes. C'EST CELLE QUI EST EN SERVICE
+(26/12/2026) ; ses seuils ne se règlent plus sur ce banc, qui a déjà servi à choisir.
 Pas encore fait : écrire sur la porte le NOMBRE de battants que le plan montre (le dessin le lit, le format n'a pas de place pour lui).
 
 LE TRAJET DE LA CAMÉRA DÉPEND DU SENS DES PORTES (26/12, moteur/cinema/planificateur.py, trajectoire.py, promeneur.py). La porte de la chambre
