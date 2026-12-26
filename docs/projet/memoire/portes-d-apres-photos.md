@@ -62,11 +62,26 @@ CINQ PORTES SUR SEPT MAL LUES (relecture du 26/12 à 7 h 50, chaque dessin à c�
 
 LE SENS D'OUVERTURE SE LIT D'ABORD SUR LE PLAN (26/12, moteur/arcs_du_plan.py). Le plan d'app-004 dessinait l'arc de la porte de la chambre, dans
 la chambre ; personne ne le lisait, et le sens avait été déduit d'un rectangle sur une photo (0,43 contre 0,31 : une voix faible). Ordre désormais :
-1. le DESSIN du plan (le battant et son arc, cherchés à leur place par Atelya ; 3 491 portes de plans fabriqués : 96 % justes, aucune fausse, le
-   reste sans réponse) ; 2. le « battant » que Claude lit sur le plan (champ facultatif de la fiche, `lecture_claude` 0.2.0) ; 3. les gonds vus sur
+1. le DESSIN du plan (le battant et son arc, cherchés à leur place par Atelya) ; 2. le « battant » que Claude lit sur le plan (champ facultatif de la fiche, `lecture_claude` 0.2.0) ; 3. les gonds vus sur
    les photos (`dessin_portes`) ; 4. les rectangles des photos (`sens_des_portes`) ; 5. vers la plus petite pièce.
 Un plan lu aujourd'hui arrive à l'écran avec l'arc de chaque porte, plein, posé sur celui du plan : la personne le retourne si besoin. Un logement
 lu avant : `py outils\lecture_claude\sens_du_plan.py <dossier de lecture> --planche planche.png` (REGARDER la planche), puis `--sortie copie.json`.
+
+ESSAYÉ SUR DE VRAIS PLANS, LA PREMIÈRE VERSION SE TROMPAIT (26/12, 5 logements de travail et 20 plans d'entraînement, 238 portes, jugées à l'œil,
+jamais les examens). Sur les plans fabriqués : aucune faute. Sur les vrais : une porte sur huit fausse. Leçon : les plans fabriqués ne montraient
+que NOTRE façon de dessiner une porte. Ce que les vrais montrent en plus : deux demi-arcs (porte double), un battant de biais à 45° sans arc, une
+flèche, la ligne de marche d'un escalier tournant, un placard coulissant, des traits très pâles, un texte sur l'arc, des hachures au sol.
+La deuxième version les connaît (moteur/arcs_du_plan.py : un trait ISOLÉ, pas seulement de l'encre) et se tait plutôt que de se tromper :
+une faute sur 3 230 portes fabriquées, dont 1 335 dessinées exprès de ces façons-là. Toute nouvelle version passe d'abord sur le BANC des vrais
+plans, sur le PC : `py outils\lecture_claude\banc_sens_du_plan.py ..\atelya\b2\portes\sens-du-plan\verite --reference <banc précédent>`.
+Pas encore fait : écrire sur la porte le NOMBRE de battants que le plan montre (le dessin le lit, le format n'a pas de place pour lui).
+
+LE TRAJET DE LA CAMÉRA DÉPEND DU SENS DES PORTES (26/12, moteur/cinema/planificateur.py, trajectoire.py, promeneur.py). La porte de la chambre
+d'app-004 remise dans son vrai sens, le vol perdait 4 points : le chemin ne tournait plus que de 117° au cœur du séjour (un arrêt demandait 120°),
+la caméra n'y entrait plus et frôlait le montant. Corrigé pour tous : chaque ordre de visite est aussi essayé avec un arrêt dès 60° de virage
+(`VIRAGE_DEG`), la courbe garde 27 cm du montant d'une porte (`MONTANT_M`), et le meilleur vol est essayé aussi avec la courbe d'avant ; le
+contrôleur garde la meilleure note. Mesuré sur 73 logements (6 de travail, 20 d'entraînement, et leurs copies aux portes ouvertes au hasard) :
++1,9 point en moyenne, 42 mieux, 1 moins bien (-1,2) ; portes frôlées 49 -> 14 s. Le calcul du trajet prend une fois et demie plus de temps.
 
 Essai du 26/12 sur quatre fausses photos d'un logement fabriqué, appareil faussé exprès (25 cm, 1,5°, focale 4 %) : panneaux et poignées
 retrouvés à 1 % près, gonds et sens justes, crème trop clair de 5 %.

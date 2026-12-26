@@ -191,7 +191,7 @@ def verification_du_plan(plan: PlanLu, nom_image: str = "plan.png") -> dict | No
     logement, sens_dessines = arcs_du_plan.poser(g.logement, np.asarray(Image.fromarray(plan.source.image).convert("L")), M)
     contredits = [{"element": i, "code": "sens_porte", "gravite": "faible",
                    "raison": "porte : l'arc dessiné sur le plan et la lecture ne disent pas le même sens d'ouverture ; celui de l'arc est posé"}
-                  for i, lu in sens_dessines.items() if lu["sens"] and lu["avant"] and lu["sens"] != lu["avant"]]
+                  for i, lu in sens_dessines.items() if arcs_du_plan.contredit(lu)]
     doutes = []
     for d in [*g.examen["doutes"], *doutes_de_construction(g.logement), *contredits]:
         sortie = {"element": d.get("element"), "raison": d["raison"], "code": d["code"], "gravite": d["gravite"]}

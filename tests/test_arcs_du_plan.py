@@ -30,8 +30,8 @@ def _logement(vertical: bool = False, largeur: float = 0.83) -> dict:
 
 
 def _dessin(logement: dict, facons: list[tuple[str, str]] | None, s: float = 100.0, encre: int = 0, papier: int = 255, arc: int | None = 150,
-            epaisseur: int = 1, pointille: bool = False) -> tuple[np.ndarray, np.ndarray]:
-    """(le plan dessiné, la matrice mètres → pixels) : la cloison pleine, et la porte ouverte de chaque façon demandée."""
+            epaisseur: int = 1, pointille: bool = False, ouvert: float = 90.0, battant: bool = True) -> tuple[np.ndarray, np.ndarray]:
+    """(le plan dessiné, la matrice mètres → pixels) : la cloison pleine, et la porte ouverte de chaque façon demandée, à `ouvert` degrés."""
     M = np.array([[s, 0, 3.0 * s], [0, -s, 4.5 * s], [0, 0, 1.0]])
     img = np.full((int(9 * s), int(8 * s)), papier, np.uint8)
     m, o = logement["murs"][0], logement["ouvertures"][0]
@@ -50,7 +50,9 @@ def _dessin(logement: dict, facons: list[tuple[str, str]] | None, s: float = 100
         gond = debut + t * (o["position"] + (0.0 if bout == "debut" else w))
         ferme, cote = (t if bout == "debut" else -t), (n if vers == "gauche" else -n)
         gond = gond + cote * e
-        cv2.line(img, px(gond), px(gond + cote * rayon), encre, 2 * epaisseur)
+        a = math.radians(ouvert)
+        if battant:
+            cv2.line(img, px(gond), px(gond + rayon * (ferme * math.cos(a) + cote * math.sin(a))), encre, 2 * epaisseur)
         if arc is not None:
             points = [px(gond + rayon * (ferme * math.cos(x) + cote * math.sin(x))) for x in np.linspace(0, math.pi / 2, 61)]
             for i, (p, q) in enumerate(zip(points, points[1:])):
@@ -64,10 +66,10 @@ def _dessin(logement: dict, facons: list[tuple[str, str]] | None, s: float = 100
 def test_chaque_facon_de_s_ouvrir(facon, vertical):
     """Scan fin ou grossier, traits pâles, pointillés, plan clair sur fond sombre : le même sens."""
     logement = _logement(vertical)
-    for reglages in ({}, {"s": 60.0}, {"s": 236.0, "epaisseur": 2}, {"pointille": True}, {"arc": 190}, {"encre": 255, "papier": 20, "arc": 170}):
+    for reglages in ({}, {"s": 60.0}, {"s": 236.0, "epaisseur": 2}, {"pointille": True}, {"arc": 190}, {"arc": 225}, {"encre": 255, "papier": 20, "arc": 170}):
         plan, M = _dessin(logement, [facon], **reglages)
         pose, lus = ap.poser(logement, plan, M)
-        assert lus["P"] == {"sens": {"charniere": facon[0], "ouvre_vers": facon[1]}, "avant": None}, reglages
+        assert lus["P"] == {"sens": {"charniere": facon[0], "ouvre_vers": facon[1]}, "avant": None, "battants": 1}, reglages
         assert pose["ouvertures"][0]["sens"] == lus["P"]["sens"] and "sens" not in logement["ouvertures"][0]  # (une copie)
 
 
@@ -103,12 +105,63 @@ def test_ce_que_le_plan_ne_montre_pas_reste_sans_reponse():
     assert ap.poser(logement, deux, M)[1] == {}
 
 
+@pytest.mark.parametrize("largeur", [0.90, 1.40])
 @pytest.mark.parametrize("vers", ["gauche", "droite"])
-def test_deux_battants(vers):
+def test_deux_battants(vers, largeur):
     """Une porte double : chacun sur la moitié de l'ouverture. Leur sens n'est plus que le côté où ils s'ouvrent."""
-    logement = _logement(largeur=1.40)
+    logement = _logement(largeur=largeur)
     plan, M = _dessin(logement, [("debut", vers), ("fin", vers)])
-    assert ap.poser(logement, plan, M)[1]["P"]["sens"] == {"charniere": "debut", "ouvre_vers": vers}
+    lu = ap.poser(logement, plan, M)[1]["P"]
+    assert lu["sens"] == {"charniere": "debut", "ouvre_vers": vers} and lu["battants"] == 2
+    assert not ap.contredit({**lu, "avant": {"charniere": "fin", "ouvre_vers": vers}})  # (les gonds d'une porte double ne se contredisent pas)
+    assert ap.contredit({**lu, "avant": {"charniere": "debut", "ouvre_vers": "droite" if vers == "gauche" else "gauche"}})
+
+
+@pytest.mark.parametrize("facon", FACONS)
+def test_un_battant_dessine_de_biais_sans_son_arc(facon):
+    """(26/12/2026) fr-031, fr-032 : le battant est un trait à 45°, sans arc ; la première version y lisait un arc, donc des gonds faux."""
+    for reglages in ({}, {"s": 60.0}, {"ouvert": 30.0}, {"ouvert": 60.0}, {"encre": 90}):
+        plan, M = _dessin(_logement(), [facon], arc=None, **{"ouvert": 45.0, **reglages})
+        assert ap.poser(_logement(), plan, M)[1]["P"]["sens"] == {"charniere": facon[0], "ouvre_vers": facon[1]}, reglages
+
+
+@pytest.mark.parametrize("facon", FACONS)
+def test_un_texte_pose_sur_l_arc(facon):
+    """Le nom de la pièce passe souvent sur l'arc : là où il couvre, on ne sait pas ; le reste de l'arc suffit."""
+    logement = _logement()
+    plan, M = _dessin(logement, [facon])
+    haut = 0.60 if facon[1] == "gauche" else -0.72
+    x, y, _ = M @ (1.45, haut, 1.0)
+    cv2.putText(plan, "Chambre", (int(x), int(y)), cv2.FONT_HERSHEY_SIMPLEX, 0.6, 60, 1, cv2.LINE_AA)
+    assert ap.poser(logement, plan, M)[1]["P"]["sens"] == {"charniere": facon[0], "ouvre_vers": facon[1]}
+
+
+def test_ce_qui_ressemble_a_une_porte_sans_en_etre_une():
+    """La ligne de marche d'un escalier tournant (un arc, sans battant), des marches, une flèche d'entrée : les fautes de la première
+    version sur de vrais plans (fr-025, fr-026, fr-037)."""
+    logement = _logement()
+    marche, M = _dessin(logement, [("debut", "gauche")], battant=False)
+    assert ap.poser(logement, marche, M)[1]["P"]["sens"] is None
+    marches, _ = _dessin(logement, [])
+    for k in range(9):
+        a, b = (M @ (1.0 + 0.2 * k, v, 1.0) for v in (0.1, 1.1))
+        cv2.line(marches, (int(a[0]), int(a[1])), (int(b[0]), int(b[1])), 60, 1)
+    assert ap.poser(logement, marches, M)[1]["P"]["sens"] is None
+    fleche, _ = _dessin(logement, [])
+    a, b = (M @ (1.30 + 0.415, v, 1.0) for v in (-0.5, 0.5))
+    cv2.arrowedLine(fleche, (int(a[0]), int(a[1])), (int(b[0]), int(b[1])), 0, 1, tipLength=0.25)
+    assert ap.poser(logement, fleche, M)[1]["P"]["sens"] is None
+
+
+def test_les_portes_d_un_placard_ne_sont_pas_lues():
+    """(26/12/2026) app-005 : un placard à portes coulissantes avait reçu un sens. La maquette n'en a pas besoin, l'écran non plus."""
+    logement = _logement()
+    plan, M = _dessin(logement, [("debut", "gauche")])
+    logement["pieces"][1] = {"id": "placard_1", "nom": "Pl.", "contour": [[0.9, -0.65], [2.5, -0.65], [2.5, -0.05], [0.9, -0.05]]}
+    pose, lus = ap.poser(logement, plan, M)
+    assert lus == {} and "sens" not in pose["ouvertures"][0]
+    logement["pieces"][1] = {"id": "dressing_1", "nom": "Dressing", "contour": [[0, -2.5], [4, -2.5], [4, -0.05], [0, -0.05]]}
+    assert ap.poser(logement, plan, M)[1]["P"]["sens"] == {"charniere": "debut", "ouvre_vers": "gauche"}  # (un grand dressing est une pièce)
 
 
 def test_outil_sur_un_logement_deja_lu(tmp_path):

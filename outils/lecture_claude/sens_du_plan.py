@@ -53,20 +53,21 @@ def calage(verification: dict, logement: dict) -> np.ndarray:
 def verdict(lu: dict) -> str:
     if lu["sens"] is None:
         return "le plan ne le montre pas"
-    return "manquait" if not lu["avant"] else "pareil" if dict(lu["avant"]) == lu["sens"] else "CONTRAIRE"
+    return "manquait" if not lu["avant"] else "CONTRAIRE" if arcs_du_plan.contredit(lu) else "pareil"
 
 
-def en_mots(logement: dict, o: dict, sens: dict | None) -> str:
-    """« début, vers la gauche (Chambre) »."""
+def en_mots(logement: dict, o: dict, sens: dict | None, battants: int | None = None) -> str:
+    """« gonds au début, vers la gauche (Chambre) »."""
     if not sens:
         return "aucun"
     gauche, droite = _cotes(logement, o)[0]
     piece = gauche if sens["ouvre_vers"] == "gauche" else droite
-    return f"gonds au {'début' if sens['charniere'] == 'debut' else 'bout'}, vers la {sens['ouvre_vers']} ({piece['nom'] if piece else 'dehors'})"
+    gonds = "deux battants" if battants == 2 else f"gonds au {'début' if sens['charniere'] == 'debut' else 'bout'}"
+    return f"{gonds}, vers la {sens['ouvre_vers']} ({piece['nom'] if piece else 'dehors'})"
 
 
-def morceau(plan: np.ndarray, M: np.ndarray, logement: dict, o: dict, sens: dict | None) -> np.ndarray:
-    """Une porte sur le plan : le morceau seul, puis avec le battant et l'arc de `sens`."""
+def morceau(plan: np.ndarray, M: np.ndarray, logement: dict, o: dict, sens: dict | None, battants: int | None = None) -> np.ndarray:
+    """Une porte sur le plan : le morceau seul, puis avec le battant (ou les deux) et l'arc de `sens`."""
     m = next(m for m in logement["murs"] if m["id"] == o["mur"])
     debut, fin = np.asarray(m["debut"], float), np.asarray(m["fin"], float)
     t = (fin - debut) / np.linalg.norm(fin - debut)
@@ -86,12 +87,13 @@ def morceau(plan: np.ndarray, M: np.ndarray, logement: dict, o: dict, sens: dict
         return tuple(int(round(v)) for v in A @ (*pixel(p), 1.0))
 
     if sens:
-        au_debut, cote = sens["charniere"] == "debut", n if sens["ouvre_vers"] == "gauche" else -n
-        gond = debut + t * (float(o["position"]) + (0.0 if au_debut else w)) + cote * float(m["epaisseur"]) / 2
-        ferme = t if au_debut else -t
-        arc = [sur(gond + w * (ferme * math.cos(a) + cote * math.sin(a))) for a in np.linspace(0, math.pi / 2, 24)]
-        cv2.polylines(trace, [np.array(arc, np.int32)], False, VERT, 2, cv2.LINE_AA)
-        cv2.line(trace, sur(gond), arc[-1], VERT, 3, cv2.LINE_AA)
+        cote, rayon = n if sens["ouvre_vers"] == "gauche" else -n, w / 2 if battants == 2 else w
+        for au_debut in (True, False) if battants == 2 else (sens["charniere"] == "debut",):
+            gond = debut + t * (float(o["position"]) + (0.0 if au_debut else w)) + cote * float(m["epaisseur"]) / 2
+            ferme = t if au_debut else -t
+            arc = [sur(gond + rayon * (ferme * math.cos(a) + cote * math.sin(a))) for a in np.linspace(0, math.pi / 2, 24)]
+            cv2.polylines(trace, [np.array(arc, np.int32)], False, VERT, 2, cv2.LINE_AA)
+            cv2.line(trace, sur(gond), arc[-1], VERT, 3, cv2.LINE_AA)
     else:
         cv2.putText(trace, "rien", (8, COTE_PLANCHE - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.6, GRIS, 1, cv2.LINE_AA)
     cote_a_cote = np.hstack([seul, np.full((COTE_PLANCHE, 4, 3), 255, np.uint8), trace])
@@ -126,10 +128,10 @@ def main() -> int:
     portes = {o["id"]: o for o in logement["ouvertures"] if o["id"] in lus}
     for i, lu in lus.items():
         cotes = " / ".join(p["nom"] if p else "dehors" for p in _cotes(logement, portes[i])[0])
-        print(f"{i} ({cotes}) : {verdict(lu)} ; plan : {en_mots(logement, portes[i], lu['sens'])} ; "
+        print(f"{i} ({cotes}) : {verdict(lu)} ; plan : {en_mots(logement, portes[i], lu['sens'], lu['battants'])} ; "
               f"logement : {en_mots(logement, portes[i], lu['avant'])}", flush=True)
     if a.planche and lus:
-        morceaux = [morceau(plan, M, logement, o, lus[i]["sens"]) for i, o in portes.items()]
+        morceaux = [morceau(plan, M, logement, o, lus[i]["sens"], lus[i]["battants"]) for i, o in portes.items()]
         morceaux += [np.full_like(morceaux[0], 255)] * (-len(morceaux) % 3)
         a.planche.parent.mkdir(parents=True, exist_ok=True)
         ecrire_image(a.planche, np.vstack([np.hstack([cv2.copyMakeBorder(c, 6, 6, 8, 8, cv2.BORDER_CONSTANT, value=(255, 255, 255))
