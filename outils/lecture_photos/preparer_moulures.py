@@ -10,8 +10,8 @@ r"""LES MOULURES D'APRÈS LES PHOTOS (26/12/2026) : Atelya prépare les images, 
    lignes, chacune avec ses centimètres ;
    <pièce>-haut-coin-1.jpg …, <pièce>-bas-coin-1.jpg … : la photo telle quelle, de près, là où deux murs se rencontrent, graduée en pixels. Sur un angle
    saillant (un coffre de cheminée), la moulure se voit par la tranche : c'est sa coupe ;
-   <pièce>-haut-motifs.jpg : ce qui se répète le long de la moulure ; <pièce>-murs.jpg : les murs de face ; <pièce>-plafond.jpg ; <pièce>-luminaire.jpg et
-   <pièce>-rosace.jpg : le plafond autour de chaque luminaire, de près puis déroulé autour de son centre.
+   <pièce>-haut-motifs.jpg : ce qui se répète le long de la moulure ; <pièce>-murs.jpg, <pièce>-plafond.jpg : les murs et le plafond de face ;
+   <pièce>-plafond-<photo>.jpg : le plafond tel que chaque photo le montre, gradué en pixels : c'est là que l'œil dit où est une rosace (relief_rosace.py).
    liste.json dit quoi lire et comment (moteur/moulures_photos.consigne).
 2. LIRE : l'œil dit la suite des traits, donne un nom à la fin de ceux qui se voient, et relève chaque nom sur les murs et dans les angles.
 3. MESURER : un seul calcul, pour toutes les photos et toutes les pièces qui ont la même moulure, trouve la coupe, la place vraie des appareils et les murs qui
@@ -39,14 +39,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-from moteur import coupe_moulure, fidelite_photos, mesure_motifs, mesure_rosaces, moulures, moulures_photos  # noqa: E402
+from moteur import coupe_moulure, fidelite_photos, mesure_motifs, moulures, moulures_photos  # noqa: E402
 from moteur.camera_photo import camera_depuis_dict  # noqa: E402
 from moteur.coupe_moulure import orientation  # noqa: E402
 from moteur.geometrie import calculer_briques, logement_construit  # noqa: E402
 from moteur.habillage import _dans, choix_plinthes, plan_habille  # noqa: E402
 from moteur.images import ecrire_image, lire_image  # noqa: E402
 from moteur.logement import Logement  # noqa: E402
-from moteur.moulures_du_logement import profil_en_metres  # noqa: E402
+from moteur.moulures_du_logement import hauteur_de_corniche, profil_en_metres  # noqa: E402
 from moteur.redresser_appareil import Regard, redresser  # noqa: E402
 
 # (ce que l'on voit de part et d'autre de l'angle, en mètres : en haut de l'image, en bas)
@@ -60,14 +60,14 @@ MONTREE, PAR_METRE = 430, 1400.0  # pixels : la largeur d'une bande sur l'image 
 MEDIANE = 120  # pixels : la largeur de la bande du bout
 VISIBLE_MIN = 0.5  # m : un morceau de mur plus court n'apprend rien
 SEUIL, CADRE = 0.15, 0.10  # m : une ouverture qui descend plus bas coupe la plinthe ; ce que son encadrement ajoute de chaque côté
-ROSACE_MIN = 0.25  # m : plus petit, c'est la coupelle du luminaire
+PLAFOND_LARGE = 1500  # pixels : le plafond qu'une photo montre, agrandi, tient à peu près dans cette largeur
 ANGLES = {True: 4, False: 2}  # par pièce, au plus : les angles où la coupe de la corniche (de la plinthe) se voit le mieux
 COIN = {True: (0.26, 0.24, 0.10), False: (0.06, 0.22, 0.10)}  # m : ce qu'un coin montre : vers la pièce, le long de l'arête, le long de chaque mur
 COIN_GRAND = (1000, 760, 10)  # pixels : ce coin agrandi, au plus ; et de combien de fois, au plus
 COUPE_MIN, COTE_MIN = 10.0, 0.10  # pixels de la photo par mètre, dans le sens où elle voit le moins bien ; m : un ressaut plus court n'a pas de coupe à lui
 ROUGE, JAUNE, VERT, GRIS = (40, 40, 230), (0, 200, 255), (60, 170, 40), (90, 90, 90)
 TEINTES = {"sombre": (190, 80, 0), "bord": (70, 70, 70), "claire": (0, 110, 235)}  # les trois sortes de lignes
-DOUTE = (0.15, 0.05, 1.0)  # m, m, degrés : ce dont une photo redressée sur ses moulures peut encore être à côté (sa place, sa hauteur, ses angles)
+DOUTE = (0.15, 0.05, 1.0, 0.03)  # m, m, degrés, part : ce dont une photo redressée sur ses moulures peut encore être à côté (sa place, sa hauteur, ses angles, son zoom)
 
 
 class Vue:
@@ -520,82 +520,20 @@ def plafond_de_face(contour: list, hsp: float, photos: list[Vue], k: float = 170
     return sortie
 
 
-def autour_des_luminaires(piece: str, logement: dict, hsp: float, photos: list[Vue], demi: float = 0.6, k: float = 450.0) -> list[np.ndarray]:
-    """Le plafond autour de chaque luminaire de la pièce : la photo telle quelle, agrandie, puis redressée, quadrillée tous les 10 cm."""
-    sortie = []
-    for m in logement.get("meubles") or []:
-        if m.get("piece") != piece or m.get("categorie") not in ("rosace", "suspension", "plafonnier", "lustre"):
+def plafonds(contour: list, hsp: float, photos: list[Vue]) -> list[tuple[str, np.ndarray]]:
+    """[(la photo, le plafond de la pièce tel qu'elle le montre, avec ses deux règles en pixels)] : c'est là que l'œil dit où est une rosace."""
+    p, sortie = np.array(contour, np.float32), []
+    xs, ys = (np.arange(a, b, 0.1) for a, b in zip(p.min(0), p.max(0)))
+    points = np.array([(x, y, hsp) for x in xs for y in ys if cv2.pointPolygonTest(p, (float(x), float(y)), False) > 0]).reshape(-1, 3)
+    for v in photos:
+        uv, dedans = v.projeter(points)
+        if not len(points) or dedans.mean() < 0.12:
             continue
-        x, y = m["position"][:2]
-        q = np.arange(int(2 * demi * k)) / k - demi
-        grille = np.stack([*np.meshgrid(x + q, y - q), np.full((len(q), len(q)), hsp)], -1)
-        vus = []
-        for v in photos:
-            uv, dedans = v.projeter(grille[::20, ::20])
-            if dedans.mean() > 0.6:
-                vus.append((float(np.ptp(uv[..., 0][dedans]) * np.ptp(uv[..., 1][dedans])), v, uv[dedans]))
-        for _, v, uv in sorted(vus, key=lambda e: -e[0])[:2]:
-            vue = v.prendre(grille)
-            for d in range(-5, 6):
-                a = int((demi + d / 10) * k)
-                cv2.line(vue, (a, 0), (a, 9 if d else len(q)), JAUNE, 1)
-                cv2.line(vue, (0, a), (9 if d else len(q), a), JAUNE, 1)
-            sortie += [titre(f"{piece} {m['categorie']} en ({x:.2f}, {y:.2f}), {v.nom} ; a droite, vu de face, un repere tous les 10 cm", 2 * len(q) + 8),
-                       cote_a_cote(agrandir(v.image, uv, len(q)), vue)]
+        h, w = v.image.shape[:2]
+        (x0, y0), (x1, y1) = np.maximum(uv[dedans].min(0) - 12, 0).astype(int), np.minimum(uv[dedans].max(0) + 13, [w, h]).astype(int)
+        z = int(np.clip(PLAFOND_LARGE / (x1 - x0), 1, 3))
+        sortie.append((v.nom, graduer(cv2.resize(v.image[y0:y1, x0:x1], None, fx=z, fy=z, interpolation=cv2.INTER_CUBIC), (int(x0), int(y0)), z)))
     return sortie
-
-
-def rosace_deroulee(piece: str, logement: dict, hsp: float, photos: list[Vue], demi: float = 0.9, k: float = 450.0) -> tuple[list[np.ndarray], dict | None]:
-    """(la rosace du luminaire de la pièce déroulée autour de son centre, ce qu'Atelya y mesure) ; rien si aucun anneau ne s'y voit."""
-    for m in logement.get("meubles") or []:
-        if m.get("piece") != piece or m.get("categorie") not in ("rosace", "suspension", "plafonnier", "lustre"):
-            continue
-        x, y = m["position"][:2]
-        q = np.arange(int(2 * demi * k)) / k - demi
-        grille = np.stack([*np.meshgrid(x + q, y - q), np.full((len(q), len(q)), hsp)], -1)
-        lues = {}
-        for v in photos:
-            if v.projeter(grille[::20, ::20])[1].mean() < 0.3:
-                continue
-            vue = v.prendre(grille)
-            gris = np.where((vue == np.array(GRIS)).all(-1), np.nan, cv2.cvtColor(vue, cv2.COLOR_BGR2GRAY).astype(np.float32))
-            if (r := mesure_rosaces.mesurer(gris, k, (x - demi, y + demi), (x, y), tuple(v.ici), hsp)) is not None:
-                lues[v.nom] = r
-        if not lues:
-            continue
-        centre, diametre, anneaux = mesure_rosaces.reunir(lues)
-        if diametre < ROSACE_MIN:
-            continue
-        images = []
-        for nom, r in sorted(lues.items(), key=lambda e: -np.isfinite(e[1].deroulee).mean() * e[1].rayon)[:2]:
-            clair = np.repeat(np.nan_to_num(r.deroulee, nan=90.0), 3, axis=0)
-            clair = cv2.resize(clair.astype(np.float32), (1080, clair.shape[0]), interpolation=cv2.INTER_CUBIC)
-            vue = cv2.cvtColor(np.clip(clair, 0, 255).astype(np.uint8), cv2.COLOR_GRAY2BGR)
-            page = np.full((len(vue) + 18, 1080 + 150, 3), 255, np.uint8)
-            page[:len(vue), 60:1140] = vue
-            rang = lambda rayon: 3 * int(np.argmin(np.abs(r.rayons - rayon)))  # noqa: E731, B023
-            for cm in range(0, 80, 5):
-                if r.rayons.min() <= cm / 100 <= r.rayons.max():
-                    cv2.line(page, (50, rang(cm / 100)), (59, rang(cm / 100)), (0, 0, 0), 1)
-                    cv2.putText(page, f"{cm} cm", (2, rang(cm / 100) + 4), cv2.FONT_HERSHEY_SIMPLEX, 0.36, (0, 0, 0), 1, cv2.LINE_AA)
-            for a in anneaux:
-                cv2.line(page, (1140, rang(a.dehors)), (1150, rang(a.dehors)), ROUGE, 1)
-                if a.nombre:
-                    cv2.putText(page, f"{a.nombre} fois ?", (1154, (rang(a.dehors) + rang(a.dedans)) // 2 + 4), cv2.FONT_HERSHEY_SIMPLEX, 0.38, ROUGE, 1, cv2.LINE_AA)
-            for d in range(0, 361, 30):
-                cv2.putText(page, str(d), (52 + 3 * d, len(page) - 5), cv2.FONT_HERSHEY_SIMPLEX, 0.34, (0, 0, 0), 1, cv2.LINE_AA)
-            images += [titre(f"{piece} rosace deroulee, {nom} : du bord (en haut) au centre, un tour de gauche a droite (degres)", page.shape[1]), page]
-        return images, {"centre": [round(c, 3) for c in centre], "diametre": round(diametre, 3), "epaisseur": round(max(a.descend for a in anneaux), 3), "vu": sorted(lues),
-                        "anneaux": [{"dehors": round(a.dehors, 3), "dedans": round(a.dedans, 3), "descend": round(a.descend, 3),
-                                     **({"nombre": a.nombre, "part": round(a.part, 2)} if a.nombre else {})} for a in anneaux]}
-    return [], None
-
-
-def agrandir(image: np.ndarray, uv: np.ndarray, cote: int, marge: float = 0.12) -> np.ndarray:
-    """Le morceau de la photo où tombent ces points, agrandi pour tenir dans un carré de ce côté."""
-    x0, y0, x1, y1 = cadre_de(image, uv, marge)
-    k = cote / max(x1 - x0, y1 - y0)
-    return cv2.resize(image[y0:y1, x0:x1], (round((x1 - x0) * k), round((y1 - y0) * k)), interpolation=cv2.INTER_CUBIC if k > 1 else cv2.INTER_AREA)
 
 
 def cadre_de(image: np.ndarray, uv: np.ndarray, marge: float) -> tuple[int, int, int, int]:
@@ -648,6 +586,11 @@ def _tout(logement_json: Path, cameras_json: Path, placees: dict[str, tuple[list
     return logement, cotes, contours, photos, murs
 
 
+def appareils_mesures(lecture: dict) -> dict[str, tuple[list[float], float]]:
+    """{photo : (son appareil, son roulis)}, tels que la mesure des moulures les a trouvés ; de deux, celui de la corniche."""
+    return {n: q for champ in ("plinthes", "corniche") for d in (lecture.get("pieces") or {}).values() for n, q in (((d.get(champ) or {}).get("mesure") or {}).get("appareils") or {}).items()}
+
+
 def a_montrer(vue: np.ndarray, k: float) -> np.ndarray:
     """Une bande (ou sa médiane) aux mesures de l'image à lire : PAR_METRE pixels par mètre de haut en bas."""
     return cv2.resize(vue, (min(MONTREE, vue.shape[1]), int(round(len(vue) * PAR_METRE / k))), interpolation=cv2.INTER_CUBIC if k < PAR_METRE else cv2.INTER_AREA)
@@ -698,14 +641,14 @@ def preparer(logement_json: Path, cameras_json: Path, sortie: Path, seulement: s
                 ecrire_image(sortie / images[-1], empiler(montrer_motifs(motifs, vus, dessus)))
                 repetes += [{"moulure": quoi, "de": round(m.bas, 3), "a": round(m.haut, 3), "pas": round(m.pas, 4),
                              "part": round(m.part, 2), "vu": m.vus, "dessin": mesure_motifs.dessin(m)} for m in motifs]
-        deroulee, rosace = rosace_deroulee(piece, logement, hsp, siennes)
-        for nom, faces in (("murs", murs_de_face(cotes[piece], siennes, murs)), ("plafond", plafond_de_face(contours[piece], hsp, siennes)),
-                           ("luminaire", autour_des_luminaires(piece, logement, hsp, siennes)), ("rosace", deroulee)):
+        for nom, faces in (("murs", murs_de_face(cotes[piece], siennes, murs)), ("plafond", plafond_de_face(contours[piece], hsp, siennes))):
             if faces:
                 images.append(f"{piece}-{nom}.jpg")
                 ecrire_image(sortie / images[-1], empiler(faces))
-        liste.append({"piece": piece, "photos": [v.nom for v in siennes], "images": images, "lignes": releves, **({"motifs": repetes} if repetes else {}),
-                      **({"rosace": rosace} if rosace else {})})
+        for photo, vue in plafonds(contours[piece], hsp, siennes):
+            images.append(f"{piece}-plafond-{photo}.jpg")
+            ecrire_image(sortie / images[-1], np.vstack([titre(f"plafond de {piece}, {photo}, pixels de la photo", vue.shape[1]), vue]))
+        liste.append({"piece": piece, "photos": [v.nom for v in siennes], "images": images, "lignes": releves, **({"motifs": repetes} if repetes else {})})
         print(f"{piece} : {len(siennes)} photo(s), {', '.join(images) or 'rien à lire'}", flush=True)
         for m in repetes:
             print(f"   {m['moulure']} : un motif tous les {1000 * m['pas']:.0f} mm, de {100 * m['de']:+.1f} à {100 * m['a']:+.1f} cm de l'angle, {', '.join(m['vu'])}", flush=True)
@@ -732,14 +675,43 @@ def relevees(piece: str, dit: dict, cotes: list[Cote], photos: list[Vue], murs: 
     for ou, lignes in (dit.get("lignes") or {}).items():
         v, rang = _ou(ou, "cote", photos, n)
         b = bandes_vues(v, cotes[rang], murs, en_haut)
-        if b is None:
+        if b is None and not all(isinstance(q, (list, tuple)) for q in lignes.values()):
             raise ValueError(f"« {ou} » : cette photo ne montre pas ce côté")
-        bouts = tuple(tuple(float(q) for q in cotes[rang].point(s, 0.0, 0.0)[:2]) for s in (b["s0"], b["s1"]))
-        bandes.append(coupe_moulure.Bande(v.nom, f"{piece} cote {rang}", tuple(float(q) for q in np.mean(bouts, 0)), {k: cm / 100 for k, cm in lignes.items()}, bouts))
+        places = (b["s0"], b["s1"]) if b is not None else (0.0, cotes[rang].longueur)
+        bouts = tuple(tuple(float(q) for q in cotes[rang].point(s, 0.0, 0.0)[:2]) for s in places)
+        lues = {k: tuple(tuple(float(x) for x in p) for p in q) if isinstance(q, (list, tuple)) else q / 100 for k, q in lignes.items()}
+        bandes.append(coupe_moulure.Bande(v.nom, f"{piece} cote {rang}", tuple(float(q) for q in np.mean(bouts, 0)), lues, bouts if b is not None else None))
     for ou, q in (dit.get("coins") or {}).items():
         v, rang = _ou(ou, "angle", photos, n)
         coins.append(coupe_moulure.Coin(v.nom, (f"{piece} cote {(rang - 1) % n}", f"{piece} cote {rang}"), {k: tuple(p) for k, p in q["points"].items()}, q.get("bord")))
     return bandes, coins
+
+
+def murs_en_points(lecture: dict, cotes: dict[str, list[Cote]]) -> list[str]:
+    """Les murs d'une corniche, dits par le numéro de leurs côtés comme sur les images (« cote 9 »), écrits en suites de points du contour (moteur/logement.py,
+    Corniche.murs). Rend les défauts."""
+    defauts = []
+    for piece, dit in lecture["pieces"].items():
+        d, siens = dit.get("corniche") or {}, cotes.get(piece) or []
+        rangs = sorted(set(d.get("murs") or [])) if moulures_photos.des_numeros(d.get("murs")) else []
+        if inconnus := [r for r in rangs if r >= len(siens)]:
+            defauts.append(f"{piece}, corniche : « murs » : pas de côté {', '.join(str(r) for r in inconnus)} dans cette pièce")
+        elif len(rangs) == len(siens) and rangs:
+            del d["murs"]  # (tous)
+        elif rangs:
+            debuts = [r for r in rangs if (r - 1) % len(siens) not in rangs]
+            d["murs"] = []
+            for r in debuts:
+                suite = [siens[r].a]
+                while r in rangs:
+                    suite, r = [*suite, siens[r].b], (r + 1) % len(siens)
+                d["murs"].append([[round(float(q), 4) for q in p] for p in suite])
+    return defauts
+
+
+def qui_la_portent(cotes: list[Cote], d: dict) -> set[int]:
+    """Les rangs des côtés où court cette corniche (cette plinthe : tous)."""
+    return {c.rang for c in cotes if not d.get("murs") or hauteur_de_corniche(d, tuple(0.5 * (c.a + c.b))) > 0}
 
 
 def lots(lecture: dict, cotes: dict[str, list[Cote]]) -> list[tuple[bool, float, list[tuple[str, dict]]]]:
@@ -773,7 +745,7 @@ def mesurer(logement_json: Path, cameras_json: Path, moulures_json: Path, sortie
     logement, cotes, _, photos, murs = _tout(logement_json, cameras_json)
     lecture = moulures_photos.completer(json.loads(moulures_json.read_text(encoding="utf-8")))
     sortie.mkdir(parents=True, exist_ok=True)
-    if defauts := moulures_photos.controler(lecture, logement):
+    if defauts := [*moulures_photos.controler(lecture, logement), *murs_en_points(lecture, cotes)]:
         print("\n".join(f"DÉFAUT : {d}" for d in defauts), flush=True)
         return 1
     code, profils = 0, []
@@ -793,7 +765,8 @@ def mesurer(logement_json: Path, cameras_json: Path, moulures_json: Path, sortie
     vues, cloisons = {v.nom: v for q in photos.values() for v in q}, [coupe_moulure.Mur(f"{p} cote {c.rang}", tuple(c.a), tuple(c.g)) for p, q in cotes.items() for c in q]
     for ensemble in relies(profils):
         coupes = coupe_moulure.resoudre([coupe_moulure.Appareil(n, v.cam, v.roulis, DOUTE) for n, v in vues.items()], cloisons, [m for _, _, m in ensemble])
-        places = {n: [[round(float(c + b), 5) for c, b in zip(vues[n].cam, [*d[:5], 0, 0, 0])], round(float(vues[n].roulis + d[5]), 4)] for n, d in coupes[0].appareils.items()}
+        places = {n: [[round(float(q), 5) for q in (*np.add(vues[n].cam[:5], d[:5]), vues[n].cam[5] * np.exp(d[6]), *vues[n].cam[6:8])], round(float(vues[n].roulis + d[5]), 4)]
+                  for n, d in coupes[0].appareils.items()}
         deplaces = {m: round(e, 4) for m, (e, _) in coupes[0].murs.items()}
         for (nom, siens, m), coupe in zip(ensemble, coupes):
             lu = siens[0][1]["profil"]
@@ -996,8 +969,7 @@ def moulures_sur_les_photos(piece: str, construites: list[dict], photos: list[Vu
 def controle(logement_json: Path, cameras_json: Path, moulures_json: Path, sortie: Path) -> int:
     lecture = moulures_photos.completer(json.loads(moulures_json.read_text(encoding="utf-8")))
     mesures = {(piece, champ): dit[champ]["mesure"] for piece, dit in lecture["pieces"].items() for champ in ("plinthes", "corniche") if (dit.get(champ) or {}).get("mesure")}
-    placees = {n: q for m in mesures.values() for n, q in m["appareils"].items()}  # (vues dans les deux : celle de la corniche)
-    logement, cotes, _, photos, murs = _tout(logement_json, cameras_json, placees)
+    logement, cotes, _, photos, murs = _tout(logement_json, cameras_json, appareils_mesures(lecture))
     sortie.mkdir(parents=True, exist_ok=True)
     defauts = moulures_photos.controler(lecture, logement)
     for d in defauts:
@@ -1017,6 +989,8 @@ def controle(logement_json: Path, cameras_json: Path, moulures_json: Path, sorti
             points = profil_en_metres(profil, "corniche" if en_haut else "plinthe")[0]
             siennes = [Vue(v.nom, v.image, *mesure["appareils"].get(v.nom, (v.cam, v.roulis))) for v in photos.get(piece, [])]
             siens, coins = deplacer(cotes[piece], angles.get(piece, []), mesure["murs"])
+            portent = qui_la_portent(cotes[piece], lecture["pieces"][piece].get("corniche") or {}) if en_haut else {c.rang for c in siens}
+            siens, coins = [c for c in siens if c.rang in portent], [a for a in coins if {a.rang, (a.rang - 1) % len(siens)} <= portent]
             pages = []
             for v, a, _ in angles_vus(coins, siennes, murs, en_haut):
                 if (page := coin_dessine(v, a, points, en_haut)) is not None:

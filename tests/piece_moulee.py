@@ -1,5 +1,6 @@
 """UNE PIÈCE INVENTÉE ET SES PHOTOS (26/12/2026) : quatre murs, une corniche et une plinthe en vrai relief, un appareil dont la fiche est un peu fausse.
 Sert à essayer la lecture des moulures d'un bout à l'autre, sans photo de client. Rien ici n'est mesuré dans un vrai logement."""
+import json
 import sys
 from pathlib import Path
 
@@ -130,3 +131,17 @@ def lire(liste: list[dict], fiches: dict, corniche: list, plinthe: list, hasard)
                        for (f, long, avance), n in zip(lus, list(points)[1:])],
             "hauteur": round(max(x for x, _ in forme) - min(x for x, _ in forme), 3), "avancee": round(max(e for _, e in forme), 3)}}
     return {"format": pm.moulures_photos.FORMAT, "pieces": {"sejour": dit}}
+
+
+def ecrire(ici, corniche: list, plinthe: list, hasard) -> tuple:
+    """Écrit dans ce dossier la pièce, ses trois photos et la fiche de leurs appareils, fausse de quelques centimètres et d'un degré :
+    (logement.json, cameras.json, la fiche)."""
+    fiches = {n: [*(np.array(c[:5]) + hasard.normal(0, 1, 5) * [.06, .06, .03, .8, .5]), *c[5:]] for n, c in APPAREILS.items()}
+    for k, (n, c) in enumerate(APPAREILS.items()):
+        cv2.imwrite(str(ici / f"{n}.jpg"), photographier(c, corniche, plinthe, k), [cv2.IMWRITE_JPEG_QUALITY, 93])
+    noms = ("x", "y", "z", "cap", "tangage", "f", "u0", "v0")
+    cameras = {n: {"largeur": L, "hauteur": H, "piece": "sejour", "camera": dict(zip(noms, map(float, c)))} for n, c in fiches.items()}
+    logement_json, cameras_json = ici / "logement.json", ici / "cameras.json"
+    logement_json.write_text(json.dumps(logement()), encoding="utf-8")
+    cameras_json.write_text(json.dumps({"photos": str(ici), "cameras": cameras}), encoding="utf-8")
+    return logement_json, cameras_json, fiches

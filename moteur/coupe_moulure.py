@@ -30,7 +30,7 @@ import numpy as np
 VERSION = "0.2.0"
 AU_MUR, AU_BOUT = ("mur",), ("plafond", "sol")  # les noms des deux bouts : là où la moulure quitte le mur, là où elle finit au plafond ou au sol
 LIGNE, POINT = 0.8, 1.0  # pixels : la finesse d'une ligne moyennée le long d'un mur, d'un point relevé à l'œil dans un angle
-PLACE, HAUTEUR, TOURNE = 0.15, 0.05, 0.25  # m, m, degrés : ce dont un appareil est couramment à côté de sa fiche (son orientation déjà redressée)
+PLACE, HAUTEUR, TOURNE, ZOOM = 0.15, 0.05, 0.25, 0.03  # m, m, degrés, part : ce dont un appareil est couramment à côté de sa fiche (son orientation déjà redressée)
 GLISSE = 1.0  # pixels : ce dont toutes les lignes d'une bande peuvent être décalées ensemble (l'objectif, un mur pas tout à fait droit)
 MUR, SOUS_PLAFOND = 0.015, 0.02  # m : la finesse du plan, de sa hauteur sous plafond ; ils peuvent être bien plus loin, mais il faut alors que les photos le disent
 RELIRE = 3.0  # écarts : au-delà, une ligne ne va pas avec les autres
@@ -45,12 +45,12 @@ SOUS = 0.25  # m : où se lit le bord vertical d'un angle, sous la corniche (au-
 @dataclass
 class Appareil:
     """Une photo : x, y, z, cap, tangage, f, u0, v0 (moteur/camera_photo.py), et son roulis (degrés ; plus : son côté droit monte). `doute` : ce dont elle
-    peut être à côté : sa place (m), sa hauteur (m), ses trois angles (degrés)."""
+    peut être à côté : sa place (m), sa hauteur (m), ses trois angles (degrés), son zoom (part de f)."""
 
     nom: str
     cam: list[float]
     roulis: float = 0.0
-    doute: tuple[float, float, float] = (PLACE, HAUTEUR, TOURNE)
+    doute: tuple[float, float, float, float] = (PLACE, HAUTEUR, TOURNE, ZOOM)
 
 
 @dataclass
@@ -102,7 +102,7 @@ class Moulure:
 class Coupe:
     points: dict[str, tuple[float, float]]  # nom → (écart au mur, distance au plafond ou au sol), en mètres
     doute: dict[str, tuple[float, float]]  # à combien près
-    appareils: dict[str, np.ndarray]  # nom → de combien le bouger : x, y, z (m), cap, tangage, roulis (degrés)
+    appareils: dict[str, np.ndarray]  # nom → de combien le bouger : x, y, z (m), cap, tangage, roulis (degrés), zoom (logarithme de ce qui multiplie f)
     murs: dict[str, tuple[float, float]]  # nom → (de combien il avance vers la pièce de plus que sur le plan, à combien près), en mètres
     ecarts: list[tuple[str, str, float]]  # (photo et mur ou angle, ligne, écart en pixels)
     pixels: float  # l'écart courant (celui que ne dépassent pas les deux tiers)
@@ -131,7 +131,7 @@ def _loin_du_plan(q: tuple[float, float]) -> bool:
 def orientation(cam, roulis=0.0, bouge=None) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """(où il regarde, sa droite, son haut) d'un appareil ou de plusieurs (n × 8), `bouge` : voir Coupe.appareils."""
     cam = np.asarray(cam, float)
-    b = np.zeros(cam.shape[:-1] + (6,)) if bouge is None else np.asarray(bouge, float)
+    b = np.zeros(cam.shape[:-1] + (7,)) if bouge is None else np.asarray(bouge, float)
     c, t, r = np.radians(cam[..., 3] + b[..., 3]), np.radians(cam[..., 4] + b[..., 4]), np.radians(np.asarray(roulis, float) + b[..., 5])
     vue = np.stack([np.cos(c) * np.cos(t), np.sin(c) * np.cos(t), np.sin(t)], -1)
     droite = np.stack([np.sin(c), -np.cos(c), np.zeros_like(c)], -1)
@@ -143,8 +143,8 @@ def orientation(cam, roulis=0.0, bouge=None) -> tuple[np.ndarray, np.ndarray, np
 def _projeter(q: np.ndarray, cam: np.ndarray, roulis, bouge=None) -> np.ndarray:
     vue, droite, haut = orientation(cam, roulis, bouge)
     v = q - cam[..., :3] - (0 if bouge is None else bouge[..., :3])
-    loin = np.maximum((v * vue).sum(-1), 0.05)
-    return np.stack([cam[..., 6] + cam[..., 5] * (v * droite).sum(-1) / loin, cam[..., 7] - cam[..., 5] * (v * haut).sum(-1) / loin], -1)
+    grossit = cam[..., 5] * (1 if bouge is None else np.exp(bouge[..., 6])) / np.maximum((v * vue).sum(-1), 0.05)
+    return np.stack([cam[..., 6] + grossit * (v * droite).sum(-1), cam[..., 7] - grossit * (v * haut).sum(-1)], -1)
 
 
 def depuis_l_angle(ou, g, t: float, plan: float, en_haut: bool) -> np.ndarray:
@@ -165,14 +165,14 @@ class _Calcul:
             raise ValueError(f"photo ou mur inconnu : {', '.join(manque)}")
         self.noms = list(dict.fromkeys((k, n) for k, m in enumerate(moulures) for q in (*m.bandes, *m.coins) for n in (q.lignes if isinstance(q, Bande) else q.points)))
         self.pas, self.rappel, self.vers_ou = [], [], []
-        # les inconnues : (écart, distance) de chaque ligne, sauf ce que son nom dit ; six par appareil ; une par mur ; une par plafond ; une par bande
+        # les inconnues : (écart, distance) de chaque ligne, sauf ce que son nom dit ; sept par appareil ; une par mur ; une par plafond ; une par bande
         places = {}
         for k, m in enumerate(moulures):
             fins = np.cumsum([[0.0, 0.0], *([avance, long] for _, long, avance in m.traits)], axis=0)
             places |= {(k, n): (max(0.0, a), max(0.0, fins[-1, 1] - long)) for n, (a, long) in zip(m.bouts, fins[1:].tolist()) if n}
         self.ia, self.iv = ([-1 if n[1] in connus else self._neuve(1e-6, LARGE, places.get(n, (VERS, VERS))[j]) for n in self.noms] + [-1]
                             for j, connus in enumerate((AU_MUR, AU_BOUT)))
-        self.ic = [[self._neuve(1e-6 if i < 3 else 1e-5, a.doute[max(0, i - 1) if i < 4 else 2]) for i in range(6)] for a in self.appareils]
+        self.ic = [[self._neuve(1e-6 if i in (0, 1, 2, 6) else 1e-5, a.doute[(0, 0, 1, 2, 2, 2, 3)[i]]) for i in range(7)] for a in self.appareils]
         self.im = [self._neuve(1e-6, MUR) for _ in self.murs]
         hauts = {plan: self._neuve(1e-6, SOUS_PLAFOND) for plan in dict.fromkeys(m.plan for m in moulures if m.en_haut)}
         self.iz = [hauts[m.plan] if m.en_haut else -1 for m in moulures]
@@ -187,7 +187,7 @@ class _Calcul:
             np.array(q) for q in zip(*releves))
         self.ligne, self.ici, self.w1, self.w2, self.bande, self.plafond = (q.astype(int) for q in (ligne, ici, w1, w2, bande, plafond))
         self.suite = np.array(suite, float).reshape(-1, 4)
-        self.ia, self.iv, self.ic, self.robustes = np.array(self.ia), np.array(self.iv), np.array(self.ic), np.array([*self.im, *hauts.values()], int)
+        self.ia, self.iv, self.ic, self.robustes = np.array(self.ia), np.array(self.iv), np.array(self.ic), np.array([*self.im, *hauts.values(), *(q[i] for q in self.ic for i in (0, 1, 6))], int)
         self.pas, self.rappel, self.vers_ou = np.array(self.pas), np.array(self.rappel), np.array(self.vers_ou)
 
     def _relever(self, k: int, m: Moulure, a_: dict, m_: dict, releves: list) -> None:

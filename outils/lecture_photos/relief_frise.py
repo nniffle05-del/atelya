@@ -8,10 +8,11 @@ r"""LE RELIEF D'UNE FRISE, PRIS SUR LES PHOTOS (26/12/2026) : la même méthode 
    l'appareil qui l'a prise, à sa place mesurée, comptée depuis le mur (frises.json) : x le long du mur, y vers la pièce, z depuis le plafond. De même, les fenêtres de la pièce
    (leur milieu, vers où elles éclairent, leurs m², et d'où à où, le long de ce mur, on les voit). Ni l'adresse, ni le plan n'y sont. Avec le mot « plinthes » : la même chose au
    pied des murs, vue comme dans un miroir posé au sol (le sol y tient la place du plafond) : tout ce qui sait lire une corniche lit alors une plinthe.
-2. RELEVER : le relief d'un pas de la frise (moteur/relief_frise.py), sur le trait que la lecture en dit porteur (son « motif », avec son pas ; ou, ici, le nom de la ligne où ce
-   trait finit et le pas en mètres). Écrit frises-relevees.json : le profil et son motif relevé ; et une image par frise, à REGARDER : pour chaque photo, le motif qu'elle montre
-   (en haut), celui que montrerait la photo de ce relief (en dessous), leur accord. Au-dessous de 0,5 presque partout, ne pas s'en servir : reprendre un genre connu.
-3. AJOUTER : ces profils dans la lecture des moulures, à poser ensuite comme les autres (poser_moulures_lues.py).
+2. RELEVER : le relief d'un pas de la frise (moteur/relief_frise.py), sur le trait que la lecture en dit porteur (son « motif » : son pas, et « a_relever » ; ou, ici, le nom de la
+   ligne où ce trait finit et le pas en mètres). Écrit frises-relevees.json : le profil et son motif relevé ; et une image par frise, à REGARDER : pour chaque photo, le motif
+   qu'elle montre (en haut), celui que montrerait la photo de ce relief (en dessous), leur accord. Au-dessous de 0,5 pour plus de la moitié des photos, elle n'est pas « sure ».
+3. AJOUTER : ces profils (les surs) dans la lecture des moulures, à poser ensuite comme les autres (poser_moulures_lues.py).
+finir_moulures.py enchaîne ces trois commandes avec les autres.
 """
 from __future__ import annotations
 
@@ -39,6 +40,7 @@ AU_DELA = (0.25, 0.10)  # m : ce que l'on garde du plafond et du mur, de part et
 PAR_COTE = 3  # photos d'un même mur, au plus
 JAMAIS = (1.0, 0.0)  # d'où à où on voit une fenêtre que l'on ne voit pas
 NET_MIN, LONG_MIN = 65.0, 0.60  # pixels de la photo par mètre ; m : plus loin, plus court, la frise n'apprend rien
+SURE = 0.5  # l'accord ordinaire des photos entre elles, au moins, pour poser une frise
 
 
 def tout_ce_qu_on_voit(v: pm.Vue, cote: pm.Cote, murs: list, en_haut: bool = True) -> dict | None:
@@ -115,9 +117,9 @@ def morceaux(logement_json: Path, cameras_json: Path, moulures_json: Path, sorti
     sortie.mkdir(parents=True, exist_ok=True)
     trouvees = []
     for piece, d in dites.items():
-        siens, _ = pm.deplacer(cotes[piece], [], d["mesure"]["murs"])
+        siens, portent = pm.deplacer(cotes[piece], [], d["mesure"]["murs"])[0], pm.qui_la_portent(cotes[piece], d)
         profil, vues, par_cote, jours = d["profil"], [], {}, fenetres(logement, siens)
-        toutes = [(v, c, b) for v in photos.get(piece, []) for c in siens for b in [tout_ce_qu_on_voit(v, c, murs, en_haut)] if b]
+        toutes = [(v, c, b) for v in photos.get(piece, []) for c in siens if c.rang in portent for b in [tout_ce_qu_on_voit(v, c, murs, en_haut)] if b]
         for v, c, b in sorted(toutes, key=lambda q: -q[2]["note"]):
             if par_cote.get(c.rang, 0) == PAR_COTE or (q := bande(v, c, b, profil["hauteur"], profil["avancee"], jours, murs, en_haut)) is None:
                 continue
@@ -141,12 +143,19 @@ def lire_les_bandes(dossier: Path, f: dict) -> list[relief_frise.Morceau]:
     return sorties
 
 
+def a_relever(lecture: dict) -> bool:
+    """Cette lecture des moulures dit-elle une frise dont le relief est à prendre sur les photos ?"""
+    return any((t.get("motif") or {}).get("a_relever") for d in lecture["pieces"].values() for t in ((d.get("corniche") or {}).get("profil") or {}).get("traits") or [])
+
+
 def ou_est_la_frise(profil: dict, dite: str | None = None) -> tuple[int, float] | None:
-    """(le rang du trait qui porte la frise, son pas à peu près) : ce que l'on en dit (« haut:0.20 » : le trait qui finit à la ligne « haut »), sinon le motif de la lecture."""
+    """(le rang du trait qui porte la frise, son pas à peu près) : ce que l'on en dit (« haut:0.20 » : le trait qui finit à la ligne « haut »), sinon le motif de la lecture ; de
+    plusieurs, celui qui est à relever."""
     if dite:
         ligne, _, pas = dite.partition(":")
         return [t.get("au_bout") for t in profil["traits"]].index(ligne), float(pas)
-    return next(((k, float(t["motif"]["pas"])) for k, t in enumerate(profil["traits"]) if (t.get("motif") or {}).get("pas")), None)
+    portes = [(not t["motif"].get("a_relever"), k, float(t["motif"]["pas"])) for k, t in enumerate(profil["traits"]) if (t.get("motif") or {}).get("pas")]
+    return min(portes)[1:] if portes else None
 
 
 def planche(frise: relief_frise.Frise, large: int = 1500, haut: int = 125) -> np.ndarray:
@@ -167,17 +176,24 @@ def relever(dossier: Path, sortie: Path, dites: dict[str, str] | None = None) ->
     sortie.mkdir(parents=True, exist_ok=True)
     relevees = []
     for f in json.loads((dossier / "frises.json").read_text(encoding="utf-8"))["frises"]:
-        if (ou := ou_est_la_frise(f["profil"], (dites or {}).get(f["piece"]))) is None:
-            continue
+        dite = (dites or {}).get(f["piece"])
+        if (ou := ou_est_la_frise(f["profil"], dite)) is None or not (dite or f["profil"]["traits"][ou[0]]["motif"].get("a_relever")):
+            continue  # (une frise d'un genre connu garde le dessin de son genre)
         (rang, pas), siens = ou, lire_les_bandes(dossier, f)
         coupe, zone = relief_frise.lieu_du_trait(f["profil"], rang)
         print(f"{f['piece']} : {len(siens)} bande(s)", flush=True)
-        frise = relief_frise.relever(siens, coupe, zone, pas, lambda *a: print("  ", *a, flush=True))
+        try:
+            frise = relief_frise.relever(siens, coupe, zone, pas, lambda *a: print("  ", *a, flush=True))
+        except ValueError as e:
+            print(f"{f['piece']} : {e} ; PAS SURE : elle ne sera pas posée", flush=True)
+            continue
         motif, creux = relief_frise.ecrire(frise)
-        relevees.append({"piece": f["piece"], "profil": relief_frise.poser(f["profil"], rang, motif, creux), "accords": {k: round(a, 2) for k, a in frise.accords.items()}, "ecartees": frise.ecartees})
+        sure = bool(np.median([*frise.accords.values()]) >= SURE)
+        relevees.append({"piece": f["piece"], "profil": relief_frise.poser(f["profil"], rang, motif, creux), "sure": sure,
+                         "accords": {k: round(a, 2) for k, a in frise.accords.items()}, "ecartees": frise.ecartees})
         ecrire_image(sortie / f"frise-{f['piece']}.png", planche(frise))
         print(f"{f['piece']} : un motif tous les {1000 * frise.pas:.0f} mm, {1000 * motif['relief']:.0f} mm de relief ; accord de chaque photo avec les autres : "
-              + ", ".join(f"{k} {a:.2f}" for k, a in frise.accords.items()) + (f" ; écartées : {', '.join(frise.ecartees)}" if frise.ecartees else ""), flush=True)
+              + ", ".join(f"{k} {a:.2f}" for k, a in frise.accords.items()) + (f" ; écartées : {', '.join(frise.ecartees)}" if frise.ecartees else "") + ("" if sure else " ; PAS SURE : elle ne sera pas posée"), flush=True)
     (sortie / "frises-relevees.json").write_text(json.dumps({"format": "frises-relevees/0.1", "frises": relevees}, ensure_ascii=False, indent=1), encoding="utf-8")
     return relevees
 
@@ -186,6 +202,8 @@ def ajouter(relevees_json: Path, mesurees_json: Path, sortie: Path) -> int:
     """Voir en tête (3). Les pièces à qui la lecture donne le même profil reçoivent la même frise."""
     lecture, combien = json.loads(mesurees_json.read_text(encoding="utf-8")), 0
     for r in json.loads(relevees_json.read_text(encoding="utf-8"))["frises"]:
+        if not r.get("sure", True):
+            continue
         avant = json.dumps(moulures_photos.completer(lecture)["pieces"][r["piece"]]["corniche"]["profil"], sort_keys=True)
         for d in lecture["pieces"].values():
             if (d.get("corniche") or {}).get("profil") and json.dumps(d["corniche"]["profil"], sort_keys=True) == avant:

@@ -119,6 +119,44 @@ def test_une_ligne_mal_nommee_est_dite(autres, mot):
     assert any(mot in d for d in defauts), defauts
 
 
+def test_une_ligne_de_travers_se_donne_par_deux_points_de_la_photo():
+    """Quand la fiche d'une photo est fausse, sa bande dépliée est de travers : l'œil y dit deux points de la ligne, et rien ne se lit plus en centimètres."""
+    deux = {"mur": [[210.0, 300.0], [690.0, 285.5]], "nez": [[212.0, 262.0], [688.0, 250.0]], "plafond": [[215.0, 180.0], [680.0, 170.0]]}
+    assert mp.controler(_lecture(corniche=_nommee(lignes={"photo-01 cote 1": deux}, coins={})), _logement()) == []
+    court = {**deux, "nez": [[212.0, 262.0], [224.0, 262.0]]}
+    assert any("à 20 pixels au moins" in d for d in mp.controler(_lecture(corniche=_nommee(lignes={"photo-01 cote 1": court}, coins={})), _logement()))
+    cotes, photo = pm.cotes_des_pieces(_logement())["sejour"], pm.Vue("photo-01", np.zeros((804, 1206, 3), np.uint8), pm.camera_depuis_dict(APPAREIL))
+    (vue, cachee), _ = pm.relevees("sejour", {"lignes": {"photo-01 cote 1": deux, "photo-01 cote 3": deux}}, cotes, [photo], [], True)
+    assert vue.lignes["nez"] == ((212.0, 262.0), (688.0, 250.0)) and vue.bouts and cachee.bouts is None  # (d'après sa fiche, la photo ne montre pas le côté 3)
+    with pytest.raises(ValueError, match="ne montre pas ce côté"):
+        pm.relevees("sejour", {"lignes": {"photo-01 cote 3": {"mur": -10.0}}}, cotes, [photo], [], True)
+
+
+def test_les_seuls_murs_qui_portent_la_corniche_se_disent_par_leur_numero():
+    """Un logement refait : la corniche ne court que sur les murs anciens. L'œil lit les numéros sur les images ; le logement garde des points du plan."""
+    cotes = pm.cotes_des_pieces(_logement())
+    a, b, c, d = (tuple(float(x) for x in q.a) for q in cotes["sejour"])
+    for numeros, suites in (([3, 0], [[d, a, b]]), ([0, 2], [[a, b], [c, d]]), ([2], [[c, d]]), ([0, 1, 2, 3], None)):
+        lecture = _lecture(corniche={"choix": "moulure", "profil": PROFIL, "murs": numeros})
+        assert mp.controler(lecture, _logement()) == [] and pm.murs_en_points(lecture, cotes) == []
+        dite = lecture["pieces"]["sejour"]["corniche"]
+        assert (dite.get("murs") and [[tuple(p) for p in q] for q in dite["murs"]]) == suites and pm.qui_la_portent(cotes["sejour"], dite) == set(numeros)
+        assert mp.controler(lecture, _logement()) == []  # (en points aussi)
+        posees = [m for m in plan_habille(Logement.model_validate(mp.appliquer(_logement(), lecture)[0]))["moulures"] if m["id"].startswith("corniche")]
+        assert len(posees) == (len(suites) if suites else 1)
+    faux = pm.murs_en_points(_lecture(corniche={"choix": "moulure", "profil": PROFIL, "murs": [1, 7]}), cotes)
+    assert faux == ["sejour, corniche : « murs » : pas de côté 7 dans cette pièce"]
+
+
+@pytest.mark.parametrize("autres, mot", [({"vues": None}, "la liste des photos où on la voit"), ({"vues": [{"photo": "photo-01", "centre": [640]}]}, "deux points, [x, y]"),
+                                         ({"vues": [{"photo": "photo-01", "centre": [640, 90], "bord": [700, 95], "cache": [[[1, 2], [3, 4]]]}]}, "au moins trois points")])
+def test_la_place_d_une_rosace_mal_dite_est_dite(autres, mot):
+    bonne = {"sorte": "rosace", "a_relever": True, "vues": [{"photo": "photo-01", "centre": [640, 90], "bord": [700, 95], "cache": []}]}
+    assert mp.controler(_lecture(moulures=[bonne]), _logement()) == []
+    defauts = mp.controler(_lecture(moulures=[{**bonne, **autres}]), _logement())
+    assert len(defauts) == 1 and mot in defauts[0]
+
+
 def test_la_meme_moulure_dans_deux_pieces_se_dit_une_fois():
     donnees = _logement()
     donnees["pieces"].append({**donnees["pieces"][0], "id": "chambre", "nom": "Chambre"})
@@ -183,10 +221,16 @@ def test_les_autres_moulures_se_controlent_sur_la_photo():
     assert len(pm.sur_la_photo(v, rosace, ecran)) == 0
 
 
-def test_un_luminaire_est_montre_de_pres(tmp_path):
-    logement = {**_logement(), "meubles": [{"categorie": "suspension", "piece": "sejour", "position": [2.6, 1.9]}]}
-    v = pm.Vue("photo-01", np.full((804, 1206, 3), 210, np.uint8), pm.camera_depuis_dict({**APPAREIL, "tangage": 14.0}))
-    assert len(pm.autour_des_luminaires("sejour", logement, 2.5, [v])) == 2 and pm.autour_des_luminaires("entree", logement, 2.5, [v]) == []
+def test_le_plafond_se_montre_en_entier_avec_ses_deux_regles(monkeypatch):
+    """C'est là que l'œil dit où est une rosace, en pixels de la photo ; une photo qui n'en montre presque rien n'y est pas."""
+    monkeypatch.setattr(pm, "graduer", lambda vue, ou, z: (vue, ou, z))
+    v = pm.Vue("photo-01", np.full((804, 1206, 3), 210, np.uint8), pm.camera_depuis_dict({**APPAREIL, "tangage": 20.0}))
+    (u, w), = np.round(v.projeter(np.array([[2.6, 1.9, 2.5]]))[0]).astype(int)
+    v.image[w, u] = (0, 0, 255)
+    bas = pm.Vue("photo-02", v.image, pm.camera_depuis_dict({**APPAREIL, "tangage": -40.0}))
+    (nom, (vue, ou, z)), = pm.plafonds(_logement()["pieces"][0]["contour"], 2.5, [v, bas])
+    y, x = np.unravel_index((vue[..., 2].astype(int) - vue[..., 0]).argmax(), vue.shape[:2])  # (le point rouge)
+    assert nom == "photo-01" and (ou[0] + (x + 0.5) / z - 0.5, ou[1] + (y + 0.5) / z - 0.5) == pytest.approx((u, w), abs=0.6)
 
 
 def test_preparer_puis_controler_une_piece(tmp_path):
@@ -207,19 +251,3 @@ def test_preparer_puis_controler_une_piece(tmp_path):
     assert (tmp_path / "controle" / "sejour-haut-controle-1.jpg").is_file() and (tmp_path / "controle" / "sejour-moulures-controle.jpg").is_file()
     logement, poses = poser_moulures_lues.poser(logement, tmp_path / "moulures.json", journal=lambda *_: None)
     assert len(poses) == 3 and logement["pieces"][0]["corniche"]["profil"]["hauteur"] == 0.10
-
-
-def test_les_morceaux_d_une_rosace_disent_ou_elle_est_sur_chaque_photo():
-    import relief_rosace
-
-    logement = {**_logement(), "meubles": [{"categorie": "suspension", "piece": "sejour", "position": [2.6, 1.9]}, {"categorie": "lit", "piece": "sejour", "position": [1, 1]}]}
-    image = np.full((804, 1206, 3), 210, np.uint8)
-    v = pm.Vue("photo-01", image, pm.camera_depuis_dict({**APPAREIL, "tangage": 14.0}))
-    dos = pm.Vue("photo-02", image, pm.camera_depuis_dict({**APPAREIL, "cap": APPAREIL["cap"] + 180}))
-    r, = relief_rosace.morceaux("sejour", logement, [v, dos], [])
-    p, = r["photos"]  # (celle qui lui tourne le dos ne la voit pas)
-    assert p["photo"] == "photo-01" and p["appareil"][:2] == pytest.approx([v.cam[0] - 2.6, v.cam[1] - 1.9]) and p["appareil"][2:] == pytest.approx(v.cam[2:], abs=1e-4)
-    centre = v.projeter(np.array([2.6, 1.9, 2.5]))[0] - p["coin"]
-    assert (centre > 20).all() and (centre < np.array(p["image"].shape[1::-1]) - 20).all()
-    ecran = [("ecran", np.array([1.5, -1.0]), np.array([1.5, 4.0]), [])]
-    assert relief_rosace.morceaux("sejour", logement, [v], ecran) == []

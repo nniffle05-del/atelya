@@ -19,19 +19,20 @@ guirlande, feuillage d'angle, ou un dessin relevé sur la photo.
 | `moteur/redresser_appareil.py` | une photo mal orientée se redresse sur ses moulures : leurs lignes doivent être droites le long de chaque mur |
 | `moteur/coupe_moulure.py` | les lignes d'une bande ; la COUPE calculée d'après les lignes nommées, pour toutes les photos à la fois |
 | `moteur/mesure_motifs.py` | les motifs qui se répètent : trouvés, comptés, leur image moyenne, un dessin proposé |
-| `moteur/mesure_rosaces.py` | une rosace déroulée : son centre, son diamètre, ses anneaux, leur profondeur, combien de feuilles |
 | `moteur/place_rosace.py` | une rosace JAMAIS VUE : d'où chaque photo la regarde, combien de fois son dessin se répète |
 | `moteur/relief_photo.py` | son relief, point par point, trouvé par comparaison avec les photos |
-| `outils/lecture_photos/relief_rosace.py` | les morceaux de photo autour de chaque luminaire, leur relevé, la rosace dans la lecture |
+| `outils/lecture_photos/relief_rosace.py` | les morceaux de photo autour de chaque rosace dite par l'œil, leur relevé, la rosace posée là où les photos la montrent |
 | `moteur/relief_frise.py` | le relief d'une FRISE jamais vue, trouvé de la même façon le long des murs |
 | `outils/lecture_photos/relief_frise.py` | les bandes de photo le long de chaque corniche, leur relevé, la frise dans la lecture |
 | `moteur/clarte_moulure.py` | la clarté moyenne en travers d'une corniche, et celle que montrerait sa coupe |
 | `outils/lecture_photos/clarte_corniche.py` | les deux courbes à regarder, mur par mur ; la coupe, ses lignes replacées |
 | `moteur/moulures_photos.py` | ce que dit la lecture (« moulures-photos/0.1 »), son contrôle, ce qu'elle change au logement |
 | `outils/lecture_photos/preparer_moulures.py` | les images à lire, puis la lecture dessinée dessus |
+| `outils/lecture_photos/finir_moulures.py` | **LA commande** : de la lecture à ce qui se pose, tout ce qui précède dans l'ordre |
 | `outils/lecture_photos/poser_moulures_lues.py` | une COPIE d'un logement déjà fait, avec ses moulures |
 
-Dans la chaîne : `lectures_a_faire.py` demande `moulures.json` pour chaque pièce photographiée ; l'étape « murs » le pose. Sans lecture : les
+Dans la chaîne : `lectures_a_faire.py` demande `moulures.json` pour chaque pièce photographiée, puis ce qui cache chaque rosace ; l'étape « murs » lance
+`finir_moulures.py` et pose `moulures/moulures-finies.json`. `vers_unreal.py` pose ce même fichier, et s'arrête si la lecture n'est pas finie. Sans lecture : les
 profils courants (`PAR_DEFAUT` : « simple » = une gorge de 7 × 6 cm, « moulure » = une corniche à ressauts de 13 × 11 cm).
 
 ## Lire une moulure : l'œil dit la SUITE des traits et NOMME les lignes, l'ordinateur en calcule les TAILLES
@@ -42,16 +43,28 @@ deux endroits, ou par la tranche dans un angle, elle le dit.
    DÉPLIÉ, sa courbe de clarté, ses lignes et leurs centimètres) et chaque angle (`…-haut-coin-1.jpg` : la photo de près, graduée en pixels).
 2. Lire (la consigne est dans `liste.json`) : la suite des traits du MUR vers le PLAFOND (une plinthe : du mur vers le sol), le nom de la ligne où finit
    chacun, puis où tombe chaque nom sur trois ou quatre murs et dans les angles.
-3. `preparer_moulures.py mesurer <logement.json> <cameras-photos.json> <moulures.json> <sortie>` : UN calcul, pour toutes les photos, la corniche ET la plinthe : la coupe,
-   la vraie place des appareils, les murs et le plafond qui ne sont pas où dit le plan. L'œil ne pèse que là où les photos ne disent rien. Écrit
-   `moulures-mesurees.json` ; dit les lignes à relire et ce qui n'est pas comme sur le plan (à dire à NT, jamais à corriger seul).
-4. `preparer_moulures.py controle <logement.json> <cameras-photos.json> <moulures-mesurees.json> <sortie>` : la coupe dessinée sur chaque mur et dans chaque angle. REGARDER. Un
-   angle où elle tombe à côté et qu'on n'avait pas lu : le lire, recommencer à 3 ; c'est lui qui apprend le plus.
-5. `relief_frise.py morceaux …`, puis `clarte_corniche.py montrer <dossier des morceaux> <sortie>` : la clarté MOYENNE en travers de la corniche, mur par mur, la photo en bleu et ce que
-   montrerait la coupe en rouge. Une même bosse, l'une à côté de l'autre, sur plusieurs murs : un coin est mal placé. Le redonner (`sejour_1=2:17`), regarder encore, puis
-   `clarte_corniche.py replacer`. Une ligne se lit ainsi à 1 ou 2 mm près, contre 6 à 9 pour un pixel. Une corniche dont toutes les lignes suivaient pourtant la photo « à un pixel » avait sa frise 1 cm trop bas.
-   Une plinthe se lit de même, avec le mot « plinthes » : ses bandes sont vues comme dans un miroir posé au sol, qui y tient la place du plafond.
-6. `poser_moulures_lues.py <logement.json> <moulures-mesurees.json> <sortie.json>`, puis comparer photo et rendu À LA MÊME NETTETÉ.
+3. `finir_moulures.py <logement.json> <cameras-photos.json> <dossier de la lecture>` : UNE commande (deux à dix minutes ; rien n'est refait si rien n'a changé). Elle
+   MESURE (un calcul pour toutes les photos, la corniche ET la plinthe : la coupe, la vraie place et le vrai zoom des appareils, les murs et le plafond qui ne sont pas où dit le plan ;
+   l'œil ne pèse que là où les photos ne disent rien), prend le RELIEF des frises et des rosaces « a_relever », écrit `moulures/moulures-finies.json` (ce qui se pose) et
+   `moulures/a-regarder/`. Elle dit les lignes à relire et ce qui n'est pas comme sur le plan (à dire à NT, jamais à corriger seul).
+4. REGARDER `a-regarder/`, corriger la lecture, relancer la même commande :
+   - `…-controle-…` : la coupe dessinée sur chaque mur et dans chaque angle. Un angle où elle tombe à côté et qu'on n'avait pas lu : le lire ; c'est lui qui apprend le plus.
+   - `clarte-…` : la clarté MOYENNE en travers de la moulure, mur par mur, la photo en bleu et ce que montrerait la coupe en rouge. Une même bosse, l'une à côté de l'autre, sur plusieurs
+     murs : un coin est mal placé ; le dire dans `« replacees » : {"3": sa place en mm sur l'image}`. Une ligne se lit ainsi à 1 ou 2 mm près, contre 6 à 9 pour un pixel. Une corniche
+     dont toutes les lignes suivaient pourtant la photo « à un pixel » avait sa frise 1 cm trop bas. Une plinthe se lit de même : ses bandes sont vues comme dans un miroir posé au sol,
+     qui y tient la place du plafond.
+   - `frise-…`, `rosace-…` : la photo et le relief trouvé, l'un à côté de l'autre.
+5. `poser_moulures_lues.py <logement.json> <moulures-finies.json> <sortie.json>` : une COPIE du logement avec ses moulures ; puis comparer photo et rendu À LA MÊME NETTETÉ.
+
+**Une corniche qui ne fait pas le tour** (logement refait : les vieux murs la portent, pas les cloisons ajoutées ni la cuisine) : `« murs » : [3, 4, 5]`, les numéros des seuls côtés
+qui la portent, comme dans les titres des images. Elle finit net au bout de ces murs ; rideaux, encadrements et pilastres n'en tiennent compte que là où elle court.
+
+**Quand la photo et le plan ne vont pas ensemble** (zoom de la fiche faux d'un quart, pièce plus petite que sur le plan) :
+- le calcul retrouve le zoom avec la coupe (`coupe_moulure`, septième inconnue de chaque appareil ; essayé à 0,76 et 1,3 fois le vrai : 1 à 3 mm sur la coupe) ; mais une photo SEULE dans sa
+  pièce peut le tromper : il lui faut deux photos, ou un angle saillant ;
+- une bande dépliée de travers ne se lit pas en centimètres : y donner chaque ligne par DEUX POINTS de la photo, `{"nez": [[x, y], [x, y]]}` ;
+- sinon la coupe se lit à la main, sans l'appareil. Le meilleur endroit : **là où la moulure vient mourir contre un mur vu de face**, on voit sa vraie coupe, par la tranche, à l'échelle de
+  ce mur. Ensuite : un angle SAILLANT (sa silhouette, large de √2 fois ce qu'elle avance). La hauteur sous plafond donne l'échelle. Puis la clarté (étape 4) départage deux coupes.
 
 **Ce que vaut la mesure**, sur des photos fabriquées dont on connaît la vraie moulure (six formes de corniche et de plinthe, appareils faux de 6 à
 13 cm et d'un degré, tailles lues à l'œil fausses de 30 %) : 1,5 mm sur les hauteurs ; 4 mm sur les avancées, jusqu'à 8 mm quand la pièce n'a aucun
@@ -67,14 +80,10 @@ du mur, puis leur moyenne. À 9 mm par pixel, un ove est une tache ; la moyenne 
 Reconnaître un genre sur la moyenne, sinon reprendre le dessin proposé (clair = en relief : une hypothèse, vraie sous la lumière d'une pièce, à
 regarder). Un dessin s'écrit comme il se voit, de gauche à droite (jusqu'au 26/12/2026, il était posé à l'envers le long des murs).
 
-**Une rosace** se lit sur `<pièce>-luminaire.jpg` (de près, redressée) et sur `<pièce>-rosace.jpg` : DÉROULÉE autour de son centre, ses anneaux sont des
-lignes droites et ses feuilles se comptent. Ses parties en relief paraissent décalées à l'opposé de l'appareil ; ce décalage dit la profondeur de
-chaque anneau (« descend »). Sur des rosaces fabriquées : rayons à 2 mm près, profondeurs à 5 mm, centre à 1 cm ; le nombre de feuilles est donné à
-une ou deux près quand elles sont très en relief : les compter à l'œil. Un anneau pâle au bord peut manquer : regarder au-dessus du bord trouvé.
-
-**Une rosace à dessin : on n'en reconnaît pas le modèle, on en prend le RELIEF** (NT, 26/12/2026, 17 h 07 : Atelya « va se confronter à des milliers de types de rosaces
-différents […] c'est vraiment sur la manière de faire »). Trois commandes de `relief_rosace.py` : `morceaux` ; l'œil dit quelles photos montrent la rosace et entoure ce qui la
-cache (la lampe) ; `relever` ; `ajouter`. Ce qui le permet :
+**Une rosace, simple ou à dessin : on n'en reconnaît pas le modèle, on en prend le RELIEF** (NT, 26/12/2026, 17 h 07 : Atelya « va se confronter à des milliers de types de rosaces
+différents […] c'est vraiment sur la manière de faire »). L'œil dit seulement OÙ elle est, dans la liste « moulures » de la pièce : `{"sorte": "rosace", "a_relever": true, "vues":
+[{"photo", "centre": [x, y], "bord": [x, y], "cache": [tours]}]}`, en pixels de la photo, lus sur `<pièce>-plafond-photo-…` ; puis, sur `…-rosace-…`, de près, il entoure ce qui la cache (la
+lampe, son fil). Pas besoin de luminaire connu. Deux rosaces au même dessin se disent ensemble : leurs photos s'ajoutent. `finir_moulures.py` fait le reste. Ce qui le permet :
 1. *La rosace sert de mire à elle-même.* Le calage des photos met la même rosace jusqu'à 30 cm plus loin d'une photo à l'autre. Son bord, puis ses anneaux (vus de la bonne place,
    ce sont des cercles autour du même axe), puis son dessin (il ne se répète un nombre ENTIER de fois que vu de sa vraie place) rendent à chaque photo sa place.
 2. *Une photo en vaut huit* : chaque répétition du dessin est éclairée et vue d'un autre côté.
@@ -85,19 +94,20 @@ répétitions est juste 22 fois sur 22 (de 1 à 36) ; le dessin ressemble de 0,8
 pour un dessin qui ne se répète pas. Profil à 1 à 5 mm près, diamètre à 5 % près. Le relief trouvé vaut 0,87 du vrai (le calcul lisse) : `ecrire` le rend. Des plis serrés et très
 profonds sortent à leur place, mais bien trop plats (0,18). Deux à quatre minutes par rosace ; douze pour un mètre et quatre photos.
 **Compter les répétitions** : sur le spectre autour du centre, des pointes à N, 2N, 3N ET des creux entre elles. Deux nombres presque à égalité : on cherche les deux reliefs, le
-meilleur gagne ; l'œil qui a compté l'écrit dans `vu.json` (`"nombre"`). La profondeur a deux départs, celle que disent les anneaux et celle du comptage : là où il n'y a pas
+meilleur gagne ; l'œil qui a compté l'écrit (`"nombre"`). La profondeur a deux départs, celle que disent les anneaux et celle du comptage : là où il n'y a pas
 d'anneau (des plis jusqu'au bord), les anneaux ne disent rien.
 **Plus pâle que la photo ?** C'est la lumière de notre pièce blanche (mesuré), pas le relief : ne pas le grossir.
 **Le bord** : la carte ne sait pas tomber d'un coup, elle fait une rampe de la marche du bord ; la rosace s'arrête au milieu de cette rampe (`_bord`). Avant cela, le
 diamètre était 6 à 10 % trop grand, avec une bande plate que la photo ne montre pas.
-**Limites connues** : une rosace ovale ; une photo où elle fait moins de 45 pixels. La taille vient de la hauteur de l'appareil sous le plafond : à 5 % près. REGARDER l'image `releve-….png` avant de poser.
+**Limites connues** : une rosace ovale ; une photo où elle fait moins de 45 pixels. La taille vient de la hauteur de l'appareil sous le plafond : à 5 % près. Une photo qui ne la montre pas est écartée ;
+une rosace qu'aucune ne montre assez n'est pas posée, et c'est dit. REGARDER `rosace-….png`.
 
-**Une frise à dessin : pareil, son RELIEF se prend sur les photos** (26/12/2026). Trois commandes de `relief_frise.py` : `morceaux`, `relever`, `ajouter`. À quatre mètres, un motif
+**Une frise à dessin : pareil, son RELIEF se prend sur les photos** (26/12/2026). L'œil dit le trait qui la porte : `"motif": {"a_relever": true, "pas": 0.2}`. À quatre mètres, un motif
 de 20 cm tient sur 25 pixels de long et 5 de haut, mais chaque photo le montre dix ou vingt fois. Ce qui le permet :
 1. *Suivre la frise motif par motif* : l'appareil n'est connu qu'à une fraction de degré près, et une frise se pose par morceaux. Chaque bande a son pas et sa place en travers.
 2. *Ne garder que ce qui se répète* (1 à 14 fois par pas) ; le reste n'est pas le dessin. Une bande où rien ne se répète, ou à un autre pas que les autres, est écartée toute seule.
 3. *Les fenêtres du plan disent d'où vient le jour* : sans elles, une bosse éclairée de gauche et un creux éclairé de droite se ressemblent. Ce que la pièce renvoie est cherché.
-4. *Toutes les photos à la fois*, chacune jugée sur ce que les AUTRES en disent (au-dessous de 0,3 : écartée ; au-dessous de 0,5 presque partout : ne pas s'en servir).
+4. *Toutes les photos à la fois*, chacune jugée sur ce que les AUTRES en disent (au-dessous de 0,3 : écartée ; au-dessous de 0,5 presque partout : elle n'est pas posée, sa bande reste lisse).
 5. *Un fond plat et des formes aux bords nets* : ce que les photos sont trop floues pour montrer vient de là. Des bords doux donnaient une pâte sans dessin.
 6. *La profondeur* : celle dont la photo calculée aurait le contraste des vraies, creux qui se renvoient la lumière compris (le plâtre blanc rend 80 % de ce qu'il reçoit : un creux
    deux fois plus profond n'est pas deux fois plus sombre). Puis, à chaque hauteur, des creux plus profonds là où la frise est plus sombre EN MOYENNE : les trous trop fins d'un
@@ -107,7 +117,7 @@ ressemblant de 0,84 à 0,98 (1 = pareil, détails de moins de 7 mm mis à part) 
 **Limites connues** : tout le mur éclairé du même côté sur toutes les photos (les formes s'allongent dans le sens du jour) ; un dessin plus fin que 14 par pas ; une frise qui tourne
 dans les angles (le motif y est coupé net).
 **Essayé et écarté** : régler la COUPE d'une corniche toute seule sur sa clarté (quatre variantes, neuf corniches inventées) : la clarté s'accorde à 1 %, les lignes n'en sont pas mieux
-placées (1 à 5 mm avant, 2 à 6 mm après) : plusieurs coupes donnent la même clarté. Ce qui marche : l'œil, avec les courbes (étape 5 ci-dessus).
+placées (1 à 5 mm avant, 2 à 6 mm après) : plusieurs coupes donnent la même clarté. Ce qui marche : l'œil, avec les courbes (étape 4 ci-dessus).
 **Pour comparer un rendu à une photo** : l'affichage de Blender (AgX) resserre les contrastes 2,2 fois plus qu'une photo ordinaire ; une frise juste y paraît plate. Comparer le rendu
 LINÉAIRE, développé comme une photo (sRVB), même clarté du mur, même netteté.
 

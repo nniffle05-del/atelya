@@ -67,6 +67,11 @@ def test_un_logement_deja_meuble_prend_ses_moulures_sans_perdre_ses_meubles(tmp_
     assert vu.dessiner_les_moulures(d, {"logement": "app-004"}, journal=lambda *_: None) == d  # aucune lecture
     piece = d["pieces"][0]["id"]
     profil = {"traits": [{"forme": "droit", "long": 0, "avance": 10}, {"forme": "creux", "long": 60, "avance": 50}], "hauteur": 0.06, "avancee": 0.06}
-    (lectures / "moulures.json").write_text(json.dumps({"format": "moulures-photos/0.1", "pieces": {piece: {"corniche": {"choix": "moulure", "profil": profil}}}}), encoding="utf-8")
+    lue = json.dumps({"format": "moulures-photos/0.1", "pieces": {piece: {"corniche": {"choix": "moulure", "profil": profil}}}})
+    (lectures / "moulures.json").write_text(lue, encoding="utf-8")
+    with pytest.raises(SystemExit, match="finir_moulures"):  # lue, pas encore mesurée
+        vu.dessiner_les_moulures(d, {"logement": "app-004"}, journal=lambda *_: None)
+    (lectures / "moulures").mkdir()
+    (lectures / "moulures" / "moulures-finies.json").write_text(lue, encoding="utf-8")
     pose = vu.dessiner_les_moulures(d, {"logement": "app-004"}, journal=lambda *_: None)
     assert next(p for p in pose["pieces"] if p["id"] == piece)["corniche"]["profil"] == profil and pose["atelier"] == d["atelier"]

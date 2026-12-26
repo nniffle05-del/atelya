@@ -28,7 +28,8 @@ import numpy as np
 
 from moteur.relief_photo import MAILLES, Photo, Relief, plafond_nu, relever
 
-RAYON_MAX = 0.75  # m
+RAYON_MIN, RAYON_MAX = 0.08, 0.75  # m
+LISSE = 0.004  # d'un pixel à l'autre, une clarté qui change de moins que cela n'est pas une arête
 AUTOUR = 0.8  # m : ce que l'on regarde autour du luminaire
 PAS = 0.0025  # m : d'un anneau à l'autre
 PROFONDEURS = np.arange(0, 0.0801, 0.002)  # m : de combien un anneau peut descendre
@@ -115,8 +116,8 @@ def bord(photo: Photo, hsp: float) -> tuple[np.ndarray, float]:
     ici = cv2.remap(_visible(photo, 2).astype(np.float32), u, v, cv2.INTER_LINEAR, borderValue=0) > 0.99
     if ici.sum() < 400:
         raise ValueError("on ne voit pas le plafond autour du luminaire")
-    bruit = float(np.median(pente[ici & (pente < 3 * np.median(pente[ici]))]))
-    vif = ici & (pente > max(5 * bruit, 0.12 * float(np.percentile(pente[ici], 98))))
+    bruit = float(np.median(pente[ici & (pente <= 3 * np.median(pente[ici]))]))
+    vif = ici & (pente > max(5 * bruit, 0.12 * float(np.percentile(pente[ici], 98)), LISSE))
     n, quel, tailles, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx(vif.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8)))
     if n < 2:
         raise ValueError("on ne voit pas de rosace autour du luminaire")
@@ -139,6 +140,8 @@ def bord(photo: Photo, hsp: float) -> tuple[np.ndarray, float]:
         fini, c, r = np.hypot(*(s[:2] - c)) + abs(neuf - r) < 1e-3, s[:2], neuf
         if fini:
             break
+    if r < RAYON_MIN:
+        raise ValueError("on ne voit pas de rosace autour du luminaire")
     return c, min(r, RAYON_MAX)
 
 

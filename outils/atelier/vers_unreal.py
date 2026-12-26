@@ -107,12 +107,17 @@ def dessiner_les_portes(d: dict, fiche_atelier: dict, sortie: Path, journal=prin
 
 def dessiner_les_moulures(d: dict, fiche_atelier: dict, journal=print) -> dict:
     """Le logement avec ses moulures dessinées d'après les photos : même raison que ses portes (la corniche d'app-004 n'est que dans la maquette de
-    l'atelier, et celle-ci est refaite ici). La lecture ne dit que ce que NT a accepté pour ce logement. Sans lecture : celles que la chaîne a posées."""
+    l'atelier, et celle-ci est refaite ici). La lecture ne dit que ce que NT a accepté pour ce logement ; outils/lecture_photos/finir_moulures.py en a mesuré
+    les tailles. Sans lecture : celles que la chaîne a posées."""
     sys.path.insert(0, str(RACINE / "outils" / "lecture_photos"))
+    import finir_moulures
     import poser_moulures_lues
 
-    lues = RACINE.parent / "atelya" / "lectures-photos" / str(fiche_atelier.get("logement") or "") / "moulures.json"
-    return poser_moulures_lues.poser(d, lues, journal=journal)[0] if lues.is_file() else d
+    dossier = RACINE.parent / "atelya" / "lectures-photos" / str(fiche_atelier.get("logement") or "")
+    lues, finies = dossier / finir_moulures.LUE, dossier / finir_moulures.FINIES
+    if lues.is_file() and not finies.is_file():
+        raise SystemExit(f"PLANTÉ : les moulures de {lues} ne sont pas mesurées ; lancer d'abord outils/lecture_photos/finir_moulures.py sur ce logement.")
+    return poser_moulures_lues.poser(d, finies, journal=journal)[0] if lues.is_file() else d
 
 
 def _lire(f, cle):

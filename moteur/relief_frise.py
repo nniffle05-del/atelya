@@ -647,10 +647,11 @@ class Frise:
 
 def _qui_la_montrent(bandes: list[Bande]) -> tuple[list[Bande], list[str]]:
     """(les bandes où l'on voit vraiment la frise, le nom des autres). Une photo floue ou trop loin fait répéter n'importe quoi, à n'importe quel pas."""
-    ordre = sorted(bandes, key=lambda b: b.lieu.pas)
-    poids = np.cumsum([b.note * b.m.demi for b in ordre])
-    commun = ordre[int(np.searchsorted(poids, 0.5 * poids[-1]))].lieu.pas
-    bon = [b.note > SE_VOIT and abs(b.lieu.pas / commun - 1) < MEME_PAS for b in bandes]
+    ordre, bon = sorted(bandes, key=lambda b: b.lieu.pas), []
+    if bandes:
+        poids = np.cumsum([b.note * b.m.demi for b in ordre])
+        commun = ordre[int(np.searchsorted(poids, 0.5 * poids[-1]))].lieu.pas
+        bon = [b.note > SE_VOIT and abs(b.lieu.pas / commun - 1) < MEME_PAS for b in bandes]
     if not any(bon):
         raise ValueError("on ne voit la frise sur aucune de ces bandes")
     return [b for b, q in zip(bandes, bon) if q], [b.m.nom for b, q in zip(bandes, bon) if not q]
@@ -659,10 +660,16 @@ def _qui_la_montrent(bandes: list[Bande]) -> tuple[list[Bande], list[str]]:
 def relever(morceaux: list[Morceau], coupe: list[tuple[float, float]], zone: tuple[float, float], pas: float, dit=None) -> Frise:
     """Voir en tête. `coupe` : (écart au mur, distance au plafond), du bas vers le plafond ; `zone` : d'où à où (en t) va la frise ; `pas` : d'un motif au suivant, à peu près."""
     dit = dit or (lambda *_: None)
-    bandes = [Bande(m, coupe, zone, pas) for m in morceaux]
-    for b in bandes:
-        dit(b.m.nom, ": pas de %.1f mm, en travers" % (1000 * b.lieu.pas), [round(1000 * a) for a in b.lieu.penche], "mm, ce qui se répète : %.0f %%" % (100 * b.note))
+    bandes, muettes = [], []
+    for m in morceaux:
+        try:
+            bandes.append(b := Bande(m, coupe, zone, pas))
+            dit(m.nom, ": pas de %.1f mm, en travers" % (1000 * b.lieu.pas), [round(1000 * a) for a in b.lieu.penche], "mm, ce qui se répète : %.0f %%" % (100 * b.note))
+        except ValueError as e:  # (une photo qui n'en montre presque rien ne fait pas taire les autres)
+            muettes.append(m.nom)
+            dit(m.nom, ":", e)
     bandes, ecartees = _qui_la_montrent(bandes)
+    ecartees += muettes
     motif = Motif(coupe, zone, float(np.average([b.lieu.pas for b in bandes], weights=[b.note * b.m.demi for b in bandes])))
     doux = _doux(motif)
     for b in bandes:

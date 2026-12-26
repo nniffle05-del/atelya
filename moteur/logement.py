@@ -704,13 +704,16 @@ class Sol(BaseModel):
 class Corniche(BaseModel):
     """La moulure de plâtre qui fait le tour du plafond d'une pièce (B2 temps 2, 09/11/2026 : app-001, NT « la jonction des
     murs est trop brute ») : « aucune », « simple » (une bande ou une gorge unie) ou « moulure » (plusieurs ressauts). Même
-    provenance que Plinthes."""
+    provenance que Plinthes. `murs` : quand elle ne court que sur une partie de la pièce (27/12/2026 : une cloison ajoutée, un coin cuisine
+    au plafond refait n'en ont pas)."""
 
     model_config = ConfigDict(extra="forbid")
 
     choix: Literal["aucune", "simple", "moulure"]
     profil: Annotated[ProfilMoulure | None, AfterValidator(finit_au_bout)] = Field(default=None, description="Sa forme, lue sur la photo ; absente : le profil courant de son choix")
     couleur: Couleur | None = Field(default=None, description="Absente : le blanc du plafond")
+    murs: Annotated[list[Annotated[list[Point], Field(min_length=2)]], Field(min_length=1, max_length=12)] | None = Field(
+        default=None, description="Les seuls murs qui la portent : des suites de points du contour de la pièce, elle va de l'un au suivant (absent : tous)")
     statut: Statut
     source: str = Field(min_length=1)
     confiance: float = Field(default=1.0, ge=0, le=1)

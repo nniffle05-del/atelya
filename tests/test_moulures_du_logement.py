@@ -58,6 +58,32 @@ def test_la_plinthe_a_profil_remplace_la_planche_et_s_arrete_aux_portes():
     assert not _dans_les_ouvertures(log, plinthes)
 
 
+def test_une_corniche_ne_court_que_sur_les_murs_ou_on_l_a_vue():
+    """Un logement refait : la vieille gorge court sur les murs sud et est, puis sur un morceau du mur nord ; la cloison de l'ouest n'en a pas."""
+    profil = {"traits": [{"forme": "droit", "long": 0, "avance": 6}, {"forme": "droit", "long": 14, "avance": 0}, {"forme": "creux", "long": 10, "avance": 10}], "hauteur": 0.24, "avancee": 0.16}
+    dite = {"choix": "simple", "profil": profil, **VU}
+    partout = _moulures(_logement(corniche=dite), "corniche__")
+    log = _logement(corniche={**dite, "murs": [[[0, 0], [4, 0], [4, 3]], [[3.0, 3], [2.0, 3]]]})
+    posees = _moulures(log, "corniche__")
+    assert len(partout) == 1 and len(posees) == 2  # (les deux premiers murs : une seule moulure, tournée dans l'angle)
+    _pleines(posees)
+    longue, courte = sorted(posees, key=lambda m: -len(m["sommets"]))
+    x, y, z = zip(*longue["sommets"])
+    assert min(x) == pytest.approx(0, abs=0.002) and max(y) == pytest.approx(3, abs=0.002)  # elle va mourir contre les deux autres murs, sans y tourner…
+    assert max(p[1] for p in longue["sommets"] if p[0] < 3.8) == pytest.approx(0.16, abs=0.005) and min(z) == pytest.approx(2.5 - 0.24, abs=0.002)  # …et tient contre les siens
+    x, y, _ = zip(*courte["sommets"])
+    assert (min(x), max(x)) == (pytest.approx(2.0, abs=0.002), pytest.approx(3.0, abs=0.002)) and min(y) == pytest.approx(3 - 0.16, abs=0.005)
+    # sous elle, les rideaux descendent ; sur un mur nu, non
+    donnees = json.loads(log.model_dump_json(by_alias=True))
+    for o in donnees["ouvertures"][1:]:  # (la fenêtre à l'est, la porte-fenêtre au nord : son milieu n'est pas sous le petit morceau)
+        o.update(rideaux={"voilage": [250, 250, 250], **VU}, hauteur=1.2)
+    donnees["pieces"][0]["corniche"]["murs"].pop()
+    est, nord = (r["z_tringle"] for r in sorted(plan_habille(Logement.model_validate(donnees))["rideaux"], key=lambda r: r["id"]))
+    assert est < 2.5 - 0.24 < nord
+    with pytest.raises(ValidationError):
+        _logement(corniche={**dite, "murs": [[[0, 0]]]})
+
+
 def test_corniche_et_plinthe_passent_au_dessus_et_au_dessous_d_un_passe_plat():
     """(26/12/2026) app-004 : elles s'arrêtaient net de chaque côté du passe-plat, cachées dans le mur entre les deux."""
     from test_geometrie import _b1_vide_referme

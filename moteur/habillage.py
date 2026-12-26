@@ -231,7 +231,7 @@ def rideaux_du_plan(logement: Logement) -> list[dict]:
                        "normale_deg": math.degrees(math.atan2(ny, nx)), "largeur": o.largeur,
                        # le haut du tissu : sous la tringle vue sur les photos, sinon 12 cm sous le plafond, et sous la corniche (pans_rideaux)
                        "z_tringle": pans_rideaux.haut_du_tissu(r, hsp, o.allege, o.hauteur, pans_rideaux.haut_vu_sur_les_photos(o.source),
-                                                               hsp - sous_la_corniche(piece, hsp) if piece is not None else 0.0),
+                                                               hsp - sous_la_corniche(piece, hsp, (cx + nx * m.epaisseur / 2, cy + ny * m.epaisseur / 2)) if piece is not None else 0.0),
                        "couleur_tringle": list(o.rideaux.tringle.couleur) if o.rideaux.tringle and o.rideaux.tringle.couleur else None,
                        "voilage": list(r["voilage"]) if r.get("voilage") else None,
                        "rideaux": list(r["rideaux"]) if r.get("rideaux") else None,

@@ -28,14 +28,8 @@ def _fins(d: dict, en_haut: bool) -> dict:
 
 def test_une_moulure_inventee_se_retrouve_d_apres_trois_photos(tmp_path):
     hasard = np.random.default_rng(1)
-    fiches = {n: [*(np.array(c[:5]) + hasard.normal(0, 1, 5) * [.06, .06, .03, .8, .5]), *c[5:]] for n, c in inventee.APPAREILS.items()}
-    for k, (n, c) in enumerate(inventee.APPAREILS.items()):
-        cv2.imwrite(str(tmp_path / f"{n}.jpg"), inventee.photographier(c, CORNICHE, PLINTHE, k), [cv2.IMWRITE_JPEG_QUALITY, 93])
-    noms = ("x", "y", "z", "cap", "tangage", "f", "u0", "v0")
-    cameras = {n: {"largeur": inventee.L, "hauteur": inventee.H, "piece": "sejour", "camera": dict(zip(noms, map(float, c)))} for n, c in fiches.items()}
-    logement, fiche, lue = (tmp_path / f"{n}.json" for n in ("logement", "cameras", "moulures"))
-    logement.write_text(json.dumps(inventee.logement()), encoding="utf-8")
-    fiche.write_text(json.dumps({"photos": str(tmp_path), "cameras": cameras}), encoding="utf-8")
+    logement, fiche, fiches = inventee.ecrire(tmp_path, CORNICHE, PLINTHE, hasard)
+    lue = tmp_path / "moulures.json"
 
     liste = pm.preparer(logement, fiche, tmp_path / "a-lire")
     assert {"sejour-haut-1.jpg", "sejour-haut-coin-1.jpg", "sejour-bas-1.jpg"} <= set(liste[0]["images"]) and all((tmp_path / "a-lire" / i).is_file() for i in liste[0]["images"])

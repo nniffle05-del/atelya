@@ -228,11 +228,12 @@ def main() -> int:
             bilan["lectures"] = {"dossier": str(a.lecture_photos), "photos_a_lire": attendues["photos"],
                                  "fenetres_a_lire": [f"{f['photo']} {f['baie']}" for f in attendues["fenetres"]],
                                  "portes_a_lire": [f"{p['photo']} {p.get('porte', '')}".strip() for p in attendues["portes"]],
-                                 "moulures_a_lire": attendues["moulures"]}
+                                 "moulures_a_lire": attendues["moulures"], "rosaces_a_lire": [f"{r['piece']} {r['photo']}" for r in attendues["rosaces"]]}
             note("lectures", bilan["durees_s"]["lectures"])
             if lancer.code == A_LIRE and not a.sans_attendre_les_lectures:
                 dire(f"LECTURES ATTENDUES : {len(attendues['photos'])} photo(s), {len(attendues['fenetres'])} fenêtre(s), "
-                     f"{len(attendues['portes'])} image(s) de portes, les moulures de {len(attendues['moulures'])} pièce(s) ; "
+                     f"{len(attendues['portes'])} image(s) de portes, les moulures de {len(attendues['moulures'])} pièce(s), "
+                     f"{len(attendues['rosaces'])} image(s) de rosaces ; "
                      f"voir {a.lecture_photos / 'lectures-a-faire.json'} ; puis reprendre avec --depuis lectures")
                 return A_LIRE
         if not (a.lecture_photos / "lecture.json").is_file():
@@ -381,12 +382,14 @@ def main() -> int:
         lecture_lue = json.loads((a.lecture_photos / "lecture.json").read_text(encoding="utf-8"))
         logement, finitions = murs_photos.appliquer_les_finitions(
             logement, murs_photos.lire_les_finitions(json.loads(fiche.read_text(encoding="utf-8")), lecture_lue), journal=lambda s: dire("   " + s))
-        # LES MOULURES DESSINÉES D'APRÈS LES PHOTOS (décision de NT, 26/12/2026 ; moteur/moulures_photos.py) : le profil de la corniche et de
-        # la plinthe, les cadres, la rosace… lus sur l'angle déplié ; après le vote ci-dessus, qu'ils précisent. Sans eux : les profils courants.
+        # LES MOULURES DESSINÉES D'APRÈS LES PHOTOS (décision de NT, 26/12/2026 ; outils/lecture_photos/finir_moulures.py) : l'œil a dit la suite des
+        # traits et nommé les lignes ; ici, leurs tailles sont mesurées sur toutes les photos à la fois, le relief des frises et des rosaces à dessin est
+        # pris sur elles, et tout est posé. Après le vote ci-dessus, qu'elles précisent. Sans lecture : les profils courants.
         if (a.lecture_photos / "moulures.json").is_file():
             sys.path.insert(0, str(RACINE / "outils" / "lecture_photos"))
             import poser_moulures_lues
-            logement, bilan["moulures"] = poser_moulures_lues.poser(logement, a.lecture_photos / "moulures.json", journal=lambda s: dire("   " + s))
+            lancer("moulures", [py, "outils/lecture_photos/finir_moulures.py", depart, fiche, a.lecture_photos], journaux)
+            logement, bilan["moulures"] = poser_moulures_lues.poser(logement, a.lecture_photos / "moulures" / "moulures-finies.json", journal=lambda s: dire("   " + s))
         depart.write_text(json.dumps(logement, ensure_ascii=False, indent=1), encoding="utf-8")
         bilan["murs"] = {"pans": pans, "doutes": [{k: d.get(k) for k in ("photo", "piece", "sorte", "dit", "raison")} for d in doutes_murs],
                          "finitions": finitions}

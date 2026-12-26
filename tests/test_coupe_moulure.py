@@ -32,7 +32,7 @@ def _releves(graine=0, coupe=COUPE, a_lire=.0015, au_pixel=.4, au_sol=False, con
     murs, vrais = _murs(prevu), _murs(fait)
     plan, sens = (0.0, -1) if au_sol else (PLAFOND, 1)
     vrai_plan = plan + (0 if au_sol else plus_haut)
-    fiches = [cm.Appareil(n, [*(np.array(c[:5]) + hasard.normal(0, 1, 5) * [.08, .08, .03, tourne, tourne]), *c[5:]], doute=(cm.PLACE, cm.HAUTEUR, max(cm.TOURNE, 1 - tourne)))
+    fiches = [cm.Appareil(n, [*(np.array(c[:5]) + hasard.normal(0, 1, 5) * [.08, .08, .03, tourne, tourne]), *c[5:]], doute=(cm.PLACE, cm.HAUTEUR, max(cm.TOURNE, 1 - tourne), cm.ZOOM))
               for n, c in APPAREILS.items()]
 
     def pixel(n, p):
@@ -191,3 +191,21 @@ def test_les_lignes_se_voient_meme_pales_et_sur_une_pente():
     assert lignes == sorted(lignes) and all(any(q == sorte and abs(x - ou) < 0.001 for x, q, _ in lignes) for sorte, ou in (("bord", 0.05), ("sombre", -0.10), ("claire", 0.15)))
     assert not [x for x, _, _ in lignes if -0.29 < x < -0.12 or 0.17 < x < 0.29]  # rien là où la clarté ne fait que monter
     assert max(lignes, key=lambda q: q[2] * (q[1] == "bord"))[0] == pytest.approx(0.05, abs=0.001)
+
+
+@pytest.mark.parametrize("graine, zoom", [(0, 0.76), (1, 1.3)])
+def test_un_zoom_faux_d_un_quart_se_retrouve(graine, zoom):
+    """La fiche de la photo « a » a le mauvais zoom : elle la place donc trop près (ou trop loin). Ses lignes sont données par deux points de la photo."""
+    fiches, murs, bandes, coins = _releves(graine)
+    hasard, vrai, f = np.random.default_rng(100 + graine), np.array(APPAREILS["a"], float), fiches[0]
+    vers = np.array([np.cos(np.radians(vrai[3])), np.sin(np.radians(vrai[3]))])
+    f.cam = [*(vrai[:2] + vers * (1 - zoom) * 3.2), vrai[2] + .03, vrai[3] + 1.0, vrai[4], vrai[5] * zoom, *vrai[6:]]
+    f.doute = (cm.PLACE, cm.HAUTEUR, 1.0, cm.ZOOM)
+    for b in (b for b in bandes if b.appareil == "a"):
+        m = next(m for m in _murs(VRAI) if m.nom == b.mur)
+        long = np.array([-m.g[1], m.g[0]])
+        ou = np.array(m.a) + long * ((np.array(b.ou) - m.a) @ long)
+        b.lignes = {n: tuple(tuple(np.array(projeter((*(ou + long * s + np.array(m.g) * e), PLAFOND - d), vrai)[:2]) + hasard.normal(0, .5, 2)) for s in (-.4, .4))
+                    for n, (e, d) in COUPE.items()}
+    c = _resoudre(fiches, murs, bandes, coins)
+    assert _erreurs(c).max() < .005 and f.cam[5] * np.exp(c.appareils["a"][6]) == pytest.approx(vrai[5], rel=.06)

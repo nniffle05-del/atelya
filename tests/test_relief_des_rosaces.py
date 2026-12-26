@@ -139,20 +139,67 @@ def test_une_rosace_relevee_est_fermee_et_a_sa_taille():
     assert len(tournes - {tuple(np.round(p, 3) + 0.0) for p in points}) < 0.03 * len(points)
 
 
-def test_une_rosace_relevee_s_ajoute_sous_chaque_luminaire(tmp_path):
-    from outils.lecture_photos import relief_rosace
+VUES = {"photo-01": [0.4, 0.4, 1.4, 35.0, 22.0, 640.0, 603.0, 402.0], "photo-02": [3.6, 0.5, 1.5, 128.0, 20.0, 640.0, 603.0, 402.0]}
 
+
+def _dossier(tmp_path, moulures, meubles=()) -> tuple:
+    """Un logement d'une pièce (4 × 3 m, plafond à 2,50 m), ses deux photos et ce que l'œil y a lu : (outil, logement.json, cameras.json, moulures.json)."""
+    import cv2
+    from outils.lecture_photos import relief_rosace
+    from test_habillage import _piece_simple
+
+    noms = ("x", "y", "z", "cap", "tangage", "f", "u0", "v0")
+    for n in VUES:
+        cv2.imwrite(str(tmp_path / f"{n}.jpg"), np.full((804, 1206, 3), 200, np.uint8))
+    ecrits = {"logement": {**_piece_simple().model_dump(by_alias=True, mode="json"), "meubles": list(meubles)},
+              "cameras": {"photos": str(tmp_path), "cameras": {n: {"largeur": 1206, "hauteur": 804, "piece": "sejour", "camera": dict(zip(noms, c))} for n, c in VUES.items()}},
+              "moulures": {"format": "moulures-photos/0.1", "pieces": {"sejour": {"moulures": moulures}}}}
+    for nom, contenu in ecrits.items():
+        (tmp_path / f"{nom}.json").write_text(json.dumps(contenu), encoding="utf-8")
+    return relief_rosace, *(tmp_path / f"{n}.json" for n in ecrits)
+
+
+def _vu(photo: str, x: float, y: float, **dit) -> dict:
+    """Ce que l'œil dit d'une rosace de 50 cm dont le milieu est là au plafond."""
+    p = rp.Photo(np.zeros((2, 2)), (0, 0), VUES[photo])
+    return {"photo": photo, "centre": [round(float(q), 1) for q in p.projeter(x, y, 2.5)], "bord": [round(float(q), 1) for q in p.projeter(x + 0.25, y, 2.5)], **dit}
+
+
+def test_l_oeil_dit_ou_sont_les_rosaces_et_le_plafond_dit_combien(tmp_path):
+    """Deux rosaces au même dessin dans la pièce : la première photo les montre toutes les deux, la seconde une seule ; une vue attend qu'on dise ce qui la cache."""
+    vues = [_vu("photo-01", 1.3, 1.5, cache=[]), _vu("photo-01", 3.1, 1.6), _vu("photo-02", 1.35, 1.45, cache=[[[0, 0], [9, 0], [9, 9]]])]
+    outil, logement, cameras, moulures = _dossier(tmp_path, [{"sorte": "rosace", "a_relever": True, "vues": vues}])
+    reste, = outil.a_lire(json.loads(moulures.read_text(encoding="utf-8")))
+    assert (reste["photo"], reste["vue"]) == ("photo-01", 2)
+    montree, = outil.montrer(logement, cameras, moulures, tmp_path / "a-lire")
+    assert (tmp_path / "a-lire" / montree["image"]).is_file()
+    trouvee, = outil.morceaux(logement, cameras, moulures, tmp_path / "morceaux")  # (celle dont on ne sait pas ce qui la cache attend)
+    assert [(p["photo"], p["lieu"]) for p in sorted(trouvee["photos"], key=lambda p: p["photo"])] == [("photo-01", 1), ("photo-02", 1)]
+    for p in trouvee["photos"]:
+        vue = next(q for q in vues if q["photo"] == p["photo"])
+        dit = rp.Photo(np.zeros((2, 2)), tuple(p["coin"]), p["appareil"]).projeter(0.0, 0.0, 2.5)
+        assert np.allclose(np.array(dit) + p["coin"], vue["centre"], atol=1.0) and p["cache"] == vue["cache"]  # (sa place se compte depuis la rosace)
+    assert outil.relever(tmp_path / "morceaux", tmp_path / "morceaux") == []  # (deux photos d'un plafond nu : on le dit, rien ne s'arrête)
+
+
+def test_une_rosace_relevee_se_pose_la_ou_les_photos_la_montrent(tmp_path):
     lignes, fois = releve()
-    m = {"sorte": "rosace", "diametre": 0.5, "epaisseur": 0.03, "releve": {"lignes": lignes, "nombre": fois, "tourne": 12.5}, "statut": "estime", "source": "photo-01"}
-    logement, releves, moulures = tmp_path / "logement.json", tmp_path / "releves.json", tmp_path / "moulures.json"
-    logement.write_text(json.dumps({"meubles": [{"piece": "salon", "categorie": "lustre", "position": [1.0, 2.0]}, {"piece": "salon", "categorie": "lustre", "position": [4.0, 2.0]},
-                                                {"piece": "salon", "categorie": "canape", "position": [3.0, 1.0]}]}), encoding="utf-8")
-    releves.write_text(json.dumps({"rosaces": [{"piece": "salon", "luminaires": [1, 2], "moulure": m}]}), encoding="utf-8")
-    moulures.write_text(json.dumps({"format": "x", "pieces": {"salon": {"moulures": [{"sorte": "corniche"}, {"sorte": "rosace", "centre": [1.1, 2.0]}]}}}), encoding="utf-8")
-    for _ in range(2):  # deux fois : la seconde remplace la première
-        assert relief_rosace.ajouter(logement, releves, moulures) == 2
-    dites = json.loads(moulures.read_text(encoding="utf-8"))["pieces"]["salon"]["moulures"]
-    assert [d.get("centre") for d in dites] == [None, [1.0, 2.0], [4.0, 2.0]] and all(Rosace.model_validate(d).releve.tourne == 12.5 for d in dites[1:])
+    m = {"sorte": "rosace", "diametre": 0.5, "epaisseur": 0.03, "releve": {"lignes": lignes, "nombre": fois, "tourne": 12.5}, "photos": ["photo-01"], "confiance": 0.6}
+    vues = [_vu("photo-01", 1.3, 1.5, cache=[]), _vu("photo-01", 3.1, 1.6, cache=[]), _vu("photo-02", 1.4, 1.5, cache=[])]
+    meuble = lambda quoi, x: {"id": quoi, "piece": "sejour", "categorie": quoi, "position": [x, 1.5], "dimensions": [0.4, 0.4, 0.4], "statut": "mesure", "source": "essai"}  # noqa: E731
+    simple = {"sorte": "rosace", "diametre": 0.4, "famille": "anneaux", "vues": [_vu("photo-02", 9.0, 1.5)]}  # (sur cette photo, bien au-delà du mur)
+    outil, logement, cameras, moulures = _dossier(tmp_path, [{"sorte": "rosace", "a_relever": True, "vues": vues}, {"sorte": "caissons"}, simple],
+                                                  [meuble("suspension", 3.0), meuble("canape", 1.3)])
+    (tmp_path / "relevees.json").write_text(json.dumps({"rosaces": [{"piece": "sejour", "rosace": 1, "moulure": m}]}), encoding="utf-8")
+    for _ in range(2):  # deux fois : la lecture n'a pas changé, le résultat non plus
+        assert outil.ajouter(logement, cameras, moulures, tmp_path / "relevees.json", tmp_path / "finies.json") == 2
+        posees = json.loads((tmp_path / "finies.json").read_text(encoding="utf-8"))["pieces"]["sejour"]["moulures"]
+        assert [q["sorte"] for q in posees] == ["rosace", "rosace", "caissons"]
+        centres = sorted(q["centre"] for q in posees[:2])
+        assert centres[0] == pytest.approx([1.34, 1.5], abs=0.05) and centres[1] == [3.0, 1.5]  # la seconde : sous son lustre
+        assert all(Rosace.model_validate({k: v for k, v in {**q, "statut": "estime", "source": "photo-01"}.items() if k != "photos"}).releve.tourne == 12.5 for q in posees[:2])
+    (tmp_path / "relevees.json").unlink()  # sans relief : pas de rosace, plutôt qu'une fausse
+    assert outil.ajouter(logement, cameras, moulures, tmp_path / "relevees.json", tmp_path / "finies.json") == 0
 
 
 def test_une_rosace_dit_une_seule_forme():

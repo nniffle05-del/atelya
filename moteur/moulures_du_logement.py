@@ -131,6 +131,23 @@ def _morceau_du_pan(a: Point, b: Point, de: Point | None, jusqu_a: Point | None,
     return (s0, s1) if s1 - s0 >= minimum else None
 
 
+def sur_ces_murs(cotes: list, suites: list[list[Point]] | None) -> list:
+    """Les mêmes côtés (habillage.cotes_contre_les_murs), sans les morceaux que ces suites de points du contour ne longent pas (None : tous)."""
+    from moteur.habillage import BOUT_CORNICHE, _reunir
+
+    if suites is None:
+        return cotes
+    sortie = []
+    for a, u, gauche, longueur, morceaux in cotes:
+        b = (a[0] + u[0] * longueur, a[1] + u[1] * longueur)
+        longes = [s for suite in suites for p, q in zip(suite, suite[1:]) if longueur > 1e-6 and (s := _morceau_du_pan(a, b, p, q))]
+        # (un morceau qui s'arrête tout près d'un angle va jusqu'à l'angle, comme les murs eux-mêmes)
+        longes = _reunir([(0.0 if s0 < BOUT_CORNICHE else s0, longueur if s1 > longueur - BOUT_CORNICHE else s1) for s0, s1 in longes])
+        gardes = [(max(s0, p0), min(s1, p1)) for s0, s1 in morceaux for p0, p1 in longes]
+        sortie.append((a, u, gauche, longueur, [(s0, s1) for s0, s1 in gardes if s1 - s0 >= MORCEAU_MIN]))
+    return sortie
+
+
 # ------------------------------------------------------------------------------------------------------------ les moulures
 
 
@@ -149,7 +166,7 @@ def moulures_du_plan(briques: list[Brique], logement: Logement) -> list[dict]:
         if choix != "aucune":
             p = piece.corniche.profil or ProfilMoulure(**dict(zip(("famille", "hauteur", "avancee"), PAR_DEFAUT[choix])))
             points, motifs = profil_en_metres(p, "corniche")
-            cotes = ha.cotes_contre_les_murs(contour, ha.murs_a_la_hauteur(briques, hsp - min(p.hauteur, MUR_EN_HAUT), hsp))
+            cotes = sur_ces_murs(ha.cotes_contre_les_murs(contour, ha.murs_a_la_hauteur(briques, hsp - min(p.hauteur, MUR_EN_HAUT), hsp)), piece.corniche.murs)
             sortie += _le_long_des_murs(f"corniche__{piece.id}", piece.id, chaines(contour, cotes), mo.coupe_au_plafond(mo.adoucir(points), hsp),
                                         [(_bande(points, bornes, hsp - p.hauteur, 1), m) for bornes, m in motifs],
                                         p.avancee, _peinture(piece.corniche.couleur, "plafond_blanc"), "plafond")
@@ -175,11 +192,11 @@ def moulures_du_plan(briques: list[Brique], logement: Logement) -> list[dict]:
                 else:
                     sortie += _lambris(nom, piece, m, _hauteurs_du_lambris(briques, piece, m, contour, _pans(suites, m), pied, logement), pied)
             elif m.sorte == "encadrement":
-                sortie += _encadrements(nom, piece, m, contour, briques, pied, sous_la_corniche(piece, hsp), logement)
+                sortie += _encadrements(nom, piece, m, contour, briques, pied, hsp, logement)
             elif m.sorte == "pilastre":
                 murs = ha.murs_a_la_hauteur(briques, pied, min(pied + (m.haut or hsp), hsp))
                 pleins = murs_droits(chaines(contour, ha.cotes_contre_les_murs(contour, murs, ha.places_des_portes(logement), minimum=MORCEAU_MIN)))
-                sortie += _pilastres(nom, piece, m, pleins, pied, sous_la_corniche(piece, hsp))
+                sortie += _pilastres(nom, piece, m, pleins, pied, hsp)
             elif m.sorte == "ornement" and m.sur == "mur":
                 sortie += _ornements_du_mur(nom, piece, m, murs_droits([(contour, True)]), pied)
             else:
@@ -188,15 +205,26 @@ def moulures_du_plan(briques: list[Brique], logement: Logement) -> list[dict]:
     return sortie
 
 
-def hauteur_de_corniche(corniche: dict | None) -> float:
-    """De combien la corniche d'une pièce descend sous le plafond (0 : elle n'en a pas). `corniche` : ce champ, comme le logement l'écrit."""
+def hauteur_de_corniche(corniche: dict | None, ici: Point | None = None) -> float:
+    """De combien la corniche d'une pièce descend sous le plafond (0 : elle n'en a pas). `corniche` : ce champ, comme le logement l'écrit ; `ici` : un
+    point au pied d'un mur (0 : la corniche ne court pas sur ce mur)."""
     choix = (corniche or {}).get("choix") or "aucune"
-    return 0.0 if choix == "aucune" else float((corniche.get("profil") or {}).get("hauteur") or PAR_DEFAUT[choix][1])
+    if choix == "aucune" or (ici is not None and corniche.get("murs") and not any(_pres_du_pan(ici, a, b) for q in corniche["murs"] for a, b in zip(q, q[1:]))):
+        return 0.0
+    return float((corniche.get("profil") or {}).get("hauteur") or PAR_DEFAUT[choix][1])
 
 
-def sous_la_corniche(piece: Piece, hsp: float) -> float:
-    """La hauteur du bas de la corniche de la pièce (sans corniche : le plafond)."""
-    return hsp - hauteur_de_corniche(piece.corniche.model_dump() if piece.corniche is not None else None)
+def _pres_du_pan(p: Point, a: Point, b: Point) -> bool:
+    """Ce point est-il contre le mur qui va de a à b ?"""
+    longueur = max(math.dist(a, b), 1e-9)
+    u = ((b[0] - a[0]) / longueur, (b[1] - a[1]) / longueur)
+    s = min(longueur, max(0.0, (p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1]))
+    return math.dist(p, (a[0] + u[0] * s, a[1] + u[1] * s)) <= PRES_DU_MUR
+
+
+def sous_la_corniche(piece: Piece, hsp: float, ici: Point | None = None) -> float:
+    """La hauteur du bas de la corniche de la pièce (sans corniche : le plafond). `ici` : au pied de ce mur."""
+    return hsp - hauteur_de_corniche(piece.corniche.model_dump() if piece.corniche is not None else None, ici)
 
 
 def _peinture(couleur, sinon: str) -> str:
@@ -308,7 +336,7 @@ def _cadres(nom, piece, m, suites, pied, pleins) -> list[dict]:
     return sortie
 
 
-def _encadrements(nom, piece, m, contour, briques, pied, plafond, logement) -> list[dict]:
+def _encadrements(nom, piece, m, contour, briques, pied, hsp, logement) -> list[dict]:
     """Une baguette autour de chaque fenêtre de la pièce : deux montants et leur traverse, ou les quatre côtés. Un montant qui n'a pas la
     place (un angle, une porte, la fenêtre d'à côté) ne se pose pas : la traverse s'arrête là où finit le mur ; une fenêtre qui monte
     jusqu'à la corniche n'a pas de traverse."""
@@ -324,7 +352,8 @@ def _encadrements(nom, piece, m, contour, briques, pied, plafond, logement) -> l
         places = sorted((*s, o) for o in fenetres if (s := ha.le_long_de(a, u, longueur, o, murs[o.mur])) and s[0] > -0.02 and s[1] < longueur + 0.02)
         libre = None
         for s0, s1, o in places:
-            bas, haut = o.allege, o.allege + o.hauteur
+            bas, haut, milieu = o.allege, o.allege + o.hauteur, (s0 + s1) / 2
+            plafond = sous_la_corniche(piece, hsp, (a[0] + u[0] * milieu, a[1] + u[1] * milieu))
             if libre is None:  # les bouts de mur pleins à la hauteur de ces fenêtres
                 haut_du_mur = ha.murs_a_la_hauteur(briques, max(pied, bas), min(haut, plafond))
                 cotes = ha.cotes_contre_les_murs(contour, haut_du_mur, ha.places_des_portes(logement), minimum=0.005)
@@ -369,13 +398,14 @@ def _au_pied_du_mur(point: Point, murs: list[tuple[Point, Point]], demi: float) 
     return min(choix)[1:] if choix else None
 
 
-def _pilastres(nom, piece, m, murs, pied, plafond) -> list[dict]:
-    haut = min(m.haut or plafond, plafond - pied)
-    faces = mo.pilastre(m.largeur, m.avancee, haut, min(m.socle, 0.45 * haut), min(m.chapiteau, 0.3 * haut), m.cannelures)
+def _pilastres(nom, piece, m, murs, pied, hsp) -> list[dict]:
     sortie = []
     for j, place in enumerate(m.places):
         if (ou := _au_pied_du_mur(place, murs, m.largeur / 2)) is not None:
             p, u, n = ou
+            plafond = sous_la_corniche(piece, hsp, p)
+            haut = min(m.haut or plafond, plafond - pied)
+            faces = mo.pilastre(m.largeur, m.avancee, haut, min(m.socle, 0.45 * haut), min(m.chapiteau, 0.3 * haut), m.cannelures)
             sortie += _piece(f"{nom}_{j}", piece.id, fp.poser(faces, (p[0], p[1], pied), u, n), _du_mur(piece, m, *_autour(p, u, m.largeur), 0.0, haut), "menuiserie")
     return sortie
 
