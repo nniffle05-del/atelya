@@ -156,6 +156,37 @@ def test_une_rosace_est_ronde_fermee_et_colle_au_plafond(nom):
     _fermee(ovale)
 
 
+@pytest.mark.parametrize("nom", [*mo.MOTIFS, ("0369", "0999", "0963")])
+def test_un_motif_n_a_pas_de_bord_en_l_air(nom):
+    """(26/12/2026) La rosace de la planche d'exemples : sous le pied de ses feuilles, un jour noir. Là où un motif s'arrête, il finit DANS sa moulure."""
+    motif, rayon, plat = nom if isinstance(nom, str) else list(nom), 0.4, 0.03
+    _, motifs = mo.rosace([{"largeur": 1, "forme": "bombe", "monte": 1}, {"largeur": 3, "forme": "droit", "motif": motif, "nombre": 12}, {"largeur": 2, "forme": "droit"}], 2 * rayon, plat)
+    droit = mo.motif_le_long(motif, [(0.02, 0.0), (0.02, 0.05)], [(0.0, 0.0), (1.0, 0.0)], False)
+    for faces, en_l_air in ((motifs, lambda p: p[2] > plat + 1e-4), (droit, lambda p: p[1] > 0.02 + 1e-4)):
+        cotes: dict = {}
+        for f in faces:
+            q = [tuple(round(c, 6) for c in p) for p in f]
+            for a, b in zip(q, q[1:] + q[:1]):
+                if a != b:
+                    cotes[frozenset((a, b))] = cotes.get(frozenset((a, b)), 0) + 1
+        assert not [c for c, fois in cotes.items() if fois == 1 and all(en_l_air(p) for p in c)]
+
+
+def test_les_cannelures_d_un_pilastre_s_arretent_au_socle_et_au_chapiteau():
+    """(26/12/2026) La planche d'exemples : elles montaient derrière le col du chapiteau, cinq carrés noirs en haut de chaque pilastre."""
+    large, avance, haut, socle, chapiteau = 0.24, 0.04, 2.4, 0.25, 0.14
+    faces = mo.pilastre(large, avance, haut, socle, chapiteau, 5)
+    _fermee(faces)
+    creux = [p[1] for f in faces for p in f if abs(p[0]) < large / 2 - 1e-6 and 1e-3 < p[2] < avance - 2e-3]
+    assert min(creux) == pytest.approx(socle) and max(creux) == pytest.approx(haut - chapiteau)
+    for bas, sommet in ((0.0, socle), (haut - chapiteau, haut)):  # derrière eux, la face du fût est pleine d'un bord à l'autre
+        faces_du_fut = [f for f in faces if all(abs(p[2] - avance) < 1e-9 for p in f) and {p[1] for p in f} == {bas, sommet}]
+        assert len(faces_du_fut) == 1 and max(p[0] for p in faces_du_fut[0]) == -min(p[0] for p in faces_du_fut[0]) == large / 2
+    lisse = mo.pilastre(large, avance, haut, socle, chapiteau)
+    _fermee(lisse)
+    assert len(lisse) < len(faces)
+
+
 def test_un_profil_qui_longe_le_mur_ou_le_plafond_ne_s_y_colle_pas():
     """(26/12/2026) app-004 : une bande debout dite au nu du mur, un trait couché dit au nu du plafond : deux filets noirs dans Blender."""
     traits = [("droit", 10, 0), ("droit", 0, 5), ("droit", 6, 0), ("creux", 90, 90), ("droit", 20, 0), ("droit", 0, 20)]

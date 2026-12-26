@@ -453,6 +453,12 @@ def _pas_du_motif(genre, pas: float, large: float) -> tuple[list[float], list[fl
     return tuple(sortie)
 
 
+def _borde(rang: list[Point3], hauteurs: list[float], fond: list[Point3]) -> tuple[list[Point3], list[float]]:
+    """Le même rang, ses deux bouts repris au plus bas (`fond`) : un motif encore en relief au bord de sa bande (le pied d'une feuille) finit par une face
+    debout, et non par un bord en l'air sous lequel on voit le vide."""
+    return [fond[0], *rang, fond[-1]], [0.0, *hauteurs, 0.0]
+
+
 def _nappe(points: list[list[Point3]], relief: list[list[float]]) -> list[Face]:
     """Les faces d'une grille de points [le long du chemin][en travers], sans celles qui restent toutes au plus bas (cachées dans la
     moulure). Elles regardent du côté de (le long) × (en travers)."""
@@ -460,7 +466,10 @@ def _nappe(points: list[list[Point3]], relief: list[list[float]]) -> list[Face]:
     for i in range(len(points) - 1):
         for j in range(len(points[0]) - 1):
             if max(relief[i][j], relief[i + 1][j], relief[i + 1][j + 1], relief[i][j + 1]) > 1e-3:
-                faces.append([points[i][j], points[i + 1][j], points[i + 1][j + 1], points[i][j + 1]])
+                face = [points[i][j], points[i + 1][j], points[i + 1][j + 1], points[i][j + 1]]
+                face = [p for p, avant in zip(face, face[-1:] + face[:-1]) if math.dist(p, avant) > 1e-7]  # (là où un pas finit et où le suivant commence)
+                if len(face) > 2:
+                    faces.append(face)
     return faces
 
 
@@ -495,19 +504,21 @@ def motif_le_long(genre, bande: list[tuple[float, float]], chemin: list[tuple[fl
         fois = max(1, round(longueur / pas))
         if longueur < 0.4 * pas:
             continue
-        for q in range(fois):
-            grille, hauteurs = [], []
-            for s in ss:
-                part, rang, hs = (q + s) / fois, [], []
-                for t, ((x, y), (nx, ny)) in zip(ts, lignes):
-                    h = min(1.0, max(0.0, hauteur_de(s, t)))
-                    d = h * relief - ENFONCE
-                    pa, pb = (a[0] + m[i][0] * x, a[1] + m[i][1] * x), (b[0] + m[j][0] * x, b[1] + m[j][1] * x)
-                    rang.append((pa[0] + (pb[0] - pa[0]) * part + g[0] * nx * d, pa[1] + (pb[1] - pa[1]) * part + g[1] * nx * d, y + ny * d))
-                    hs.append(h)
-                grille.append(rang)
-                hauteurs.append(hs)
-            faces += [f[::-1] for f in _nappe(grille, hauteurs)]
+
+        def place(part: float, ligne, d: float) -> Point3:
+            (x, y), (nx, ny) = ligne
+            pa, pb = (a[0] + m[i][0] * x, a[1] + m[i][1] * x), (b[0] + m[j][0] * x, b[1] + m[j][1] * x)
+            return pa[0] + (pb[0] - pa[0]) * part + g[0] * nx * d, pa[1] + (pb[1] - pa[1]) * part + g[1] * nx * d, y + ny * d
+
+        grille = []
+        for part, s in [((q + s) / fois, s) for q in range(fois) for s in ss]:
+            hs = [min(1.0, max(0.0, hauteur_de(s, t))) for t in ts]
+            grille.append(_borde([place(part, ligne, h * relief - ENFONCE) for h, ligne in zip(hs, lignes)], hs, [place(part, ligne, -ENFONCE) for ligne in (lignes[0], lignes[-1])]))
+        for part, libre in ((0.0, i == 0), (1.0, i == n - 2)):
+            if libre and not ferme:  # (à un bout libre du chemin, pareil)
+                plat = [place(part, ligne, -ENFONCE) for ligne in (lignes[0], *lignes, lignes[-1])]
+                grille.insert(len(grille) if part else 0, (plat, [0.0] * len(plat)))
+        faces += [f[::-1] for f in _nappe([p for p, _ in grille], [h for _, h in grille])]
     return faces
 
 
@@ -574,18 +585,36 @@ CHAPITEAU: list[Trait] = [("boudin", 10, 0), ("droit", 30, 0), ("droit", 0, 4), 
 CANNELURE = (0.78, 0.42)  # d'une cannelure : sa largeur en part de l'écart entre deux, sa profondeur en part de sa largeur
 
 
+def _fut(demi: float, avancee: float, haut: float, creux: list[list[tuple[float, float]]], bas: float, sommet: float) -> list[Face]:
+    """Le fût d'un pilastre. `creux` : les points (u, w) de chaque cannelure, de gauche à droite ; elles vont de `bas` à `sommet`, plein au-delà."""
+    devant, plein = [(-demi, avancee), *(p for c in creux for p in c), (demi, avancee)], [(-demi, avancee), (demi, avancee)]
+    bords = [(-demi, avancee), *(p for c in creux for p in (c[0], c[-1])), (demi, avancee)]
+
+    def a(v: float, ligne) -> list[Point3]:
+        return [(u, v, w) for u, w in ligne]
+
+    dos = [(demi, 0.0), (-demi, 0.0)]
+    faces = [[(-demi, haut, 0.0), (demi, haut, 0.0), (demi, 0.0, 0.0), (-demi, 0.0, 0.0)],
+             (a(0.0, plein if bas > 0 else devant) + a(0.0, dos))[::-1], a(haut, plein if sommet < haut else devant) + a(haut, dos)]
+    etages = sorted({0.0, bas, sommet, haut})
+    gauche = [(-demi, 0.0, 0.0), *((-demi, v, avancee) for v in etages), (-demi, haut, 0.0)]
+    faces += [gauche, [(-u, v, w) for u, v, w in reversed(gauche)]]
+    if bas > 0:
+        faces += [a(0.0, plein) + a(bas, bords[::-1])] + [a(bas, c[::-1]) for c in creux]
+    if sommet < haut:
+        faces += [a(sommet, bords) + a(haut, plein[::-1])] + [a(sommet, c) for c in creux]
+    return faces + [a(bas, [p, q]) + a(sommet, [q, p]) for p, q in zip(devant, devant[1:])]
+
+
 def pilastre(largeur: float, avancee: float, haut: float, socle: float = 0.0, chapiteau: float = 0.0, cannelures: int = 0) -> list[Face]:
     """Un pilastre debout sur un mur (w = 0), son pied en v = 0, son milieu en u = 0. `socle`, `chapiteau` : leurs hauteurs (0 : aucun) ;
-    `cannelures` : le nombre de creux debout sur sa face."""
-    demi, coupe = largeur / 2, [(-largeur / 2, 0.0), (-largeur / 2, avancee)]
-    pas = largeur / (cannelures + 0.5) if cannelures else 0.0
+    `cannelures` : le nombre de creux debout sur sa face, qui s'arrêtent au socle et au chapiteau (derrière eux, le fût est plein)."""
+    demi, pas = largeur / 2, largeur / (cannelures + 0.5)
     rayon = pas * CANNELURE[0] / 2
-    creux = min(2 * rayon * CANNELURE[1], 0.6 * avancee)
-    for k in range(cannelures):
-        milieu = -demi + pas * (k + 0.75)
-        coupe += [(milieu - rayon * math.cos(a), avancee - creux * math.sin(a)) for a in (math.pi * i / SEGMENTS for i in range(SEGMENTS + 1))]
-    coupe += [(demi, avancee), (demi, 0.0)]
-    faces = tirer([(-u, w) for u, w in coupe], [(0.0, 0.0), (0.0, haut)], False)
+    profond = min(2 * rayon * CANNELURE[1], 0.6 * avancee)
+    creux = [[(pas * (k + 0.75) - demi - rayon * math.cos(math.pi * i / SEGMENTS), avancee - profond * math.sin(math.pi * i / SEGMENTS) * (0 < i < SEGMENTS))
+              for i in range(SEGMENTS + 1)] for k in range(cannelures)]
+    faces = _fut(demi, avancee, haut, creux, socle, haut - chapiteau)
     tour = [(-demi, 0.0), (-demi, avancee), (demi, avancee), (demi, 0.0)]  # vu d'en haut : le dehors du pilastre est à gauche
     for traits, h, saillie, en_coupe in ((SOCLE, socle, 0.10, lambda q: coupe_au_sol(q, 0.0)), (CHAPITEAU, chapiteau, 0.28, lambda q: coupe_au_plafond(q, haut))):
         if h > 0:
@@ -656,17 +685,13 @@ def rosace(rangs: list[dict], diametre: float, epaisseur: float, forme: tuple[fl
         relief = float(r.get("relief") or relief_ordinaire) * large
         ss, ts = _pas_du_motif(r["motif"], 2 * math.pi * milieu / fois, large)
         lignes = [_le_long_du_trait(bande, t) for t in ts]
-        for q in range(fois):
-            grille, hauteurs = [], []
-            for s in ss:
-                angle, rang, hs = 2 * math.pi * (q + s) / fois, [], []
-                for t, ((e, w), _) in zip(ts, lignes):
-                    h = min(1.0, max(0.0, hauteur_de(s, 1 - t)))  # (la pointe d'une feuille est vers le bord)
-                    rang.append(place(e, angle, w + h * relief - ENFONCE))
-                    hs.append(h)
-                grille.append(rang)
-                hauteurs.append(hs)
-            motifs += _nappe(grille, hauteurs)
+        grille = []
+        for angle, s in [(2 * math.pi * (q + s) / fois, s) for q in range(fois) for s in ss]:
+            hs = [min(1.0, max(0.0, hauteur_de(s, 1 - t))) for t in ts]  # (la pointe d'une feuille est vers le bord)
+            rang = [place(e, angle, w + h * relief - ENFONCE) for h, ((e, w), _) in zip(hs, lignes)]
+            grille.append(_borde(rang, hs, [place(e, angle, w - ENFONCE) for (e, w), _ in (lignes[0], lignes[-1])]))
+        grille.append(grille[0])
+        motifs += _nappe([p for p, _ in grille], [h for _, h in grille])
     return corps if _dehors(corps) else [f[::-1] for f in corps], motifs
 
 
